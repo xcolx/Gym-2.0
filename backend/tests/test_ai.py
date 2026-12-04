@@ -9,6 +9,7 @@ import httpx
 import pytest
 from conftest import new_client, new_uuid, run_sql
 
+from app.core.rate_limit import AI_MESSAGE_LIMITS
 from app.db.models import User
 from app.schemas import SendAIMessageRequest
 from app.services import ai_service
@@ -349,3 +350,99 @@ def test_stream_keeps_a_silent_connection_open(make_user, ollama, monkeypatch):
     response = stream.result(10)
     assert ": ping\n\n" in response.text
     assert read_events(response)[-1][0] == "done"
+
+
+def end_ai_rate_limit_window(rate_limits, user, seconds: int) -> None:
+    """Ends the user's window of the AI message limit of this many seconds, as if that time had passed."""
+    limit = next(limit for limit in AI_MESSAGE_LIMITS if limit.get_expiry() == seconds)
+    rate_limits.limiter.storage.clear(limit.key_for("ai-messages", str(user.id)))
+
+
+def test_ai_messages_are_limited_to_one_per_30_seconds(make_user, ollama, rate_limits):
+    user = make_user()
+    conversation = create_conversation(user)
+    path = f"/v1/ai/conversations/{conversation['id']}/messages"
+
+    assert user.client.post(path, json={"content": "hi"}).status_code == 201
+    response = user.client.post(path, json={"content": "and now?"})
+
+    assert response.status_code == 429
+    body = response.json()
+    assert body["error"] == "AIRateLimitError"
+    assert body["detail"] == "You can send 1 message to Gym-AI every 30 seconds."
+    assert 1 <= body["retry_after"] <= 30
+    assert response.headers["Retry-After"] == str(body["retry_after"])
+    assert len(ollama.requests) == 1
+    assert run_sql("SELECT count(*) FROM ai_message WHERE role = 'user'")[0][0] == 1
+
+
+def test_ai_rate_limits_are_counted_per_user(make_user, ollama, rate_limits):
+    # Both users share the IP of the test client
+    alice, bob = make_user(), make_user()
+
+    assert alice.client.post(f"/v1/ai/conversations/{create_conversation(alice)['id']}/messages", json={"content": "hi"}).status_code == 201
+    assert bob.client.post(f"/v1/ai/conversations/{create_conversation(bob)['id']}/messages", json={"content": "hi"}).status_code == 201
+
+
+def test_ai_rate_limits_are_shared_by_conversations_and_the_stream(make_user, ollama, rate_limits):
+    user = make_user()
+    first, second = create_conversation(user), create_conversation(user)
+
+    assert user.client.post(f"/v1/ai/conversations/{first['id']}/messages", json={"content": "hi"}).status_code == 201
+    response = user.client.post(f"/v1/ai/conversations/{second['id']}/messages/stream", json={"content": "hi"})
+
+    assert response.status_code == 429
+    assert response.json()["error"] == "AIRateLimitError"
+
+
+def test_ai_messages_are_limited_to_ten_per_hour(make_user, ollama, rate_limits):
+    user = make_user()
+    path = f"/v1/ai/conversations/{create_conversation(user)['id']}/messages"
+    for _ in range(10):
+        assert user.client.post(path, json={"content": "hi"}).status_code == 201
+        end_ai_rate_limit_window(rate_limits, user, 30)
+
+    response = user.client.post(path, json={"content": "hi"})
+
+    assert response.status_code == 429
+    assert response.json()["detail"] == "You can send 10 messages to Gym-AI per hour."
+    assert 30 < response.json()["retry_after"] <= 3600
+
+
+def test_ai_messages_are_limited_to_fifty_per_day(make_user, ollama, rate_limits, db):
+    user = make_user()
+    conversation = create_conversation(user)
+    for number in range(50):
+        # Through the service, the endpoint's limit per IP would stop the test client first
+        ai_service.send_message(db, db.get(User, user.id), conversation["id"], SendAIMessageRequest(content=f"hi {number}"))
+        db.commit()
+        end_ai_rate_limit_window(rate_limits, user, 30)
+        end_ai_rate_limit_window(rate_limits, user, 3600)
+
+    response = user.client.post(f"/v1/ai/conversations/{conversation['id']}/messages", json={"content": "hi"})
+
+    assert response.status_code == 429
+    assert response.json()["detail"] == "You can send 50 messages to Gym-AI per day."
+    assert 3600 < response.json()["retry_after"] <= 86400
+
+
+def test_resent_message_is_not_counted_again(make_user, ollama, rate_limits):
+    user = make_user()
+    path = f"/v1/ai/conversations/{create_conversation(user)['id']}/messages"
+    payload = {"content": "hi", "client_uuid": new_uuid()}
+
+    first = user.client.post(path, json=payload)
+    retry = user.client.post(path, json=payload)
+
+    assert first.status_code == retry.status_code == 201
+    assert retry.json() == first.json()
+
+
+def test_unanswered_message_is_not_counted(make_user, ollama, rate_limits):
+    user = make_user()
+    path = f"/v1/ai/conversations/{create_conversation(user)['id']}/messages"
+    ollama.fail = True
+    assert user.client.post(path, json={"content": "hi"}).status_code == 503
+
+    ollama.fail = False
+    assert user.client.post(path, json={"content": "hi"}).status_code == 201

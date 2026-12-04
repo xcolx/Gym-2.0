@@ -96,6 +96,9 @@ def send_message(
     The message is stored right away and the answer is written also if this request is given up, load the conversation
     to get it then. While a message is being answered, the conversation accepts no other message (409).
     If the AI is unavailable (503), nothing is stored and the message can be sent again.
+    A user can send 1 message every 30 seconds, 10 per hour and 50 per day (core.rate_limit.AI_MESSAGE_LIMITS). Over
+    that, the message is rejected with 429 `AIRateLimitError`, whose `retry_after` field and Retry-After header say in
+    how many seconds it can be sent. Resent messages and messages the AI failed to answer aren't counted.
     Sending a message with a client_uuid that was already used in the conversation returns the stored message and answer.
     """
     return ai_service.send_message(db, user, conversation_id, payload)
@@ -123,6 +126,8 @@ def stream_message(
     - `done`: the stored message and answer like the response of /messages. Its answer replaces the deltas.
     - `error`: `{"error": "AIServiceUnavailableError", "detail": "..."}`, the AI failed. Nothing is stored and the
       message can be sent again.
+
+    The AI rate limits of /messages apply, a message over them is rejected with 429 before anything is streamed.
 
     Lines starting with a colon are sent while there is nothing else, to keep the connection open.
 

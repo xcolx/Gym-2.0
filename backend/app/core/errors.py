@@ -121,6 +121,15 @@ class AIAnswerPendingError(AppException):
     """Raised when a message is sent to a conversation whose previous message is still being answered."""
     pass
 
+class AIRateLimitError(AppException):
+    """
+    Raised when a user sent too many messages to the AI (see core.rate_limit.AI_MESSAGE_LIMITS). The message can be
+    sent again after retry_after seconds, the response says so in its Retry-After header and its retry_after field.
+    """
+    def __init__(self, message: str, retry_after: int):
+        super().__init__(message)
+        self.retry_after = retry_after
+
 class SyncTimeExpiredError(AppException):
     """
     Raised by the delta endpoints for a last sync time older than DELTA_MAX_AGE (app.db.queries.sync). Rows deleted

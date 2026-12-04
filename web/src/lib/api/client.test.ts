@@ -18,6 +18,19 @@ afterEach(() => {
 });
 
 describe("send", () => {
+  it("passes the Retry-After of a rate limit on", async () => {
+    respond(429, { error: "AIRateLimitError", detail: "You can send 1 message to Gym-AI every 30 seconds.", retry_after: 24 }, { "Retry-After": "24" });
+    const error = await send({ method: "POST", path: "/ai/conversations/1/messages" }).catch((error: unknown) => error);
+    expect(error).toMatchObject({
+      kind: "server",
+      status: 429,
+      code: "AIRateLimitError",
+      message: "You can send 1 message to Gym-AI every 30 seconds.",
+      retryAfter: 24,
+    });
+    expect(error).toBeInstanceOf(ApiError);
+  });
+
   it("sends JSON with snake_case keys to the proxied API path and decodes camelCase", async () => {
     const fetchMock = respond(200, { sync_time: "t", workouts: [{ in_progress: true }] });
     const result = await send<{ syncTime: string; workouts: { inProgress: boolean }[] }>({

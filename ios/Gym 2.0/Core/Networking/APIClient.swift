@@ -261,6 +261,9 @@ final class APIClient {
         if status == 410 {
             return .updateRequired(message: message)
         }
+        if status == 429, let retryAfter = body?.retryAfter {
+            return .rateLimited(code: body?.code, message: message, retryAfter: TimeInterval(retryAfter))
+        }
         return .server(status: status, code: body?.code, message: message)
     }
 }

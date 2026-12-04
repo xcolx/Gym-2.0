@@ -28,13 +28,19 @@ export class ApiError extends Error {
   readonly status: number | null;
   /** The backend's error class name (e.g. "ExerciseNotFoundError"), only for `server` errors */
   readonly code: string | null;
+  /** For a rate limit (429) that says it: in how many seconds the request can be sent again (Retry-After) */
+  readonly retryAfter: number | null;
 
-  constructor(kind: ApiErrorKind, options: { message?: string; status?: number | null; code?: string | null; cause?: unknown } = {}) {
+  constructor(
+    kind: ApiErrorKind,
+    options: { message?: string; status?: number | null; code?: string | null; retryAfter?: number | null; cause?: unknown } = {},
+  ) {
     super(options.message ?? DEFAULT_MESSAGES[kind] ?? "Something went wrong.", { cause: options.cause });
     this.name = "ApiError";
     this.kind = kind;
     this.status = options.status ?? (kind === "unauthorized" ? 401 : kind === "updateRequired" ? 410 : null);
     this.code = options.code ?? null;
+    this.retryAfter = options.retryAfter ?? null;
   }
 }
 
@@ -68,6 +74,7 @@ export function errorMessage(error: unknown): string {
  * - HTTPException: {"detail": "..."}
  * - validation errors (422): {"detail": [{"msg": "...", ...}]}
  * - rate limits (429): {"error": "Rate limit exceeded: 5 per 1 minute"}
+ * - AI rate limits (429): {"error": "AIRateLimitError", "detail": "...", "retry_after": 30} and a Retry-After header
  * - retired API versions (410): {"error": "ApiVersionRetiredError", "detail": "..."}
  */
 interface ApiErrorBody {
@@ -108,6 +115,18 @@ const STATUS_TEXTS: Record<number, string> = {
   503: "Service Unavailable",
   504: "Gateway Timeout",
 };
+
+/**
+ * The seconds of a Retry-After header, which is a number of seconds or an HTTP date. Null without a usable one.
+ * `now` is the time (ms since the epoch) the response arrived.
+ */
+export function parseRetryAfter(value: string | null, now = Date.now()): number | null {
+  if (value === null || value.trim() === "") return null;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  const date = Date.parse(trimmed);
+  return Number.isNaN(date) ? null : Math.max(0, Math.ceil((date - now) / 1000));
+}
 
 /** Like HTTPURLResponse.localizedString(forStatusCode:).capitalized */
 export function statusText(status: number): string {

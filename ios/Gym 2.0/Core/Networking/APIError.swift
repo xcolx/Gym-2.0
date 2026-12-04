@@ -14,6 +14,9 @@ enum APIError: LocalizedError {
     case unauthorized(message: String)
     /// The server answered with an error status. `code` is the backend's error class name, e.g. "EmailVerificationError".
     case server(status: Int, code: String?, message: String)
+    /// The user sent too many requests of a kind the backend limits per user (429 with a `retry_after`, e.g.
+    /// "AIRateLimitError"). `message` explains the limit, the request can be sent again after `retryAfter` seconds.
+    case rateLimited(code: String?, message: String, retryAfter: TimeInterval)
     /// The backend retired the API version of this app (410), it only works again after an update. Not a `.server`
     /// error, so that the sync doesn't treat it as a rejected change and keeps the local changes.
     case updateRequired(message: String)
@@ -25,7 +28,7 @@ enum APIError: LocalizedError {
         switch self {
         case .transport:
             return "Could not reach the server. Please check your internet connection."
-        case .unauthorized(let message), .server(_, _, let message), .updateRequired(let message):
+        case .unauthorized(let message), .server(_, _, let message), .rateLimited(_, let message, _), .updateRequired(let message):
             return message
         case .decoding, .invalidResponse:
             return "Received an unexpected response from the server."
@@ -36,6 +39,7 @@ enum APIError: LocalizedError {
         switch self {
         case .unauthorized: return 401
         case .server(let status, _, _): return status
+        case .rateLimited: return 429
         case .updateRequired: return 410
         default: return nil
         }
@@ -47,10 +51,13 @@ enum APIError: LocalizedError {
 /// - HTTPException: {"detail": "..."}
 /// - validation errors (422): {"detail": [{"msg": "...", ...}]}
 /// - rate limits (429): {"error": "Rate limit exceeded: 5 per 1 minute"}
+/// - rate limits per user (429): {"error": "AIRateLimitError", "detail": "...", "retry_after": 30}
 /// - retired API versions (410): {"error": "ApiVersionRetiredError", "detail": "..."}
 struct APIErrorBody: Decodable {
     let error: String?
     let detail: Detail?
+    /// Seconds until a request over a limit per user can be sent again
+    let retryAfter: Int?
 
     enum Detail: Decodable {
         case message(String)
