@@ -173,8 +173,8 @@ private struct EndWorkoutContentView: View {
     /// Leaves the workout, celebrating it if it was saved
     private func leave(after outcome: EndWorkoutViewModel.Outcome) {
         navigationStackPath = []
-        if case .ended(let duration) = outcome {
-            celebrateWorkout(duration)
+        if case .ended(let duration, let badges) = outcome {
+            celebrateWorkout(duration, badges: badges)
         }
     }
 }

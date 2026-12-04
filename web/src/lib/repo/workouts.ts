@@ -2,6 +2,7 @@
 // them and the workout can be continued on another device. The changes of a workout in progress also record its last
 // change on this device (lib/workout-last-change.ts).
 
+import { celebrationBadges } from "@/lib/domain/celebration";
 import { exerciseUsesBodyweight } from "@/lib/domain/exercise";
 import { planFinishWorkout } from "@/lib/domain/workout";
 import {
@@ -18,6 +19,7 @@ import { addPendingDeletion, requireDb, type GymDB } from "@/lib/db";
 import { newUUID } from "@/lib/uuid";
 import { clearWorkoutLastChange, recordWorkoutChange } from "@/lib/workout-last-change";
 import type { Equipment, Exercise, LocalId, SetMetric, Workout, WorkoutExercise, WorkoutWithExercises } from "@/types/models";
+import { finishedWorkouts, workoutWithExercises } from "./queries";
 import { markSchemePerformedIn } from "./schemes";
 import { changedState, getOrThrow, NotFoundError, write } from "./write";
 
@@ -210,6 +212,17 @@ export async function finishWorkout(id: LocalId, end: Date = new Date()): Promis
   );
   clearWorkoutLastChange(id);
   return result;
+}
+
+/**
+ * The emojis the finished workout earned for its celebration besides the biceps (`celebrationBadges`), compared with
+ * all other finished workouts. Empty if it doesn't exist (anymore).
+ */
+export async function workoutCelebrationBadges(id: LocalId): Promise<string[]> {
+  const db = requireDb();
+  const workout = await workoutWithExercises(db, id);
+  if (!workout) return [];
+  return celebrationBadges(workout, await finishedWorkouts(db));
 }
 
 /**

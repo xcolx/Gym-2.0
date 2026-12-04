@@ -16,7 +16,7 @@ interface InterestingFact {
 // Reference values the facts compare with
 const TIKTOK_SECONDS = 42.7;
 const ELEPHANT_KILOGRAMS = 6000;
-const BLUE_WHALE_KILOGRAMS = 150_000;
+export const BLUE_WHALE_KILOGRAMS = 150_000;
 const MARATHON_METERS = 42_195;
 const TITANIC_MINUTES = 194; // 3 h 14 min
 const RECOMMENDED_MINUTES_PER_WEEK = 150; // WHO, moderate activity

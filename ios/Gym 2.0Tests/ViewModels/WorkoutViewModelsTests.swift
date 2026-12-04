@@ -140,7 +140,7 @@ extension GlobalStateTests {
 
             let outcome = model.requestEnd(bodyWeight: 70)
 
-            #expect(outcome == .ended(duration: 45))
+            #expect(outcome?.duration == 45)
             #expect(!workout.inProgress)
             #expect(names(workout) == ["Bench Press"])
             #expect(workout.workoutExercises.first?.reps == [10])
@@ -155,7 +155,7 @@ extension GlobalStateTests {
             #expect(model.requestEnd(bodyWeight: 70) == nil)
             #expect(model.suggestedEnd == lastChange)
 
-            #expect(model.end(at: lastChange, bodyWeight: 70) == .ended(duration: 60))
+            #expect(model.end(at: lastChange, bodyWeight: 70).duration == 60)
             #expect(WorkoutLastChange.lastChange(of: workout.clientUUID) == nil)
         }
 
@@ -164,7 +164,7 @@ extension GlobalStateTests {
             WorkoutLastChange.record(workout.clientUUID, at: .now.addingTimeInterval(-60))
             let model = EndWorkoutViewModel(workout: workout, workouts: workouts)
 
-            #expect(model.requestEnd(bodyWeight: 70) == .ended(duration: 20))
+            #expect(model.requestEnd(bodyWeight: 70)?.duration == 20)
             #expect(model.suggestedEnd == nil)
         }
 

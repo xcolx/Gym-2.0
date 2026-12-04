@@ -55,14 +55,16 @@ interface Celebration {
   /** A new id restarts the animation, e.g. if two workouts end right after each other */
   id: number;
   durationMinutes: number;
+  /** The emojis the workout earned besides the biceps, see `celebrationBadges` */
+  badges: readonly string[];
 }
 
 const celebrationStore = createStore<Celebration | null>(null);
 let celebrationCounter = 0;
 
 /** Shows the celebration of an ended workout (the `celebrateWorkout` environment action) */
-export function celebrateWorkout(durationMinutes: number) {
-  celebrationStore.set({ id: ++celebrationCounter, durationMinutes });
+export function celebrateWorkout(durationMinutes: number, badges: readonly string[] = []) {
+  celebrationStore.set({ id: ++celebrationCounter, durationMinutes, badges });
 }
 
 export function useCelebration(): Celebration | null {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { CELEBRATION_DURATION, CELEBRATION_TIMING, celebrationEmojiCount, celebrationParticles } from "./celebration";
+import { makeExercise, makeWorkoutWithExercises } from "@/test/fixtures";
+import type { WorkoutExercise } from "@/types/models";
+import { CELEBRATION_DURATION, CELEBRATION_TIMING, celebrationBadges, celebrationEmojiCount, celebrationParticles } from "./celebration";
 
 function seeded(seed: number): () => number {
   let state = seed;
@@ -74,5 +76,60 @@ describe("celebration with a fixed seed", () => {
       expect(particle.size).toBeGreaterThanOrEqual(28);
       expect(particle.stagger).toBeLessThanOrEqual(0.5);
     }
+  });
+});
+
+describe("celebrationBadges", () => {
+  const bench = makeExercise({ name: "Bench Press" });
+  const squat = makeExercise({ name: "Squat" });
+  const run = makeExercise({ name: "Run", tracksReps: false, tracksWeights: false, tracksDistance: true });
+
+  /** A workout at noon of the day in October 2026 */
+  const workout = (day: number, sets: [typeof bench, Partial<WorkoutExercise>][], duration = 60, hour = 12) =>
+    makeWorkoutWithExercises({ date: new Date(2026, 9, day, hour), duration }, sets);
+
+  // three workouts a week apart, none on consecutive days
+  const history = [
+    workout(1, [[bench, { reps: [10], weights: [80] }], [run, { distance: [5000] }]], 90),
+    workout(8, [[bench, { reps: [8], weights: [85] }], [squat, { reps: [5], weights: [100] }]], 70),
+    workout(15, [[squat, { reps: [10], weights: [100] }]], 50),
+  ];
+
+  it("gives none to an ordinary workout", () => {
+    expect(celebrationBadges(workout(22, [[bench, { reps: [5], weights: [60] }]], 30), history)).toEqual([]);
+  });
+
+  it("gives every badge in order, a trophy per beaten exercise record", () => {
+    const ended = workout(
+      17,
+      [
+        [bench, { reps: [10, 10], weights: [90, 90] }],
+        [squat, { reps: [11], weights: [100] }],
+        [run, { distance: [6000] }],
+      ],
+      80,
+      6,
+    );
+    const yesterday = workout(16, [[bench, { reps: [1], weights: [20] }]], 10);
+    expect(celebrationBadges(ended, [...history, yesterday, ended])).toEqual(["⏳", "🏆", "🏆", "🌅", "🔥", "📏", "🏋️‍♂️", "📈"]);
+  });
+
+  it("gives a whale when the total volume passes another 150 tons", () => {
+    const heavy = workout(2, [[squat, { reps: [100], weights: [1490] }]], 30); // 149 t
+    expect(celebrationBadges(workout(22, [[bench, { reps: [1], weights: [10] }]], 5), [heavy])).toEqual([]);
+    expect(celebrationBadges(workout(22, [[bench, { reps: [10], weights: [100] }]], 5), [heavy])).toContain("🐳");
+  });
+
+  it("gives a moon when it ends after 21:30", () => {
+    expect(celebrationBadges(workout(22, [], 31, 21), history)).toEqual(["🌙"]);
+    expect(celebrationBadges(workout(22, [], 30, 21), history)).toEqual([]);
+    // past midnight
+    expect(celebrationBadges(workout(22, [], 180, 22), history)).toContain("🌙");
+    expect(celebrationBadges(workout(22, [], 5, 20), history)).toEqual([]);
+  });
+
+  it("gives the first workout a rocket, but no records, there is nothing to beat", () => {
+    const first = workout(1, [[bench, { reps: [10], weights: [80] }], [run, { distance: [5000] }]], 90);
+    expect(celebrationBadges(first, [first])).toEqual(["🚀"]);
   });
 });

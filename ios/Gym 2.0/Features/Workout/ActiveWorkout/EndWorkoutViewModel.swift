@@ -16,10 +16,15 @@ final class EndWorkoutViewModel {
 
     /// What happened to the workout, the view leaves it then
     enum Outcome: Equatable {
-        /// Saved with its duration in minutes
-        case ended(duration: Int)
+        /// Saved with its duration in minutes and the emojis it earned for the celebration, see CelebrationBadges
+        case ended(duration: Int, badges: [String])
         /// Deleted, nothing was saved
         case discarded
+
+        /// The duration in minutes if it was saved
+        var duration: Int? {
+            if case .ended(let duration, _) = self { duration } else { nil }
+        }
     }
 
     let workout: Workout
@@ -51,7 +56,8 @@ final class EndWorkoutViewModel {
     func end(at end: Date = .now, bodyWeight: Double) -> Outcome {
         // saved first so the workout isn't in progress anymore when it leaves the path, see MainView
         if let duration = workouts.end(workout, bodyWeight: bodyWeight, at: end) {
-            return .ended(duration: duration)
+            let badges = CelebrationBadges.badges(of: workout, comparedWith: workouts.finishedWorkouts())
+            return .ended(duration: duration, badges: badges)
         }
         return .discarded
     }
