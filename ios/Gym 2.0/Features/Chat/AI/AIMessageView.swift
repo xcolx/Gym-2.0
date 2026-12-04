@@ -8,7 +8,8 @@
 import SwiftUI
 
 /// A message of the Gym-AI chat as a bubble like in the other chats: the user's on the right in the app color, the
-/// answers on the left. A failed message has its error, Retry and Delete below it.
+/// answers on the left. A failed message has its error, Retry and Delete below it. A message over the AI rate limits
+/// explains the limit instead, and its Retry counts down until it can be sent again.
 struct AIMessageView: View {
 
     let message: AIChatMessage
@@ -52,13 +53,22 @@ struct AIMessageView: View {
                             .font(.caption)
                             .foregroundStyle(.red)
                             .multilineTextAlignment(.trailing)
-                        HStack(spacing: 16) {
-                            Button("Delete", role: .destructive, action: onDiscard)
-                            Button("Retry", action: onRetry)
-                                .fontWeight(.semibold)
+                        unsentActions()
+                    }
+                    .padding(.horizontal, 6)
+                case .rateLimited(let limit, let retryAt):
+                    // Not an error of the app: the user reached a limit, so it's explained calmly and Retry waits until it's over
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        let canRetry = retryAt <= context.date
+                        let wait = formatRetryWait(retryAt.timeIntervalSince(context.date))
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Label("Not sent. \(limit) \(canRetry ? "You can send it now." : "You can send it again in \(wait).")", systemImage: "hourglass")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.trailing)
+                                .monospacedDigit()
+                            unsentActions(retryTitle: canRetry ? "Retry" : "Retry in \(wait)", canRetry: canRetry)
                         }
-                        .font(.caption)
-                        .buttonStyle(.borderless)
                     }
                     .padding(.horizontal, 6)
                 }
@@ -67,6 +77,18 @@ struct AIMessageView: View {
                 Spacer(minLength: 48)
             }
         }
+    }
+
+    private func unsentActions(retryTitle: String = "Retry", canRetry: Bool = true) -> some View {
+        HStack(spacing: 16) {
+            Button("Delete", role: .destructive, action: onDiscard)
+            Button(retryTitle, action: onRetry)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .disabled(!canRetry)
+        }
+        .font(.caption)
+        .buttonStyle(.borderless)
     }
 
     /// The answers of the AI use Markdown, of which bold, italic, code and links are shown.

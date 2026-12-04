@@ -255,6 +255,18 @@ async def conflict_handler(request: Request, exc: errors.AppException):
         }
     )
 
+@app.exception_handler(errors.AIRateLimitError)
+async def ai_rate_limit_handler(request: Request, exc: errors.AIRateLimitError):
+    return JSONResponse(
+        status_code=429,
+        content={
+            "error": exc.__class__.__name__,
+            "detail": str(exc),
+            "retry_after": exc.retry_after
+        },
+        headers={"Retry-After": str(exc.retry_after)}
+    )
+
 @app.exception_handler(errors.ImageTooLargeError)
 async def payload_too_large_handler(request: Request, exc: errors.AppException):
     return JSONResponse(

@@ -4,10 +4,11 @@ import { CircleAlert, Cpu, HardDrive, Hourglass, TriangleAlert, type LucideIcon 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 
 import { BottomActionBar, PrimaryButton } from "@/components/ui/PrimaryButton";
-import type { AIChatMessage } from "@/lib/domain/ai-chat";
+import { formatRetryWait, isUnsent, type AIChatMessage } from "@/lib/domain/ai-chat";
 import { formatAIMessageDate } from "@/lib/domain/chat-feature";
 import { parseInlineMarkdown, type InlineNode } from "@/lib/domain/inline-markdown";
 import { useLocalStorage } from "@/lib/use-local-storage";
+import { useNow } from "@/lib/use-now";
 import { DESTRUCTIVE_TEXT } from "./chat-controls";
 
 /** `@AppStorage("acceptedAIWarning")` */
@@ -53,40 +54,84 @@ function renderNode(node: InlineNode, linkClassName: string): ReactNode {
 
 /**
  * Port of AIMessageView.swift: a message as a bubble like in the other chats, the user's on the right in the app color,
- * the answers on the left. A failed message has its error, Retry and Delete below it.
+ * the answers on the left. A failed message has its error, Retry and Delete below it. A message over the AI rate limits
+ * explains the limit instead, and its Retry counts down until it can be sent again.
  */
 export function AIMessage({ message, onRetry, onDiscard }: { message: AIChatMessage; onRetry: () => void; onDiscard: () => void }) {
   const isUser = message.role === "user";
-  const failed = message.status.kind === "failed";
+  const unsent = isUnsent(message);
   return (
     <div className={`flex ${isUser ? "justify-end pl-12" : "justify-start pr-12"}`}>
       <div className={`flex min-w-0 flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}>
         <p
           className={`max-w-full whitespace-pre-wrap break-words rounded-[18px] px-3 py-2 select-text [overflow-wrap:anywhere] ${
             isUser ? "bg-app text-app-foreground" : "bg-cell text-foreground"
-          } ${failed ? "opacity-60" : ""}`}
+          } ${unsent ? "opacity-60" : ""}`}
         >
           <InlineMarkdown source={message.content} linkClassName={isUser ? "text-app-foreground" : "text-app"} />
         </p>
         {message.status.kind === "sent" ? (
           <span className="px-2 text-[11px] leading-[13px] text-secondary-label">{formatAIMessageDate(message.date)}</span>
+        ) : message.status.kind === "rateLimited" ? (
+          <RateLimitedFooter retryAt={message.status.retryAt} error={message.status.error} onRetry={onRetry} onDiscard={onDiscard} />
         ) : (
           <div className="flex flex-col items-end gap-1 px-1.5 text-caption1">
             <span className={`flex items-start gap-1 text-right ${DESTRUCTIVE_TEXT}`}>
               <CircleAlert size={14} className="mt-px shrink-0 fill-[#ff3b30] text-background dark:fill-[#ff453a]" aria-hidden />
               {message.status.error}
             </span>
-            <div className="flex gap-4">
-              <button type="button" className={`${DESTRUCTIVE_TEXT} active:opacity-50`} onClick={onDiscard}>
-                Delete
-              </button>
-              <button type="button" className="font-semibold text-app active:opacity-50" onClick={onRetry}>
-                Retry
-              </button>
-            </div>
+            <UnsentActions onRetry={onRetry} onDiscard={onDiscard} />
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function UnsentActions({ retryLabel = "Retry", canRetry = true, onRetry, onDiscard }: {
+  retryLabel?: string;
+  canRetry?: boolean;
+  onRetry: () => void;
+  onDiscard: () => void;
+}) {
+  return (
+    <div className="flex gap-4">
+      <button type="button" className={`${DESTRUCTIVE_TEXT} active:opacity-50`} onClick={onDiscard}>
+        Delete
+      </button>
+      <button
+        type="button"
+        className="font-semibold tabular-nums text-app active:opacity-50 disabled:text-secondary-label disabled:active:opacity-100"
+        disabled={!canRetry}
+        onClick={onRetry}
+      >
+        {retryLabel}
+      </button>
+    </div>
+  );
+}
+
+/** Not an error of the app: the user reached a limit, so it's explained calmly and Retry waits until it's over */
+function RateLimitedFooter({ retryAt, error, onRetry, onDiscard }: {
+  retryAt: Date;
+  error: string;
+  onRetry: () => void;
+  onDiscard: () => void;
+}) {
+  const now = useNow();
+  // 0 during the server render, the message only exists after sending in the browser though
+  const remaining = retryAt.getTime() - now;
+  const canRetry = now !== 0 && remaining <= 0;
+  const wait = formatRetryWait(remaining);
+  return (
+    <div className="flex flex-col items-end gap-1 px-1.5 text-caption1">
+      <span className="flex items-start gap-1 text-right text-secondary-label">
+        <Hourglass size={14} className="mt-px shrink-0" aria-hidden />
+        <span>
+          Not sent. {error} {canRetry ? "You can send it now." : <span className="tabular-nums">You can send it again in {wait}.</span>}
+        </span>
+      </span>
+      <UnsentActions retryLabel={canRetry ? "Retry" : `Retry in ${wait}`} canRetry={canRetry} onRetry={onRetry} onDiscard={onDiscard} />
     </div>
   );
 }

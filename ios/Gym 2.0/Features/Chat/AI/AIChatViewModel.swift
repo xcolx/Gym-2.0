@@ -15,6 +15,9 @@ struct AIChatMessage: Identifiable, Equatable {
         case sent
         /// Sending failed with the given error message. The message can be sent again or discarded.
         case failed(String)
+        /// The user sent too many messages to the AI (see AI_MESSAGE_LIMITS in the backend), the error message explains
+        /// the limit. The message wasn't stored and can be sent again from `retryAt` on, or discarded.
+        case rateLimited(String, retryAt: Date)
     }
 
     /// Stays the same while the message is sent. For messages sent from this device it is also the client UUID,
@@ -31,6 +34,17 @@ extension AIChatMessage {
     init(_ message: AIMessageDTO) {
         self.init(id: message.clientUuid ?? UUID(), role: message.role, content: message.content, date: message.createdAt)
     }
+}
+
+/// The time until a rate limited message can be sent again, e.g. "24 s", "12 min" or "3 h 5 min"
+func formatRetryWait(_ interval: TimeInterval) -> String {
+    let seconds = max(1, Int(interval.rounded(.up)))
+    if seconds < 60 { return "\(seconds) s" }
+    let minutes = Int((Double(seconds) / 60).rounded(.up))
+    if minutes < 60 { return "\(minutes) min" }
+    let hours = minutes / 60
+    let rest = minutes % 60
+    return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
 }
 
 /// One conversation with the Gym-AI. A new conversation is only created on the server when its first message is sent,
@@ -130,8 +144,9 @@ final class AIChatViewModel {
         await deliver(message, using: service)
     }
 
-    func retry(_ message: AIChatMessage, using service: AIService) async {
-        guard !isWaitingForAnswer, let index = messages.firstIndex(where: { $0.id == message.id }) else { return }
+    func retry(_ message: AIChatMessage, using service: AIService, now: Date = .now) async {
+        guard !isWaitingForAnswer, let index = messages.firstIndex(where: { $0.id == message.id }),
+              messages[index].canRetry(at: now) else { return }
         messages[index].status = .sent
         messages[index].date = .now
         await deliver(messages[index], using: service)
@@ -174,6 +189,8 @@ final class AIChatViewModel {
                 streamingAnswer = nil
                 try await waitForAnswer(to: message, in: conversationId, after: error, using: service)
             }
+        } catch APIError.rateLimited(_, let limit, let retryAfter) {
+            updateMessage(message.id) { $0.status = .rateLimited(limit, retryAt: .now.addingTimeInterval(retryAfter)) }
         } catch {
             updateMessage(message.id) { $0.status = .failed(error.localizedDescription) }
         }
@@ -278,8 +295,14 @@ final class AIConversationsViewModel {
 }
 
 extension AIChatMessage {
+    /// Whether the message wasn't sent and has to be sent again or discarded
     var isFailed: Bool {
-        if case .failed = status { return true }
-        return false
+        status != .sent
+    }
+
+    /// Whether a message that wasn't sent can be sent again at `date`
+    func canRetry(at date: Date) -> Bool {
+        if case .rateLimited(_, let retryAt) = status { return retryAt <= date }
+        return true
     }
 }

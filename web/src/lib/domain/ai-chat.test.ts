@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/errors";
 import type { AIAnswerEvent, AIConversationDTO, AIMessageDTO, SendAIMessageResponseDTO } from "@/lib/api/dto";
-import { AIChatModel, AIConversationsModel, type AIChatService } from "./ai-chat";
+import { AIChatModel, AIConversationsModel, formatRetryWait, type AIChatService } from "./ai-chat";
 
 const conversation = (
   id: number,
@@ -122,6 +122,51 @@ describe("AIChatModel", () => {
     expect(model.state.messages).toHaveLength(2);
     expect(model.state.title).toBe("Old");
     expect(AIChatModel.canSend(model.state)).toBe(true);
+  });
+
+  it("marks a message over the AI rate limits and sends it again only once the wait is over", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-04T10:00:00Z") });
+    try {
+      const limited = new ApiError("server", {
+        status: 429,
+        code: "AIRateLimitError",
+        message: "You can send 1 message to Gym-AI every 30 seconds.",
+        retryAfter: 24,
+      });
+      const sendStreaming = vi.fn<AIChatService["sendStreaming"]>().mockImplementationOnce(failing(limited)).mockImplementation(answer);
+      const conversationOf = vi.fn();
+      const model = new AIChatModel({ id: 3, title: "Old" }, { conversation: conversationOf, createConversation: vi.fn(), sendStreaming }, ids());
+
+      await model.send("Hi");
+      expect(model.state.messages[0].status).toEqual({
+        kind: "rateLimited",
+        error: "You can send 1 message to Gym-AI every 30 seconds.",
+        retryAt: new Date("2026-12-04T10:00:24Z"),
+      });
+      expect(AIChatModel.canSend(model.state)).toBe(false);
+      expect(conversationOf).not.toHaveBeenCalled();
+
+      await model.retry("id-1", new Date("2026-12-04T10:00:23Z").getTime());
+      expect(sendStreaming).toHaveBeenCalledTimes(1);
+
+      await model.retry("id-1", new Date("2026-12-04T10:00:24Z").getTime());
+      expect(sendStreaming).toHaveBeenLastCalledWith("Hi", 3, "id-1");
+      expect(model.state.messages).toHaveLength(2);
+      expect(AIChatModel.canSend(model.state)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("treats other rate limits as failed messages", async () => {
+    const sendStreaming = vi
+      .fn<AIChatService["sendStreaming"]>()
+      .mockImplementation(failing(new ApiError("server", { status: 429, message: "Rate limit exceeded: 20 per 1 minute" })));
+    const model = new AIChatModel({ id: 3, title: "Old" }, { conversation: vi.fn(), createConversation: vi.fn(), sendStreaming }, ids());
+
+    await model.send("Hi");
+
+    expect(model.state.messages[0].status).toEqual({ kind: "failed", error: "Rate limit exceeded: 20 per 1 minute" });
   });
 
   it("loads the conversation until it has the answer after the connection was lost", async () => {
@@ -245,6 +290,17 @@ describe("AIChatModel", () => {
     await model.load();
     expect(model.state.loadError).toBe("Could not reach the server. Please check your internet connection.");
     expect(AIChatModel.canSendText(model.state, "Hi")).toBe(false);
+  });
+});
+
+describe("formatRetryWait", () => {
+  it("shows seconds, minutes and hours", () => {
+    expect(formatRetryWait(23_400)).toBe("24 s");
+    expect(formatRetryWait(0)).toBe("1 s");
+    expect(formatRetryWait(60_000)).toBe("1 min");
+    expect(formatRetryWait(61_000)).toBe("2 min");
+    expect(formatRetryWait(3_600_000)).toBe("1 h");
+    expect(formatRetryWait(3 * 3_600_000 + 5 * 60_000)).toBe("3 h 5 min");
   });
 });
 

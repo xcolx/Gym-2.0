@@ -217,6 +217,15 @@ struct APIClientTests {
         let rateLimitServer = try #require(serverError(rateLimit))
         #expect(rateLimitServer.status == 429 && rateLimitServer.code == nil && rateLimitServer.message == "Rate limit exceeded: 5 per 1 minute")
         #expect(!rateLimit.isRejection)
+
+        let aiRateLimit = try #require(await error(for: .json(#"{"error": "AIRateLimitError", "detail": "You can send 1 message to Gym-AI every 30 seconds.", "retry_after": 24}"#, status: 429)))
+        guard case let .rateLimited(code, message, retryAfter) = aiRateLimit else {
+            Issue.record("Not rate limited: \(aiRateLimit)")
+            return
+        }
+        #expect(code == "AIRateLimitError" && message == "You can send 1 message to Gym-AI every 30 seconds." && retryAfter == 24)
+        #expect(aiRateLimit.status == 429 && aiRateLimit.localizedDescription == message)
+        #expect(!aiRateLimit.isRejection)
     }
 
     @Test func fallsBackToTheStatusTextForOtherBodies() async throws {

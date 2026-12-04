@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { keysToCamelCase, keysToSnakeCase } from "./case";
-import { ApiError, isRejection, parseErrorBody } from "./errors";
+import { ApiError, isRejection, parseErrorBody, parseRetryAfter } from "./errors";
 
 describe("key conversion", () => {
   it("converts responses to camelCase", () => {
@@ -47,5 +47,16 @@ describe("error bodies", () => {
     expect(isRejection(new ApiError("transport"))).toBe(false);
     expect(isRejection(new ApiError("updateRequired"))).toBe(false);
     expect(new ApiError("updateRequired").status).toBe(410);
+  });
+});
+
+describe("parseRetryAfter", () => {
+  it("reads seconds and HTTP dates", () => {
+    const now = Date.parse("2026-12-04T10:00:00Z");
+    expect(parseRetryAfter("30", now)).toBe(30);
+    expect(parseRetryAfter("Fri, 04 Dec 2026 10:01:30 GMT", now)).toBe(90);
+    expect(parseRetryAfter("Fri, 04 Dec 2026 09:59:00 GMT", now)).toBe(0);
+    expect(parseRetryAfter(null, now)).toBeNull();
+    expect(parseRetryAfter("soon", now)).toBeNull();
   });
 });

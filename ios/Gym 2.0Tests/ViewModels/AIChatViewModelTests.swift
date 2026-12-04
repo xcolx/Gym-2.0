@@ -139,6 +139,41 @@ import Testing
         #expect(uuids.count == 2 && uuids[0] == uuids[1])
     }
 
+    @Test func keepsAMessageOverTheRateLimitsUntilTheWaitIsOver() async throws {
+        backend.on("POST", Self.streamPath) { _ in
+            .json(#"{"error": "AIRateLimitError", "detail": "You can send 1 message to Gym-AI every 30 seconds.", "retry_after": 24}"#, status: 429)
+        }
+        let model = AIChatViewModel(conversation: try conversation())
+
+        let sent = Date.now
+        await model.send("Hi", using: service)
+        guard case .rateLimited(let limit, let retryAt) = model.messages[0].status else {
+            Issue.record("Not rate limited: \(model.messages[0].status)")
+            return
+        }
+        #expect(limit == "You can send 1 message to Gym-AI every 30 seconds.")
+        #expect(retryAt >= sent.addingTimeInterval(24) && retryAt <= Date.now.addingTimeInterval(24))
+        #expect(!model.canSend)
+        #expect(backend.requests("GET", "/ai/conversations/3").isEmpty)
+
+        answerMessages()
+        await model.retry(model.messages[0], using: service, now: retryAt.addingTimeInterval(-1))
+        #expect(backend.requests("POST", Self.streamPath).count == 1)
+
+        await model.retry(model.messages[0], using: service, now: retryAt)
+        #expect(model.messages.map(\.content) == ["Hi", "Answer to Hi"])
+        #expect(model.canSend)
+    }
+
+    @Test func formatsTheWaitForARateLimitedMessage() {
+        #expect(formatRetryWait(23.4) == "24 s")
+        #expect(formatRetryWait(0) == "1 s")
+        #expect(formatRetryWait(60) == "1 min")
+        #expect(formatRetryWait(61) == "2 min")
+        #expect(formatRetryWait(3600) == "1 h")
+        #expect(formatRetryWait(3 * 3600 + 5 * 60) == "3 h 5 min")
+    }
+
     @Test func showsTheAnswerWhileItIsWritten() async throws {
         answerMessages()
         let model = AIChatViewModel(conversation: try conversation())

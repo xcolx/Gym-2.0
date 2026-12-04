@@ -3,7 +3,7 @@
 
 import { updateAvailable, updateRequired } from "./app-update";
 import { keysToCamelCase, keysToSnakeCase } from "./case";
-import { ApiError, isApiError, parseErrorBody, statusText } from "./errors";
+import { ApiError, isApiError, parseErrorBody, parseRetryAfter, statusText } from "./errors";
 import { readServerSentEvents, type ServerSentEvent } from "./sse";
 
 const API_VERSION = "v1";
@@ -124,7 +124,8 @@ async function errorFor(response: Response): Promise<ApiError> {
   const text = message ?? statusText(response.status);
   if (response.status === 401) return new ApiError("unauthorized", { message: text });
   if (response.status === 410) return new ApiError("updateRequired", { message: text });
-  return new ApiError("server", { status: response.status, code, message: text });
+  const retryAfter = response.status === 429 ? parseRetryAfter(response.headers.get("Retry-After")) : null;
+  return new ApiError("server", { status: response.status, code, message: text, retryAfter });
 }
 
 /** Sends the request and decodes the JSON response, with camelCase keys. */

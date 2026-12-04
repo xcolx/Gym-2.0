@@ -17,6 +17,7 @@ from app.core.errors import (
     AIServiceUnavailableError,
     InvalidUserActionError,
 )
+from app.core.rate_limit import give_back_ai_message, take_ai_message
 from app.db.models import AIConversation, AIMessage, User
 from app.db.session import SessionLocal
 from app.schemas import (
@@ -234,10 +235,13 @@ def _is_abandoned(message: AIMessage) -> bool:
     return _running_answer(message.id) is None and datetime.now(UTC) - message.created_at > ABANDONED_AFTER
 
 
-def _write_answer(answer: AIAnswer, conversation_id: int, messages: list[dict[str, str]], title: str | None) -> None:
+def _write_answer(
+    answer: AIAnswer, user_id: int, conversation_id: int, messages: list[dict[str, str]], title: str | None
+) -> None:
     """
     Runs in a thread per answer. Stores the answer of the model, or removes the message of the user again if the model
-    failed: like that only messages with an answer stay in a conversation, and the user can send the message again.
+    failed: like that only messages with an answer stay in a conversation, and the user can send the message again
+    without it counting twice against the AI rate limits.
     """
     message_id = answer.user_message.id
     try:
@@ -262,6 +266,7 @@ def _write_answer(answer: AIAnswer, conversation_id: int, messages: list[dict[st
         except Exception:
             # Removed once it is abandoned, see _is_abandoned
             logger.exception("Failed to remove the unanswered message %s", message_id)
+        give_back_ai_message(user_id)
         answer.fail(error)
     finally:
         with _running_answers_lock:
@@ -347,24 +352,30 @@ def start_message(db: Session, user: User, conversation_id: int, payload: SendAI
     messages += [{"role": m.role, "content": m.content} for m in history[-MAX_HISTORY_MESSAGES:]]
     messages.append({"role": "user", "content": content})
 
-    user_message = crud.create_message(db, conversation_id, "user", content, client_uuid=payload.client_uuid)
-    # Set together with the answer, so a failed first message leaves the conversation without a title
-    title = content[:MAX_TITLE_LENGTH].strip() if db_conversation.title is None else None
-    answer = AIAnswer(_map_message(user_message))
-
-    # Registered before the commit: a retry that finds the message also finds its answer
-    with _running_answers_lock:
-        _running_answers[user_message.id] = answer
+    # Counted only now: a resent message and one that is rejected anyway don't use up the user's AI messages
+    take_ai_message(user.id)
     try:
-        db.commit()
-    except Exception:
+        user_message = crud.create_message(db, conversation_id, "user", content, client_uuid=payload.client_uuid)
+        # Set together with the answer, so a failed first message leaves the conversation without a title
+        title = content[:MAX_TITLE_LENGTH].strip() if db_conversation.title is None else None
+        answer = AIAnswer(_map_message(user_message))
+
+        # Registered before the commit: a retry that finds the message also finds its answer
         with _running_answers_lock:
-            _running_answers.pop(user_message.id, None)
+            _running_answers[user_message.id] = answer
+        try:
+            db.commit()
+        except Exception:
+            with _running_answers_lock:
+                _running_answers.pop(user_message.id, None)
+            raise
+    except Exception:
+        give_back_ai_message(user.id)
         raise
 
     threading.Thread(
         target=_write_answer,
-        args=(answer, conversation_id, messages, title),
+        args=(answer, user.id, conversation_id, messages, title),
         name=f"ai-answer-{user_message.id}",
         daemon=True
     ).start()

@@ -18,7 +18,40 @@ const ANSWER_POLL_INTERVAL_MS = 3000;
 export type AIChatMessageStatus =
   | { kind: "sent" }
   /** Sending failed with the error message. The message can be sent again or discarded. */
-  | { kind: "failed"; error: string };
+  | { kind: "failed"; error: string }
+  /**
+   * The user sent too many messages to the AI (see AI_MESSAGE_LIMITS in the backend), the error explains the limit.
+   * The message wasn't stored and can be sent again from `retryAt` on, or discarded.
+   */
+  | { kind: "rateLimited"; error: string; retryAt: Date };
+
+/** Whether the message wasn't sent and has to be sent again or discarded */
+export function isUnsent(message: AIChatMessage): boolean {
+  return message.status.kind !== "sent";
+}
+
+/** Whether a message that wasn't sent can be sent again at `now` (ms since the epoch) */
+export function canRetryAt(message: AIChatMessage, now: number): boolean {
+  return message.status.kind !== "rateLimited" || message.status.retryAt.getTime() <= now;
+}
+
+/** The time until a rate limited message can be sent again, e.g. "24 s", "12 min" or "3 h 5 min" */
+export function formatRetryWait(ms: number): string {
+  const seconds = Math.max(1, Math.ceil(ms / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/** The time to wait if the backend rejected the message for the AI rate limits, null for other errors */
+function rateLimitRetryAfter(error: unknown): number | null {
+  if (!isApiError(error) || error.status !== 429 || error.code !== "AIRateLimitError") return null;
+  // Without the header (e.g. stripped by a proxy) the shortest limit is the best guess
+  return error.retryAfter ?? 30;
+}
 
 /**
  * A message shown in the AI chat. The user's messages are shown as sent right away, the typing indicator and then the
@@ -122,7 +155,7 @@ export class AIChatModel {
       !state.isLoading &&
       !state.isWaitingForAnswer &&
       state.loadError === null &&
-      !state.messages.some((message) => message.status.kind === "failed")
+      !state.messages.some(isUnsent)
     );
   }
 
@@ -203,10 +236,10 @@ export class AIChatModel {
     await this.deliver(message);
   }
 
-  async retry(id: string): Promise<void> {
+  async retry(id: string, now = Date.now()): Promise<void> {
     if (this.state.isWaitingForAnswer) return;
     const message = this.state.messages.find((m) => m.id === id);
-    if (!message) return;
+    if (!message || !canRetryAt(message, now)) return;
     const retried: AIChatMessage = { ...message, status: { kind: "sent" }, date: new Date() };
     this.updateMessage(id, () => retried);
     await this.deliver(retried);
@@ -237,7 +270,12 @@ export class AIChatModel {
         await this.waitForAnswer(conversationId, message, error);
       }
     } catch (error) {
-      this.updateMessage(message.id, (m) => ({ ...m, status: { kind: "failed", error: errorText(error) } }));
+      const retryAfter = rateLimitRetryAfter(error);
+      const status: AIChatMessageStatus =
+        retryAfter === null
+          ? { kind: "failed", error: errorText(error) }
+          : { kind: "rateLimited", error: errorText(error), retryAt: new Date(Date.now() + retryAfter * 1000) };
+      this.updateMessage(message.id, (m) => ({ ...m, status }));
     } finally {
       this.update({ isWaitingForAnswer: false, streamingAnswer: null });
     }
