@@ -94,7 +94,8 @@ describe("PerformingExercise", () => {
     render(<WorkoutPage workoutId={workout.id} />);
 
     const entry = (await screen.findByText("Monday Push")).closest("li")!;
-    expect(within(entry).getByText(/12/)).toBeTruthy();
+    // not just /12/, the date of the workout can contain 12 too (in December or on the 12th)
+    expect(within(entry).getByText(/12x/)).toBeTruthy();
     expect(screen.queryByText(/You have never done this exercise/)).toBeNull();
   });
 
