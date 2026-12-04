@@ -15,17 +15,27 @@ describe("musclesTrained", () => {
     expect(secondary.map((m) => m.name)).toEqual(["Front Deltoid"]);
   });
 
-  it("counts a muscle trained as secondary muscle in three exercises as primary", () => {
+  it("counts a muscle trained as secondary muscle in three exercises as primary when promoting", () => {
     const fly = makeExercise({ primaryMuscleIds: [1], secondaryMuscleIds: [3] });
     const workout = makeWorkoutWithExercises({}, [[fly, {}], [fly, {}], [fly, {}]]);
-    const [primary, secondary] = musclesTrained([workout], reference);
+    const [primary, secondary] = musclesTrained([workout], reference, { promoteSecondaryMuscles: true });
     expect(primary.map((m) => m.name)).toEqual(["Chest", "Front Deltoid"]);
     expect(secondary).toEqual([]);
   });
 
+  it("keeps a muscle trained as secondary muscle in three exercises secondary by default", () => {
+    const fly = makeExercise({ primaryMuscleIds: [1], secondaryMuscleIds: [3] });
+    const workout = makeWorkoutWithExercises({}, [[fly, {}], [fly, {}], [fly, {}]]);
+    const [primary, secondary] = musclesTrained([workout], reference);
+    expect(primary.map((m) => m.name)).toEqual(["Chest"]);
+    expect(secondary.map((m) => m.name)).toEqual(["Front Deltoid"]);
+  });
+
   it("lists a muscle trained as secondary muscle in two exercises once", () => {
     const fly = makeExercise({ primaryMuscleIds: [1], secondaryMuscleIds: [3] });
-    const [primary, secondary] = musclesTrained([makeWorkoutWithExercises({}, [[fly, {}], [fly, {}]])], reference);
+    const [primary, secondary] = musclesTrained([makeWorkoutWithExercises({}, [[fly, {}], [fly, {}]])], reference, {
+      promoteSecondaryMuscles: true,
+    });
     expect(primary.map((m) => m.name)).toEqual(["Chest"]);
     expect(secondary.map((m) => m.name)).toEqual(["Front Deltoid"]);
   });

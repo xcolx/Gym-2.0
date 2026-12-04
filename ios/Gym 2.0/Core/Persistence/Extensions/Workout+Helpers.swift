@@ -170,8 +170,9 @@ extension Workout {
 extension Array where Element == Workout {
     
     // Muscles trained as primary muscle and muscles only trained as secondary muscle.
-    // A muscle trained as secondary muscle in three exercises counts as trained as primary muscle.
-    func musclesTrained() -> ([Muscle], [Muscle]){
+    // With `promotingSecondaryMuscles`, a muscle trained as secondary muscle in three exercises counts as trained as
+    // primary muscle (the workout suggestion), without it it stays a secondary muscle (Home).
+    func musclesTrained(promotingSecondaryMuscles: Bool = false) -> ([Muscle], [Muscle]){
         var muscles: ([Muscle], [Muscle]) = ([], [])
         // how many exercises trained the muscle as secondary muscle
         var secondaryCounts: [Muscle: Int] = [:]
@@ -187,7 +188,7 @@ extension Array where Element == Workout {
                     guard !muscles.0.contains(muscle) else { return }
                     let count = secondaryCounts[muscle, default: 0] + 1
                     secondaryCounts[muscle] = count
-                    if count >= 3 {
+                    if promotingSecondaryMuscles && count >= 3 {
                         muscles.1.removeAll { $0 == muscle }
                         muscles.0.append(muscle)
                     } else if !muscles.1.contains(muscle) {

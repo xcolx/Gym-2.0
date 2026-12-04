@@ -39,7 +39,7 @@ enum WorkoutSuggestion {
         let numberOfExercises = exerciseCount(minutes: settings.minutes)
 
         // the exercises for muscles that weren't trained this week yet
-        let trainedMuscleIds = Set(workoutsThisWeek.musclesTrained().0.map(\.serverId))
+        let trainedMuscleIds = Set(workoutsThisWeek.musclesTrained(promotingSecondaryMuscles: true).0.map(\.serverId))
         var exerciseList = possibleExercises.filter { $0.primaryMuscleIds.allSatisfy { !trainedMuscleIds.contains($0) } }
 
         exerciseList.shuffle()
