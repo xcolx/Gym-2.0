@@ -25,7 +25,8 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
  * @param exercises all exercises
  * @param availableEquipmentIds server ids of the selected equipment
  * @param minutes the time for the workout
- * @param trainedMuscles the muscles trained as primary muscle this week (`musclesTrained(workoutsThisWeek)[0]`)
+ * @param trainedMuscles the muscles trained as primary muscle this week (the first list of
+ *   `musclesTrained(workoutsThisWeek, reference, { promoteSecondaryMuscles: true })`)
  */
 export function suggestExercises(
   exercises: readonly Exercise[],

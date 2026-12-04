@@ -69,12 +69,14 @@ export function musclesTrainedInWorkout(
 
 /**
  * Muscles trained as primary muscle and muscles only trained as secondary muscle ([Workout].musclesTrained()).
- * A muscle trained as secondary muscle in three exercises counts as trained as primary muscle. Both lists contain a
- * muscle at most once.
+ * With `promoteSecondaryMuscles`, a muscle trained as secondary muscle in three exercises counts as trained as primary
+ * muscle (the workout suggestion), without it it stays a secondary muscle (Home). Both lists contain a muscle at most
+ * once.
  */
 export function musclesTrained(
   workouts: readonly { workoutExercises: readonly WorkoutExerciseWithExercise[] }[],
   reference: Pick<ReferenceData, "muscles">,
+  { promoteSecondaryMuscles = false }: { promoteSecondaryMuscles?: boolean } = {},
 ): [primary: Muscle[], secondary: Muscle[]] {
   const primary: Muscle[] = [];
   let secondary: Muscle[] = [];
@@ -93,7 +95,7 @@ export function musclesTrained(
         if (primary.includes(muscle)) continue;
         const count = (secondaryCounts.get(muscle) ?? 0) + 1;
         secondaryCounts.set(muscle, count);
-        if (count >= 3) {
+        if (promoteSecondaryMuscles && count >= 3) {
           secondary = secondary.filter((other) => other !== muscle);
           primary.push(muscle);
         } else if (!secondary.includes(muscle)) {

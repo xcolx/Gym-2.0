@@ -51,7 +51,7 @@ export function useSuggestWorkout(): ((settings: SuggestionSettings) => Exercise
   return (settings) => {
     const selected = new Set(settings.equipmentIds);
     const available = new Set(equipment.filter((item) => isAlwaysAvailable(item) || selected.has(item.serverId)).map((item) => item.serverId));
-    const [trained] = musclesTrained(workoutsThisWeek, reference);
+    const [trained] = musclesTrained(workoutsThisWeek, reference, { promoteSecondaryMuscles: true });
     return suggestExercises(exercises, available, settings.minutes, trained);
   };
 }
