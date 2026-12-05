@@ -28,10 +28,13 @@ struct WorkoutSchemeRepository: Repository {
         saveLoggingErrors("the edited workout scheme")
     }
 
-    /// Notes that a workout was started from the scheme and stores the started workout, see `WorkoutRepository.start`
+    /// Notes that a workout was started from the scheme and stores the started workout, see `WorkoutRepository.start`.
+    /// Remembers on this device which exercises it started with, see `Workout.schemeChanges`.
     func startWorkout(_ workout: Workout, from scheme: WorkoutScheme) {
         context.insert(workout)
         scheme.markPerformed()
+        let exercises = workout.workoutExercises.sorted { $0.index < $1.index }.compactMap(\.exercise?.clientUUID)
+        WorkoutSchemeOrigin.record(workout.clientUUID, scheme: scheme.clientUUID, exercises: exercises)
         saveLoggingErrors("the workout started from a scheme")
     }
 

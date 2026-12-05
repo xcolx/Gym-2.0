@@ -20,7 +20,8 @@ struct GlobalStateTests {}
 /// Clears the global state when created and restores it with `restore()`
 final class GlobalStateSnapshot {
 
-    static let defaultsKeys = ["pendingDeletions", "pendingSchemePerformances", "syncUserId", "workoutLastChange"]
+    static let defaultsKeys = ["pendingDeletions", "pendingSchemePerformances", "syncUserId", "workoutLastChange",
+        "workoutSchemeOrigin"]
         + SyncTime.allCases.map { "syncTime.\($0.rawValue)" }
 
     private var defaults: [String: Any] = [:]

@@ -105,6 +105,8 @@ web/
       use-bound-text.ts     useBoundText: a text field bound to a stored value (follows syncs, keeps the typing)
       use-local-storage.ts  per-device value (@AppStorage), e.g. for the appearance setting
       workout-last-change.ts last change of a workout in progress on this device (WorkoutLastChange.swift), not synced
+      workout-scheme-origin.ts the scheme a workout in progress was started from on this device and its exercises at
+                            the start (WorkoutSchemeOrigin.swift), not synced: ending it asks to save changed exercises
       theme.ts, use-app-theme.ts   AppTheme: light/dark/system per device (<html data-theme>), APP_THEME_SCRIPT
       backend-proxy.ts      backendUrl(), backendTarget(), forwardToBackend() of src/proxy.ts
       pwa/                  service-worker.ts (registration, waiting update, applyUpdate), install-prompt.ts

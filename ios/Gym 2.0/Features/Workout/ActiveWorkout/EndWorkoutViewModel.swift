@@ -9,7 +9,8 @@ import Foundation
 import Observation
 import OSLog
 
-/// Ending the workout in progress, or discarding it if nothing was entered
+/// Ending the workout in progress, or discarding it if nothing was entered. A workout started from a scheme whose
+/// exercises were changed asks first whether the changes are saved to the scheme.
 @MainActor
 @Observable
 final class EndWorkoutViewModel {
@@ -34,6 +35,15 @@ final class EndWorkoutViewModel {
     var suggestedEnd: Date? = nil
     /// Set when nothing was entered, ending would delete the workout
     var asksToDiscardEmpty = false
+    /// Set while asking whether the exercises changed during the workout are saved to its scheme, see
+    /// Workout.schemeChanges. The workout ends with the answer.
+    var schemeChanges: SchemeChangesQuestion? = nil
+
+    struct SchemeChangesQuestion {
+        let changes: Workout.SchemeChanges
+        /// When the workout ends
+        let end: Date
+    }
 
     init(workout: Workout, workouts: WorkoutRepository) {
         self.workout = workout
@@ -47,9 +57,28 @@ final class EndWorkoutViewModel {
         } else if let end = workout.suggestedEnd() {
             suggestedEnd = end
         } else {
-            return end(bodyWeight: bodyWeight)
+            return confirmEnd(bodyWeight: bodyWeight)
         }
         return nil
+    }
+
+    /// Ends the workout at `end`, unless its exercises were changed: then it asks first whether the changes are saved to
+    /// the scheme. Returns the outcome if it ended right away.
+    func confirmEnd(at end: Date = .now, bodyWeight: Double) -> Outcome? {
+        if let changes = workout.schemeChanges(in: workouts.context) {
+            schemeChanges = SchemeChangesQuestion(changes: changes, end: end)
+            return nil
+        }
+        return self.end(at: end, bodyWeight: bodyWeight)
+    }
+
+    /// The answer to the question of `schemeChanges`: the workout ends in both cases
+    func answerSchemeChanges(_ question: SchemeChangesQuestion, save: Bool, bodyWeight: Double) -> Outcome {
+        if save, !question.changes.scheme.isDeleted {
+            let scheme = question.changes.scheme
+            WorkoutSchemeRepository(context: workouts.context).update(scheme, name: scheme.name, exercises: question.changes.exercises)
+        }
+        return end(at: question.end, bodyWeight: bodyWeight)
     }
 
     /// Saves the workout ended at `end`. A workout without entered values is deleted instead.
@@ -65,6 +94,7 @@ final class EndWorkoutViewModel {
     /// Like cancelling it, nothing is saved
     func discard() {
         WorkoutLastChange.remove(workout.clientUUID)
+        WorkoutSchemeOrigin.remove(workout.clientUUID)
         do {
             try workouts.delete(workout)
         } catch {

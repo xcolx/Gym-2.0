@@ -415,6 +415,7 @@ final class SyncService {
         PendingDeletions.removeAll()
         PendingSchemePerformances.removeAll()
         WorkoutLastChange.removeAll()
+        WorkoutSchemeOrigin.removeAll()
         SyncTime.removeAll()
         lastPullDate = nil
         rejections.removeAllCreates()

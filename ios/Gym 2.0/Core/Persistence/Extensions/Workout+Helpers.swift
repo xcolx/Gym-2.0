@@ -79,6 +79,7 @@ extension Workout {
         self.duration = max(0, Int((end.timeIntervalSince(self.date))/60))
         self.inProgress = false
         WorkoutLastChange.remove(clientUUID)
+        WorkoutSchemeOrigin.remove(clientUUID)
         
         
         var exerciseIndex = 0
