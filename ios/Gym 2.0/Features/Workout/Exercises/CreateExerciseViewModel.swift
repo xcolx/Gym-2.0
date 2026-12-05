@@ -182,6 +182,15 @@ final class CreateExerciseViewModel {
         selectedPhotos = []
     }
 
+    /// Adds a photo taken with the camera, if there is room for it
+    func addTakenPhoto(_ image: UIImage) async {
+        guard imageCount < Exercise.maxImages else { return }
+        // scaled down in the background, it takes a moment for big photos
+        if let prepared = await Task.detached(operation: { ExerciseImageUpload.prepared(image) }).value {
+            photos.append(PickedExercisePhoto(data: prepared))
+        }
+    }
+
     // MARK: - Validation
 
     var trimmedName: String {

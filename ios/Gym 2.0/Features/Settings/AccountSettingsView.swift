@@ -223,6 +223,8 @@ private struct LogoutSectionContentView: View {
 private struct ProfileImageRow: View {
 
     @State private var model: ProfileImageViewModel
+    @State private var showsCamera = false
+    @State private var showsPhotoLibrary = false
 
     init(model: ProfileImageViewModel) {
         _model = State(initialValue: model)
@@ -248,12 +250,26 @@ private struct ProfileImageRow: View {
                     }
                 }
             HStack(spacing: 20) {
-                PhotosPicker(selection: $model.selectedPhoto, matching: .images, photoLibrary: .shared()) {
+                PhotoSourceMenu {
+                    showsCamera = true
+                } onChooseFromLibrary: {
+                    showsPhotoLibrary = true
+                } label: {
                     Text(user.profileImageUrl.isEmpty ? "Add photo" : "Change photo")
                         .fontWeight(.medium)
                 }
                 .buttonStyle(.borderless)
                 .disabled(model.isUploading)
+                .photosPicker(isPresented: $showsPhotoLibrary, selection: $model.selectedPhoto, matching: .images, photoLibrary: .shared())
+                // The camera shows the circle of the profile image right away and crops the photo itself
+                .fullScreenCover(isPresented: $showsCamera) {
+                    ProfileCameraView {
+                        showsCamera = false
+                    } onChoose: { cropped in
+                        showsCamera = false
+                        Task { await model.upload(cropped) }
+                    }
+                }
                 if !user.profileImageUrl.isEmpty {
                     Button("Remove", role: .destructive) {
                         Task { await model.remove() }
