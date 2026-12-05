@@ -48,6 +48,9 @@ private struct CreateExerciseContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(UserSettings.self) var userSettings
 
+    @State private var showsCamera = false
+    @State private var showsPhotoLibrary = false
+
     @Query(sort: \MuscleGroup.name) var allMuscleGroups: [MuscleGroup]
     @Query(sort: \Muscle.name) var allMuscles: [Muscle]
     @Query(sort: \Equipment.name) var allEquipment: [Equipment]
@@ -196,7 +199,7 @@ private struct CreateExerciseContentView: View {
 
     private var imagesSection: some View {
         @Bindable var model = model
-        // read here, the label of the photos picker isn't isolated to the main actor
+        // read here, the label of the menu isn't isolated to the main actor
         let imageCount = model.imageCount
         return Section {
             ExerciseImagesView(
@@ -208,7 +211,11 @@ private struct CreateExerciseContentView: View {
                     .font(.largeTitle)
                     .foregroundStyle(.secondary)
             } trailing: {
-                PhotosPicker(selection: $model.selectedPhotos, maxSelectionCount: max(1, Exercise.maxImages - model.imageCount), matching: .images, photoLibrary: .shared()) {
+                PhotoSourceMenu {
+                    showsCamera = true
+                } onChooseFromLibrary: {
+                    showsPhotoLibrary = true
+                } label: {
                     VStack(spacing: 8) {
                         Image(systemName: "photo.badge.plus")
                             .font(.largeTitle)
@@ -225,6 +232,10 @@ private struct CreateExerciseContentView: View {
                     .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Add images")
+                .photosPicker(isPresented: $showsPhotoLibrary, selection: $model.selectedPhotos, maxSelectionCount: max(1, Exercise.maxImages - imageCount), matching: .images, photoLibrary: .shared())
+                .cameraPicker(isPresented: $showsCamera) { image in
+                    Task { await model.addTakenPhoto(image) }
+                }
             }
             .aspectRatio(imageCount == 0 ? 2 : 1, contentMode: .fit)
             .frame(maxWidth: .infinity)

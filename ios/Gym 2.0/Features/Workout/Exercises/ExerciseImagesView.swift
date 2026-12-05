@@ -179,6 +179,11 @@ enum ExerciseImageUpload {
     /// A JPEG of at most 1280 px per side, nil if the data isn't an image
     static func prepared(_ data: Data) -> Data? {
         guard let image = UIImage(data: data) else { return nil }
+        return prepared(image)
+    }
+
+    /// A JPEG of at most 1280 px per side, e.g. of a photo taken with the camera
+    static func prepared(_ image: UIImage) -> Data? {
         let scale = min(1, maxDimension / max(image.size.width, image.size.height))
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         let format = UIGraphicsImageRendererFormat()

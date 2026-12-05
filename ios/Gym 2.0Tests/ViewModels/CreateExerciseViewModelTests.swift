@@ -10,6 +10,7 @@
 import Foundation
 import SwiftData
 import Testing
+import UIKit
 @testable import Gym_2_0
 
 @MainActor
@@ -270,6 +271,31 @@ import Testing
         model.removeImage(at: 0)
 
         #expect(model.imageUrls == ["b"])
+        #expect(model.photos.isEmpty)
+    }
+
+    @Test func addsATakenPhotoScaledDown() async throws {
+        let model = model()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 3000, height: 4000), format: format).image { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 3000, height: 4000))
+        }
+
+        await model.addTakenPhoto(photo)
+
+        let data = try #require(model.photos.first?.data)
+        let stored = try #require(UIImage(data: data))
+        #expect(stored.size == CGSize(width: 960, height: 1280))
+    }
+
+    @Test func addsNoTakenPhotoWithoutRoom() async {
+        let model = model()
+        model.imageUrls = Array(repeating: "a", count: Exercise.maxImages)
+
+        await model.addTakenPhoto(UIImage(systemName: "photo")!)
+
         #expect(model.photos.isEmpty)
     }
 }

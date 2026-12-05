@@ -13,6 +13,7 @@ import UIKit
 struct ProfileImageCropView: View {
 
     let image: UIImage
+    let cancelTitle: String
     let onCancel: () -> Void
     let onChoose: (UIImage) -> Void
 
@@ -24,6 +25,17 @@ struct ProfileImageCropView: View {
     @State private var lastZoom: CGFloat = 1
     @State private var offset: CGSize = .zero
     @State private var lastOffset: CGSize = .zero
+
+    /// - Parameter initialZoom: e.g. to frame a photo taken with the camera as its viewfinder did
+    init(image: UIImage, initialZoom: CGFloat = 1, cancelTitle: String = "Cancel", onCancel: @escaping () -> Void, onChoose: @escaping (UIImage) -> Void) {
+        self.image = image
+        self.cancelTitle = cancelTitle
+        self.onCancel = onCancel
+        self.onChoose = onChoose
+        let zoom = min(max(initialZoom, 1), Self.maxZoom)
+        _zoom = State(initialValue: zoom)
+        _lastZoom = State(initialValue: zoom)
+    }
 
     var body: some View {
         NavigationStack {
@@ -51,7 +63,7 @@ struct ProfileImageCropView: View {
                 .gesture(dragGesture(diameter: diameter).simultaneously(with: zoomGesture(diameter: diameter)))
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel", action: onCancel)
+                        Button(cancelTitle, action: onCancel)
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Choose") {
@@ -135,7 +147,7 @@ struct ProfileImageCropView: View {
 }
 
 /// The whole rect with a circle in the middle, filled with eoFill to gray out everything but the circle
-private struct CircleCutout: Shape {
+struct CircleCutout: Shape {
     let diameter: CGFloat
 
     func path(in rect: CGRect) -> Path {

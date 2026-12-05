@@ -27,6 +27,8 @@ struct ChatView: View {
 private struct ChatContentView: View {
 
     @State private var model: ChatViewModel
+    @State private var showsCamera = false
+    @State private var showsPhotoLibrary = false
 
     @Environment(AuthService.self) private var authService
     @Environment(UserSettings.self) private var userSettings
@@ -232,11 +234,15 @@ private struct ChatContentView: View {
 
     private var inputBar: some View {
         @Bindable var model = model
-        // read here, the label of the photos picker isn't isolated to the main actor
+        // read here, the label of the menu isn't isolated to the main actor
         let isSendingPhoto = model.isSendingPhoto
         let tint = userSettings.appColor
         return HStack(alignment: .bottom, spacing: 8) {
-            PhotosPicker(selection: $model.selectedPhoto, matching: .images, photoLibrary: .shared()) {
+            PhotoSourceMenu {
+                showsCamera = true
+            } onChooseFromLibrary: {
+                showsPhotoLibrary = true
+            } label: {
                 Group {
                     if isSendingPhoto {
                         ProgressView()
@@ -252,6 +258,10 @@ private struct ChatContentView: View {
             .buttonStyle(.plain)
             .disabled(model.isSendingPhoto)
             .accessibilityLabel("Send photo")
+            .photosPicker(isPresented: $showsPhotoLibrary, selection: $model.selectedPhoto, matching: .images, photoLibrary: .shared())
+            .cameraPicker(isPresented: $showsCamera) { image in
+                model.photoToSend = PickedPhoto(image: image)
+            }
 
             HStack(alignment: .bottom, spacing: 4) {
                 TextField("Message", text: $model.draft, axis: .vertical)
