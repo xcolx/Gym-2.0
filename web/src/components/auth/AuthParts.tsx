@@ -21,18 +21,23 @@ export function AppMark({ size }: { size: number }) {
   );
 }
 
-/** The bar above a screen of the login flow, with the button back to the welcome screen */
-export function AuthBackBar({ onBack }: { onBack: () => void }) {
+/**
+ * The bar above a screen of the login flow, with the button back to the welcome screen. Empty for the pages of the
+ * emailed links, which have nothing to go back to.
+ */
+export function AuthBackBar({ onBack }: { onBack?: () => void }) {
   return (
     <div className="mx-auto flex h-11 w-full max-w-[500px] shrink-0 items-center px-2">
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label="Back"
-        className="flex size-11 items-center justify-center rounded-full text-app hover:bg-field/25 active:opacity-50"
-      >
-        <ChevronLeft size={30} strokeWidth={2.25} aria-hidden />
-      </button>
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back"
+          className="flex size-11 items-center justify-center rounded-full text-app hover:bg-field/25 active:opacity-50"
+        >
+          <ChevronLeft size={30} strokeWidth={2.25} aria-hidden />
+        </button>
+      )}
     </div>
   );
 }
@@ -53,7 +58,7 @@ export function AuthPage({
   icon?: LucideIcon;
   title: string;
   subtitle: string;
-  onBack: () => void;
+  onBack?: () => void;
   onSubmit: (event: FormEvent) => void;
   bottom: ReactNode;
   children: ReactNode;

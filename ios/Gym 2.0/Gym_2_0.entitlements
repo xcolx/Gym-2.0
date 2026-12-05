@@ -4,6 +4,7 @@
 <dict>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:gym2.app</string>
 		<string>webcredentials:gym2.app</string>
 	</array>
 </dict>

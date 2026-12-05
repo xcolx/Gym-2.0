@@ -204,13 +204,15 @@ Schema changes need a new `this.version(n).stores(...)` in `schema.ts` (never ed
   that fails half way (e.g. /users/me) can't leave the previous user stored with the new user's cookie.
 - `AppShell` (in the root layout): starts the session, redirects signed-out users from every route except `/auth*`
   (`isPublicRoute`) to `/auth` and signed-in users from `/auth` to `/home`, renders the open routes (`isOpenRoute`: the
-  landing page at `/`, the privacy policy at `/privacy`, the terms at `/tos` and the licenses at `/licenses`) alone for everyone without redirects, renders nothing until the database is open,
+  landing page at `/`, the privacy policy at `/privacy`, the terms at `/tos`, the licenses at `/licenses` and the pages
+  of the emailed links, `/verify-email` and `/reset-password`) alone for everyone without redirects, renders nothing until the database is open,
   shows the update-required screen (410, `components/shell/UpdateScreens.tsx`), the "Update available" alert
   (Deprecation header or a waiting service worker, at most once a day), applies the app color (the default red while
   signed out) and the appearance of the device, registers the service worker and keeps the install prompt.
 - Functions: `login(email, password)` (opens the DB; throws ApiError: 401 wrong credentials, 403 with
   `code === "EmailVerificationError"`), `signUp(email, password, username)` → message, `resendVerificationEmail(email)`
-  → message, `forgotPassword(email)` → message, `refreshCurrentUser()`, `logout({ force? })`,
+  → message, `verifyEmail(userId, token)` → `{ message, loggedIn }` (opens the DB of a new account the server logged
+  in), `forgotPassword(email)` → message, `resetPassword(token, password)` → message, `refreshCurrentUser()`, `logout({ force? })`,
   `deleteAccount(password)` (online, then removes the database), `handleSessionEnded()`. Changing the email is not a
   session function: the email page calls `userApi.changeEmail(email, password)` and the server only switches to the new
   address once its confirmation link was opened, the session stays.
@@ -219,10 +221,17 @@ Schema changes need a new `this.version(n).stores(...)` in `schema.ts` (never ed
   (`logout({ force: true })`) / "Cancel" like AccountSettingsView. A normal logout deletes the user's database; a forced
   one after a failed push keeps it so the changes are uploaded with the next login (as the iOS message promises).
 - Every 401 of a request (except the login) ends the session (`onUnauthorized` in the client).
+- Email verification: the "Check your email" screen keeps the password of the sign up or login and logs in by itself
+  once the email is verified (`useLoginWhenVerified`: when the page is shown again and every 30 seconds, stops after
+  a wrong password). The emailed link opens `/verify-email?user_id=...&token=...` (`VerifyEmailView`): a button sends
+  it, since email link scanners open links too. A new account is logged in by the server and opens `/home`, other
+  tabs follow through the stored session.
 - Password reset: the "Forgot password?" screen of /auth calls `forgotPassword(email)` (POST /auth/forgot-password),
-  which always answers with the same message. The emailed link opens a plain HTML page served by the backend
-  (GET/POST /v1/auth/reset-password), not a page of the web app: it sets the new password and logs the user out on
-  all devices, so the web app needs nothing else. There is no OAuth login yet (only stubs in the backend).
+  which always answers with the same message. The emailed link opens `/reset-password?token=...`
+  (`ResetPasswordView`): the new password ends every session of the account, a signed-in user whose session ended is
+  signed out. There is no OAuth login yet (only stubs in the backend).
+- Both links open the iOS app instead if it is installed: the `applinks` of `app/.well-known/apple-app-site-association`
+  list exactly these two paths, every other page stays in the browser.
 - The web client logs in as `client: "web"` (`AUTH_CLIENT`), which the backend only records (`uses_web`). Every client
   gets the same session lifetime: at least 30 days and at most 2 years, in between valid while the API was used within
   7 days (the browser keeps the cookie at most 400 days), see backend `SESSION_*`. Expired sessions show the login

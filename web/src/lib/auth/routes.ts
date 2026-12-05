@@ -15,17 +15,34 @@ export const TERMS_ROUTE = "/tos";
 /** The licences of the open source packages in the web app, linked from its settings and the landing page (web only) */
 export const LICENSES_ROUTE = "/licenses";
 
+/**
+ * The page the link of the verification email opens (VERIFY_URL of the mailserver, ?user_id=...&token=...). The iOS
+ * app opens it instead if it is installed (Universal Link, see app/.well-known/apple-app-site-association).
+ */
+export const VERIFY_EMAIL_ROUTE = "/verify-email";
+
+/**
+ * The page the link of the password reset email opens (RESET_URL of the mailserver, ?token=...), like
+ * VERIFY_EMAIL_ROUTE
+ */
+export const RESET_PASSWORD_ROUTE = "/reset-password";
+
 /** Routes that don't need a session. Signed-in users opening them are sent to HOME_ROUTE. */
 export function isPublicRoute(pathname: string): boolean {
   return pathname === AUTH_ROUTE || pathname.startsWith(`${AUTH_ROUTE}/`);
 }
 
 /**
- * Routes everyone can open, signed in or not, without redirects, the tab bar or the database (the landing page and the
- * legal pages and the licences)
+ * Routes everyone can open, signed in or not, without redirects, the tab bar or the database (the landing page, the
+ * legal pages, the licences and the pages of the emailed links)
  */
 export function isOpenRoute(pathname: string): boolean {
   return (
-    pathname === LANDING_ROUTE || pathname === PRIVACY_ROUTE || pathname === TERMS_ROUTE || pathname === LICENSES_ROUTE
+    pathname === LANDING_ROUTE ||
+    pathname === PRIVACY_ROUTE ||
+    pathname === TERMS_ROUTE ||
+    pathname === LICENSES_ROUTE ||
+    pathname === VERIFY_EMAIL_ROUTE ||
+    pathname === RESET_PASSWORD_ROUTE
   );
 }

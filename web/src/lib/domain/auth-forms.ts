@@ -54,3 +54,25 @@ export function signUpFormState(form: SignUpForm): SignUpFormState {
     !form.isLoading;
   return { usernameIssue, passwordRules, canSubmit };
 }
+
+export interface ResetPasswordFormState {
+  /** The rules of the new password, ticked off while typing */
+  passwordRules: { hasValidLength: boolean; hasEnoughKinds: boolean; passwordsMatch: boolean };
+  canSubmit: boolean;
+}
+
+/** The new password of the reset link: valid, repeated the same and not sent twice */
+export function resetPasswordFormState(
+  password: string,
+  passwordConfirmation: string,
+  isLoading: boolean,
+): ResetPasswordFormState {
+  const passwordRules = {
+    hasValidLength: hasValidLength(password),
+    hasEnoughKinds: hasEnoughKinds(password),
+    passwordsMatch: password !== "" && password === passwordConfirmation,
+  };
+  const canSubmit =
+    passwordRules.passwordsMatch && newPasswordProblem(password, passwordConfirmation) === null && !isLoading;
+  return { passwordRules, canSubmit };
+}

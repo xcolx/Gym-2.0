@@ -1,7 +1,7 @@
 // The requests of ios/Gym 2.0/Core/Services/AuthService.swift. Features use lib/auth/session.ts instead.
 
 import { send } from "../client";
-import type { AuthClient, AuthResponse } from "../dto";
+import type { AuthClient, AuthResponse, VerifyEmailResponse } from "../dto";
 
 /** The backend records which app logged in (uses_web), see AuthClient in lib/api/dto/auth.ts */
 const AUTH_CLIENT: AuthClient = "web";
@@ -23,10 +23,29 @@ export const authApi = {
     send<AuthResponse>({ method: "POST", path: "/auth/verify-email/resend", json: { email } }),
 
   /**
-   * Sends the email with the link to the password reset page of the backend. The response is the same whether or not
+   * Verifies the email with the user id and token of the link (/verify-email). Logs a new account in (sets the session
+   * cookie) if there is no valid session, see `loggedIn`. Fails with 401 for an invalid link, 403 for an expired one
+   * (the server sends a new one then).
+   */
+  verifyEmail: (userId: number, token: string) =>
+    send<VerifyEmailResponse>({
+      method: "POST",
+      path: "/auth/verify-email",
+      json: { client: AUTH_CLIENT, userId, token },
+    }),
+
+  /**
+   * Sends the email with the link to the password reset page (/reset-password). The response is the same whether or not
    * an account exists for the email.
    */
   forgotPassword: (email: string) => send<AuthResponse>({ method: "POST", path: "/auth/forgot-password", json: { email } }),
+
+  /**
+   * Sets the new password with the token of the link (/reset-password) and ends every session of the account. Fails
+   * with 401 for an invalid or expired link.
+   */
+  resetPassword: (token: string, password: string) =>
+    send<AuthResponse>({ method: "POST", path: "/auth/reset-password", json: { token, password } }),
 
   /** Ends the session on the server and clears the cookie. */
   logout: () => send<AuthResponse>({ method: "POST", path: "/auth/logout" }),

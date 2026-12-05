@@ -35,11 +35,14 @@ const PORT = process.env.MAILSERVER_PORT || 5003;
 
 app.use(express.json());
 
-// The user id and token are appended as ?user_id=...&token=...
-const VERIFY_URL = process.env.VERIFY_URL || 'http://localhost:5000/v1/auth/verify-email';
+// The page of the web app that verifies the email, which the iOS app opens instead if it is installed (Universal
+// Link, see web/src/app/.well-known/apple-app-site-association). The user id and token are appended as
+// ?user_id=...&token=...
+const VERIFY_URL = process.env.VERIFY_URL || 'http://localhost:3000/verify-email';
 
-// The token is appended as ?token=...
-const RESET_URL = process.env.RESET_URL || 'http://localhost:5000/v1/auth/reset-password';
+// The page of the web app that sets a new password, opened by the iOS app like VERIFY_URL. The token is appended as
+// ?token=...
+const RESET_URL = process.env.RESET_URL || 'http://localhost:3000/reset-password';
 
 // The login of the web app, which the emails about an existing account link to
 const LOGIN_URL = process.env.LOGIN_URL || 'http://localhost:3000/auth';

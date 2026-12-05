@@ -258,7 +258,7 @@ def login(client: TestClient, email: str, password: str = DEFAULT_PASSWORD, plat
 @pytest.fixture
 def make_user(outbox):
     """
-    Creates a user through the API like the apps do (sign up, open the verification link, log in) and returns it
+    Creates a user through the API like the apps do (sign up, open the verification link, which logs in) and returns it
     with a client that holds its session cookie.
     """
     counter = iter(range(1, 1000))
@@ -274,11 +274,15 @@ def make_user(outbox):
         mail = outbox.last("verification", email)
 
         if verify:
-            response = client.post("/v1/auth/verify-email", data={"user_id": mail.user_id, "token": mail.token})
+            # Opening the link logs the new account in. Without log_in it is opened elsewhere and logged out again.
+            verifying_client = client if log_in else new_client()
+            response = verifying_client.post(
+                "/v1/auth/verify-email", json={"client": "web", "user_id": mail.user_id, "token": mail.token}
+            )
             assert response.status_code == 200, response.text
-            if log_in:
-                response = login(client, email, password)
-                assert response.status_code == 200, response.text
+            assert response.json()["logged_in"] is True, response.text
+            if not log_in:
+                assert verifying_client.post("/v1/auth/logout").status_code == 200
 
         return ApiUser(client=client, id=mail.user_id, username=username, email=email, password=password)
 

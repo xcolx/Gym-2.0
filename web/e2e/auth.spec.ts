@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import { PASSWORD, createUser, logIn, newUsername, verifyEmail } from "./helpers";
+import { PASSWORD, createUser, logIn, newUsername, passwordResetToken, verificationLink } from "./helpers";
 
-test("signs up, verifies the email and logs in", async ({ page, request }) => {
+test("signs up, verifies the email with the link and is logged in on both pages", async ({ page, request }) => {
   const username = newUsername("signup");
   const email = `${username}@e2e.gym2.app`;
 
@@ -23,12 +23,37 @@ test("signs up, verifies the email and logs in", async ({ page, request }) => {
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("button", { name: "Didn't get it? Send it again" })).toBeVisible();
 
-  await verifyEmail(request, email);
+  // The link of the email in another tab logs in, the tab with the hint follows
+  const { userId, token } = await verificationLink(request, email);
+  const linkPage = await page.context().newPage();
+  await linkPage.goto(`/verify-email?user_id=${userId}&token=${encodeURIComponent(token)}`);
+  await linkPage.getByRole("button", { name: "Verify email" }).click();
+  await expect(linkPage).toHaveURL(/\/home$/);
+  await expect(linkPage.getByText(username)).toBeVisible();
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test("sets a new password with the link of the email", async ({ page, request }) => {
+  const user = await createUser(request);
+  await page.goto("/auth");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await page.getByPlaceholder("Email").fill(user.email);
+  await page.getByRole("button", { name: "Send link" }).click();
+  const token = await passwordResetToken(request, user.email);
+
+  await page.goto(`/reset-password?token=${encodeURIComponent(token)}`);
+  await page.getByPlaceholder("New password", { exact: true }).fill("New-E2e-Passw0rd");
+  await page.getByPlaceholder("Repeat new password").fill("New-E2e-Passw0rd");
+  await page.getByRole("button", { name: "Set new password" }).click();
+  await expect(page.getByText("Your password has been changed.")).toBeVisible();
+
   await page.getByRole("button", { name: "Go to log in" }).click();
-  await page.getByPlaceholder("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByPlaceholder("Email").fill(user.email);
+  await page.getByPlaceholder("Password").fill("New-E2e-Passw0rd");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByText(username)).toBeVisible();
 });
 
 test("refuses a wrong password", async ({ page, request }) => {

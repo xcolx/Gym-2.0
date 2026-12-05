@@ -86,8 +86,8 @@ services:
     environment:
       EMAIL_USER: ${EMAIL_USER}
       EMAIL_PASS: ${EMAIL_PASS}
-      VERIFY_URL: ${VERIFY_URL:-http://localhost:5000/v1/auth/verify-email}
-      RESET_URL: ${RESET_URL:-http://localhost:5000/v1/auth/reset-password}
+      VERIFY_URL: ${VERIFY_URL:-http://localhost:3000/verify-email}
+      RESET_URL: ${RESET_URL:-http://localhost:3000/reset-password}
       LOGIN_URL: ${LOGIN_URL:-http://localhost:3000/auth}
     networks:
       - mail

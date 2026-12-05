@@ -7,8 +7,8 @@ def email_of(username: str) -> str:
     return f"{username}@{TEST_EMAIL_DOMAIN}"
 
 
-def verify(client, mail, **headers):
-    return client.post("/v1/auth/verify-email", data={"user_id": mail.user_id, "token": mail.token}, headers=headers)
+def verify(client, mail, platform="web"):
+    return client.post("/v1/auth/verify-email", json={"client": platform, "user_id": mail.user_id, "token": mail.token})
 
 
 def test_signup_creates_unverified_user_and_sends_verification(client, outbox):
@@ -62,7 +62,7 @@ def test_signup_with_registered_email_gives_same_response_and_tells_the_account(
     assert run_sql('SELECT count(*) FROM "user"')[0][0] == 2
     # The account is untouched and the email carries a working password reset link
     assert login(new_client(), alice.email).status_code == 200
-    assert client.get("/v1/auth/reset-password", params={"token": mail.token}).status_code == 200
+    assert _reset(new_client(), mail.token, "New-Passw0rd").status_code == 200
 
 
 def test_signup_with_unverified_email_replaces_the_unverified_account(client, outbox):
@@ -220,41 +220,70 @@ def test_verify_email_with_wrong_token_is_rejected(client, outbox):
     signup(client, "alice", email_of("alice"))
     mail = outbox.last("verification")
 
-    response = client.post("/v1/auth/verify-email", data={"user_id": mail.user_id, "token": "wrong"})
+    response = client.post("/v1/auth/verify-email", json={"client": "web", "user_id": mail.user_id, "token": "wrong"})
 
     assert response.status_code == 401
     assert run_sql('SELECT active FROM "user" WHERE id = :id', id=mail.user_id)[0][0] is False
 
 
 def test_verify_email_of_unknown_user_is_rejected(client):
-    response = client.post("/v1/auth/verify-email", data={"user_id": 999, "token": "x"})
+    response = client.post("/v1/auth/verify-email", json={"client": "web", "user_id": 999, "token": "x"})
 
     assert response.status_code == 401
 
 
-def test_opening_verify_email_link_only_shows_the_confirm_button(client, outbox):
+def test_old_verify_email_link_redirects_to_the_web_app_without_verifying(client, outbox):
     signup(client, "alice", email_of("alice"))
     mail = outbox.last("verification")
 
-    page = client.get("/v1/auth/verify-email", params={"user_id": mail.user_id, "token": mail.token}, headers={"accept": "text/html"})
+    response = client.get(
+        "/v1/auth/verify-email", params={"user_id": mail.user_id, "token": mail.token}, follow_redirects=False
+    )
 
-    assert page.status_code == 200
-    assert 'method="post"' in page.text
+    assert response.status_code == 302
+    assert response.headers["location"] == f"http://localhost:3000/verify-email?user_id={mail.user_id}&token={mail.token}"
+    assert response.headers["referrer-policy"] == "no-referrer"
     assert login(client, email_of("alice")).status_code == 403
 
 
-def test_verify_email_link_in_browser_gets_html_page(client, outbox):
+def test_verify_email_logs_the_new_account_in(client, outbox):
     signup(client, "alice", email_of("alice"))
     mail = outbox.last("verification")
 
-    bad = client.post("/v1/auth/verify-email", data={"user_id": mail.user_id, "token": "wrong"}, headers={"accept": "text/html"})
-    good = verify(client, mail, accept="text/html")
+    response = verify(client, mail, platform="mobile")
 
-    assert bad.status_code == 400
-    assert bad.headers["content-type"].startswith("text/html")
-    assert good.status_code == 200
-    assert good.headers["content-type"].startswith("text/html")
-    assert good.headers["referrer-policy"] == "no-referrer"
+    assert response.status_code == 200
+    assert response.json()["logged_in"] is True
+    assert client.get("/v1/users/me").json()["id"] == mail.user_id
+    rows = run_sql('SELECT agent FROM session WHERE user_id = :id', id=mail.user_id)
+    assert rows == [("mobile",)]
+    assert run_sql('SELECT uses_ios, last_login IS NOT NULL FROM "user" WHERE id = :id', id=mail.user_id)[0] == (True, True)
+
+
+def test_verify_email_keeps_the_session_of_another_account(make_user, outbox):
+    bob = make_user("bob")
+    signup(new_client(), "alice", email_of("alice"))
+    mail = outbox.last("verification", email_of("alice"))
+
+    response = verify(bob.client, mail)
+
+    assert response.status_code == 200
+    assert response.json()["logged_in"] is False
+    assert "can now log in" in response.json()["message"]
+    assert bob.client.get("/v1/users/me").json()["id"] == bob.id
+    assert run_sql("SELECT count(*) FROM session WHERE user_id = :id", id=mail.user_id)[0][0] == 0
+
+
+def test_verify_email_link_logs_in_only_once(client, outbox):
+    signup(client, "alice", email_of("alice"))
+    mail = outbox.last("verification")
+    assert verify(client, mail).json()["logged_in"] is True
+
+    again = verify(new_client(), mail)
+
+    assert again.status_code == 200
+    assert again.json()["logged_in"] is False
+    assert "already verified" in again.json()["message"]
 
 
 def test_expired_verification_link_sends_new_one(client, outbox):
@@ -485,11 +514,9 @@ def test_forgot_password_for_deleted_account_resets_password_without_reenabling(
 
     mail = outbox.last("password_reset")
     assert mail.email == alice.email and mail.removal_date
-    response = client.post("/v1/auth/reset-password", data={
-        "token": mail.token, "password": "New-Passw0rd", "password_confirmation": "New-Passw0rd"
-    })
+    response = _reset(client, mail.token, "New-Passw0rd")
     assert response.status_code == 200
-    assert "still deleted" in response.text
+    assert "still deleted" in response.json()["message"]
     assert run_sql('SELECT deleted_at IS NOT NULL FROM "user" WHERE id = :id', id=alice.id)[0][0] is True
 
     # The old password stopped working, the new one reenables the account
@@ -505,25 +532,16 @@ def test_forgot_password_for_unknown_email_sends_nothing(client, outbox):
     assert outbox.mails == []
 
 
-def test_reset_password_page_shows_form_for_valid_token(make_user, outbox):
-    user = make_user()
-    user.client.post("/v1/auth/forgot-password", json={"email": user.email})
-    token = outbox.last("password_reset").token
+def test_old_reset_password_link_redirects_to_the_web_app(client):
+    response = client.get("/v1/auth/reset-password", params={"token": "a b"}, follow_redirects=False)
 
-    valid = user.client.get("/v1/auth/reset-password", params={"token": token})
-    invalid = user.client.get("/v1/auth/reset-password", params={"token": "wrong"})
-
-    assert valid.status_code == 200
-    assert "<form" in valid.text and token in valid.text
-    assert valid.headers["cache-control"] == "no-store"
-    assert invalid.status_code == 400
-    assert "<form" not in invalid.text
+    assert response.status_code == 302
+    assert response.headers["location"] == "http://localhost:3000/reset-password?token=a+b"
+    assert response.headers["cache-control"] == "no-store"
 
 
-def _reset(client, token, password, confirmation=None):
-    return client.post("/v1/auth/reset-password", data={
-        "token": token, "password": password, "password_confirmation": confirmation or password
-    })
+def _reset(client, token, password):
+    return client.post("/v1/auth/reset-password", json={"token": token, "password": password})
 
 
 def test_reset_password_sets_new_password_and_logs_out_everywhere(make_user, outbox):
@@ -534,25 +552,23 @@ def test_reset_password_sets_new_password_and_logs_out_everywhere(make_user, out
     response = _reset(new_client(), token, "New-Passw0rd")
 
     assert response.status_code == 200
-    assert "has been changed" in response.text
+    assert "has been changed" in response.json()["message"]
     assert user.client.get("/v1/users/me").status_code == 401
     assert login(new_client(), user.email, user.password).status_code == 401
     assert login(new_client(), user.email, "New-Passw0rd").status_code == 200
     # The link only works once
-    assert _reset(new_client(), token, "Other-Passw0rd").status_code == 400
+    assert _reset(new_client(), token, "Other-Passw0rd").status_code == 401
 
 
-def test_reset_password_rejects_mismatch_and_weak_password(make_user, outbox):
+def test_reset_password_rejects_weak_password(make_user, outbox):
     user = make_user()
     user.client.post("/v1/auth/forgot-password", json={"email": user.email})
     token = outbox.last("password_reset").token
 
-    mismatch = _reset(user.client, token, "New-Passw0rd", "Other-Passw0rd")
     weak = _reset(user.client, token, "lowercaseonly")
 
-    assert mismatch.status_code == weak.status_code == 400
-    assert "don&#x27;t match" in mismatch.text or "don't match" in mismatch.text
-    # The token is still valid after the rejected attempts
+    assert weak.status_code == 422
+    # The token is still valid after the rejected attempt
     assert _reset(user.client, token, "New-Passw0rd").status_code == 200
 
 
@@ -562,7 +578,7 @@ def test_reset_password_with_expired_token_is_rejected(make_user, outbox):
     token = outbox.last("password_reset").token
     run_sql('UPDATE "user" SET pw_reset_expire = now() - interval \'1 minute\' WHERE id = :id', id=user.id)
 
-    assert _reset(user.client, token, "New-Passw0rd").status_code == 400
+    assert _reset(user.client, token, "New-Passw0rd").status_code == 401
 
 
 def test_newer_reset_link_replaces_older_one(make_user, outbox):
@@ -572,7 +588,7 @@ def test_newer_reset_link_replaces_older_one(make_user, outbox):
     user.client.post("/v1/auth/forgot-password", json={"email": user.email})
     new_token = outbox.last("password_reset").token
 
-    assert _reset(user.client, old_token, "New-Passw0rd").status_code == 400
+    assert _reset(user.client, old_token, "New-Passw0rd").status_code == 401
     assert _reset(user.client, new_token, "New-Passw0rd").status_code == 200
 
 

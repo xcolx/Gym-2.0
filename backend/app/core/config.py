@@ -36,6 +36,11 @@ class Settings(BaseSettings):
                 "http://localhost:3000"],
         description="Allowed origins for cross-domain requests. Localhost origins are dropped in production."
     )
+    WEB_URL: str = Field(
+        default="http://localhost:3000",
+        description="Base URL of the web app, without a trailing slash. The links of emails sent before they opened the "
+                    "apps are redirected to its pages."
+    )
     MAILSERVER_URL: str = Field(
         default="http://localhost:5003",
         description="Base URL of the internal mailserver that sends the transactional emails."

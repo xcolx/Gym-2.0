@@ -63,6 +63,21 @@ final class FakeAuthService: AuthServicing {
         return "Check your emails."
     }
 
+    var verifications: [(userId: Int, token: String)] = []
+    var passwordResets: [(token: String, password: String)] = []
+
+    func verifyEmail(userId: Int, token: String) async throws -> String {
+        verifications.append((userId, token))
+        if let failure { throw failure }
+        return "Email verified."
+    }
+
+    func resetPassword(token: String, password: String) async throws -> String {
+        passwordResets.append((token, password))
+        if let failure { throw failure }
+        return "Your password has been changed."
+    }
+
     func logout() async {
         logoutCount += 1
     }

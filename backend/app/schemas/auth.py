@@ -53,6 +53,22 @@ class ResendVerificationRequest(BaseModel):
     )
 
 
+class VerifyEmailRequest(BaseAuthRequest):
+    user_id: int = Field(..., description="The user_id of the verification link.", examples=[42])
+    token: str = Field(..., max_length=255, description="The token of the verification link.")
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., max_length=255, description="The token of the password reset link.")
+    password: StrongPassword = Field(
+        ...,
+        min_length=PASSWORD_MIN_LENGTH,
+        max_length=PASSWORD_MAX_LENGTH,
+        description="The new password. Must be between 8 and 50 characters and contain at least two of: lowercase letters, uppercase letters, digits, special characters.",
+        examples=["Str0ngP@ssw0rd!"]
+    )
+
+
 class ForgotPasswordRequest(BaseModel):
     email: NormalizedEmail = Field(
         ...,
@@ -92,4 +108,13 @@ class AuthResponse(BaseModel):
         ...,
         description="A user-friendly message explaining the result of the action.",
         examples=["User registered successfully. Please check your emails.", "Successfully authenticated via Google.", "Logout successful."]
+    )
+
+
+class VerifyEmailResponse(AuthResponse):
+    logged_in: bool = Field(
+        ...,
+        description="Whether the response set a session cookie: the email of a new account was verified and the "
+        "request had no valid session. Not for a confirmed email change or an email that was already verified.",
+        examples=[True]
     )

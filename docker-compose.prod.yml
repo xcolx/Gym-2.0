@@ -113,6 +113,8 @@ services:
       DATABASE_URL: postgresql://gym2:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@db:5432/gym2_db
       MAILSERVER_URL: http://mailserver:5003
       ADMIN_HOST: admin.gym2.app
+      # The links of emails sent before they opened the apps are redirected to its pages
+      WEB_URL: https://gym2.app
       # The internal Ollama server that answers the AI conversations
       OLLAMA_URL: http://192.168.4.108:5000
       OLLAMA_MODEL: qwen3.5:4b-q4_K_M
@@ -184,8 +186,8 @@ services:
     environment:
       EMAIL_USER: ${EMAIL_USER:?EMAIL_USER must be set in .env}
       EMAIL_PASS: ${EMAIL_PASS:?EMAIL_PASS must be set in .env}
-      VERIFY_URL: https://api.gym2.app/v1/auth/verify-email
-      RESET_URL: https://api.gym2.app/v1/auth/reset-password
+      VERIFY_URL: https://gym2.app/verify-email
+      RESET_URL: https://gym2.app/reset-password
       LOGIN_URL: https://gym2.app/auth
       # The mail server is in the same DMZ (mail-vm on VM102), reached directly instead of out through VM100 and
       # back in through the public edge. By address, see SMTP_HOST in infra/mailserver/server.js.

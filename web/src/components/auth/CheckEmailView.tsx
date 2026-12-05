@@ -6,21 +6,27 @@ import { Spinner } from "@/components/ui/controls";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 
 import { AuthBackBar } from "./AuthParts";
-import { useResendVerification } from "./use-auth-forms";
+import { useLoginWhenVerified, useResendVerification } from "./use-auth-forms";
 
-/** The account can only be used once the email is verified with the link the server sent. */
+/**
+ * The account can only be used once the email is verified with the link the server sent. Logs in by itself once it
+ * is, with the password of the sign up or login.
+ */
 export function CheckEmailView({
   email,
+  password,
   message,
   onBack,
   showLogin,
 }: {
   email: string;
+  password: string;
   message: string;
   onBack: () => void;
   showLogin: () => void;
 }) {
   const { isLoading, resendMessage, resend } = useResendVerification(email);
+  useLoginWhenVerified(email, password);
 
   return (
     <main className="flex min-h-dvh flex-col bg-grouped pb-[calc(8px+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
@@ -37,7 +43,7 @@ export function CheckEmailView({
         <h1 className="mt-5 text-title font-bold">Check your email</h1>
         <p className="mt-2 text-secondary-label">
           We sent a link to <strong className="font-semibold text-foreground">{email}</strong>. Open it to verify your email
-          address, then come back and log in.
+          address. You&apos;ll be logged in here once it&apos;s verified.
         </p>
         {message && <p className="mt-3 text-footnote text-secondary-label">{message}</p>}
 

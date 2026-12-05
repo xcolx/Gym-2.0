@@ -78,6 +78,31 @@ final class AuthService {
         return try await api.send(.forgotPassword(request), as: AuthResponse.self).message
     }
 
+    /// Verifies the email with the link of the verification email (EmailLink). The server logs a new account in if
+    /// the app has no valid session, a confirmed email change reloads the profile of the signed-in user.
+    /// Returns the message to show.
+    func verifyEmail(userId: Int, token: String) async throws -> String {
+        let request = VerifyEmailRequest(userId: userId, token: token)
+        let response = try await api.send(.verifyEmail(request), as: VerifyEmailResponse.self)
+        if response.loggedIn {
+            currentUser = try? await userService.me()
+            state = .signedIn
+        } else if state != .signedOut {
+            currentUser = try? await userService.me()
+        }
+        return response.message
+    }
+
+    /// Sets the new password with the link of the password reset email (EmailLink). The server ends every session of
+    /// the account: if it was the one of the app, checking it again logs out. Returns the message to show.
+    func resetPassword(token: String, password: String) async throws -> String {
+        let response = try await api.send(.resetPassword(ResetPasswordRequest(token: token, password: password)), as: AuthResponse.self)
+        if state != .signedOut {
+            await restoreSession()
+        }
+        return response.message
+    }
+
     /// Ends the session on the server. Locally the user is always logged out, also if the request fails.
     func logout() async {
         try? await api.send(.logout)
@@ -110,6 +135,14 @@ private extension Endpoint {
 
     static func forgotPassword(_ request: ForgotPasswordRequest) -> Endpoint {
         Endpoint(method: .post, path: "/auth/forgot-password", body: .json(request))
+    }
+
+    static func verifyEmail(_ request: VerifyEmailRequest) -> Endpoint {
+        Endpoint(method: .post, path: "/auth/verify-email", body: .json(request))
+    }
+
+    static func resetPassword(_ request: ResetPasswordRequest) -> Endpoint {
+        Endpoint(method: .post, path: "/auth/reset-password", body: .json(request))
     }
 
     static let logout = Endpoint(method: .post, path: "/auth/logout")

@@ -23,7 +23,7 @@ export function SignUpView({
   setEmail: (email: string) => void;
   onBack: () => void;
   showLogin: () => void;
-  didSignUp: (email: string, message: string) => void;
+  didSignUp: (email: string, message: string, password: string) => void;
 }) {
   const form = useSignUp(email, setEmail, didSignUp);
   const { usernameIssue, passwordRules, error, isLoading, canSubmit } = form;

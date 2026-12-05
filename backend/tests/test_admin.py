@@ -380,7 +380,7 @@ def test_send_verification_email(admin, make_user, outbox):
     assert action(admin, "user", "send-verification", unverified.id).endswith("/user/list")
     assert [(m.kind, m.email) for m in outbox.mails] == [("verification", unverified.email)]
     # The link of the new email verifies the account
-    response = unverified.client.post("/v1/auth/verify-email", data={"user_id": unverified.id, "token": outbox.last().token})
+    response = unverified.client.post("/v1/auth/verify-email", json={"client": "web", "user_id": unverified.id, "token": outbox.last().token})
     assert response.status_code == 200, response.text
 
     # Users without an unverified email are refused, the other selected users get no email either

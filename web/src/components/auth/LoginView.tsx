@@ -21,7 +21,7 @@ export function LoginView({
   onBack: () => void;
   showSignUp: () => void;
   showForgotPassword: () => void;
-  showCheckEmail: (email: string, message: string) => void;
+  showCheckEmail: (email: string, message: string, password: string) => void;
 }) {
   const { password, setPassword, isLoading, error, canSubmit, submit } = useLogin(email, showCheckEmail);
 

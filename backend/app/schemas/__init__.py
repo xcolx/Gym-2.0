@@ -14,6 +14,9 @@ from app.schemas.auth import (
     OAuthAuthLoginRequest,
     OAuthAuthSignUpRequest,
     ResendVerificationRequest,
+    ResetPasswordRequest,
+    VerifyEmailRequest,
+    VerifyEmailResponse,
 )
 from app.schemas.chat import (
     AddMembersRequest,
@@ -81,6 +84,9 @@ __all__ = [
     "EmailSignUpRequest",
     "EmailLoginRequest",
     "ResendVerificationRequest",
+    "ResetPasswordRequest",
+    "VerifyEmailRequest",
+    "VerifyEmailResponse",
     "ForgotPasswordRequest",
     "OAuthAuthLoginRequest",
     "OAuthAuthSignUpRequest",

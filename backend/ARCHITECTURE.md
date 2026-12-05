@@ -57,8 +57,12 @@ Layers: `endpoints → services → db/queries`. Endpoints don't query the datab
 - Sub-resources and actions as nouns: `POST /chats/{id}/messages`, `PUT /chats/{id}/read-marker`,
   `POST /workout-schemes/{id}/performances`, `PUT /users/me/blocked-users/{id}`, `POST /chats/{id}/members/me`.
 - Things of the current user live under `/users/me/...` (friends, friend requests, blocked users).
-- `/v1/auth/*` keeps its action names (login, logout, signup, verify-email, reset-password): the emailed links
-  point to them.
+- `/v1/auth/*` keeps its action names (login, logout, signup, verify-email, reset-password).
+- The emailed links open pages of the web app (`/verify-email`, `/reset-password` on gym2.app), which the iOS app opens
+  instead if it is installed (Universal Links). Both apps send `POST /v1/auth/verify-email` and
+  `POST /v1/auth/reset-password` with JSON. Verifying the email of a new account logs it in (session cookie,
+  `logged_in`), unless the request has a valid session (e.g. another account on the device). The old links to
+  `GET /v1/auth/verify-email` and `GET /v1/auth/reset-password` redirect to `WEB_URL` until they've expired.
 - Static routes are registered before the `/{id}` routes of the same router, otherwise `/{id}` catches them.
 
 ## Batched workout changes
