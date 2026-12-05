@@ -175,9 +175,6 @@ jobs:
           udid=$(xcrun simctl list devices available --json \
             | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r,ds in sorted(d.items(), reverse=True) if "iOS" in r for x in ds if x["name"].startswith("iPhone")))')
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
-          # The first boot of a fresh simulator takes minutes, so it boots in the background while the app compiles.
-          # If it fails, xcodebuild boots the simulator itself.
-          nohup xcrun simctl boot "$udid" > /dev/null 2>&1 &
       - name: Build and test
         run: >-
           xcodebuild test
