@@ -142,14 +142,17 @@ jobs:
     outputs:
       ios: ${{ steps.filter.outputs.ios }}
     steps:
-      - uses: dorny/paths-filter@v4
+      # gh instead of a paths filter action, since the repository allows only a few third-party actions
+      - name: Find the changed parts
         id: filter
         if: github.event_name == 'pull_request'
-        with:
-          filters: |
-            ios:
-              - 'ios/**'
-              - '.github/workflows/ci.yml'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
+          if grep -qE '^(ios/|\.github/workflows/ci\.yml$)' <<< "$files"; then ios=true; else ios=false; fi
+          echo "ios=$ios" | tee -a "$GITHUB_OUTPUT"
 
   ios:
     name: iOS (build, unit tests)
