@@ -16,15 +16,125 @@ struct ExercisesView: View {
     @Binding var showExercisesView: Bool
     @Binding var exerciseList: [Exercise]
 
-    @State private var searchText = ""
-    @State private var selectedMuscleGroup: MuscleGroup?
-    @State private var selectedPrimaryMuscle: Muscle?
-    @State private var selectedEquipment: Equipment?
     /// In the order they were picked, the same exercise more than once if it was picked again
     @State private var picked: [Exercise] = []
     @State private var path: [Exercise] = []
 
     @State private var showCreateExerciseSheet: Bool = false
+
+    @Environment(UserSettings.self) private var userSettings
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ExerciseBrowser(onCreate: { showCreateExerciseSheet = true }) { exercise, label in
+                exerciseRow(exercise, label: label)
+            }
+            // By value, see StatsRoute
+            .navigationDestination(for: Exercise.self) { exercise in
+                ExerciseDetailView(exercise: exercise, picked: $picked)
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { showExercisesView = false }
+                }
+            }
+            .bottomActionBar {
+                if !picked.isEmpty {
+                    Button {
+                        picked.removeAll()
+                    } label: {
+                        Text("Clear")
+                            .font(.headline)
+                            .frame(height: 52)
+                            .padding(.horizontal, 16)
+                            .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+                Button(action: add) {
+                    Text(picked.isEmpty ? "Tap exercises to add them" : picked.count == 1 ? "Add 1 exercise" : "Add \(picked.count) exercises")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(picked.isEmpty)
+            }
+            .animation(.snappy(duration: 0.2), value: picked.isEmpty)
+        }
+        // A tap on a row picks the exercise, which only the small badge shows
+        .sensoryFeedback(trigger: picked.count) { old, new in
+            new > old ? .increase : .decrease
+        }
+        // Not on a view inside the stack: its presentations are created anew when the app goes to the background,
+        // which lost the input of the exercise being created
+        .fullScreenCover(isPresented: $showCreateExerciseSheet) {
+            CreateExerciseView(exercise: nil, deletedExercise: Binding.constant(false))
+        }
+    }
+
+    private func add() {
+        exerciseList.append(contentsOf: picked)
+        showExercisesView = false
+    }
+
+    // MARK: - Rows
+
+    private func exerciseRow(_ exercise: Exercise, label: ExerciseRowLabel) -> some View {
+        let positions = picked.indices.filter { picked[$0] == exercise }.map { $0 + 1 }
+        return HStack(spacing: 12) {
+            HStack(spacing: 12) {
+                label
+                Spacer(minLength: 4)
+                if !positions.isEmpty {
+                    PickedBadge(positions: positions)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                withAnimation(.snappy(duration: 0.2)) { picked.append(exercise) }
+            }
+
+            if !positions.isEmpty {
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        if let last = picked.lastIndex(of: exercise) { picked.remove(at: last) }
+                    }
+                } label: {
+                    Image(systemName: "minus.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Remove \(exercise.name) once")
+            }
+
+            // a button, not a NavigationLink, which would make the whole row open the details
+            Button {
+                path.append(exercise)
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.title3)
+                    .foregroundStyle(userSettings.appColor)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Details of \(exercise.name)")
+        }
+        .listRowBackground(positions.isEmpty ? Color(.secondarySystemGroupedBackground) : userSettings.appColor.opacity(0.1))
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Add") { picked.append(exercise) }
+    }
+}
+
+/// The list of all exercises of the exercise picker and the exercise library: searched, filtered by the chips above
+/// it, split by first letter, with "+" to create an exercise. `row` makes a row of an exercise from its label, the
+/// picker one that picks it and the library one that opens its details.
+struct ExerciseBrowser<Row: View>: View {
+
+    let onCreate: () -> Void
+    @ViewBuilder let row: (Exercise, ExerciseRowLabel) -> Row
+
+    @State private var searchText = ""
+    @State private var selectedMuscleGroup: MuscleGroup?
+    @State private var selectedPrimaryMuscle: Muscle?
+    @State private var selectedEquipment: Equipment?
 
     @Query(
         sort: [SortDescriptor(\Exercise.name, order: .forward)]
@@ -33,8 +143,6 @@ struct ExercisesView: View {
     @Query(sort: \MuscleGroup.name) private var muscleGroups: [MuscleGroup]
     @Query(sort: \Muscle.name) private var muscles: [Muscle]
     @Query(sort: \Equipment.name) private var equipment: [Equipment]
-
-    @Environment(UserSettings.self) private var userSettings
 
     private var filteredExercises: [Exercise] {
         var filteredExercises: [Exercise] = exercises
@@ -76,108 +184,68 @@ struct ExercisesView: View {
     var body: some View {
         let filtered = filteredExercises
         let details = RowDetails(muscleGroups: muscleGroups, equipment: equipment)
-        NavigationStack(path: $path) {
-            List {
-                if searchText.isEmpty {
-                    ForEach(Array(exercisesByLetter(filtered).enumerated()), id: \.element.letter) { index, group in
-                        Section {
-                            ForEach(group.exercises) { exercise in
-                                exerciseRow(exercise, details: details)
-                            }
-                        } header: {
-                            if index == 0 {
-                                Text("\(countText(filtered.count)) · \(group.letter)")
-                            } else {
-                                Text(group.letter)
-                            }
+        List {
+            if searchText.isEmpty {
+                ForEach(Array(exercisesByLetter(filtered).enumerated()), id: \.element.letter) { index, group in
+                    Section {
+                        ForEach(group.exercises) { exercise in
+                            row(exercise, label(exercise, details: details))
                         }
-                    }
-                } else {
-                    // Ranked by how well they match, so not split by letter
-                    Section(countText(filtered.count)) {
-                        ForEach(filtered) { exercise in
-                            exerciseRow(exercise, details: details)
+                    } header: {
+                        if index == 0 {
+                            Text("\(countText(filtered.count)) · \(group.letter)")
+                        } else {
+                            Text(group.letter)
                         }
                     }
                 }
-            }
-            .listSectionSpacing(.compact)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                filterChips
-                    .padding(.horizontal)
-                    .padding(.vertical, 8)
-                    .background(Color(.systemGroupedBackground))
-            }
-            .overlay {
-                if filtered.isEmpty {
-                    ContentUnavailableView {
-                        Label("No exercises found", systemImage: "magnifyingglass")
-                    } description: {
-                        Text(hasFilter ? "Try other filters or another search." : "Try another search, or create the exercise.")
-                    } actions: {
-                        Button("Create exercise") { showCreateExerciseSheet = true }
+            } else {
+                // Ranked by how well they match, so not split by letter
+                Section(countText(filtered.count)) {
+                    ForEach(filtered) { exercise in
+                        row(exercise, label(exercise, details: details))
                     }
                 }
             }
-            .navigationTitle("Exercises")
-            .navigationBarTitleDisplayMode(.inline)
-            // By value, see StatsRoute
-            .navigationDestination(for: Exercise.self) { exercise in
-                ExerciseDetailView(exercise: exercise, picked: $picked)
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { showExercisesView = false }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showCreateExerciseSheet = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel("Create exercise")
-                }
-            }
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always))
-            .bottomActionBar {
-                if !picked.isEmpty {
-                    Button {
-                        picked.removeAll()
-                    } label: {
-                        Text("Clear")
-                            .font(.headline)
-                            .frame(height: 52)
-                            .padding(.horizontal, 16)
-                            .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                }
-                Button(action: add) {
-                    Text(picked.isEmpty ? "Tap exercises to add them" : picked.count == 1 ? "Add 1 exercise" : "Add \(picked.count) exercises")
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(picked.isEmpty)
-            }
-            .animation(.snappy(duration: 0.2), value: picked.isEmpty)
         }
-        // A tap on a row picks the exercise, which only the small badge shows
-        .sensoryFeedback(trigger: picked.count) { old, new in
-            new > old ? .increase : .decrease
+        .listSectionSpacing(.compact)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            filterChips
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .background(Color(.systemGroupedBackground))
         }
-        // Not on a view inside the stack: its presentations are created anew when the app goes to the background,
-        // which lost the input of the exercise being created
-        .fullScreenCover(isPresented: $showCreateExerciseSheet) {
-            CreateExerciseView(exercise: nil, deletedExercise: Binding.constant(false))
+        .overlay {
+            if filtered.isEmpty {
+                ContentUnavailableView {
+                    Label("No exercises found", systemImage: "magnifyingglass")
+                } description: {
+                    Text(hasFilter ? "Try other filters or another search." : "Try another search, or create the exercise.")
+                } actions: {
+                    Button("Create exercise", action: onCreate)
+                }
+            }
         }
+        .navigationTitle("Exercises")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: onCreate) {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("Create exercise")
+            }
+        }
+        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always))
+    }
+
+    private func label(_ exercise: Exercise, details: RowDetails) -> ExerciseRowLabel {
+        let worked = [exercise].musclesWorked(in: muscles)
+        return ExerciseRowLabel(exercise: exercise, details: details.text(for: exercise), primaryMuscles: worked.primary, secondaryMuscles: worked.secondary)
     }
 
     private func countText(_ count: Int) -> String {
         count == 1 ? "1 exercise" : "\(count) exercises"
-    }
-
-    private func add() {
-        exerciseList.append(contentsOf: picked)
-        showExercisesView = false
     }
 
     // MARK: - Filters
@@ -205,63 +273,30 @@ struct ExercisesView: View {
             .padding(.vertical, 2)
         }
     }
+}
 
-    // MARK: - Rows
+/// The muscles worked on a body, the name and "Chest · Barbell" of an exercise in the exercise list
+struct ExerciseRowLabel: View {
 
-    private func exerciseRow(_ exercise: Exercise, details: RowDetails) -> some View {
-        let positions = picked.indices.filter { picked[$0] == exercise }.map { $0 + 1 }
-        let worked = [exercise].musclesWorked(in: muscles)
-        return HStack(spacing: 12) {
-            HStack(spacing: 12) {
-                HighlightedBodyView(primaryMuscles: worked.primary, secondaryMuscles: worked.secondary)
-                    .frame(width: 40, height: 48)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    ExerciseNameText(name: exercise.name, verified: exercise.verified)
-                        .font(.body.weight(.medium))
-                    Text(details.text(for: exercise))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 4)
-                if !positions.isEmpty {
-                    PickedBadge(positions: positions)
-                }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(.snappy(duration: 0.2)) { picked.append(exercise) }
-            }
+    let exercise: Exercise
+    let details: String
+    let primaryMuscles: [Muscle]
+    let secondaryMuscles: [Muscle]
 
-            if !positions.isEmpty {
-                Button {
-                    withAnimation(.snappy(duration: 0.2)) {
-                        if let last = picked.lastIndex(of: exercise) { picked.remove(at: last) }
-                    }
-                } label: {
-                    Image(systemName: "minus.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("Remove \(exercise.name) once")
+    var body: some View {
+        HStack(spacing: 12) {
+            HighlightedBodyView(primaryMuscles: primaryMuscles, secondaryMuscles: secondaryMuscles)
+                .frame(width: 40, height: 48)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                ExerciseNameText(name: exercise.name, verified: exercise.verified)
+                    .font(.body.weight(.medium))
+                Text(details)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-
-            // a button, not a NavigationLink, which would make the whole row open the details
-            Button {
-                path.append(exercise)
-            } label: {
-                Image(systemName: "info.circle")
-                    .font(.title3)
-                    .foregroundStyle(userSettings.appColor)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Details of \(exercise.name)")
         }
-        .listRowBackground(positions.isEmpty ? Color(.secondarySystemGroupedBackground) : userSettings.appColor.opacity(0.1))
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Add") { picked.append(exercise) }
     }
 }
 

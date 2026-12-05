@@ -20,14 +20,19 @@ enum NavigationDestination: Hashable {
     // the workout in progress to show
     case workout(Workout)
     case scheme(selectedScheme: WorkoutScheme)
-    // the details of an exercise of the workout in progress, without the button that adds it
+    // the details of an exercise of the workout in progress or the library, without the button that adds it
     case exercise(Exercise)
+    // all exercises, to look at and create them without a workout
+    case exerciseLibrary
 }
 
-/// The start of a workout: a free or a suggested one, or one of the user's own workouts
+/// The start of a workout: a free or a suggested one, or one of the user's own workouts. The exercise library below
+/// the two cards shows the exercises without starting one.
 struct WorkoutView: View {
 
     @Binding var navigationStackPath: [NavigationDestination]
+
+    @State private var showCreateExercise = false
 
     var body: some View {
         NavigationStack(path: $navigationStackPath) {
@@ -40,6 +45,11 @@ struct WorkoutView: View {
                         NavigationLink(value: NavigationDestination.suggestedWorkoutSettings) {
                             StartCard(title: "Suggested", subtitle: "Based on your week", systemImage: "sparkles")
                         }
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink(value: NavigationDestination.exerciseLibrary) {
+                        LibraryRow()
                     }
                     .buttonStyle(.plain)
 
@@ -70,12 +80,17 @@ struct WorkoutView: View {
                     SchemeWorkoutView(workoutScheme: scheme, navigationStackPath: $navigationStackPath)
                 case .exercise(let exercise):
                     ExerciseDetailView(exercise: exercise)
+                case .exerciseLibrary:
+                    ExerciseLibraryView(showCreateExercise: $showCreateExercise)
                 }
             }
-            
-            
         }
         .ignoresSafeArea(.keyboard)
+        // Not on the library inside the stack: its presentations are created anew when the app goes to the
+        // background, which lost the input of the exercise being created
+        .fullScreenCover(isPresented: $showCreateExercise) {
+            CreateExerciseView(exercise: nil, deletedExercise: Binding.constant(false))
+        }
     }
 }
 
@@ -107,6 +122,38 @@ private struct StartCard: View {
             }
         }
         .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground()
+        .contentShape(Rectangle())
+    }
+}
+
+/// The way to the exercise library, smaller than the start cards since it doesn't start a workout
+private struct LibraryRow: View {
+
+    @Environment(UserSettings.self) private var userSettings
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "books.vertical.fill")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(userSettings.appColor)
+                .frame(width: 36, height: 36)
+                .background(userSettings.appColor.opacity(0.15), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Exercise library")
+                    .font(.headline)
+                Text("Look at and create exercises")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground()
         .contentShape(Rectangle())
