@@ -19,8 +19,9 @@ final class AuthViewModel {
         case login
         case signUp
         case forgotPassword
-        /// After creating an account or logging in with an email that isn't verified yet
-        case checkEmail(email: String, message: String)
+        /// After creating an account or logging in with an email that isn't verified yet. The password logs in once the
+        /// email is verified.
+        case checkEmail(email: String, message: String, password: String)
     }
 
     @ObservationIgnored let auth: any AuthServicing
@@ -41,8 +42,8 @@ final class AuthViewModel {
     }
 
     /// Shows the hint to verify the email of the new account
-    func didSignUp(message: String) {
-        screen = .checkEmail(email: email, message: message)
+    func didSignUp(message: String, password: String) {
+        screen = .checkEmail(email: email, message: message, password: password)
     }
 }
 
@@ -81,7 +82,7 @@ final class LoginViewModel {
         } catch {
             // The verification hint offers to send the email again
             if case .server(_, "EmailVerificationError"?, _) = error as? APIError {
-                session.show(.checkEmail(email: session.trimmedEmail, message: error.localizedDescription))
+                session.show(.checkEmail(email: session.trimmedEmail, message: error.localizedDescription, password: password))
             } else {
                 errorMessage = error.localizedDescription
             }
@@ -157,7 +158,7 @@ final class SignUpViewModel {
         do {
             session.email = session.trimmedEmail
             let message = try await session.auth.signUp(email: session.email, password: password, username: username)
-            session.didSignUp(message: message)
+            session.didSignUp(message: message, password: password)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -206,22 +207,57 @@ final class ForgotPasswordViewModel {
 
 // MARK: - Check email
 
-/// The account can only be used once the email is verified with the link the server sent
+/// The account can only be used once the email is verified with the link the server sent. Logs in by itself once it
+/// is, with the password of the sign up or login.
 @MainActor
 @Observable
 final class CheckEmailViewModel {
 
+    /// How often CheckEmailView tries to log in while it is shown
+    static let loginInterval: Duration = .seconds(30)
+    /// The least time between two tries, also when the app is opened again (the login allows 5 a minute)
+    static let minimumLoginGap: TimeInterval = 5
+
     @ObservationIgnored private let auth: any AuthServicing
     let email: String
     let message: String
+    @ObservationIgnored private let password: String
 
     var isLoading = false
     var resendMessage: String?
 
-    init(auth: any AuthServicing, email: String, message: String) {
+    @ObservationIgnored private var isLoggingIn = false
+    @ObservationIgnored private var stopsLoggingIn = false
+    @ObservationIgnored private var lastLoginAttempt: Date
+
+    init(auth: any AuthServicing, email: String, message: String, password: String, now: Date = .now) {
         self.auth = auth
         self.email = email
         self.message = message
+        self.password = password
+        lastLoginAttempt = now
+    }
+
+    /// Logs in once the email is verified, e.g. with the link on another device: called when the app is opened again
+    /// and every `loginInterval` (useLoginWhenVerified in the web app). The login switches to the app. Stops for good
+    /// after a wrong password, e.g. when the email already had an account, so its failed logins don't add up.
+    func loginIfVerified(now: Date = .now) async {
+        guard !stopsLoggingIn, !isLoggingIn, now.timeIntervalSince(lastLoginAttempt) >= Self.minimumLoginGap else { return }
+        isLoggingIn = true
+        lastLoginAttempt = now
+        defer { isLoggingIn = false }
+        do {
+            try await auth.login(email: email, password: password)
+            stopsLoggingIn = true
+        } catch APIError.server(_, "EmailVerificationError"?, _) {
+            // Not verified yet
+        } catch APIError.unauthorized {
+            stopsLoggingIn = true
+        } catch APIError.server(let status, _, _) where status < 500 {
+            stopsLoggingIn = true
+        } catch {
+            // Offline, rate limited or a server error: tried again later
+        }
     }
 
     func resend() async {

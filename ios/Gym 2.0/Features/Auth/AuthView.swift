@@ -51,8 +51,11 @@ private struct AuthContentView: View {
                         SignUpView(model: SignUpViewModel(session: model), showLogin: { model.show(.login) })
                     case .forgotPassword:
                         ForgotPasswordView(model: ForgotPasswordViewModel(session: model))
-                    case .checkEmail(let email, let message):
-                        CheckEmailView(model: CheckEmailViewModel(auth: model.auth, email: email, message: message), showLogin: { model.show(.login) })
+                    case .checkEmail(let email, let message, let password):
+                        CheckEmailView(
+                            model: CheckEmailViewModel(auth: model.auth, email: email, message: message, password: password),
+                            showLogin: { model.show(.login) }
+                        )
                     }
                 }
         }
@@ -268,7 +271,8 @@ struct SignUpView: View {
     }
 }
 
-private struct PasswordRule: View {
+/// A rule of a new password, ticked off once it is met
+struct PasswordRule: View {
     let title: String
     let isMet: Bool
 
@@ -320,10 +324,12 @@ struct ForgotPasswordView: View {
 
 // MARK: - Check email
 
-/// The account can only be used once the email is verified with the link the server sent.
+/// The account can only be used once the email is verified with the link the server sent. Logs in by itself once it
+/// is: when the app is opened again and every `CheckEmailViewModel.loginInterval`.
 struct CheckEmailView: View {
 
     @State private var model: CheckEmailViewModel
+    @Environment(\.scenePhase) private var scenePhase
     let showLogin: () -> Void
 
     init(model: CheckEmailViewModel, showLogin: @escaping () -> Void) {
@@ -345,7 +351,7 @@ struct CheckEmailView: View {
                 .font(.title.bold())
                 .padding(.top, 20)
 
-            Text("We sent a link to **\(model.email)**. Open it to verify your email address, then come back and log in.")
+            Text("We sent a link to **\(model.email)**. Open it to verify your email address. You'll be logged in here once it's verified.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
@@ -393,6 +399,18 @@ struct CheckEmailView: View {
         .frame(maxWidth: .infinity)
         .background(Color(.systemGroupedBackground))
         .toolbarTitleDisplayMode(.inline)
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: CheckEmailViewModel.loginInterval)
+                guard !Task.isCancelled else { return }
+                await model.loginIfVerified()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await model.loginIfVerified() }
+            }
+        }
     }
 }
 
@@ -420,7 +438,7 @@ private struct AppMark: View {
 
 /// A screen of the login flow: a large heading, the content and a bottom part with the main button, which stays above
 /// the keyboard
-private struct AuthPage<Content: View, Bottom: View>: View {
+struct AuthPage<Content: View, Bottom: View>: View {
 
     var systemImage: String? = nil
     let title: String
@@ -470,7 +488,7 @@ private struct AuthPage<Content: View, Bottom: View>: View {
 }
 
 /// A rounded text field with an icon. Password fields have a button to show the password.
-private struct AuthTextField: View {
+struct AuthTextField: View {
 
     enum Kind { case email, username, password, newPassword }
 
@@ -562,7 +580,7 @@ private struct AuthCheckbox<Label: View>: View {
 }
 
 /// An error or success below the fields
-private struct AuthMessage: View {
+struct AuthMessage: View {
 
     enum Style { case error, success }
 
@@ -596,7 +614,7 @@ private struct AuthSwitchLink: View {
     }
 }
 
-private struct AuthButtonLabel: View {
+struct AuthButtonLabel: View {
     let title: String
     let isLoading: Bool
 

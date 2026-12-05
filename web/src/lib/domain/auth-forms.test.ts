@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { canSubmitForgotPassword, canSubmitLogin, signUpFormState, type SignUpForm } from "./auth-forms";
+import {
+  canSubmitForgotPassword,
+  canSubmitLogin,
+  resetPasswordFormState,
+  signUpFormState,
+  type SignUpForm,
+} from "./auth-forms";
 
 describe("canSubmitLogin", () => {
   it("needs an email that isn't only spaces and a password", () => {
@@ -66,5 +72,21 @@ describe("signUpFormState", () => {
     expect(state.usernameIssue).toBeNull();
     expect(state.passwordRules).toEqual({ hasValidLength: false, hasEnoughKinds: false, passwordsMatch: false });
     expect(state.canSubmit).toBe(false);
+  });
+});
+
+describe("resetPasswordFormState", () => {
+  it("can be sent with a valid password repeated the same", () => {
+    expect(resetPasswordFormState("Secret123", "Secret123", false)).toEqual({
+      passwordRules: { hasValidLength: true, hasEnoughKinds: true, passwordsMatch: true },
+      canSubmit: true,
+    });
+  });
+
+  it("needs a valid password, the same twice and no running request", () => {
+    expect(resetPasswordFormState("Secret123", "", false).canSubmit).toBe(false);
+    expect(resetPasswordFormState("Secret123", "Secret124", false).canSubmit).toBe(false);
+    expect(resetPasswordFormState("short", "short", false).canSubmit).toBe(false);
+    expect(resetPasswordFormState("Secret123", "Secret123", true).canSubmit).toBe(false);
   });
 });

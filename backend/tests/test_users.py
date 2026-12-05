@@ -156,7 +156,7 @@ def test_email_change_takes_effect_after_verification(make_user, outbox):
     assert user.client.get("/v1/users/me").json()["email"] == user.email
     assert login(new_client(), user.email).status_code == 200
 
-    verified = user.client.post("/v1/auth/verify-email", data={"user_id": mail.user_id, "token": mail.token})
+    verified = user.client.post("/v1/auth/verify-email", json={"client": "web", "user_id": mail.user_id, "token": mail.token})
 
     assert verified.status_code == 200
     assert "new email" in verified.json()["message"]
@@ -190,7 +190,7 @@ def test_email_change_to_registered_email_looks_like_a_change_but_only_notifies_
     # Nothing changed: the pending change to the other address is kept and works
     assert run_sql('SELECT email, email_change FROM "user" WHERE id = :id', id=alice.id)[0] == (alice.email, other)
     mail = outbox.last("verification", other)
-    alice.client.post("/v1/auth/verify-email", data={"user_id": mail.user_id, "token": mail.token})
+    alice.client.post("/v1/auth/verify-email", json={"client": "web", "user_id": mail.user_id, "token": mail.token})
     assert alice.client.get("/v1/users/me").json()["email"] == other
 
 
@@ -205,7 +205,7 @@ def test_email_change_to_current_email_cancels_pending_change(make_user, outbox)
     assert "cancelled" in response.json()["message"]
     assert run_sql('SELECT email_change FROM "user" WHERE id = :id', id=user.id)[0][0] is None
     # The link of the cancelled change doesn't change the email anymore
-    user.client.post("/v1/auth/verify-email", data={"user_id": mail.user_id, "token": mail.token})
+    user.client.post("/v1/auth/verify-email", json={"client": "web", "user_id": mail.user_id, "token": mail.token})
     assert user.client.get("/v1/users/me").json()["email"] == user.email
 
 
@@ -216,7 +216,7 @@ def test_email_change_fails_if_address_was_registered_meanwhile(make_user, outbo
     mail = outbox.last("verification", new_email)
     assert signup(client, "contester", new_email).status_code == 201
 
-    response = user.client.post("/v1/auth/verify-email", data={"user_id": mail.user_id, "token": mail.token})
+    response = user.client.post("/v1/auth/verify-email", json={"client": "web", "user_id": mail.user_id, "token": mail.token})
 
     assert response.status_code == 403
     assert user.client.get("/v1/users/me").json()["email"] == user.email
@@ -239,7 +239,7 @@ def test_resend_email_change_sends_the_same_link_again(make_user, outbox):
     assert again is not first
     assert (again.token, again.reason) == (first.token, "email_change")
 
-    assert user.client.post("/v1/auth/verify-email", data={"user_id": again.user_id, "token": again.token}).status_code == 200
+    assert user.client.post("/v1/auth/verify-email", json={"client": "web", "user_id": again.user_id, "token": again.token}).status_code == 200
     assert user.client.get("/v1/users/me").json()["email"] == new_email
 
 

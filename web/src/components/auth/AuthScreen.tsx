@@ -14,8 +14,8 @@ type Screen =
   | { kind: "login" }
   | { kind: "signUp" }
   | { kind: "forgotPassword" }
-  /** After creating an account or logging in with an email that isn't verified yet */
-  | { kind: "checkEmail"; email: string; message: string };
+  /** After creating an account or logging in with an email that isn't verified yet, logs in once it is verified */
+  | { kind: "checkEmail"; email: string; message: string; password: string };
 
 /**
  * Port of AuthView.swift. At most one screen is on top of the welcome screen: switching between the login and creating
@@ -52,7 +52,9 @@ export function AuthScreen() {
           onBack={back}
           showSignUp={() => show({ kind: "signUp" })}
           showForgotPassword={() => show({ kind: "forgotPassword" })}
-          showCheckEmail={(checkedEmail, message) => show({ kind: "checkEmail", email: checkedEmail, message })}
+          showCheckEmail={(checkedEmail, message, password) =>
+            show({ kind: "checkEmail", email: checkedEmail, message, password })
+          }
         />
       );
     case "signUp":
@@ -62,14 +64,22 @@ export function AuthScreen() {
           setEmail={setEmail}
           onBack={back}
           showLogin={() => show({ kind: "login" })}
-          didSignUp={(signedUpEmail, message) => show({ kind: "checkEmail", email: signedUpEmail, message })}
+          didSignUp={(signedUpEmail, message, password) =>
+            show({ kind: "checkEmail", email: signedUpEmail, message, password })
+          }
         />
       );
     case "forgotPassword":
       return <ForgotPasswordView email={email} setEmail={setEmail} onBack={back} />;
     case "checkEmail":
       return (
-        <CheckEmailView email={screen.email} message={screen.message} onBack={back} showLogin={() => show({ kind: "login" })} />
+        <CheckEmailView
+          email={screen.email}
+          password={screen.password}
+          message={screen.message}
+          onBack={back}
+          showLogin={() => show({ kind: "login" })}
+        />
       );
   }
 }

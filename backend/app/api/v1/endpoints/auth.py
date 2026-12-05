@@ -1,15 +1,15 @@
-from html import escape
-from typing import Annotated
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, BackgroundTasks, Form, Request, Response, status
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, BackgroundTasks, Request, Response, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.cookies import SESSION_COOKIE_NAME, clear_session_cookie, set_session_cookie
 from app.core.deps import DbSession
-from app.core.errors import AuthenticationError, EmailVerificationError, FeatureNotImplementedError, WeakPasswordError
+from app.core.errors import FeatureNotImplementedError
 from app.core.rate_limit import limiter
-from app.core.security import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
+from app.db.queries.session import check_session_token
 from app.schemas import (
     AuthResponse,
     EmailLoginRequest,
@@ -18,6 +18,9 @@ from app.schemas import (
     OAuthAuthLoginRequest,
     OAuthAuthSignUpRequest,
     ResendVerificationRequest,
+    ResetPasswordRequest,
+    VerifyEmailRequest,
+    VerifyEmailResponse,
 )
 from app.services import auth_service, mail_service
 
@@ -29,6 +32,7 @@ SIGNUP_MESSAGE = (
 )
 RESEND_MESSAGE = "If an unverified account exists for this email, a verification email has been sent."
 FORGOT_PASSWORD_MESSAGE = "If an account exists for this email, we sent you a link to reset your password."
+VERIFIED_AND_LOGGED_IN_MESSAGE = "Your email is verified. Welcome to Gym 2.0!"
 
 
 @router.post("/signup/email", status_code=status.HTTP_201_CREATED, response_model=AuthResponse)
@@ -94,46 +98,43 @@ def resend_verification_email(
     return {"success": True, "message": RESEND_MESSAGE}
 
 
-@router.get("/verify-email", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/verify-email", include_in_schema=False)
 @limiter.limit("10/minute")
-def verify_email_page(request: Request, user_id: int, token: str):
+def verify_email_link(request: Request, user_id: int, token: str):
     """
-    The page the link of the verification email opens. It only shows a button that submits the verification,
-    because email link scanners open links with GET and would otherwise verify the email or trigger new emails.
+    The verification links of emails sent before the links opened the apps (VERIFY_URL of the mailserver) lead here.
+    Redirects to the page of the web app, which the iOS app opens instead if it is installed. Can be removed once
+    those links have expired (EMAIL_VERIFY_EXPIRE_HOURS after the release).
     """
-    content = f"""
-    <form method="post" action="verify-email">
-        <input type="hidden" name="user_id" value="{user_id}">
-        <input type="hidden" name="token" value="{escape(token)}">
-        <button type="submit">Verify my email</button>
-    </form>"""
-    return _simple_page("Verify Email", content)
+    return _redirect_to_web_app("/verify-email", {"user_id": user_id, "token": token})
 
 
-@router.post("/verify-email", status_code=status.HTTP_200_OK, response_model=AuthResponse)
+@router.post("/verify-email", status_code=status.HTTP_200_OK, response_model=VerifyEmailResponse)
 @limiter.limit("5/minute")
 def verify_email(
     request: Request,
-    user_id: Annotated[int, Form()],
-    token: Annotated[str, Form()],
+    payload: VerifyEmailRequest,
+    response: Response,
     db: Session = DbSession
 ):
     """
-    Submitted by the button of the verification page. Validates the token and marks the email as verified.
-    If the link has expired, a new verification email is sent automatically.
-    Browsers get a simple HTML page with the result, API clients that ask for JSON get the usual JSON response and errors.
+    Sent by the apps for the link of the verification email (/verify-email of the web app). Validates the token and
+    marks the email as verified. If the link has expired, a new verification email is sent automatically.
+    The email of a new account is verified and the request has no valid session (e.g. not logged in as someone else
+    on the device): the user is logged in right away, with an HTTP-only session cookie like the login sets.
     """
-    if not _wants_html(request):
-        message = auth_service.verify_email(db, user_id, token)
-        return {"success": True, "message": message}
+    verification = auth_service.verify_email(db, payload.user_id, payload.token)
+    user = verification.signup_user
 
-    try:
-        message = auth_service.verify_email(db, user_id, token)
-    except (AuthenticationError, EmailVerificationError) as error:
-        # Invalid or expired link (an expired one already sent a new email if possible)
-        return _simple_page("Verify Email", f"<p>{escape(error.message)}</p>", status_code=status.HTTP_400_BAD_REQUEST)
+    if user is None or user.deleted_at is not None or _has_valid_session(request, db):
+        return {"success": True, "message": verification.message, "logged_in": False}
 
-    return _simple_page("Verify Email", f"<p>{escape(message)}</p>")
+    raw_token, max_age_seconds = auth_service.start_session(
+        db, user, payload.client, request.client.host if request.client else None
+    )
+    set_session_cookie(response, raw_token, max_age_seconds)
+
+    return {"success": True, "message": VERIFIED_AND_LOGGED_IN_MESSAGE, "logged_in": True}
 
 
 @router.post("/forgot-password", status_code=status.HTTP_200_OK, response_model=AuthResponse)
@@ -145,7 +146,7 @@ def forgot_password(
     db: Session = DbSession
 ):
     """
-    Sends an email with a link to the password reset page (GET /reset-password), also for an account its user
+    Sends an email with a link to the password reset page (/reset-password of the web app), also for an account its user
     deleted: the email then explains that only logging in reenables the account.
     The response is the same whether or not an account exists for the email.
     """
@@ -163,49 +164,37 @@ def forgot_password(
     return {"success": True, "message": FORGOT_PASSWORD_MESSAGE}
 
 
-@router.get("/reset-password", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/reset-password", include_in_schema=False)
 @limiter.limit("10/minute")
-def reset_password_page(
-    request: Request,
-    token: str = "",
-    db: Session = DbSession
-):
-    """The page the link of the password reset email opens: a form to set a new password."""
-    try:
-        auth_service.get_user_for_password_reset(db, token)
-    except AuthenticationError as error:
-        return _reset_password_page(message=error.message, status_code=status.HTTP_400_BAD_REQUEST)
-
-    return _reset_password_page(token=token)
+def reset_password_link(request: Request, token: str = ""):
+    """
+    The password reset links of emails sent before the links opened the apps (RESET_URL of the mailserver) lead here.
+    Redirects to the page of the web app, which the iOS app opens instead if it is installed. Can be removed once
+    those links have expired (PASSWORD_RESET_EXPIRE_MINUTES after the release).
+    """
+    return _redirect_to_web_app("/reset-password", {"token": token})
 
 
-@router.post("/reset-password", response_class=HTMLResponse, include_in_schema=False)
+@router.post("/reset-password", status_code=status.HTTP_200_OK, response_model=AuthResponse)
 @limiter.limit("5/minute")
 def reset_password(
     request: Request,
-    token: Annotated[str, Form()],
-    password: Annotated[str, Form(max_length=PASSWORD_MAX_LENGTH)],
-    password_confirmation: Annotated[str, Form(max_length=PASSWORD_MAX_LENGTH)],
+    payload: ResetPasswordRequest,
     db: Session = DbSession
 ):
-    """Sets the new password submitted by the form of the reset page and logs the user out on all devices."""
-    if password != password_confirmation:
-        return _reset_password_page(token=token, error="The passwords don't match.", status_code=status.HTTP_400_BAD_REQUEST)
-
-    try:
-        deleted = auth_service.reset_password(db, token, password)
-    except AuthenticationError as error:
-        return _reset_password_page(message=error.message, status_code=status.HTTP_400_BAD_REQUEST)
-    except WeakPasswordError as error:
-        return _reset_password_page(token=token, error=error.message, status_code=status.HTTP_400_BAD_REQUEST)
+    """
+    Sent by the apps for the link of the password reset email (/reset-password of the web app). Sets the new password
+    and logs the user out on all devices, the user logs in with the new password afterwards.
+    """
+    deleted = auth_service.reset_password(db, payload.token, payload.password)
 
     if deleted:
-        return _reset_password_page(message=(
-            "Your password has been changed. Your account is still deleted: log in with your new password in the app "
-            "to reenable it."
-        ))
+        return {"success": True, "message": (
+            "Your password has been changed. Your account is still deleted: log in with your new password to "
+            "reenable it."
+        )}
 
-    return _reset_password_page(message="Your password has been changed. You can now log in with your new password in the app.")
+    return {"success": True, "message": "Your password has been changed. You can now log in with your new password."}
 
 
 @router.post("/signup/oauth", status_code=status.HTTP_201_CREATED, response_model=AuthResponse)
@@ -279,65 +268,16 @@ def logout(
     return {"success": True, "message": "Logout successful."}
 
 
-# The pages have no scripts and only post to themselves. No referrer, so the token of the URL isn't passed on.
-PAGE_HEADERS = {
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
-    "Referrer-Policy": "no-referrer",
-    "Cache-Control": "no-store",
-}
+def _has_valid_session(request: Request, db: Session) -> bool:
+    """Whether the request carries the cookie of a valid session, e.g. of another account logged in on the device."""
+    raw_token = request.cookies.get(SESSION_COOKIE_NAME)
+    return raw_token is not None and check_session_token(db, raw_token=raw_token) is not None
 
 
-def _wants_html(request: Request) -> bool:
-    """True for browsers opening a link of an email, which ask for text/html, unlike the API clients (application/json)."""
-    return "text/html" in request.headers.get("accept", "")
-
-
-def _simple_page(title: str, content: str, status_code: int = status.HTTP_200_OK) -> HTMLResponse:
-    """Renders a minimal page with the title and the already escaped HTML content."""
-    html = f"""<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{escape(title)} - Gym 2.0</title>
-    <style>
-        body {{ font-family: -apple-system, system-ui, sans-serif; max-width: 400px; margin: 40px auto; padding: 0 16px; }}
-        input, button {{ display: block; width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px; font-size: 16px; }}
-        .error {{ color: #d00; }}
-        .hint {{ color: #666; font-size: 13px; }}
-    </style>
-</head>
-<body>
-    <h1>{escape(title)}</h1>
-    {content}
-</body>
-</html>"""
-
-    return HTMLResponse(html, status_code=status_code, headers=PAGE_HEADERS)
-
-
-def _reset_password_page(
-    token: str | None = None,
-    error: str | None = None,
-    message: str | None = None,
-    status_code: int = status.HTTP_200_OK
-) -> HTMLResponse:
-    """
-    Renders the password reset page: the form if a token is given (with an error above it, if any),
-    otherwise only the message, e.g. after the reset or for an invalid link.
-    """
-    if token is not None:
-        error_html = f'<p class="error">{escape(error)}</p>' if error else ""
-        content = f"""
-        {error_html}
-        <form method="post" action="reset-password">
-            <input type="hidden" name="token" value="{escape(token)}">
-            <input type="password" name="password" placeholder="New password" autocomplete="new-password" minlength="{PASSWORD_MIN_LENGTH}" maxlength="{PASSWORD_MAX_LENGTH}" required>
-            <input type="password" name="password_confirmation" placeholder="Repeat new password" autocomplete="new-password" minlength="{PASSWORD_MIN_LENGTH}" maxlength="{PASSWORD_MAX_LENGTH}" required>
-            <p class="hint">{PASSWORD_MIN_LENGTH} to {PASSWORD_MAX_LENGTH} characters with at least two of: lowercase letters, uppercase letters, digits, special characters.</p>
-            <button type="submit">Set new password</button>
-        </form>"""
-    else:
-        content = f"<p>{escape(message or '')}</p>"
-
-    return _simple_page("Reset Password", content, status_code=status_code)
+def _redirect_to_web_app(path: str, params: dict[str, str | int]) -> RedirectResponse:
+    """Redirects to the page of the web app. No referrer, so the token of the URL isn't passed on."""
+    return RedirectResponse(
+        f"{settings.WEB_URL}{path}?{urlencode(params)}",
+        status_code=status.HTTP_302_FOUND,
+        headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"},
+    )

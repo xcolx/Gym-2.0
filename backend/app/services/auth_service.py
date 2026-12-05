@@ -196,11 +196,25 @@ def resend_verification_email(db: Session, email: str) -> tuple[User, str] | Non
     return user, raw_token
 
 
-def verify_email(db: Session, user_id: int, token: str) -> str:
+ALREADY_VERIFIED_MESSAGE = "Email is already verified. You can log in."
+EMAIL_CHANGED_MESSAGE = "Your new email is confirmed. Use it to log in from now on."
+EMAIL_VERIFIED_MESSAGE = "Email verified successfully! You can now log in."
+
+
+class EmailVerification(NamedTuple):
+    """
+    The message to show and the account of a signup whose email was just verified, which the link may log in.
+    signup_user is None for a confirmed email change and for an email that was already verified.
+    """
+    message: str
+    signup_user: User | None = None
+
+
+def verify_email(db: Session, user_id: int, token: str) -> EmailVerification:
     user = crud_users.get_user_by_id(db, user_id)
 
     if user and user.active and not user.email_verify_token:
-        return "Email is already verified. You can log in."
+        return EmailVerification(ALREADY_VERIFIED_MESSAGE)
 
     if (
         not user
@@ -226,8 +240,8 @@ def verify_email(db: Session, user_id: int, token: str) -> str:
     db.flush()
 
     if is_email_change:
-        return "Your new email is confirmed. Use it to log in from now on."
-    return "Email verified successfully! You can now log in."
+        return EmailVerification(EMAIL_CHANGED_MESSAGE)
+    return EmailVerification(EMAIL_VERIFIED_MESSAGE, user)
 
 
 def login_with_email(db: Session, payload: EmailLoginRequest, ip_address: str | None) -> tuple[str, int, User | None]:
@@ -254,21 +268,30 @@ def login_with_email(db: Session, payload: EmailLoginRequest, ip_address: str | 
     if reenabled:
         crud_users.restore_deleted_user(user)
 
+    raw_token, max_age_seconds = start_session(db, user, payload.client, ip_address)
+    return raw_token, max_age_seconds, user if reenabled else None
+
+
+def start_session(db: Session, user: User, client: Literal["mobile", "web"], ip_address: str | None) -> tuple[str, int]:
+    """
+    Logs the user in: creates a session for the client and records the login.
+    Returns the raw session token and its maximum lifetime in seconds.
+    """
     crud_users.update_on_successful_login(db, user.id)
 
-    if payload.client == "mobile":
+    if client == "mobile":
         user.uses_ios = True
     else:
         user.uses_web = True
 
     raw_token = security.generate_session_token()
-    crud_session.create_session(db, user_id=user.id, raw_token=raw_token, agent=payload.client, ip_address=ip_address)
+    crud_session.create_session(db, user_id=user.id, raw_token=raw_token, agent=client, ip_address=ip_address)
 
     db.commit()
 
     # The cookie lives as long as the session can at most, the database decides whether it is still valid
     max_lifetime = crud_session.get_session_lifetime().max
-    return raw_token, int(max_lifetime.total_seconds()), user if reenabled else None
+    return raw_token, int(max_lifetime.total_seconds())
 
 
 INVALID_RESET_LINK_MESSAGE = "This password reset link is invalid or has expired. Please request a new one."

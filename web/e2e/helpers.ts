@@ -28,10 +28,25 @@ export async function verificationLink(request: APIRequestContext, email: string
   return { userId: found!.user_id, token: found!.token };
 }
 
-/** Opens the link of the verification email like the user would (the page posts the form) */
+/** The token of the newest password reset email the backend sent to the address */
+export async function passwordResetToken(request: APIRequestContext, email: string): Promise<string> {
+  let found: { token: string } | undefined;
+  await expect
+    .poll(async () => {
+      const emails = await (await request.get(`${MAIL_URL}/emails`, { params: { email } })).json();
+      found = emails.filter((mail: { kind: string }) => mail.kind === "password-reset").at(-1);
+      return found;
+    })
+    .toBeTruthy();
+  return found!.token;
+}
+
+/** Verifies the email through the API, like the page of the link (/verify-email) does */
 export async function verifyEmail(request: APIRequestContext, email: string): Promise<number> {
   const { userId, token } = await verificationLink(request, email);
-  const response = await request.post(`${BACKEND_URL}/v1/auth/verify-email`, { form: { user_id: userId, token } });
+  const response = await request.post(`${BACKEND_URL}/v1/auth/verify-email`, {
+    data: { client: "web", user_id: userId, token },
+  });
   expect(response.ok()).toBe(true);
   return userId;
 }

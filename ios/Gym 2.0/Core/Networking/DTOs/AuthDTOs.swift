@@ -39,3 +39,22 @@ struct AuthResponse: Decodable {
     let success: Bool
     let message: String
 }
+
+struct VerifyEmailRequest: Encodable {
+    var client: AuthClient = .mobile
+    let userId: Int
+    let token: String
+}
+
+struct VerifyEmailResponse: Decodable {
+    let success: Bool
+    let message: String
+    /// Whether the server set a session cookie: the email of a new account was verified and the request had no valid
+    /// session. Not for a confirmed email change or an email that was already verified.
+    let loggedIn: Bool
+}
+
+struct ResetPasswordRequest: Encodable {
+    let token: String
+    let password: String
+}

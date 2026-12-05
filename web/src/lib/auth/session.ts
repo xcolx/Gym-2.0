@@ -168,15 +168,39 @@ export async function login(email: string, password: string): Promise<void> {
   // The login replaces the cookie: from now on the stored user (e.g. the one whose session ended) must not be
   // restored or synced anymore, its database stays for its next login. If the login or GET /users/me fails, nobody
   // is stored and the next start shows the login.
-  writeStoredSession(null);
-  closeUserDb();
-  sessionStore.set({ status: "signedOut", userId: null, currentUser: null });
+  endSession();
   await authApi.loginWithEmail(email, password);
-  // Unlike iOS, the id of the user is needed for the database, so this has to succeed
-  const me = await userApi.me();
-  writeStoredSession({ userId: me.id });
-  await openAccountDb(me);
-  sessionStore.set({ status: "signedIn", userId: me.id, currentUser: me });
+  await openNewSession();
+}
+
+/**
+ * Verifies the email with the link of the verification email (/verify-email). The server logs a new account in if
+ * this browser has no valid session (`loggedIn`), the database of the user is opened then. A confirmed email change
+ * reloads the profile if someone is signed in. Throws an ApiError: 401 for an invalid link, 403 with the code
+ * "EmailVerificationError" for an expired one (the server sent a new one if it could), `transport` if offline.
+ */
+export async function verifyEmail(userId: number, token: string): Promise<{ message: string; loggedIn: boolean }> {
+  const { message, loggedIn } = await authApi.verifyEmail(userId, token);
+  if (loggedIn) {
+    // The cookie is new: like after a login, the stored user must not be restored or synced anymore
+    endSession();
+    await openNewSession();
+  } else if (isSessionActive(sessionStore.get())) {
+    void restoreSession();
+  }
+  return { message, loggedIn };
+}
+
+/**
+ * Sets the new password with the link of the password reset email (/reset-password). The server ends every session
+ * of the account: if it was the signed-in one, checking the session again signs out (keeping the database for the
+ * next login, like `handleSessionEnded`). Returns the message to show. Throws an ApiError: 401 for an invalid or
+ * expired link.
+ */
+export async function resetPassword(token: string, password: string): Promise<string> {
+  const { message } = await authApi.resetPassword(token, password);
+  if (isSessionActive(sessionStore.get())) await restoreSession();
+  return message;
 }
 
 /** Creates the account and sends the verification email. Returns the message to show. */
@@ -258,4 +282,13 @@ function endSession(): void {
   writeStoredSession(null);
   closeUserDb();
   sessionStore.set({ status: "signedOut", userId: null, currentUser: null });
+}
+
+/** After the server set a new session cookie: stores its user and opens the database */
+async function openNewSession(): Promise<void> {
+  // Unlike iOS, the id of the user is needed for the database, so this has to succeed
+  const me = await userApi.me();
+  writeStoredSession({ userId: me.id });
+  await openAccountDb(me);
+  sessionStore.set({ status: "signedIn", userId: me.id, currentUser: me });
 }

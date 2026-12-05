@@ -56,6 +56,7 @@ The settings are read from environment variables, or from a `.env` file in `back
 | `ENVIRONMENT` | `development` | `development`, `staging` or `production`. Outside development the cookies are secure, in production the API docs are off |
 | `SECRET_KEY` | placeholder | Derives the email verification tokens, required in production (`openssl rand -hex 32`) |
 | `MAILSERVER_URL` | `http://localhost:5003` | The internal mail server ([infra/mailserver](../infra/mailserver)) |
+| `WEB_URL` | `http://localhost:3000` | The web app. The links of emails sent before the links opened the apps are redirected to its pages |
 | `ADMIN_HOST` | `admin.localhost` | The host name the admin interface is served on |
 | `IMAGE_STORAGE_PATH` | `/data/images` | Where uploaded images are stored |
 | `NUDITY_FILTER_MODEL_PATH` | `/opt/nudenet/640m.onnx` | NudeNet's model, part of the Docker image. Empty turns the check off (development only) |

@@ -58,7 +58,7 @@ import Testing
 
         await login.login()
 
-        #expect(session.screen == .checkEmail(email: "tester@example.com", message: "Verify your email first."))
+        #expect(session.screen == .checkEmail(email: "tester@example.com", message: "Verify your email first.", password: "secret"))
         #expect(login.errorMessage == nil)
         #expect(!login.isLoading)
     }
@@ -148,7 +148,7 @@ import Testing
         #expect(auth.signUps.first?.email == "new@example.com")
         #expect(auth.signUps.first?.username == "new_user")
         #expect(session.email == "new@example.com")
-        #expect(session.screen == .checkEmail(email: "new@example.com", message: "Account created."))
+        #expect(session.screen == .checkEmail(email: "new@example.com", message: "Account created.", password: signUp.password))
     }
 
     @Test func staysOnTheSignUpWhenItFails() async {
@@ -188,12 +188,123 @@ import Testing
     }
 
     @Test func resendsTheVerificationEmailToTheNewAccount() async {
-        let check = CheckEmailViewModel(auth: auth, email: "new@example.com", message: "Account created.")
+        let check = CheckEmailViewModel(auth: auth, email: "new@example.com", message: "Account created.", password: "secret")
 
         await check.resend()
 
         #expect(auth.resentTo == ["new@example.com"])
         #expect(check.resendMessage == "Email sent.")
         #expect(!check.isLoading)
+    }
+
+    // MARK: - Logging in once verified
+
+    @Test func logsInByItselfOnceTheEmailIsVerified() async {
+        let start = Date.now
+        let check = CheckEmailViewModel(auth: auth, email: "new@example.com", message: "", password: "secret", now: start)
+        auth.failure = serverError(403, code: "EmailVerificationError", "Verify your email first.")
+
+        // Not right after the hint was shown
+        await check.loginIfVerified(now: start.addingTimeInterval(1))
+        #expect(auth.logins.isEmpty)
+
+        await check.loginIfVerified(now: start.addingTimeInterval(30))
+        auth.failure = nil
+        // Too soon after the last try, e.g. the app opened again right away
+        await check.loginIfVerified(now: start.addingTimeInterval(32))
+        await check.loginIfVerified(now: start.addingTimeInterval(60))
+        // Logged in, nothing more to try
+        await check.loginIfVerified(now: start.addingTimeInterval(90))
+
+        #expect(auth.logins.map(\.email) == ["new@example.com", "new@example.com"])
+        #expect(auth.logins.last?.password == "secret")
+    }
+
+    @Test func keepsTryingWhileOffline() async {
+        let start = Date.now
+        let check = CheckEmailViewModel(auth: auth, email: "new@example.com", message: "", password: "secret", now: start)
+        auth.failure = APIError.transport(URLError(.notConnectedToInternet))
+
+        await check.loginIfVerified(now: start.addingTimeInterval(30))
+        await check.loginIfVerified(now: start.addingTimeInterval(60))
+
+        #expect(auth.logins.count == 2)
+    }
+
+    @Test func stopsLoggingInAfterAWrongPassword() async {
+        let start = Date.now
+        let check = CheckEmailViewModel(auth: auth, email: "taken@example.com", message: "", password: "secret", now: start)
+        auth.failure = APIError.unauthorized(message: "Invalid email or password.")
+
+        await check.loginIfVerified(now: start.addingTimeInterval(30))
+        await check.loginIfVerified(now: start.addingTimeInterval(60))
+
+        #expect(auth.logins.count == 1)
+    }
+
+    // MARK: - Links of the emails
+
+    @Test func readsTheLinksOfTheEmails() {
+        #expect(EmailLink(url: URL(string: "https://gym2.app/verify-email?user_id=42&token=a%2Bb")!) == .verifyEmail(userId: 42, token: "a+b"))
+        #expect(EmailLink(url: URL(string: "https://gym2.app/reset-password?token=abc")!) == .resetPassword(token: "abc"))
+        #expect(EmailLink(url: URL(string: "https://gym2.app/verify-email?token=abc")!) == .incomplete)
+        #expect(EmailLink(url: URL(string: "https://gym2.app/reset-password?token=")!) == .incomplete)
+        #expect(EmailLink(url: URL(string: "https://gym2.app/tos")!) == nil)
+        #expect(EmailLink(url: URL(string: "http://gym2.app/verify-email?user_id=42&token=abc")!) == nil)
+    }
+
+    @Test func verifiesTheEmailOfTheLink() async {
+        let link = EmailLinkViewModel(auth: auth, link: .verifyEmail(userId: 42, token: "abc"))
+
+        await link.verifyEmail()
+        await link.verifyEmail()
+
+        #expect(auth.verifications.map(\.userId) == [42])
+        #expect(auth.verifications.first?.token == "abc")
+        #expect(link.message == "Email verified.")
+        #expect(link.isDone)
+    }
+
+    @Test func showsWhyTheEmailWasNotVerified() async {
+        auth.failure = serverError(403, code: "EmailVerificationError", "This verification link has expired.")
+        let link = EmailLinkViewModel(auth: auth, link: .verifyEmail(userId: 42, token: "abc"))
+
+        await link.verifyEmail()
+
+        #expect(link.errorMessage == "This verification link has expired.")
+        #expect(!link.isDone)
+    }
+
+    @Test func explainsAnIncompleteLink() {
+        let link = EmailLinkViewModel(auth: auth, link: .incomplete)
+
+        #expect(link.errorMessage == "This link is incomplete. Please open the link of the email again.")
+        #expect(link.isDone)
+    }
+
+    @Test func setsTheNewPasswordOfTheLink() async {
+        let link = EmailLinkViewModel(auth: auth, link: .resetPassword(token: "abc"))
+        link.password = "New-Passw0rd"
+        #expect(!link.canResetPassword)
+        link.passwordConfirmation = "New-Passw0rd"
+        #expect(link.canResetPassword)
+
+        await link.resetPassword()
+
+        #expect(auth.passwordResets.first?.token == "abc")
+        #expect(auth.passwordResets.first?.password == "New-Passw0rd")
+        #expect(link.message == "Your password has been changed.")
+        #expect(!link.canResetPassword)
+    }
+
+    @Test func needsAValidNewPassword() async {
+        let link = EmailLinkViewModel(auth: auth, link: .resetPassword(token: "abc"))
+        link.password = "short"
+        link.passwordConfirmation = "short"
+
+        await link.resetPassword()
+
+        #expect(!link.canResetPassword)
+        #expect(auth.passwordResets.isEmpty)
     }
 }

@@ -8,12 +8,14 @@
 import SwiftUI
 
 /// Login first, then the import of the V2 data if there is any, then the app. Only the update screen once the
-/// backend no longer supports this app version.
+/// backend no longer supports this app version. The links of the emails that open the app (EmailLink) show their sheet
+/// on top, signed in or not.
 struct RootView: View {
 
     /// Shown once after the launch, see CustomContainer
     let containerProblem: CustomContainer.Problem?
     @State private var showsContainerProblem = true
+    @State private var emailLink: EmailLink?
 
     @Environment(AuthService.self) private var authService
     @Environment(LegacyImportService.self) private var legacyImportService
@@ -38,6 +40,14 @@ struct RootView: View {
                     }
                 }
             }
+        }
+        .onOpenURL { url in
+            if let link = EmailLink(url: url) {
+                emailLink = link
+            }
+        }
+        .sheet(item: $emailLink) { link in
+            EmailLinkView(model: EmailLinkViewModel(auth: authService, link: link))
         }
         .animation(.default, value: authService.state)
         .animation(.default, value: legacyImportService.isPending)
