@@ -8,7 +8,7 @@ import { celebrateWorkout, setOpenedSinceTabEntered, setShownWorkout } from "@/c
 import { doneSetCount } from "@/lib/domain/active-workout";
 import { exerciseUsesBodyweight } from "@/lib/domain/exercise";
 import { suggestedWorkoutEnd } from "@/lib/domain/workout";
-import { deleteWorkout, finishWorkout, workoutHasEnteredValues } from "@/lib/repo";
+import { deleteWorkout, finishWorkout, workoutCelebrationBadges, workoutHasEnteredValues } from "@/lib/repo";
 import { useReferenceData, useUserSettings, useWorkout } from "@/lib/repo/hooks";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { clearWorkoutLastChange, workoutLastChange } from "@/lib/workout-last-change";
@@ -72,9 +72,11 @@ export function useWhilstWorkout(workout: WorkoutWithExercises, leavingRef: Reac
     // ended first, so the workout isn't in progress anymore when it is left
     leavingRef.current = true;
     const { duration, deleted } = await finishWorkout(workout.id, at);
+    // a failed read only costs the badges, the workout is still celebrated
+    const badges = deleted ? [] : await workoutCelebrationBadges(workout.id).catch(() => []);
     onLeave();
     // e.g. the sets were emptied on another device in the meantime: nothing was saved, so there is nothing to celebrate
-    if (!deleted) celebrateWorkout(duration);
+    if (!deleted) celebrateWorkout(duration, badges);
   };
 
   const askToEnd = async () => {

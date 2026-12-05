@@ -117,11 +117,11 @@ struct MainView: View {
                 .id(celebration.id)
             }
         }
-        .environment(\.celebrateWorkout, CelebrateWorkoutAction { minutes in
+        .environment(\.celebrateWorkout, CelebrateWorkoutAction { minutes, badges in
             let screen = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds ?? .zero
             let target = UIApplication.shared.tabBarItemCenter(titled: "Stats")
                 ?? CGPoint(x: screen.width * 0.7, y: screen.height - 50)
-            celebration = WorkoutCelebration(durationMinutes: minutes, target: target)
+            celebration = WorkoutCelebration(durationMinutes: minutes, badges: badges, target: target)
         })
         // If the app was closed during a workout, the running workout is opened again
         .onAppear{

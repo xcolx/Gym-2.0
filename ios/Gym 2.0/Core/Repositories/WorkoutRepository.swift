@@ -20,6 +20,11 @@ struct WorkoutRepository: Repository {
         try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.inProgress == true }))
     }
 
+    /// The finished workouts, empty if they couldn't be fetched
+    func finishedWorkouts() -> [Workout] {
+        (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.inProgress == false }))) ?? []
+    }
+
     /// Stores a workout that was just started and saves it right away
     func start(_ workout: Workout) {
         context.insert(workout)

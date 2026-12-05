@@ -5,7 +5,13 @@
 
 import { useEffect, useRef } from "react";
 
-import { CELEBRATION_DURATION, CELEBRATION_TIMING, celebrationEmojiCount, celebrationParticles } from "@/lib/domain/celebration";
+import {
+  CELEBRATION_BADGE_SCALE,
+  CELEBRATION_DURATION,
+  CELEBRATION_TIMING,
+  celebrationEmojiCount,
+  celebrationParticles,
+} from "@/lib/domain/celebration";
 import { Portal } from "@/components/ui/overlay";
 import { endCelebration, useCelebration } from "./workout-navigation";
 
@@ -33,12 +39,17 @@ export function WorkoutCelebrationOverlay() {
   if (!celebration) return null;
   return (
     <Portal>
-      <CelebrationEmojis key={celebration.id} id={celebration.id} durationMinutes={celebration.durationMinutes} />
+      <CelebrationEmojis
+        key={celebration.id}
+        id={celebration.id}
+        durationMinutes={celebration.durationMinutes}
+        badges={celebration.badges}
+      />
     </Portal>
   );
 }
 
-function CelebrationEmojis({ id, durationMinutes }: { id: number; durationMinutes: number }) {
+function CelebrationEmojis({ id, durationMinutes, badges }: { id: number; durationMinutes: number; badges: readonly string[] }) {
   const container = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,7 +60,11 @@ function CelebrationEmojis({ id, durationMinutes }: { id: number; durationMinute
     const center = { x: width / 2, y: height / 2 };
     const target = statsTabCenter();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const particles = celebrationParticles(celebrationEmojiCount(durationMinutes), width, height);
+    const bicepsCount = celebrationEmojiCount(durationMinutes);
+    // the badges have the last ids, so they fly to the stats tab last, and are added last, so they are on top
+    const particles = celebrationParticles(bicepsCount + badges.length, width, height).sort(
+      (a, b) => Number(a.id >= bicepsCount) - Number(b.id >= bicepsCount),
+    );
     const { explosion, hold, flight } = CELEBRATION_TIMING;
     let lastTap = 0;
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -58,8 +73,10 @@ function CelebrationEmojis({ id, durationMinutes }: { id: number; durationMinute
     vibrate(40);
     for (const particle of particles) {
       const emoji = document.createElement("span");
-      emoji.textContent = "💪";
-      emoji.style.cssText = `position:absolute;left:0;top:0;font-size:${particle.size}px;line-height:1;will-change:transform,opacity;`;
+      const badge = particle.id >= bicepsCount ? badges[particle.id - bicepsCount] : undefined;
+      const size = badge ? particle.size * CELEBRATION_BADGE_SCALE : particle.size;
+      emoji.textContent = badge ?? "💪";
+      emoji.style.cssText = `position:absolute;left:0;top:0;font-size:${size}px;line-height:1;will-change:transform,opacity;`;
       root.appendChild(emoji);
       const at = (x: number, y: number, rotation: number, scale: number) =>
         `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${rotation}deg) scale(${scale})`;
@@ -88,7 +105,7 @@ function CelebrationEmojis({ id, durationMinutes }: { id: number; durationMinute
       animations.forEach((animation) => animation.cancel());
       root.replaceChildren();
     };
-  }, [id, durationMinutes]);
+  }, [id, durationMinutes, badges]);
 
   return <div ref={container} className="pointer-events-none fixed inset-0 z-[200] overflow-hidden" aria-hidden="true" />;
 }
