@@ -1,7 +1,7 @@
 # Weekly update pull requests for the dependencies. The commit message prefixes make the titles pass the PR title
 # check (Conventional Commits, see CONTRIBUTING.md). Minor and patch updates come grouped in one pull request per
-# ecosystem, major updates each in their own. The group name is part of the title, which the check allows at most 72
-# characters, so it's kept short.
+# ecosystem, major updates each in their own. The check skips the 72 character limit for Dependabot, since its titles
+# name the packages, versions and directory and often run longer.
 version: 2
 
 updates:
