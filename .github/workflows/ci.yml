@@ -15,8 +15,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Pull requests skip the jobs of the parts they don't change, and a skipped job still passes its required check.
+  # Pushes to main and manual runs run every job, and so does every run in which the changed files couldn't be found.
+  changes:
+    name: Changed parts
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read # Lists the changed files of the pull request
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+      e2e: ${{ steps.filter.outputs.e2e }}
+      backend: ${{ steps.filter.outputs.backend }}
+      ios: ${{ steps.filter.outputs.ios }}
+      backup: ${{ steps.filter.outputs.backup }}
+      docker-web: ${{ steps.filter.outputs.docker-web }}
+      docker-backend: ${{ steps.filter.outputs.docker-backend }}
+      docker-mailserver: ${{ steps.filter.outputs.docker-mailserver }}
+      docker-backup: ${{ steps.filter.outputs.docker-backup }}
+      docker-offsite-backup: ${{ steps.filter.outputs.docker-offsite-backup }}
+    steps:
+      # gh instead of a paths filter action, since the repository allows only a few third-party actions
+      - name: Find the changed parts
+        id: filter
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # The old path of a moved file too, which the part it left depends on
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          # Whether a file starts with one of the paths (a folder ends with /, a file with $), or is this workflow,
+          # which every job depends on
+          changed() { grep -qE "^($1|\.github/workflows/ci\.yml$)" <<< "$files" && echo true || echo false; }
+          {
+            echo "web=$(changed 'web/')"
+            echo "e2e=$(changed 'web/|backend/')" # The end-to-end tests run the web app against the real backend
+            echo "backend=$(changed 'backend/')"
+            echo "ios=$(changed 'ios/')"
+            # Builds the backup and offsite-backup images, and migrates a database to back up
+            echo "backup=$(changed 'infra/backup/|infra/offsite-backup/|backend/db/migrations/|\.dockerignore$')"
+            # The files each image is built from (the COPYs of its Dockerfile), and the .dockerignore of the context
+            echo "docker-web=$(changed 'web/|infra/web\.Dockerfile$|\.dockerignore$')"
+            echo "docker-backend=$(changed 'backend/requirements\.txt$|backend/app/|infra/backend\.Dockerfile$|\.dockerignore$')"
+            echo "docker-mailserver=$(changed 'infra/mailserver/|\.dockerignore$')"
+            echo "docker-backup=$(changed 'infra/backup/|\.dockerignore$')"
+            echo "docker-offsite-backup=$(changed 'infra/offsite-backup/')"
+          } | tee -a "$GITHUB_OUTPUT"
+
   web:
     name: Web (typecheck, lint, test, coverage, build)
+    needs: changes
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request' ||
+        needs.changes.result != 'success' || needs.changes.outputs.web == 'true')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,6 +90,10 @@ jobs:
 
   e2e:
     name: End-to-end (Playwright)
+    needs: changes
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request' ||
+        needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true')
     runs-on: ubuntu-latest
     services:
       db:
@@ -93,6 +149,10 @@ jobs:
 
   backend:
     name: Backend (ruff, mypy, migrations, pytest, coverage)
+    needs: changes
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request' ||
+        needs.changes.result != 'success' || needs.changes.outputs.backend == 'true')
     runs-on: ubuntu-latest
     services:
       db:
@@ -134,32 +194,9 @@ jobs:
       - name: Test (pytest with coverage)
         run: pytest --cov
 
-  changes:
-    name: Changed parts
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read # Lists the changed files of the pull request
-    outputs:
-      ios: ${{ steps.filter.outputs.ios }}
-    steps:
-      # gh instead of a paths filter action, since the repository allows only a few third-party actions
-      - name: Find the changed parts
-        id: filter
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
-          if grep -qE '^(ios/|\.github/workflows/ci\.yml$)' <<< "$files"; then ios=true; else ios=false; fi
-          echo "ios=$ios" | tee -a "$GITHUB_OUTPUT"
-
   ios:
     name: iOS (build, unit tests)
     needs: changes
-    # The macOS runner is slow, so pull requests that don't change the app skip it. A skipped job still passes
-    # the required check. Pushes to main and manual runs always test the app, and so does every run in which the
-    # changed files couldn't be found.
     if: >-
       !cancelled() && (github.event_name != 'pull_request' ||
         needs.changes.result != 'success' || needs.changes.outputs.ios == 'true')
@@ -195,6 +232,10 @@ jobs:
 
   backup:
     name: Backup and restore
+    needs: changes
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request' ||
+        needs.changes.result != 'success' || needs.changes.outputs.backup == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -202,6 +243,14 @@ jobs:
 
   docker:
     name: Docker image (${{ matrix.name }})
+    needs: changes
+    # A matrix job skipped as a whole would report one check without the image's name and leave the required checks
+    # of the images waiting, so every image starts and skips its steps instead
+    if: ${{ !cancelled() }}
+    env:
+      BUILD: >-
+        ${{ github.event_name != 'pull_request' || needs.changes.result != 'success' ||
+          needs.changes.outputs[format('docker-{0}', matrix.name)] == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -213,9 +262,14 @@ jobs:
           - { name: backup, context: ., dockerfile: infra/backup/Dockerfile, target: "" }
           - { name: offsite-backup, context: infra/offsite-backup, dockerfile: infra/offsite-backup/Dockerfile, target: "" }
     steps:
+      - if: env.BUILD != 'true'
+        run: echo "The pull request doesn't change the files of the ${{ matrix.name }} image, so it isn't built."
       - uses: actions/checkout@v7
+        if: env.BUILD == 'true'
       - uses: docker/setup-buildx-action@v4
+        if: env.BUILD == 'true'
       - uses: docker/build-push-action@v7
+        if: env.BUILD == 'true'
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
