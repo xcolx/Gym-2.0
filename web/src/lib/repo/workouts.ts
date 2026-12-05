@@ -18,6 +18,7 @@ import {
 import { addPendingDeletion, requireDb, type GymDB } from "@/lib/db";
 import { newUUID } from "@/lib/uuid";
 import { clearWorkoutLastChange, recordWorkoutChange } from "@/lib/workout-last-change";
+import { clearWorkoutSchemeOrigin, recordWorkoutSchemeOrigin, workoutSchemeOrigin } from "@/lib/workout-scheme-origin";
 import type { Equipment, Exercise, LocalId, SetMetric, Workout, WorkoutExercise, WorkoutWithExercises } from "@/types/models";
 import { finishedWorkouts, workoutWithExercises } from "./queries";
 import { markSchemePerformedIn } from "./schemes";
@@ -95,13 +96,14 @@ export async function startWorkout(name: string, exerciseIds: readonly LocalId[]
 /**
  * Starts a workout from a scheme (SchemeWorkoutView): like `startWorkout` with the possibly changed name and
  * exercises, and sets the last performed date of the scheme. Saving the changes to the scheme is `updateScheme`.
+ * Remembers on this device that the workout started from the scheme with these exercises, see `workoutSchemeChanges`.
  */
 export async function startWorkoutFromScheme(
   schemeId: LocalId,
   name: string,
   exerciseIds: readonly LocalId[],
 ): Promise<Workout> {
-  return write(
+  const workout = await write(
     (db) => [...workoutTables(db), db.workoutSchemes, db.pendingSchemePerformances],
     async (db) => {
       const workout = await startWorkoutIn(db, name, exerciseIds);
@@ -109,6 +111,8 @@ export async function startWorkoutFromScheme(
       return workout;
     },
   );
+  recordWorkoutSchemeOrigin(workout.id, schemeId, exerciseIds);
+  return workout;
 }
 
 async function startWorkoutIn(db: GymDB, name: string, exerciseIds: readonly LocalId[]): Promise<Workout> {
@@ -211,7 +215,32 @@ export async function finishWorkout(id: LocalId, end: Date = new Date()): Promis
     },
   );
   clearWorkoutLastChange(id);
+  clearWorkoutSchemeOrigin(id);
   return result;
+}
+
+/** Exercises changed during a workout started from a scheme, offered to be saved to the scheme when it ends */
+export interface WorkoutSchemeChanges {
+  schemeId: LocalId;
+  schemeName: string;
+  /** The exercises of the workout in their order, the new list of the scheme */
+  exerciseIds: LocalId[];
+}
+
+/**
+ * The exercises of the workout in progress if they were added, removed or reordered since it was started from a scheme
+ * on this device (`Workout.schemeChanges`). Null without changes, without exercises, if the workout wasn't started from
+ * a scheme here (e.g. on another device) or if the scheme was deleted.
+ */
+export async function workoutSchemeChanges(id: LocalId): Promise<WorkoutSchemeChanges | null> {
+  const origin = workoutSchemeOrigin(id);
+  if (!origin) return null;
+  const db = requireDb();
+  const [workout, scheme] = await Promise.all([workoutWithExercises(db, id), db.workoutSchemes.get(origin.schemeId)]);
+  if (!workout || !scheme) return null;
+  const exerciseIds = workout.workoutExercises.flatMap((we) => we.exerciseId ?? []);
+  if (exerciseIds.length === 0 || exerciseIds.join() === origin.exerciseIds.join()) return null;
+  return { schemeId: scheme.id, schemeName: scheme.name, exerciseIds };
 }
 
 /**
@@ -235,6 +264,7 @@ export async function deleteWorkout(id: LocalId): Promise<void> {
     async (db) => deleteWorkoutIn(db, await getOrThrow(db.workouts, id, "workout")),
   );
   clearWorkoutLastChange(id);
+  clearWorkoutSchemeOrigin(id);
 }
 
 async function deleteWorkoutIn(db: GymDB, workout: Workout): Promise<void> {

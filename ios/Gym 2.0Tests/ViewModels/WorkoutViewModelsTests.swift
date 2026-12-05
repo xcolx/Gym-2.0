@@ -182,6 +182,49 @@ extension GlobalStateTests {
             #expect(WorkoutLastChange.lastChange(of: clientUUID) == nil)
         }
 
+        // MARK: Changes of a workout started from a scheme
+
+        func startFromScheme(_ exercises: [Exercise]) -> (Workout, WorkoutScheme) {
+            let scheme = WorkoutScheme(name: "Push")
+            store.context.insert(scheme)
+            scheme.replaceExercises(with: exercises, context: store.context)
+            scheme.syncState = .synced
+            let workout = Workout.create(name: "Push", exercises: exercises, bodyWeight: 70)
+            workout.date = Date.now.addingTimeInterval(-30 * 60)
+            WorkoutSchemeRepository(context: store.context).startWorkout(workout, from: scheme)
+            workout.workoutExercises.forEach { $0.reps = [10] }
+            return (workout, scheme)
+        }
+
+        @Test func asksToSaveTheExercisesChangedDuringTheWorkoutToTheScheme() throws {
+            let bench = store.exercise("Bench Press")
+            let dips = store.exercise("Dips")
+            let (workout, scheme) = startFromScheme([bench, dips])
+            workout.addExercises([store.exercise("Fly")], bodyWeight: 70)
+            let model = EndWorkoutViewModel(workout: workout, workouts: workouts)
+
+            #expect(model.requestEnd(bodyWeight: 70) == nil)
+            let question = try #require(model.schemeChanges)
+            #expect(question.changes.exercises.map(\.name) == ["Bench Press", "Dips", "Fly"])
+            #expect(workout.inProgress)
+
+            // the new exercise has no sets, the scheme keeps it anyway
+            #expect(model.answerSchemeChanges(question, save: true, bodyWeight: 70).duration == 30)
+            #expect(scheme.sortedExercises.map(\.name) == ["Bench Press", "Dips", "Fly"])
+            #expect(scheme.name == "Push")
+            #expect(scheme.syncState == .updated)
+            #expect(names(workout) == ["Bench Press", "Dips"])
+            #expect(WorkoutSchemeOrigin.origin(of: workout.clientUUID) == nil)
+        }
+
+        @Test func endsWithoutTheQuestionIfTheExercisesWerentChanged() {
+            let (workout, _) = startFromScheme([store.exercise("Bench Press")])
+            let model = EndWorkoutViewModel(workout: workout, workouts: workouts)
+
+            #expect(model.requestEnd(bodyWeight: 70) != nil)
+            #expect(model.schemeChanges == nil)
+        }
+
         // MARK: - PastWorkoutDetailViewModel
 
         @Test func continuesAPastWorkoutWhereItsTimerStopped() throws {

@@ -27,6 +27,7 @@ import {
   startWorkout,
   startWorkoutFromScheme,
   workoutHasEnteredValues,
+  workoutSchemeChanges,
 } from "./workouts";
 
 const USER_ID = 42;
@@ -254,6 +255,51 @@ describe("workout schemes", () => {
     await startWorkoutFromScheme(scheme.id, "Pull", ["pullUps"]);
     expect((await db.workoutSchemes.get(scheme.id))!.lastPerformed).toBeInstanceOf(Date);
     expect(await getPendingSchemePerformances(db)).toEqual([scheme.clientUUID]);
+  });
+
+  describe("changes during a workout of the scheme", () => {
+    // the origin of a workout is kept in the localStorage of this device
+    beforeEach(() => {
+      const values = new Map<string, string>();
+      vi.stubGlobal("window", {
+        localStorage: {
+          getItem: (key: string) => values.get(key) ?? null,
+          setItem: (key: string, value: string) => void values.set(key, value),
+        },
+      });
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("offers the exercises changed during a workout of the scheme", async () => {
+      const scheme = await createScheme("Pull", ["pullUps"]);
+      const workout = await startWorkoutFromScheme(scheme.id, "Pull today", ["pullUps"]);
+      expect(await workoutSchemeChanges(workout.id)).toBeNull();
+
+      await addExercisesToWorkout(workout.id, ["bench"]);
+      await moveWorkoutExercise(workout.id, 1, 0);
+      expect(await workoutSchemeChanges(workout.id)).toEqual({
+        schemeId: scheme.id,
+        schemeName: "Pull",
+        exerciseIds: ["bench", "pullUps"],
+      });
+
+      await finishWorkout(workout.id);
+      expect(await workoutSchemeChanges(workout.id)).toBeNull();
+    });
+
+    it("doesn't ask for workouts not started from a scheme or of deleted schemes", async () => {
+      const free = await startWorkout("Free", ["pullUps"]);
+      await addExercisesToWorkout(free.id, ["bench"]);
+      expect(await workoutSchemeChanges(free.id)).toBeNull();
+      await deleteWorkout(free.id);
+
+      const scheme = await createScheme("Pull", ["pullUps"]);
+      const workout = await startWorkoutFromScheme(scheme.id, "Pull", ["pullUps"]);
+      await addExercisesToWorkout(workout.id, ["bench"]);
+      await deleteScheme(scheme.id);
+      expect(await workoutSchemeChanges(workout.id)).toBeNull();
+    });
   });
 });
 

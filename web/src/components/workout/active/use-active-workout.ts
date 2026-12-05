@@ -8,10 +8,19 @@ import { celebrateWorkout, setOpenedSinceTabEntered, setShownWorkout } from "@/c
 import { doneSetCount } from "@/lib/domain/active-workout";
 import { exerciseUsesBodyweight } from "@/lib/domain/exercise";
 import { suggestedWorkoutEnd } from "@/lib/domain/workout";
-import { deleteWorkout, finishWorkout, workoutCelebrationBadges, workoutHasEnteredValues } from "@/lib/repo";
+import {
+  deleteWorkout,
+  finishWorkout,
+  updateScheme,
+  workoutCelebrationBadges,
+  workoutHasEnteredValues,
+  workoutSchemeChanges,
+  type WorkoutSchemeChanges,
+} from "@/lib/repo";
 import { useReferenceData, useUserSettings, useWorkout } from "@/lib/repo/hooks";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { clearWorkoutLastChange, workoutLastChange } from "@/lib/workout-last-change";
+import { clearWorkoutSchemeOrigin } from "@/lib/workout-scheme-origin";
 import type { LocalId, WorkoutWithExercises } from "@/types/models";
 
 /**
@@ -31,6 +40,7 @@ export function useActiveWorkout(workoutId: string) {
     setOpenedSinceTabEntered(true);
     clearWorkoutStopwatches(workoutId);
     clearWorkoutLastChange(workoutId);
+    clearWorkoutSchemeOrigin(workoutId);
     router.replace("/workout");
   }, [router, workoutId]);
 
@@ -48,16 +58,23 @@ export function useActiveWorkout(workoutId: string) {
   return { workout, leavingRef, leave };
 }
 
+/** Asked when a workout started from a scheme ends with changed exercises, `end` is when it ends */
+export interface SchemeChangesQuestion {
+  changes: WorkoutSchemeChanges;
+  end?: Date;
+}
+
 /**
- * The state and actions of WhilstWorkoutView.swift: cancelling and ending the workout (with the suggested end or the
- * question to discard a workout without values), editing it and the exercise shown in full screen. It keeps the screen
- * on.
+ * The state and actions of WhilstWorkoutView.swift: cancelling and ending the workout (with the suggested end, the
+ * question to discard a workout without values and the one to save the changed exercises to its scheme), editing it
+ * and the exercise shown in full screen. It keeps the screen on.
  */
 export function useWhilstWorkout(workout: WorkoutWithExercises, leavingRef: React.RefObject<boolean>, onLeave: () => void) {
   const [asksToCancel, setAsksToCancel] = useState(false);
   const [editing, setEditing] = useState(false);
   const [suggestedEnd, setSuggestedEnd] = useState<Date | null>(null);
   const [asksToDiscardEmpty, setAsksToDiscardEmpty] = useState(false);
+  const [schemeChanges, setSchemeChanges] = useState<SchemeChangesQuestion | null>(null);
   const [shownExercise, setShownExercise] = useState<LocalId | null>(null);
   const closeExercise = useCallback(() => setShownExercise(null), []);
   useWakeLock(true);
@@ -68,7 +85,26 @@ export function useWhilstWorkout(workout: WorkoutWithExercises, leavingRef: Reac
     onLeave();
   };
 
+  /** Ends the workout at `at` (now if not given), after asking whether changed exercises are saved to the scheme */
   const end = async (at?: Date) => {
+    // a failed read only costs the question
+    const changes = await workoutSchemeChanges(workout.id).catch(() => null);
+    if (changes) setSchemeChanges({ changes, end: at });
+    else await finish(at);
+  };
+
+  /** The answer to the question of `schemeChanges`: the workout ends in both cases */
+  const answerSchemeChanges = async ({ changes, end: at }: SchemeChangesQuestion, save: boolean) => {
+    if (save) {
+      // e.g. the scheme was deleted on another device in the meantime: the workout still ends
+      await updateScheme(changes.schemeId, changes.schemeName, changes.exerciseIds).catch((error: unknown) =>
+        console.error("Saving the changes of the workout to its scheme failed", error),
+      );
+    }
+    await finish(at);
+  };
+
+  const finish = async (at?: Date) => {
     // ended first, so the workout isn't in progress anymore when it is left
     leavingRef.current = true;
     const { duration, deleted } = await finishWorkout(workout.id, at);
@@ -96,6 +132,9 @@ export function useWhilstWorkout(workout: WorkoutWithExercises, leavingRef: Reac
     closeCancel: () => setAsksToCancel(false),
     asksToDiscardEmpty,
     closeDiscardEmpty: () => setAsksToDiscardEmpty(false),
+    schemeChanges,
+    closeSchemeChanges: () => setSchemeChanges(null),
+    answerSchemeChanges,
     suggestedEnd,
     closeSuggestedEnd: () => setSuggestedEnd(null),
     editing,

@@ -45,7 +45,7 @@ function WhilstWorkout({
   onLeave: () => void;
 }) {
   const whilst = useWhilstWorkout(workout, leavingRef, onLeave);
-  const { suggestedEnd, shownExercise, closeExercise } = whilst;
+  const { suggestedEnd, schemeChanges, shownExercise, closeExercise } = whilst;
   const pager = useRef<WorkoutPagerHandle>(null);
   // The index of the exercise shown, the number of exercises for the finish page
   const [page, setPage] = useState(0);
@@ -127,6 +127,20 @@ function WhilstWorkout({
           { label: "Go back", role: "cancel" },
         ]}
         onClose={whilst.closeSuggestedEnd}
+      />
+      <Alert
+        open={schemeChanges !== null}
+        title="Do you want to save these changes for future use?"
+        message={
+          schemeChanges
+            ? `You changed the exercises of “${schemeChanges.changes.schemeName}” during the workout. Otherwise the scheme stays as it is.`
+            : undefined
+        }
+        buttons={[
+          { label: "Just once", role: "cancel", onSelect: () => schemeChanges && void whilst.answerSchemeChanges(schemeChanges, false) },
+          { label: "Save for the future", onSelect: () => schemeChanges && void whilst.answerSchemeChanges(schemeChanges, true) },
+        ]}
+        onClose={whilst.closeSchemeChanges}
       />
       <EditPerformingWorkout
         open={whilst.editing}

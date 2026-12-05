@@ -147,11 +147,15 @@ private struct EndWorkoutContentView: View {
             presenting: model.suggestedEnd
         ) { end in
             Button("End at \(EndWorkoutViewModel.format(end))") {
-                leave(after: model.end(at: end, bodyWeight: bodyWeight))
+                if let outcome = model.confirmEnd(at: end, bodyWeight: bodyWeight) {
+                    leave(after: outcome)
+                }
             }
             .keyboardShortcut(.defaultAction)
             Button("End now") {
-                leave(after: model.end(bodyWeight: bodyWeight))
+                if let outcome = model.confirmEnd(bodyWeight: bodyWeight) {
+                    leave(after: outcome)
+                }
             }
             Button("Go back", role: .cancel) {}
         } message: { end in
@@ -165,6 +169,20 @@ private struct EndWorkoutContentView: View {
             }
         } message: {
             Text("No set of this workout has a value, so there is nothing to save. Do you want to discard the workout?")
+        }
+        .alert(
+            "Do you want to save these changes for future use?",
+            isPresented: Binding(get: { model.schemeChanges != nil }, set: { if !$0 { model.schemeChanges = nil } }),
+            presenting: model.schemeChanges
+        ) { question in
+            Button("Just once", role: .cancel) {
+                leave(after: model.answerSchemeChanges(question, save: false, bodyWeight: bodyWeight))
+            }
+            Button("Save for the future") {
+                leave(after: model.answerSchemeChanges(question, save: true, bodyWeight: bodyWeight))
+            }
+        } message: { question in
+            Text("You changed the exercises of “\(question.changes.scheme.name)” during the workout. Otherwise the scheme stays as it is.")
         }
         // "Finish workout" asks something instead of ending the workout
         .sensoryFeedback(.warning, trigger: model.suggestedEnd != nil || model.asksToDiscardEmpty) { _, asks in asks }
