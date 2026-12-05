@@ -20,6 +20,8 @@ TEMPLATES_DIR = str(Path(__file__).parent / "templates")
 
 # Users with at least this many failed logins in a row are shown on the dashboard
 FAILED_LOGINS_WARNING = 5
+# An in-progress workout started longer ago than this was most likely left open, so the dashboard does not count it.
+STALE_WORKOUT_AFTER = timedelta(hours=10)
 
 
 class Action(NamedTuple):
@@ -85,6 +87,7 @@ class GymAdmin(ImageAwareAdmin):
         stats_days = maintenance_service.REQUEST_STATS_RETENTION.days
         week_ago = datetime.now(UTC) - timedelta(days=7)
         day_ago = datetime.now(UTC) - timedelta(days=1)
+        stale_workout_cutoff = datetime.now(UTC) - STALE_WORKOUT_AFTER
 
         with self.session_maker() as session:
             def count(statement) -> int:
@@ -116,7 +119,7 @@ class GymAdmin(ImageAwareAdmin):
                 ],
                 "Activity": [
                     Stat("Workouts (7 days)", count(select(Workout.id).where(Workout.created_at >= week_ago, Workout.deleted_at.is_(None)))),
-                    Stat("Workouts in progress", count(select(Workout.id).where(Workout.in_progress == true(), Workout.deleted_at.is_(None))), url("workout", in_progress="true", deleted_at_set="unset")),
+                    Stat("Workouts in progress", count(select(Workout.id).where(Workout.in_progress == true(), Workout.date >= stale_workout_cutoff, Workout.deleted_at.is_(None))), url("workout", in_progress="true", deleted_at_set="unset")),
                     Stat("Messages (7 days)", count(select(Message.id).where(Message.created_at >= week_ago))),
                     Stat("Sessions", count(select(UserSession.id)), url("session")),
                 ],
