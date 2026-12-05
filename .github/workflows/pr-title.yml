@@ -19,6 +19,7 @@ jobs:
         # The title comes in through env, never directly in the script, so it can't inject shell code
         env:
           TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           types='feat|fix|perf|refactor|test|docs|build|ci|chore|revert'
           scopes='ios|web|backend|infra'
@@ -29,6 +30,12 @@ jobs:
               "Types: ${types//|/, }. Scopes (optional): ${scopes//|/, }. The summary starts with a lowercase letter and" \
               "has no period at the end. See Commit messages in CONTRIBUTING.md."
             exit 1
+          fi
+          # Dependabot writes its own titles and adds the package, versions and directory after the prefix, so they
+          # often run past 72 characters. Its titles still have to match the format above.
+          if [[ "$AUTHOR" == "dependabot[bot]" ]]; then
+            echo "Dependabot pull request, the length isn't checked."
+            exit 0
           fi
           if (( ${#TITLE} > 72 )); then
             echo "::error::The title has ${#TITLE} characters, at most 72 are allowed."
