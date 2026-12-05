@@ -134,8 +134,32 @@ jobs:
       - name: Test (pytest with coverage)
         run: pytest --cov
 
+  changes:
+    name: Changed parts
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read # Lists the changed files of the pull request
+    outputs:
+      ios: ${{ steps.filter.outputs.ios }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          filters: |
+            ios:
+              - 'ios/**'
+              - '.github/workflows/ci.yml'
+
   ios:
     name: iOS (build, unit tests)
+    needs: changes
+    # The macOS runner is slow, so pull requests that don't change the app skip it. A skipped job still passes
+    # the required check. Pushes to main and manual runs always test the app, and so does every run in which the
+    # changed files couldn't be found.
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request' ||
+        needs.changes.result != 'success' || needs.changes.outputs.ios == 'true')
     runs-on: macos-26
     timeout-minutes: 45 # xcodebuild can hang after a failed test run
     steps:
@@ -148,6 +172,9 @@ jobs:
           udid=$(xcrun simctl list devices available --json \
             | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r,ds in sorted(d.items(), reverse=True) if "iOS" in r for x in ds if x["name"].startswith("iPhone")))')
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          # The first boot of a fresh simulator takes minutes, so it boots in the background while the app compiles.
+          # If it fails, xcodebuild boots the simulator itself.
+          nohup xcrun simctl boot "$udid" > /dev/null 2>&1 &
       - name: Build and test
         run: >-
           xcodebuild test
