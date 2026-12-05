@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Sparkles, type LucideIcon } from "lucide-react";
+import { ChevronRight, LibraryBig, Plus, Sparkles, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Page, PageHeader } from "@/components/ui/Page";
@@ -74,6 +74,7 @@ export default function WorkoutPage() {
           <StartCard href="/workout/free" title="Free workout" subtitle="Pick your exercises" icon={Plus} />
           <StartCard href="/workout/suggested/settings" title="Suggested" subtitle="Based on your week" icon={Sparkles} />
         </div>
+        <LibraryRow />
         <WorkoutSchemes schemes={schemes ?? []} muscles={muscles ?? []} />
       </div>
       <InProgressWorkoutChooser
@@ -98,6 +99,25 @@ function StartCard({ href, title, subtitle, icon: Icon }: { href: string; title:
         <span className="truncate text-headline font-semibold">{title}</span>
         <span className="line-clamp-2 text-footnote text-secondary-label">{subtitle}</span>
       </span>
+    </Link>
+  );
+}
+
+/** LibraryRow of WorkoutView.swift: the way to the exercise library, smaller than the start cards */
+function LibraryRow() {
+  return (
+    <Link
+      href="/workout/exercises"
+      className="card flex items-center gap-3 px-4 py-3 transition-[scale,opacity] hover:opacity-90 active:scale-[0.98] active:opacity-80"
+    >
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-app/15 text-app" aria-hidden>
+        <LibraryBig size={19} strokeWidth={2.5} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-headline font-semibold">Exercise library</span>
+        <span className="truncate text-footnote text-secondary-label">Look at and create exercises</span>
+      </span>
+      <ChevronRight size={18} strokeWidth={2.5} className="shrink-0 text-secondary-label/60" aria-hidden />
     </Link>
   );
 }

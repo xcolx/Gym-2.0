@@ -1,0 +1,56 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { ChevronRight } from "lucide-react";
+
+import { PageHeader } from "@/components/ui/Page";
+import { useBackToClose } from "@/components/ui/overlay";
+import { ExerciseDetail } from "@/components/workout/ExerciseDetail";
+import { CreateExerciseButton, ExerciseBrowser, ExerciseRowSeparator } from "@/components/workout/ExercisesSheet";
+import { useExercises } from "@/lib/repo/hooks";
+import type { LocalId } from "@/types/models";
+
+/**
+ * Port of ExerciseLibraryView.swift: all exercises to look at and create without a workout, from the workout start
+ * screen. The list of the exercise picker, but a tap on an exercise opens its details.
+ */
+export function ExerciseLibrary() {
+  const [detailId, setDetailId] = useState<LocalId | null>(null);
+  const exercises = useExercises();
+  const back = useCallback(() => setDetailId(null), []);
+  // the back button of Android goes back to the list, like the back of the NavigationStack
+  useBackToClose(detailId !== null, back);
+
+  return (
+    <main className="mx-auto flex h-[calc(100dvh-var(--tabbar-h)-env(safe-area-inset-bottom))] w-full max-w-3xl flex-col bg-grouped md:h-dvh">
+      {/* The list stays mounted under the detail, so the search and the scroll position are kept */}
+      <div className={detailId ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
+        <ExerciseBrowser
+          exercises={exercises}
+          header={(create) => (
+            <PageHeader title="Exercises" inline back={{ href: "/workout", label: "Workout" }} trailing={<CreateExerciseButton onClick={create} />} />
+          )}
+          row={(exercise, label) => (
+            <li key={exercise.id} className="group/row relative">
+              <button
+                type="button"
+                onClick={() => setDetailId(exercise.id)}
+                aria-label={`${exercise.name}${exercise.verified ? ", verified" : ""}`}
+                className="flex w-full items-center gap-3 py-2 pl-4 pr-3 text-left active:bg-field/30"
+              >
+                {label}
+                <ChevronRight size={18} strokeWidth={2.5} className="shrink-0 text-secondary-label/60" aria-hidden />
+              </button>
+              <ExerciseRowSeparator />
+            </li>
+          )}
+        />
+      </div>
+      {detailId && (
+        <div className="flex min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)] md:pt-4">
+          <ExerciseDetail exerciseId={detailId} backLabel="Exercises" onBack={back} />
+        </div>
+      )}
+    </main>
+  );
+}

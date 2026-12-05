@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, CircleMinus, Info, Plus, Search, X } from "lucide-react";
 
 import { CreateExercise } from "@/components/workout/CreateExercise";
@@ -106,6 +106,73 @@ function ExerciseList({
   onClose: () => void;
   onShow: (id: LocalId) => void;
 }) {
+  return (
+    <ExerciseBrowser
+      exercises={exercises}
+      header={(create) => (
+        <div className="relative flex h-11 shrink-0 items-center justify-between px-4">
+          <SheetButton onClick={onClose}>Cancel</SheetButton>
+          <h2 className="absolute inset-x-24 text-center text-headline font-semibold">Exercises</h2>
+          <CreateExerciseButton onClick={create} />
+        </div>
+      )}
+      row={(exercise, label) => (
+        <ExerciseRow
+          key={exercise.id}
+          exercise={exercise}
+          label={label}
+          positions={pickedPositions(picked, exercise.id)}
+          onPick={() => onPick(exercise.id)}
+          onUnpick={() => onUnpick(exercise.id)}
+          onShow={() => onShow(exercise.id)}
+        />
+      )}
+      bottomBar={
+        <BottomActionBar inSheet>
+          {picked.length > 0 && (
+            <button
+              type="button"
+              onClick={onClear}
+              className="h-[52px] shrink-0 rounded-2xl bg-field/40 px-4 text-headline font-semibold transition-[scale,opacity] active:scale-[0.98] active:opacity-70"
+            >
+              Clear
+            </button>
+          )}
+          <PrimaryButton disabled={picked.length === 0} onClick={onAdd}>
+            {picked.length === 0 ? "Tap exercises to add them" : picked.length === 1 ? "Add 1 exercise" : `Add ${picked.length} exercises`}
+          </PrimaryButton>
+        </BottomActionBar>
+      }
+    />
+  );
+}
+
+/** The "+" of the bar above the exercise list, which creates an exercise */
+export function CreateExerciseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" aria-label="Create exercise" className="z-10 flex h-11 items-center text-app active:opacity-50" onClick={onClick}>
+      <Plus size={26} aria-hidden />
+    </button>
+  );
+}
+
+/**
+ * ExerciseBrowser of ExercisesView.swift: the list of all exercises of the exercise picker and the exercise library,
+ * searched, filtered by the chips above it and split by first letter, with "Create exercise". `header` is the bar
+ * above it with the "+" that calls `create`, `row` makes the row of an exercise from its label (the picker one picks
+ * it, the library one opens its details), `bottomBar` is below it.
+ */
+export function ExerciseBrowser({
+  exercises,
+  header,
+  row,
+  bottomBar,
+}: {
+  exercises: Exercise[] | undefined;
+  header: (create: () => void) => ReactNode;
+  row: (exercise: Exercise, label: ReactNode) => ReactNode;
+  bottomBar?: ReactNode;
+}) {
   const [query, setQuery] = useState("");
   const [muscleGroup, setMuscleGroup] = useState<number | null>(null);
   const [primaryMuscle, setPrimaryMuscle] = useState<number | null>(null);
@@ -130,36 +197,14 @@ function ExerciseList({
 
   const rows = (list: Exercise[]) => (
     <ul className="overflow-hidden rounded-[20px] bg-cell">
-      {list.map((exercise) => (
-        <ExerciseRow
-          key={exercise.id}
-          exercise={exercise}
-          muscles={muscles ?? []}
-          reference={reference}
-          positions={pickedPositions(picked, exercise.id)}
-          onPick={() => onPick(exercise.id)}
-          onUnpick={() => onUnpick(exercise.id)}
-          onShow={() => onShow(exercise.id)}
-        />
-      ))}
+      {list.map((exercise) => row(exercise, <ExerciseRowLabel exercise={exercise} muscles={muscles ?? []} reference={reference} />))}
     </ul>
   );
-  const header = (text: string) => <h3 className="px-4 pb-1.5 text-footnote font-semibold text-secondary-label">{text}</h3>;
+  const sectionHeader = (text: string) => <h3 className="px-4 pb-1.5 text-footnote font-semibold text-secondary-label">{text}</h3>;
 
   return (
     <>
-      <div className="relative flex h-11 shrink-0 items-center justify-between px-4">
-        <SheetButton onClick={onClose}>Cancel</SheetButton>
-        <h2 className="absolute inset-x-24 text-center text-headline font-semibold">Exercises</h2>
-        <button
-          type="button"
-          aria-label="Create exercise"
-          className="z-10 flex h-11 items-center text-app active:opacity-50"
-          onClick={() => setCreating(true)}
-        >
-          <Plus size={26} aria-hidden />
-        </button>
-      </div>
+      {header(() => setCreating(true))}
 
       <SearchField value={query} onChange={setQuery} label="Search exercises" className="mx-4 mt-1" />
 
@@ -199,7 +244,7 @@ function ExerciseList({
           <div className="flex flex-col gap-4">
             {exercisesByLetter(filtered).map((group, index) => (
               <section key={group.letter}>
-                {header(index === 0 ? `${exerciseCountText(filtered.length)} · ${group.letter}` : group.letter)}
+                {sectionHeader(index === 0 ? `${exerciseCountText(filtered.length)} · ${group.letter}` : group.letter)}
                 {rows(group.exercises)}
               </section>
             ))}
@@ -207,51 +252,62 @@ function ExerciseList({
         ) : (
           // Ranked by how well they match, so not split by letter
           <section>
-            {header(exerciseCountText(filtered.length))}
+            {sectionHeader(exerciseCountText(filtered.length))}
             {rows(filtered)}
           </section>
         )}
       </div>
 
-      <BottomActionBar inSheet>
-        {picked.length > 0 && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="h-[52px] shrink-0 rounded-2xl bg-field/40 px-4 text-headline font-semibold transition-[scale,opacity] active:scale-[0.98] active:opacity-70"
-          >
-            Clear
-          </button>
-        )}
-        <PrimaryButton disabled={picked.length === 0} onClick={onAdd}>
-          {picked.length === 0 ? "Tap exercises to add them" : picked.length === 1 ? "Add 1 exercise" : `Add ${picked.length} exercises`}
-        </PrimaryButton>
-      </BottomActionBar>
+      {bottomBar}
 
       <CreateExercise open={creating} exercise={null} onClose={() => setCreating(false)} />
     </>
   );
 }
 
-/** exerciseRow of ExercisesView: a tap picks it, the minus removes the last pick, the info button opens the detail */
-function ExerciseRow({
+/** ExerciseRowLabel of ExercisesView.swift: the muscles worked on a body, the name and "Chest · Barbell" */
+function ExerciseRowLabel({
   exercise,
   muscles,
   reference,
+}: {
+  exercise: Exercise;
+  muscles: Muscle[];
+  reference: ReferenceData | undefined;
+}) {
+  const worked = musclesWorked([exercise], muscles);
+  return (
+    <>
+      <HighlightedBody className="h-12 w-10 shrink-0" primaryMuscles={worked.primary} secondaryMuscles={worked.secondary} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <ExerciseName name={exercise.name} verified={exercise.verified} className="break-words font-medium" />
+        {reference && <span className="truncate text-caption1 text-secondary-label">{exerciseDetailsText(exercise, reference)}</span>}
+      </span>
+    </>
+  );
+}
+
+/** The separator below a row of the exercise list, from the name on */
+export function ExerciseRowSeparator() {
+  return <span className="absolute bottom-0 left-[68px] right-0 h-px bg-separator group-last/row:hidden" aria-hidden />;
+}
+
+/** exerciseRow of ExercisesView: a tap picks it, the minus removes the last pick, the info button opens the detail */
+function ExerciseRow({
+  exercise,
+  label,
   positions,
   onPick,
   onUnpick,
   onShow,
 }: {
   exercise: Exercise;
-  muscles: Muscle[];
-  reference: ReferenceData | undefined;
+  label: ReactNode;
   positions: number[];
   onPick: () => void;
   onUnpick: () => void;
   onShow: () => void;
 }) {
-  const worked = musclesWorked([exercise], muscles);
   const isPicked = positions.length > 0;
   return (
     <li
@@ -265,11 +321,7 @@ function ExerciseRow({
         aria-label={`Add ${exercise.name}${exercise.verified ? ", verified" : ""}`}
         className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left active:opacity-60"
       >
-        <HighlightedBody className="h-12 w-10 shrink-0" primaryMuscles={worked.primary} secondaryMuscles={worked.secondary} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <ExerciseName name={exercise.name} verified={exercise.verified} className="break-words font-medium" />
-          {reference && <span className="truncate text-caption1 text-secondary-label">{exerciseDetailsText(exercise, reference)}</span>}
-        </span>
+        {label}
         {isPicked && (
           <span
             className="flex shrink-0 items-center gap-[3px] rounded-full bg-app px-2 py-1 text-caption1 font-bold tabular-nums text-app-foreground"
@@ -298,7 +350,7 @@ function ExerciseRow({
       >
         <Info size={22} aria-hidden />
       </button>
-      <span className="absolute bottom-0 left-[68px] right-0 h-px bg-separator group-last/row:hidden" aria-hidden />
+      <ExerciseRowSeparator />
     </li>
   );
 }

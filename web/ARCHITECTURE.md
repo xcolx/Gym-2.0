@@ -51,7 +51,8 @@ web/
       auth/page.tsx         AuthView (components/auth)
       home/                 HomeView
       chat/                 ChatsView, [chatId] (ChatView), [chatId]/info, friends, groups, ai (Gym-AI)
-      workout/              WorkoutView entry, free, schemes/{add,[schemeId],[schemeId]/edit}, suggested/settings,
+      workout/              WorkoutView entry, free, exercises (ExerciseLibraryView), schemes/{add,[schemeId],
+                            [schemeId]/edit}, suggested/settings,
                             suggested (?exercises=&minutes=&equipment=, see suggest-workout.ts), active/[workoutId]
       stats/                StatsView, distribution, exercises/[exerciseId], past-workouts/[workoutId]/{edit,scheme}
       settings/             SettingsView, account (AccountView) and account/{username,email,password}, blocked-users,
@@ -69,6 +70,7 @@ web/
                             PasswordRule, AuthCheckbox, AuthMessage, ...), use-auth-forms.ts (their hooks)
       workout/              the workout tab, also SetTable.tsx, EditWorkoutExercise.tsx (NumberInsertView,
                             EditWorkoutExerciseView: performing and past workouts), EditWorkout.tsx, ExercisesSheet.tsx
+                            (ExercisesView and ExerciseBrowser, the list ExerciseLibrary.tsx shares)
                             and the parts of the performing workout (PerformingExercise.tsx, WorkoutPager.tsx, ...)
         active/             ActiveWorkoutScreen.tsx (WhilstWorkoutView), WorkoutTimer.tsx, use-active-workout.ts
                             (useActiveWorkout: leaving when closed here or elsewhere, useWhilstWorkout: cancel, end, edit)
