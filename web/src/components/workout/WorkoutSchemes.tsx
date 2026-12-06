@@ -18,7 +18,8 @@ const LONG_PRESS_MS = 500;
 
 /**
  * Port of WorkoutSchemesView.swift: the user's own workouts on the workout start screen, each opened to change it before
- * it's started, or started right away with its play button. A long press (or right click) opens its menu.
+ * it's started, or started right away with its play button. A long press (or right click) opens its menu, to start,
+ * edit or duplicate it.
  */
 export function WorkoutSchemes({ schemes, muscles }: { schemes: WorkoutSchemeWithExercises[]; muscles: Muscle[] }) {
   const router = useRouter();
@@ -87,6 +88,7 @@ export function WorkoutSchemes({ schemes, muscles }: { schemes: WorkoutSchemeWit
             ? [
                 ...(menuScheme.exercises.length > 0 ? [{ label: "Start", onSelect: () => startScheme(menuScheme) }] : []),
                 { label: "Edit", onSelect: () => router.push(`/workout/schemes/${menuScheme.id}/edit`) },
+                { label: "Duplicate", onSelect: () => router.push(`/workout/schemes/${menuScheme.id}/duplicate`) },
               ]
             : []
         }
