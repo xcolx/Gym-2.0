@@ -154,6 +154,9 @@ struct WorkoutSchemesView: View {
             Button("Edit", systemImage: "pencil") {
                 navigationStackPath.append(.editScheme(selectedScheme: scheme))
             }
+            Button("Duplicate", systemImage: "plus.square.on.square") {
+                navigationStackPath.append(.duplicatedScheme(name: "\(scheme.name) 2", exercises: scheme.sortedExercises))
+            }
         }
     }
 

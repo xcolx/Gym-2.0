@@ -16,6 +16,8 @@ enum NavigationDestination: Hashable {
     // the picked exercises, and the settings to pick others with
     case suggestedWorkout(settings: WorkoutSuggestion.Settings, exerciseList: [Exercise])
     case addScheme
+    // a new workout scheme prefilled with the name and exercises of another one, to duplicate it
+    case duplicatedScheme(name: String, exercises: [Exercise])
     case editScheme(selectedScheme: WorkoutScheme)
     // the workout in progress to show
     case workout(Workout)
@@ -72,6 +74,8 @@ struct WorkoutView: View {
                     SuggestedWorkoutView(navigationStackPath: $navigationStackPath, settings: settings, exerciseList: exerciseList)
                 case .addScheme:
                     AddSchemeWorkoutView()
+                case .duplicatedScheme(let name, let exercises):
+                    AddSchemeWorkoutView(localName: name, localExercises: exercises)
                 case .editScheme(let scheme):
                     EditSchemeWorkoutView(navigationStackPath: $navigationStackPath, workoutScheme: scheme)
                 case .workout(let workout):
