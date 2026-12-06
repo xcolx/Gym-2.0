@@ -397,14 +397,20 @@ extension GlobalStateTests {
             #expect(query == "last_sync_time=t0%2B00:00")
         }
 
-        /// Answers POST /chats/4/messages with a location message like the server
+        static let locationMessageJSON = #"{"id": 90, "chat_id": 4, "sender_id": 1, "created_at": "2026-10-15T12:00:00Z", "content": "📍 Location: 47.376900, 8.541700", "image_url": null, "latitude": 47.3769, "longitude": 8.5417}"#
+
+        /// Answers POST /chats/4/messages with a location message like the server, and serves chat 4 with that message
+        /// afterwards. A sync that pulls the chats (e.g. syncChats) would otherwise remove chat 4, since the fake server
+        /// lists no chats by default.
         func acceptLocations() {
-            backend.on("POST", "/chats/4/messages") { request in
+            backend.on("POST", "/chats/4/messages") { [backend] request in
                 let body = String(decoding: request.body, as: UTF8.self)
                 #expect(body.contains("name=\"latitude\"\r\n\r\n47.3769\r\n"))
                 #expect(body.contains("name=\"longitude\"\r\n\r\n8.5417\r\n"))
                 #expect(!body.contains("name=\"content\""))
-                return .json(#"{"id": 90, "chat_id": 4, "sender_id": 1, "created_at": "2026-10-15T12:00:00Z", "content": "📍 Location: 47.376900, 8.541700", "image_url": null, "latitude": 47.3769, "longitude": 8.5417}"#, status: 201)
+                let chat = #"{"id": 4, "group_chat": false, "name": null, "image_url": null, "created_at": "2026-10-01T08:00:00Z", "created_by": 1, "public": false, "latest_message_timestamp": "2026-10-15T12:00:00Z", "latest_message_preview": "📍 Location", "latest_message_sender_id": 1, "members": [{"user_id": 1, "last_read_message_id": 0, "admin": null}], "messages": [\#(Self.locationMessageJSON)]}"#
+                backend.on("GET", "/chats") { _ in .json(#"{"chats": [\#(chat)], "sync_time": "t1"}"#) }
+                return .json(Self.locationMessageJSON, status: 201)
             }
         }
 
@@ -439,8 +445,10 @@ extension GlobalStateTests {
 
             acceptLocations()
             await sync.syncChats()
+            // syncChats sends the queued position, then pulls the chats, which still contain chat 4
+            #expect(!chat.isDeleted && chat.modelContext != nil)
             #expect(chat.pendingLocation == nil)
-            #expect(chat.messages.count == 1)
+            #expect(chat.messages.map(\.serverId) == [90])
             let body = String(decoding: try #require(backend.requests("POST", "/chats/4/messages").last).body, as: UTF8.self)
             #expect(body.contains(uuid.uuidString))
         }
