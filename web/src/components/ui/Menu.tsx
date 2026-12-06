@@ -16,9 +16,24 @@ export interface MenuItem {
   onSelect: () => void;
 }
 
+/** The space kept between the menu and the edges of the screen */
+const EDGE = 8;
+
+/**
+ * Places the menu horizontally once its width is known: its right edge at the right edge of the button, moved left or
+ * right to stay on the screen, e.g. for a filter chip at the left edge of a phone.
+ */
+function placeMenu(element: HTMLDivElement | null, anchor: DOMRect) {
+  if (!element) return;
+  const width = element.offsetWidth;
+  const maxLeft = window.innerWidth - width - EDGE;
+  element.style.left = `${Math.max(EDGE, Math.min(anchor.right - width, maxLeft))}px`;
+  element.style.visibility = "";
+}
+
 /**
  * `Menu`: a button that opens a popover with the items, below the button (above it near the bottom of the screen).
- * Rendered into the body, so a list with rounded corners doesn't cut it off.
+ * Rendered into the body, so a list with rounded corners doesn't cut it off. A long list scrolls inside the screen.
  */
 export function Menu({
   items,
@@ -32,7 +47,7 @@ export function Menu({
   children: ReactNode;
   className?: string;
 }) {
-  const [position, setPosition] = useState<CSSProperties | null>(null);
+  const [position, setPosition] = useState<{ anchor: DOMRect; style: CSSProperties } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const open = position !== null;
@@ -45,15 +60,19 @@ export function Menu({
     };
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && setPosition(null);
     const dismiss = () => setPosition(null);
+    // scrolling the page closes the menu, scrolling a long menu doesn't
+    const onScroll = (event: Event) => {
+      if (!menu.current?.contains(event.target as Node)) dismiss();
+    };
     document.addEventListener("pointerdown", close);
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", dismiss);
-    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("pointerdown", close);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", dismiss);
-      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [open]);
 
@@ -63,12 +82,22 @@ export function Menu({
       return;
     }
     const rect = button.current.getBoundingClientRect();
-    const right = Math.max(8, window.innerWidth - rect.right);
-    setPosition(
-      rect.bottom > window.innerHeight * 0.6
-        ? { right, bottom: window.innerHeight - rect.top + 8 }
-        : { right, top: rect.bottom + 8 },
-    );
+    // hidden until `placeMenu` has measured it
+    setPosition({
+      anchor: rect,
+      style:
+        rect.bottom > window.innerHeight * 0.6
+          ? {
+              visibility: "hidden",
+              bottom: window.innerHeight - rect.top + EDGE,
+              maxHeight: `calc(${rect.top - 2 * EDGE}px - env(safe-area-inset-top))`,
+            }
+          : {
+              visibility: "hidden",
+              top: rect.bottom + EDGE,
+              maxHeight: `calc(100dvh - ${rect.bottom + 2 * EDGE}px - env(safe-area-inset-bottom))`,
+            },
+    });
   };
 
   return (
@@ -87,10 +116,13 @@ export function Menu({
       {open &&
         createPortal(
           <div
-            ref={menu}
+            ref={(element) => {
+              menu.current = element;
+              placeMenu(element, position.anchor);
+            }}
             role="menu"
-            style={position}
-            className="fixed z-[160] min-w-[220px] max-w-[calc(100vw-16px)] overflow-hidden rounded-[14px] bg-[rgba(250,250,250,0.97)] shadow-[0_8px_40px_rgba(0,0,0,0.2)] backdrop-blur-xl dark:bg-[rgba(44,44,46,0.97)]"
+            style={position.style}
+            className="fixed z-[160] min-w-[220px] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-[14px] bg-[rgba(250,250,250,0.97)] shadow-[0_8px_40px_rgba(0,0,0,0.2)] backdrop-blur-xl dark:bg-[rgba(44,44,46,0.97)]"
           >
             {items.map(({ label: itemLabel, icon: Icon, destructive, disabled, checked, onSelect }, index) => (
               <button

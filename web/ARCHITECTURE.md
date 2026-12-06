@@ -568,7 +568,9 @@ One implementation each, used by every tab. Overlays render into the body (`Port
 - `ui/overlay.tsx`: `Sheet({ open, onClose, label?, title?, leading?, trailing?, grouped?, overCover? })` (`.sheet`: with
   a title or toolbar items it has the inline navigation bar and the children scroll, without them the children bring
   their own layout, e.g. ExercisesSheet; `overCover` for a sheet opened by a full screen cover, e.g. the muscle picker
-  of CreateExercise), `SheetButton` (toolbar button, `bold` for the confirmation), `FullScreenCover` (`grouped`),
+  of CreateExercise; on phones the swipe down closes it, unless the touched content is scrolled down or `touch-none`,
+  e.g. the handle of a reorderable row), `SheetButton` (toolbar button, `bold` for the confirmation), `FullScreenCover`
+  (`grouped`),
   `useBackToClose(open, onClose)` (the back button of Android closes the topmost sheet: a history entry per open
   overlay), `afterOverlayClose(action)` (navigate only after a closing overlay removed its history entry), `useEscape`,
   `useBodyScrollLock`, `Portal`, `useIsClient`.
@@ -599,8 +601,8 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   a button with any content), `LinkRow`, `ButtonRow` (tinted or `destructive`, an icon may come first), `InputRow`,
   `SettingsLabel` (SettingsLabel.swift: a title with its icon in the app color, e.g. the `label` of a `LinkRow`)),
   inset separators like iOS. Used by the settings, auth and chat screens.
-- `ui/Menu.tsx`: `Menu` (the "…" and sort menus of the toolbars, items with an icon, `destructive`, `disabled` or
-  `checked`); `ui/ContentUnavailable.tsx` (ContentUnavailableView); `ui/ExerciseName.tsx` (ExerciseNameText.swift: the
+- `ui/Menu.tsx`: `Menu` (the "…" and sort menus of the toolbars and the filter chips of the exercises, items with an
+  icon, `destructive`, `disabled` or `checked`; kept on the screen, a long list scrolls); `ui/ContentUnavailable.tsx` (ContentUnavailableView); `ui/ExerciseName.tsx` (ExerciseNameText.swift: the
   name with the verified badge in the app color); `BottomActionBar` of `ui/PrimaryButton.tsx` (`.bottomActionBar`,
   `inSheet` and `inPane` for the bottom of a sheet or of a page of the workout);
   `ui/SearchField.tsx` (`.searchable`, e.g. of the exercise stats, the chats and the public groups);

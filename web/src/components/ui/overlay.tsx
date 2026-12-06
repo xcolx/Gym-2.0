@@ -3,7 +3,7 @@
 // The building blocks of every sheet and alert: a portal into the body, a scroll lock of the page behind and the back
 // button of Android, which closes the topmost sheet like the swipe down on iOS instead of leaving the page.
 
-import { useEffect, useRef, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 const noSubscribe = () => () => {};
@@ -204,6 +204,138 @@ export function useEscape(active: boolean, onEscape: () => void) {
   }, [active]);
 }
 
+// MARK: - Swipe down
+
+/** The swipe closes the sheet when it ends this far down (part of the sheet's height) or this fast (px per ms) */
+const SWIPE_CLOSE_FRACTION = 0.25;
+const SWIPE_CLOSE_VELOCITY = 0.5;
+const SWIPE_ANIMATION_MS = 220;
+/** The opacity of the backdrop of a sheet (bg-black/40) */
+const BACKDROP_OPACITY = 0.4;
+
+/**
+ * Whether a touch on `target` is for the content instead of the sheet: an element between it and the sheet is scrolled
+ * down (a swipe down scrolls it up), or handles the drag itself (touch-none, e.g. the handle of a reorderable row).
+ */
+function isForContent(target: EventTarget | null, sheet: HTMLElement): boolean {
+  for (let element = target instanceof Element ? target : null; element && element !== sheet.parentElement; element = element.parentElement) {
+    if (element.scrollTop > 0 && element.scrollHeight > element.clientHeight) return true;
+    if (getComputedStyle(element).touchAction === "none") return true;
+  }
+  return false;
+}
+
+/**
+ * The swipe down of a SwiftUI sheet on phones: the sheet follows the finger down, and closes when let go far enough
+ * down or fast enough, otherwise it moves back up. A swipe where the content is scrolled down scrolls it instead, like
+ * on iOS. Returns the ref of the sheet, whose parent is the backdrop.
+ */
+function useSwipeDownToClose(onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  return useCallback((sheet: HTMLDivElement | null) => {
+    if (!sheet) return;
+    const backdrop = sheet.parentElement;
+    /** null while no swipe of the sheet is going on (no touch, a scroll, or not decided yet with `decided` false) */
+    let swipe: { startY: number; startX: number; decided: boolean; dragging: boolean; lastY: number; lastTime: number; velocity: number } | null =
+      null;
+    let closing = false;
+
+    const setOffset = (offset: number, animated: boolean) => {
+      const transition = animated ? `${SWIPE_ANIMATION_MS}ms cubic-bezier(0.2, 0.9, 0.3, 1)` : "";
+      sheet.style.transition = animated ? `transform ${transition}` : "none";
+      sheet.style.transform = offset > 0 ? `translateY(${offset}px)` : "";
+      if (backdrop) {
+        backdrop.style.transition = animated ? `background-color ${transition}` : "none";
+        const progress = Math.min(1, offset / sheet.offsetHeight);
+        backdrop.style.backgroundColor = offset > 0 ? `rgba(0, 0, 0, ${BACKDROP_OPACITY * (1 - progress)})` : "";
+      }
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      // only phones show the sheet from the bottom, larger screens a centered dialog
+      if (closing || event.touches.length !== 1 || window.matchMedia("(min-width: 768px)").matches || isForContent(event.target, sheet)) {
+        swipe = null;
+        return;
+      }
+      const touch = event.touches[0];
+      swipe = {
+        startY: touch.clientY,
+        startX: touch.clientX,
+        decided: false,
+        dragging: false,
+        lastY: touch.clientY,
+        lastTime: event.timeStamp,
+        velocity: 0,
+      };
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (!swipe || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const dy = touch.clientY - swipe.startY;
+      const dx = touch.clientX - swipe.startX;
+      if (!swipe.decided) {
+        // the first move decides it: down drags the sheet, anything else scrolls (e.g. the chips sideways)
+        if (dy === 0 && dx === 0) return;
+        swipe.decided = true;
+        swipe.dragging = dy > 0 && dy >= Math.abs(dx) && event.cancelable;
+        if (!swipe.dragging) {
+          swipe = null;
+          return;
+        }
+      }
+      event.preventDefault();
+      const elapsed = event.timeStamp - swipe.lastTime;
+      if (elapsed > 0) swipe.velocity = (touch.clientY - swipe.lastY) / elapsed;
+      swipe.lastY = touch.clientY;
+      swipe.lastTime = event.timeStamp;
+      setOffset(Math.max(0, dy), false);
+    };
+
+    const onTouchEnd = (event: TouchEvent) => {
+      if (!swipe?.dragging) {
+        swipe = null;
+        return;
+      }
+      const offset = Math.max(0, swipe.lastY - swipe.startY);
+      // a pause before letting go is no flick
+      const velocity = event.timeStamp - swipe.lastTime > 100 ? 0 : swipe.velocity;
+      swipe = null;
+      if (event.type === "touchend" && (offset > sheet.offsetHeight * SWIPE_CLOSE_FRACTION || velocity > SWIPE_CLOSE_VELOCITY)) {
+        closing = true;
+        setOffset(sheet.offsetHeight, true);
+        setTimeout(() => {
+          onCloseRef.current();
+          // back up if it stays open, e.g. while asking whether to discard the changes
+          setTimeout(() => {
+            if (!sheet.isConnected) return;
+            closing = false;
+            setOffset(0, true);
+          }, 100);
+        }, SWIPE_ANIMATION_MS);
+      } else {
+        setOffset(0, true);
+      }
+    };
+
+    sheet.addEventListener("touchstart", onTouchStart, { passive: true });
+    // not passive, to keep the content from scrolling while the sheet follows the finger
+    sheet.addEventListener("touchmove", onTouchMove, { passive: false });
+    sheet.addEventListener("touchend", onTouchEnd);
+    sheet.addEventListener("touchcancel", onTouchEnd);
+    return () => {
+      sheet.removeEventListener("touchstart", onTouchStart);
+      sheet.removeEventListener("touchmove", onTouchMove);
+      sheet.removeEventListener("touchend", onTouchEnd);
+      sheet.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, []);
+}
+
 // MARK: - Sheet and full screen cover
 
 /** A toolbar button of a sheet ("Cancel", "Done", "Save"), `bold` for the confirmation action */
@@ -219,7 +351,7 @@ export function SheetButton({ bold = false, className = "", ...props }: Componen
 
 /**
  * A SwiftUI `.sheet` on phones (slides up, almost the full height) and a centered dialog on larger screens.
- * Closed with the back button, Escape or the backdrop.
+ * Closed with the swipe down on phones, the back button, Escape or the backdrop.
  *
  * With a `title`, `leading` or `trailing` it has the inline navigation bar of its NavigationStack (e.g. "Cancel", the
  * title and "Save") and the children scroll below it. Without, the children fill the sheet with their own layout
@@ -251,6 +383,7 @@ export function Sheet({
   useBodyScrollLock(open);
   useBackToClose(open, onClose);
   useEscape(open, onClose);
+  const swipeRef = useSwipeDownToClose(onClose);
   if (!open) return null;
   const hasBar = title !== undefined || leading !== undefined || trailing !== undefined;
   return (
@@ -264,6 +397,7 @@ export function Sheet({
         aria-label={label ?? title}
       >
         <div
+          ref={swipeRef}
           // Like iOS, a sheet is a bit lighter than the page in the dark appearance
           className={`flex h-[calc(100dvh-env(safe-area-inset-top)-12px)] w-full flex-col overflow-hidden rounded-t-[12px] text-foreground md:h-[min(760px,90dvh)] md:max-w-xl md:rounded-[16px] dark:[--cell-bg:#2c2c2e] dark:[--grouped-bg:#1c1c1e] ${
             grouped ? "bg-grouped" : "bg-background dark:bg-[#1c1c1e]"
