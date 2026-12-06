@@ -169,8 +169,42 @@ import UIKit
 
     // MARK: - FriendsViewModel
 
-    func friendsModel(opened: @escaping (Chat) -> Void = { _ in }) -> FriendsViewModel {
-        FriendsViewModel(friendService: friendService, userService: userService, syncService: sync, actions: actions, openChat: opened)
+    func friendsModel(search: String? = nil, opened: @escaping (Chat) -> Void = { _ in }) -> FriendsViewModel {
+        FriendsViewModel(friendService: friendService, userService: userService, syncService: sync, actions: actions, search: search, openChat: opened)
+    }
+
+    @Test func searchesForTheUserOfAFriendLinkOnlyOnce() async {
+        let model = friendsModel(search: "anna")
+        #expect(model.searchText == "anna")
+
+        await model.searchOnAppear()
+        #expect(model.foundUser?.username == "anna")
+
+        // e.g. back from a chat: the screen appears again, but the search isn't repeated
+        model.searchText = ""
+        await model.searchOnAppear()
+        #expect(model.foundUser == nil)
+    }
+
+    @Test func searchesForAScannedUsername() async {
+        let model = friendsModel()
+        model.searchText = "ben"
+
+        await model.search(for: "anna")
+
+        #expect(model.searchText == "anna")
+        #expect(model.foundUser?.username == "anna")
+    }
+
+    @Test func aNewSearchTextHidesTheResult() async {
+        let model = friendsModel()
+        model.searchText = "anna"
+        await model.search()
+
+        model.searchText = "ann"
+
+        #expect(model.foundUser == nil)
+        #expect(model.searchMessage == nil)
     }
 
     @Test func loadsTheRequestsAndSyncsTheFriends() async {

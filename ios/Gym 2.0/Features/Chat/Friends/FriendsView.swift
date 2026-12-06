@@ -8,10 +8,14 @@
 import SwiftUI
 import SwiftData
 
-/// Finding users by their username, the sent and received friend requests and the friends, from which a direct chat is started.
+/// Finding users by their username (also with a friend link or its QR code), the sent and received friend requests and
+/// the friends, from which a direct chat is started. The toolbar opens the user's own QR code and the scanner for the
+/// code of others.
 struct FriendsView: View {
 
     @Binding var path: NavigationPath
+    /// The username of a friend link, searched right away
+    var search: String? = nil
 
     @Environment(\.modelContext) private var context
     @Environment(\.friendService) private var friendService
@@ -25,6 +29,7 @@ struct FriendsView: View {
             userService: userService,
             syncService: syncService,
             actions: .make(friendService: friendService, chatService: chatService, syncService: syncService, users: UserRepository(context: context), chats: ChatRepository(context: context)),
+            search: search,
             openChat: { path.append(ChatRoute.chat($0)) }
         ))
     }
@@ -38,6 +43,9 @@ private struct FriendsContentView: View {
     @Query private var users: [User]
 
     @Environment(UserSettings.self) private var userSettings
+
+    @State private var showsMyQRCode = false
+    @State private var showsScanner = false
 
     // The view model is created once, later ones of the parent's body are discarded
     init(model: FriendsViewModel) {
@@ -55,7 +63,25 @@ private struct FriendsContentView: View {
         .refreshable {
             await model.refresh()
         }
+        .task { await model.searchOnAppear() }
         .task { await model.loadRequests() }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("My QR code", systemImage: "qrcode") { showsMyQRCode = true }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Scan QR code", systemImage: "camera") { showsScanner = true }
+            }
+        }
+        .sheet(isPresented: $showsMyQRCode) {
+            MyQRCodeView()
+        }
+        .sheet(isPresented: $showsScanner) {
+            ScanQRCodeView { username in
+                showsScanner = false
+                Task { await model.search(for: username) }
+            }
+        }
         .alert("Something went wrong", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -114,10 +140,6 @@ private struct FriendsContentView: View {
                         .fontWeight(.semibold)
                         .buttonStyle(.borderless)
                 }
-            }
-            .onChange(of: model.searchText) {
-                model.foundUser = nil
-                model.searchMessage = nil
             }
 
             if let foundUser = model.foundUser {

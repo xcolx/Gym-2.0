@@ -24,6 +24,7 @@ import {
 import { friendsConfirmation, type FriendsConfirmation } from "@/lib/domain/chat-confirmations";
 import { FRIEND_REQUESTS_REFRESH_MS, sentRequestsAnswered } from "@/lib/domain/chat-feature";
 import { foundUserStatus, friendSearchFailure } from "@/lib/domain/chat-screens";
+import { FRIENDS_ROUTE, friendSearchOf } from "@/lib/domain/friend-link";
 import { withId } from "@/lib/domain/id-set";
 import { useFriends, useUsersById } from "@/lib/repo";
 import { sync, useSyncState } from "@/lib/sync";
@@ -141,8 +142,8 @@ export function useFriendsScreen() {
       await loadRequests();
     });
 
-  const search = async () => {
-    const username = searchText.trim();
+  const search = async (text = searchText) => {
+    const username = text.trim();
     if (!username) return;
     setIsSearching(true);
     setFoundUser(null);
@@ -162,6 +163,25 @@ export function useFriendsScreen() {
     setFoundUser(null);
     setSearchMessage(null);
   };
+
+  /** Searches for the user of a friend link: the scanned QR code or the opened link */
+  const searchFor = (username: string) => {
+    changeSearchText(username);
+    void search(username);
+  };
+
+  // Opened with a friend link (https://gym2.app/chat/friends?search=<username>, lib/domain/friend-link.ts): the user
+  // is searched right away. The parameter is removed, so that going back or reloading doesn't search again.
+  const searchForRef = useRef(searchFor);
+  useEffect(() => {
+    searchForRef.current = searchFor;
+  });
+  useEffect(() => {
+    const username = friendSearchOf(new URLSearchParams(window.location.search));
+    if (!username) return;
+    router.replace(FRIENDS_ROUTE);
+    searchForRef.current(username);
+  }, [router]);
 
   const statusOf = (user: UserDTO) =>
     foundUserStatus(
@@ -187,6 +207,7 @@ export function useFriendsScreen() {
     searchMessage,
     isSearching,
     search,
+    searchFor,
     statusOf,
     busyIds,
     cancelRequest,

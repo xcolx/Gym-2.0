@@ -1,5 +1,8 @@
 "use client";
 
+import { Camera, QrCode } from "lucide-react";
+import { useState } from "react";
+
 import { ActionSheet } from "@/components/ui/ActionSheet";
 import { FormPage } from "@/components/ui/Form";
 import { MessageAlert } from "@/components/ui/Alert";
@@ -8,20 +11,38 @@ import { ReportDialog } from "@/components/chat/ReportDialog";
 import { AddFriendSection } from "./AddFriendSection";
 import { FriendRequestsSection, SentRequestsSection } from "./FriendRequestsSection";
 import { FriendsListSection } from "./FriendsListSection";
+import { MyQrCodeSheet } from "./MyQrCodeSheet";
+import { ScanQrCodeSheet } from "./ScanQrCodeSheet";
 import { useContextMenu } from "./use-context-menu";
 import { useFriendsScreen } from "./use-friends-screen";
 
 /**
- * Port of FriendsView.swift: finding users by their username, the received and sent friend requests and the friends,
- * from which a direct chat is started
+ * Port of FriendsView.swift: finding users by their username (also with a friend link or its QR code), the received
+ * and sent friend requests and the friends, from which a direct chat is started. The toolbar opens the user's own QR
+ * code and the scanner for the code of others.
  */
 export function FriendsScreen() {
   const screen = useFriendsScreen();
   const contextMenu = useContextMenu();
   const { busyIds, confirmationDialog, askToConfirm, report } = screen;
+  const [showsMyQrCode, setShowsMyQrCode] = useState(false);
+  const [showsScanner, setShowsScanner] = useState(false);
 
   return (
-    <FormPage title="Friends" back={{ href: "/chat", label: "Chats" }}>
+    <FormPage
+      title="Friends"
+      back={{ href: "/chat", label: "Chats" }}
+      trailing={
+        <>
+          <button type="button" aria-label="My QR code" className="active:opacity-50" onClick={() => setShowsMyQrCode(true)}>
+            <QrCode size={23} aria-hidden />
+          </button>
+          <button type="button" aria-label="Scan QR code" className="active:opacity-50" onClick={() => setShowsScanner(true)}>
+            <Camera size={24} aria-hidden />
+          </button>
+        </>
+      }
+    >
       <AddFriendSection
         searchText={screen.searchText}
         onChangeSearchText={screen.changeSearchText}
@@ -60,6 +81,16 @@ export function FriendsScreen() {
         onReport={(friend) => report({ kind: "user", id: friend.serverId, username: friend.username })}
         onBlock={(friend) => askToConfirm({ kind: "block", id: friend.serverId, username: friend.username, profile: null })}
         openContextMenu={contextMenu.open}
+      />
+
+      <MyQrCodeSheet open={showsMyQrCode} onClose={() => setShowsMyQrCode(false)} />
+      <ScanQrCodeSheet
+        open={showsScanner}
+        onClose={() => setShowsScanner(false)}
+        onScan={(username) => {
+          setShowsScanner(false);
+          screen.searchFor(username);
+        }}
       />
 
       {contextMenu.sheet}

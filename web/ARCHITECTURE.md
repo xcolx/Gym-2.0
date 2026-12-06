@@ -85,7 +85,8 @@ web/
                             (useChatInfo, useAddMembers), use-group-section.ts
         friends/            FriendsScreen.tsx, AddFriendSection, FriendRequestsSection (+ SentRequestsSection),
                             FriendsListSection, PersonRow,
-                            use-friends-screen.ts, use-context-menu.tsx (long press / right click → ActionSheet)
+                            use-friends-screen.ts, use-context-menu.tsx (long press / right click → ActionSheet),
+                            MyQrCodeSheet, ScanQrCodeSheet (BarcodeDetector), QrCodeImage (see "Friend links")
         groups/             PublicGroupsScreen.tsx, PublicGroupRow.tsx, use-public-groups.ts
       stats/                the stats tab
         workout-share-image.ts  draws the 2:3 image the share button of a past workout shares on a canvas
@@ -318,7 +319,7 @@ forbids framing. Scripts and styles need `'unsafe-inline'` (the inlined page dat
 scripts, style attributes); `next dev` also allows `'unsafe-eval'` and `ws:`. A feature that loads something from
 another origin (a font, an analytics script, an external image) needs its directive extended, otherwise the browser
 blocks it and logs a CSP error. The Permissions-Policy switches off what the app doesn't use and keeps the screen wake
-lock of the running workout. HSTS, `X-Content-Type-Options` and `Referrer-Policy` are set for every host by the
+lock of the running workout and the camera of the QR code scanner. HSTS, `X-Content-Type-Options` and `Referrer-Policy` are set for every host by the
 reverse proxy (homeserver-infra, `security-headers`), the backend sets its own CSP on the API responses
 (`SecurityHeadersMiddleware` in backend/app/main.py).
 
@@ -640,6 +641,22 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   `formatWorkoutMinutes`, `isAlwaysAvailable`. `active-workout.ts` (the workout in progress): `doneSetCount`,
   `doneSetsText`, `exercisesWithSetsText`, `canRemoveSet`.
 
+## Friend links and QR codes (`lib/domain/friend-link.ts`)
+
+Every user has a QR code (the toolbar of the friends, `MyQrCodeSheet`) of their permanent friend link
+`https://gym2.app/chat/friends?search=<username>`. Opening the link, or scanning the code in the app
+(`ScanQrCodeSheet`), shows the friends with the user already searched, ready to add. Links already shared must keep
+working, so the path and the parameter must not change. The iOS app opens the link instead of the browser
+(`applinks` in `app/.well-known/apple-app-site-association`, FriendLink.swift). A signed-out visitor is sent to the
+login like on every other route and loses the search.
+
+- The code is drawn by `QrCodeImage` (round dots, the finder patterns in the app color if it's dark enough, the icon in
+  the middle) from the modules of `lib/domain/qr-code.ts`, an encoder of its own (byte mode, error correction H so
+  that the logo can cover the middle). Like the iOS app, the web app needs no QR package for it. The encoder was
+  checked by decoding its codes with Apple's Vision framework.
+- Scanning uses the browser's Barcode Detection API (Chrome on Android and macOS, Edge). Browsers without it (Safari,
+  Firefox) show a hint to scan with the phone's camera app, which opens the link.
+
 ## Conventions for feature agents
 
 - Routes go in `src/app/<tab>/...` (tabs: home, chat, workout, stats, settings; auth UI in `src/app/auth/...`).
@@ -705,6 +722,7 @@ backend, also offline. What is still different from iOS or left to do:
 | Features/Home/*, DesignSystem/Components/PhotoViewer.swift | app/home/page.tsx, components/home/ |
 | Features/Settings/* | app/settings/**, components/settings/, lib/repo/settings-feature.ts, lib/domain/profile-image-crop.ts |
 | Features/Chat/* | app/chat/**, components/chat/, lib/chat/actions.ts, lib/domain/chat-feature.ts, ai-chat.ts |
+| Features/Chat/Friends/FriendLink.swift, QRCodeImage.swift (CIQRCodeGenerator) | lib/domain/friend-link.ts, lib/domain/qr-code.ts, components/chat/friends/QrCodeImage.tsx |
 | Features/Workout/* | app/workout/**, components/workout/ |
 | Features/Stats/* | app/stats/**, components/stats/, lib/domain/stats-screens.ts, stats-overview.ts, workout-file.ts, legacy-workout-import.ts, lib/repo/stats-feature.ts |
 | Features/Settings/SyncProblemsView.swift, SettingsView (SyncView) | app/settings/sync/problems/page.tsx, app/settings/sync/page.tsx |
