@@ -30,12 +30,21 @@ final class FriendsViewModel {
     @ObservationIgnored private let syncService: any SyncServicing
     @ObservationIgnored private let actions: FriendActions?
     @ObservationIgnored private let openChat: (Chat) -> Void
+    /// Opened with a friend link, searched once the screen appears
+    @ObservationIgnored private var searchesOnAppear: Bool
 
     var requests: [FriendRequestDTO] = []
     var sentRequests: [SentFriendRequestDTO] = []
     var requestsError: String?
 
-    var searchText = ""
+    /// A new search text hides the result of the last search
+    var searchText = "" {
+        didSet {
+            guard searchText != oldValue else { return }
+            foundUser = nil
+            searchMessage = nil
+        }
+    }
     var foundUser: UserDTO?
     var searchMessage: String?
     var isSearching = false
@@ -46,12 +55,15 @@ final class FriendsViewModel {
     var confirmation: Confirmation?
     var reportTarget: ReportTarget?
 
-    init(friendService: (any FriendServicing)?, userService: (any UserServicing)?, syncService: any SyncServicing, actions: FriendActions?, openChat: @escaping (Chat) -> Void) {
+    /// `search`: the username of a friend link, searched with `searchOnAppear()`
+    init(friendService: (any FriendServicing)?, userService: (any UserServicing)?, syncService: any SyncServicing, actions: FriendActions?, search: String? = nil, openChat: @escaping (Chat) -> Void) {
         self.friendService = friendService
         self.userService = userService
         self.syncService = syncService
         self.actions = actions
         self.openChat = openChat
+        self.searchText = search ?? ""
+        self.searchesOnAppear = search != nil
     }
 
     var confirmationTitle: String {
@@ -80,6 +92,19 @@ final class FriendsViewModel {
     }
 
     // MARK: - Search
+
+    /// The search of the friend link the screen was opened with, only the first time it appears
+    func searchOnAppear() async {
+        guard searchesOnAppear else { return }
+        searchesOnAppear = false
+        await search()
+    }
+
+    /// Searches for the user of a scanned QR code
+    func search(for username: String) async {
+        searchText = username
+        await search()
+    }
 
     func search() async {
         let username = searchText.trimmingCharacters(in: .whitespaces)

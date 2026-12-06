@@ -15,6 +15,7 @@ struct MainView: View {
     @Environment(\.modelContext) var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(SyncService.self) private var syncService
+    @Environment(OpenedFriendLink.self) private var openedFriendLink
     
     @Environment(UserSettings.self) var userSettings
     
@@ -135,6 +136,12 @@ struct MainView: View {
         }
         .fullScreenCover(item: $restoredExerciseDraft) { draft in
             CreateExerciseView(exercise: nil, deletedExercise: .constant(false), draft: draft)
+        }
+        // The chat tab opens the friends with the link
+        .onChange(of: openedFriendLink.username, initial: true) { _, username in
+            if username != nil {
+                tabSelection = "Chats"
+            }
         }
         .onChange(of: tabSelection) {
             if tabSelection == "Workout" && !isShowingWorkout {

@@ -29,12 +29,12 @@ const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-// The features the app doesn't use are switched off. Kept: the wake lock (the screen stays on during a workout). The
-// share sheet (export, share buttons) is allowed for the page itself by default, Chrome doesn't know a web-share
-// feature. The photos of exercises are taken with <input capture>, which opens the camera app of the phone and doesn't
-// need the camera feature.
+// The features the app doesn't use are switched off. Kept: the wake lock (the screen stays on during a workout) and the
+// camera for the page itself (scanning the QR code of a friend, ScanQrCodeSheet). The share sheet (export, share
+// buttons) is allowed for the page itself by default, Chrome doesn't know a web-share feature. The photos of exercises
+// are taken with <input capture>, which opens the camera app of the phone and doesn't need the camera feature.
 const PERMISSIONS_POLICY = [
-  "camera=()",
+  "camera=(self)",
   "microphone=()",
   "geolocation=()",
   "payment=()",

@@ -13,6 +13,8 @@ enum ChatRoute: Hashable {
     case chat(Chat)
     case info(Chat)
     case friends
+    /// The friends searching for the user of a friend link
+    case friendLink(username: String)
     case publicGroups
 }
 
@@ -26,6 +28,8 @@ extension View {
                 ChatInfoView(chat: chat, path: path)
             case .friends:
                 FriendsView(path: path)
+            case .friendLink(let username):
+                FriendsView(path: path, search: username)
             case .publicGroups:
                 PublicGroupsView(path: path)
             }
@@ -41,6 +45,7 @@ struct ChatsView: View {
     @Environment(AuthService.self) private var authService
     @Environment(\.friendService) private var friendService
     @Environment(UserSettings.self) private var userSettings
+    @Environment(OpenedFriendLink.self) private var openedFriendLink
 
     @Query private var chats: [Chat]
     @Query private var users: [User]
@@ -118,6 +123,12 @@ struct ChatsView: View {
             .toolbar { toolbar }
             .aiNavigationDestinations()
             .chatNavigationDestinations(path: $path)
+            // The app was opened with a friend link: the friends with its user, in place of what was open
+            .onChange(of: openedFriendLink.username, initial: true) { _, username in
+                guard let username else { return }
+                openedFriendLink.username = nil
+                path = NavigationPath([ChatRoute.friendLink(username: username)])
+            }
             // Only while the list itself is shown, an open chat polls on its own
             .task(id: path.isEmpty) {
                 guard path.isEmpty else { return }
