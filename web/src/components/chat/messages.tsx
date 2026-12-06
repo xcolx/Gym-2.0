@@ -4,7 +4,9 @@ import { ArrowUp } from "lucide-react";
 import { useLayoutEffect, useRef, type ComponentProps, type PointerEvent } from "react";
 
 import { ServerImage } from "@/components/ui/ServerImage";
+import { LocationCard } from "@/components/chat/LocationCard";
 import { formatDaySeparator, formatMessageTime } from "@/lib/domain/chat-feature";
+import { messageLocation } from "@/lib/domain/location";
 import type { Message } from "@/types/models";
 import { Spinner } from "@/components/ui/controls";
 
@@ -38,6 +40,7 @@ export function MessageBubble({
   onOpenMenu: () => void;
 }) {
   const menu = useLongPressMenu(onOpenMenu);
+  const location = messageLocation(message);
   const top = startsRun ? ROUND : JOINED;
   const bottom = endsRun ? ROUND : JOINED;
   // top left, top right, bottom right, bottom left
@@ -73,7 +76,9 @@ export function MessageBubble({
               />
             </button>
           )}
-          {message.content !== null && (
+          {location && <LocationCard location={location} isOwn={isOwn} />}
+          {/* A location message's content is the server's fallback text for older apps */}
+          {message.content !== null && !location && (
             <p
               className={`whitespace-pre-wrap break-words px-3 pb-2 [overflow-wrap:anywhere] ${message.imageUrl ? "pt-1" : "pt-2"}`}
             >
@@ -107,7 +112,7 @@ const LONG_PRESS_TOLERANCE_PX = 10;
 /**
  * Opens a menu with a long press or the context menu event. Android's Chrome fires `contextmenu` on a long press,
  * Safari on iOS doesn't, so touches also get a timer; the menu opens once per press. A tap right after the long
- * press (the photo) is ignored.
+ * press (the photo, the location) is ignored.
  */
 function useLongPressMenu(open: () => void) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

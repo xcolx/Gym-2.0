@@ -207,6 +207,15 @@ export interface Chat {
   input: string;
   /** Sent with the message and kept for retries, cleared together with input when the server accepted the message. */
   inputUUID: UUID | null;
+
+  /**
+   * Local only: the position the user chose to send ("Current Position") that the server hasn't accepted yet, sent
+   * with `pendingLocationUUID` by every sync. All three are set together and cleared once the server accepted or
+   * rejected it. Missing (undefined) in the chats stored before locations, so compare with `!= null`.
+   */
+  pendingLatitude?: number | null;
+  pendingLongitude?: number | null;
+  pendingLocationUUID?: UUID | null;
 }
 
 /** Replaced completely on every sync (read_states). Primary key: [chatId, userId]. */
@@ -228,9 +237,15 @@ export interface Message {
   /** Null if the sender's account no longer exists. */
   senderId: number | null;
   createdAt: Date;
-  /** Null for photo-only messages. */
+  /** Null for photo-only messages. The server's fallback text with the coordinates for a location message. */
   content: string | null;
   imageUrl: string | null;
+  /**
+   * The shared position of a location message, null for other messages. Missing (undefined) in the messages stored
+   * before locations, so compare with `!= null` (`isLocationMessage`).
+   */
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 // MARK: - Joined views (what SwiftData gives through relationships)

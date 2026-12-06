@@ -66,10 +66,13 @@ struct MessageDTO: Decodable, Identifiable, Equatable {
     /// Nil if the sender's account no longer exists.
     let senderId: Int?
     let createdAt: Date
-    /// Nil for photo-only messages.
+    /// Nil for photo-only messages. The server's fallback text with the coordinates for a location message.
     let content: String?
     /// Image hash of the attached photo, served by GET /images/{hash}.
     let imageUrl: String?
+    /// The shared position of a location message, nil for other messages.
+    var latitude: Double? = nil
+    var longitude: Double? = nil
     /// Set if the sender deleted the message: it comes without text and photo, only in a delta (and as the answer to
     /// a repeated send), and has to be removed. The full chat list leaves deleted messages out.
     var deletedAt: Date? = nil

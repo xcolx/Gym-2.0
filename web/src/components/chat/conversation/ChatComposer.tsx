@@ -1,14 +1,15 @@
 "use client";
 
-import { Hand, Plus } from "lucide-react";
+import { Hand, Image as ImageIcon, MapPin, Plus } from "lucide-react";
 import { useRef } from "react";
 
 import { Spinner } from "@/components/ui/controls";
+import { Menu } from "@/components/ui/Menu";
 import { MessageField } from "@/components/chat/messages";
 
 /**
- * The bar below the messages of ChatView: the photo button and the rounded field with the send button, or why nothing
- * can be sent to the chat (e.g. a blocked or removed friend)
+ * The bar below the messages of ChatView: the + menu (a photo or the current position) and the rounded field with the
+ * send button, or why nothing can be sent to the chat (e.g. a blocked or removed friend)
  */
 export function ChatComposer({
   blockedReason,
@@ -18,8 +19,11 @@ export function ChatComposer({
   canSend,
   isSending,
   isSendingPhoto,
+  isLocating,
+  canSendLocation,
   onSend,
   onPickPhoto,
+  onSendLocation,
 }: {
   blockedReason: string | null;
   text: string;
@@ -28,8 +32,13 @@ export function ChatComposer({
   canSend: boolean;
   isSending: boolean;
   isSendingPhoto: boolean;
+  /** The current position is being determined */
+  isLocating: boolean;
+  /** False while a position waits to be sent: a chat holds one at a time */
+  canSendLocation: boolean;
   onSend: () => void;
   onPickPhoto: (file: File) => void;
+  onSendLocation: () => void;
 }) {
   const photoInput = useRef<HTMLInputElement>(null);
 
@@ -43,15 +52,28 @@ export function ChatComposer({
   }
   return (
     <div className="flex shrink-0 items-end gap-2 border-t border-separator/60 bg-bar px-4 py-2 backdrop-blur-xl">
-      <button
-        type="button"
-        aria-label="Send photo"
-        disabled={isSendingPhoto}
-        onClick={() => photoInput.current?.click()}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-cell text-app transition-[scale,opacity] active:scale-90 active:opacity-70"
-      >
-        {isSendingPhoto ? <Spinner size={18} /> : <Plus size={20} strokeWidth={2.5} aria-hidden />}
-      </button>
+      {isSendingPhoto || isLocating ? (
+        <span
+          role="status"
+          aria-label={isLocating ? "Determining your position" : "Sending photo"}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-cell"
+        >
+          <Spinner size={18} />
+        </span>
+      ) : (
+        <Menu
+          label="Attach"
+          className="shrink-0"
+          items={[
+            { label: "Photo", icon: ImageIcon, onSelect: () => photoInput.current?.click() },
+            { label: "Current Position", icon: MapPin, disabled: !canSendLocation, onSelect: onSendLocation },
+          ]}
+        >
+          <span className="flex size-9 items-center justify-center rounded-full bg-cell transition-[scale,opacity] active:scale-90 active:opacity-70">
+            <Plus size={20} strokeWidth={2.5} aria-hidden />
+          </span>
+        </Menu>
+      )}
       <input
         ref={photoInput}
         type="file"

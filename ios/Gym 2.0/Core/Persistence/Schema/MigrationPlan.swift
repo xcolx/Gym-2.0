@@ -11,11 +11,11 @@ import SwiftData
 
 enum MyMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [VersionedSchemaV1.self, VersionedSchemaV2.self, VersionedSchemaV3.self]
+        [VersionedSchemaV1.self, VersionedSchemaV2.self, VersionedSchemaV3.self, VersionedSchemaV4.self]
     }
     
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4]
     }
     
     static let migrateV1toV2 = MigrationStage.custom(
@@ -57,5 +57,11 @@ enum MyMigrationPlan: SchemaMigrationPlan {
             try context.save()
         },
         didMigrate: nil
+    )
+
+    // Only optional properties were added (the locations of the chats)
+    static let migrateV3toV4 = MigrationStage.lightweight(
+        fromVersion: VersionedSchemaV3.self,
+        toVersion: VersionedSchemaV4.self
     )
 }

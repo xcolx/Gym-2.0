@@ -11,7 +11,7 @@
 import type { ChatDTO, ImageUpload } from "@/lib/api";
 import { sessionStore } from "@/lib/auth/session";
 import { DbNotOpenError, requireDb, type GymDB } from "@/lib/db";
-import { queueChatInput, storeChat } from "@/lib/repo/chats";
+import { queueChatInput, queueChatLocation, storeChat } from "@/lib/repo/chats";
 import { currentUser } from "@/lib/repo/queries";
 import type { Chat } from "@/types/models";
 import type { SyncApi } from "./api";
@@ -142,6 +142,17 @@ export async function sendChatMessage(chatId: number): Promise<Chat | null> {
   const uuid = await queueChatInput(chatId);
   if (uuid) await service?.pushChatMessages();
   return (await requireDb().chats.get(chatId)) ?? null;
+}
+
+/**
+ * Sends the user's position to the chat (`SyncService.sendLocation(_:to:)`): queues it with a UUID
+ * (`queueChatLocation`) and sends it right away. Like a text, it stays queued if the server can't be reached, and one
+ * the server rejects is dropped and reported in `rejectedChanges`. Resolves when it was tried.
+ */
+export async function sendChatLocation(chatId: number, latitude: number, longitude: number): Promise<void> {
+  const service = current;
+  await queueChatLocation(chatId, latitude, longitude);
+  await service?.pushChatMessages();
 }
 
 /**

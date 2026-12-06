@@ -75,11 +75,11 @@ web/
         active/             ActiveWorkoutScreen.tsx (WhilstWorkoutView), WorkoutTimer.tsx, use-active-workout.ts
                             (useActiveWorkout: leaving when closed here or elsewhere, useWhilstWorkout: cancel, end, edit)
       chat/                 the chat tab: the shared parts (ChatScreen, messages, images, chat-controls, ReportDialog,
-                            NewGroupSheet, AIChat, ...) and one folder per screen
+                            NewGroupSheet, AIChat, LocationCard, ...) and one folder per screen
         list/               ChatsScreen.tsx, ChatRow.tsx, AIConversationsBanner.tsx, use-friend-request-count.ts
         conversation/       ChatConversationScreen.tsx (ChatView: runs of bubbles, DaySeparator), ChatComposer,
-                            PendingMessage, PhotoCompose,
-                            use-chat-conversation.ts (draft, sending, polling, the menu of a message)
+                            PendingMessage, PhotoCompose, LocationCompose,
+                            use-chat-conversation.ts (draft, sending, current position, polling, the menu of a message)
         info/               ChatInfoScreen.tsx, ChatInfoHeader, DirectChatActions (the tiles of a direct chat),
                             MembersSection, GroupSection, AddMembersSheet, use-chat-info.ts
                             (useChatInfo, useAddMembers), use-group-section.ts
@@ -100,6 +100,7 @@ web/
       app-color.ts          --app-color CSS variable from the user's schemeColor, --app-color-foreground on it
       site.ts               SITE_URL (https://gym2.app), the App Store ID and URL, INDEXED_ROUTES
       use-online.ts         useOnline(): navigator.onLine as hook
+      current-position.ts   currentPosition(): the precise position for "Current Position" in a chat (LocationPicker.swift)
       use-now.ts            useNow(interval): the current time for durations, one shared clock per interval
       use-wake-lock.ts      useWakeLock(active): keeps the screen on during a workout
       navigation.ts         goBack (back buttons: pop if the previous entry is the parent, else open it), popTo
@@ -395,7 +396,7 @@ Dates and numbers are formatted with `appLocale()` of `lib/domain/format.ts`: En
   - `userApi`: `me, user(id), lookup(username), updateProfile, updateProfileImage(image), changeUsername, changePassword, changeEmail, deleteAccount, dataTakeout`
   - `friendApi`: `friends, removeFriend, friendRequests, sentFriendRequests, sendFriendRequest, answerFriendRequest(senderId, accept), deleteFriendRequest, blockedUsers, block(userId), unblock`
   - `reportApi`: `report({ reportedUserId | reportedChatId | reportedMessageId }, reason)`
-  - `chatApi`: `all, changes, createDirectChat(userId), createGroupChat(name, memberIds, isPublic?, image?), updateGroupChat(id, name?, image?), addMembers, removeMember(userId, chatId), deleteChat, setPublic(isPublic, chatId), publicChats, join, sendMessage(chatId, { text?, image?, clientUuid? }), deleteMessage(messageId), markRead(chatId, messageId)`
+  - `chatApi`: `all, changes, createDirectChat(userId), createGroupChat(name, memberIds, isPublic?, image?), updateGroupChat(id, name?, image?), addMembers, removeMember(userId, chatId), deleteChat, setPublic(isPublic, chatId), publicChats, join, sendMessage(chatId, { text?, image?, location?, clientUuid? }), deleteMessage(messageId), markRead(chatId, messageId)`
   - `aiApi` (server-only data, no local tables): `conversations, conversation(id), createConversation(title?), renameConversation, deleteConversation, send(content, conversationId, clientUuid?)`
   - `authApi` (use `lib/auth` instead)
 - Mapping (`mapping.ts`, pure, tested): `exerciseFromDTO, exerciseDraft, workoutExerciseDraft, workoutExerciseUpdateRequest,
@@ -440,6 +441,7 @@ User (`user.ts`, UserSettings.swift):
 
 Chats (`chats.ts`, ChatSync.swift):
 - `setChatInput(chatId, text)` (local draft, no sync), `queueChatInput(chatId)` → UUID (marks the input as sent; the sync engine sends it with that UUID until accepted). Features send with `sendChatMessage` of lib/sync instead.
+- `queueChatLocation(chatId, latitude, longitude)` → UUID (`Chat.pendingLatitude`, `pendingLongitude`, `pendingLocationUUID`: one position per chat, sent like a queued input). Features send with `sendChatLocation` of lib/sync instead.
 - `storeChat(dto)` / `storeChatIn(db, dto)` — upsert metadata, replace changed members, add new messages (pulls). After a create/join/update use `storeChatAndMembers` of lib/sync, which also loads new members.
 - `deleteChatLocally(chatId)`, `removeChatMemberLocally(chatId, userId)` — after the online leave/delete/remove.
 
@@ -530,7 +532,8 @@ running, stopping, lock).
   creates and blocked workouts).
 - **For features** (`engine.ts`): `sync()` (also "Sync again"), `resync()` ("Resync everything": push, then load everything),
   `syncChats()`, `sendChatMessage(chatId)` (queues the input and sends it right away, resolves with the chat
-  afterwards), `sendChatPhoto(chatId, upload, caption)` (throws, photos aren't kept offline), `markChatRead(chatId)`
+  afterwards), `sendChatLocation(chatId, latitude, longitude)` (queued like a text, one per chat),
+  `sendChatPhoto(chatId, upload, caption)` (throws, photos aren't kept offline), `markChatRead(chatId)`
   (one request per chat and message at a time, failures ignored), `storeChatAndMembers(dto)`.
 - **Polling** (`chat-polling.ts`, no push updates yet): the SyncRunner polls `syncChats()` every 3 s on every `/chat`
   route except the AI chats `/chat/ai*` (ChatsView, `pollsChats`), an open chat calls `useChatPolling(OPEN_CHAT_POLL_INTERVAL_MS, { immediate: false })` (1 s, after
@@ -630,7 +633,7 @@ One implementation each, used by every tab. Overlays render into the body (`Port
 - `set-input.ts` (NumberInsertView): `parseSetInput`, `formatSetInput`, `displaySetInput`, `setInputChange`, `setInputHeader`, `setLabel`, `toggleSign`, `secondsFromText`.
 - Screens: `stats-screens.ts`, `muscle-distribution.ts`, `muscle-mask.ts`, `workout-file.ts` (WorkoutFile.swift import/export),
   `legacy-workout-import.ts` (LegacyWorkoutImport.swift: the CSV of earlier versions with the exercises matched by name),
-  `exercise-form.ts` (CreateExerciseView), `stopwatch.ts`, `celebration.ts`, `chat-feature.ts` (chat views), `inline-markdown.ts`,
+  `exercise-form.ts` (CreateExerciseView), `stopwatch.ts`, `celebration.ts`, `chat-feature.ts` (chat views), `location.ts` (location messages: maps links, accuracy limits), `inline-markdown.ts`,
   `ai-chat.ts` (AIChatViewModel), `image-size.ts`, `profile-image-crop.ts`, `printf.ts`.
 - `workout-exercise.ts` (WorkoutExercise+Helpers): set arrays — `entryCount`, `numberOfSets`, `totalReps`, `volume`, `trackedMetrics`, `startSets`, `appendEntry`, `removeEntry`, `convertEntries`, `valueOf`, `withValue`, `isEntryEmpty`, `entryDescription`.
 - `workout.ts` (Workout+Helpers): `musclesTrained` (3x secondary = primary only with `promoteSecondaryMuscles`, which the suggestion passes and Home doesn't), `musclesTrainedInWorkout`, `isInCurrentWeek`, `planFinishWorkout`, `MAX_WORKOUT_NAME_LENGTH`.
@@ -724,6 +727,7 @@ backend, also offline. What is still different from iOS or left to do:
 | Features/Home/*, DesignSystem/Components/PhotoViewer.swift | app/home/page.tsx, components/home/ |
 | Features/Settings/* | app/settings/**, components/settings/, lib/repo/settings-feature.ts, lib/domain/profile-image-crop.ts |
 | Features/Chat/* | app/chat/**, components/chat/, lib/chat/actions.ts, lib/domain/chat-feature.ts, ai-chat.ts |
+| Core/Domain/ChatLocation.swift, Features/Chat/Conversations/LocationPicker.swift | lib/domain/location.ts, lib/current-position.ts, components/chat/LocationCard.tsx, conversation/LocationCompose.tsx (no map on the web: a card that opens Apple Maps or Google Maps) |
 | Features/Chat/Friends/FriendLink.swift, QRCodeImage.swift (CIQRCodeGenerator) | lib/domain/friend-link.ts, lib/domain/qr-code.ts, components/chat/friends/QrCodeImage.tsx |
 | Features/Workout/* | app/workout/**, components/workout/ |
 | Features/Stats/* | app/stats/**, components/stats/, lib/domain/stats-screens.ts, stats-overview.ts, workout-file.ts, legacy-workout-import.ts, lib/repo/stats-feature.ts |

@@ -21,6 +21,7 @@ import UIKit
     let friendService = FakeFriendService()
     let userService = FakeUserService()
     let sync = FakeSyncService()
+    let locationProvider = FakeLocationProvider()
 
     var chats: ChatRepository { ChatRepository(context: store.context) }
     var users: UserRepository { UserRepository(context: store.context) }
@@ -58,7 +59,54 @@ import UIKit
     // MARK: - ChatViewModel
 
     func chatModel(_ chat: Chat) -> ChatViewModel {
-        ChatViewModel(chat: chat, chatService: chatService, syncService: sync, chats: chats)
+        ChatViewModel(chat: chat, chatService: chatService, syncService: sync, chats: chats, locationProvider: locationProvider)
+    }
+
+    @Test func showsTheCurrentPositionBeforeSendingIt() async throws {
+        let chat = try storedChat()
+        let model = chatModel(chat)
+
+        await model.locate()
+        #expect(model.locationToSend == ChatLocation(latitude: 47.3769, longitude: 8.5417))
+        #expect(sync.sentLocations.isEmpty)
+        #expect(!model.isLocating)
+
+        await model.sendLocation()
+        #expect(model.locationToSend == nil)
+        #expect(sync.sentLocations == [ChatLocation(latitude: 47.3769, longitude: 8.5417)])
+        #expect(!model.isSendingLocation)
+    }
+
+    @Test func explainsWhyThePositionCantBeSent() async throws {
+        let model = chatModel(try storedChat())
+        locationProvider.result = .failure(.noAccess)
+
+        await model.locate()
+
+        #expect(model.locationProblem == .noAccess)
+        #expect(model.locationToSend == nil)
+    }
+
+    @Test func offersNoSecondPositionWhileOneIsPending() async throws {
+        let chat = try storedChat()
+        let model = chatModel(chat)
+        sync.locationsStayQueued = true
+        #expect(model.canSendLocation)
+        #expect(!model.hasPendingMessage)
+
+        await model.locate()
+        await model.sendLocation()
+        #expect(!model.canSendLocation)
+        #expect(model.hasPendingMessage)
+
+        // "Current Position" is disabled, a locate does nothing
+        await model.locate()
+        #expect(locationProvider.requestCount == 1)
+
+        sync.locationsStayQueued = false
+        await model.retryLocation()
+        #expect(sync.sentLocations.count == 2)
+        #expect(model.canSendLocation)
     }
 
     @Test func sendsTheTrimmedDraftAndEmptiesTheField() async throws {

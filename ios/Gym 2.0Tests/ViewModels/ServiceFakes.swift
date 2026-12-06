@@ -141,6 +141,37 @@ final class FakeSyncService: SyncServicing {
         if let photoFailure { throw photoFailure }
         sentPhotos.append(caption)
     }
+
+    /// The positions sendLocation sent. Like SyncService a queued position is sent instead of a new one, and it's
+    /// kept queued while `locationsStayQueued` (e.g. offline).
+    var sentLocations: [ChatLocation] = []
+    var locationsStayQueued = false
+
+    func sendLocation(_ location: ChatLocation, in chat: Chat) async {
+        if chat.pendingLocationUUID == nil {
+            chat.pendingLatitude = location.latitude
+            chat.pendingLongitude = location.longitude
+            chat.pendingLocationUUID = UUID()
+        }
+        sentLocations.append(chat.pendingLocation!)
+        if !locationsStayQueued {
+            chat.pendingLatitude = nil
+            chat.pendingLongitude = nil
+            chat.pendingLocationUUID = nil
+        }
+    }
+}
+
+/// Returns the position or throws the problem it was given
+@MainActor
+final class FakeLocationProvider: CurrentLocationProviding {
+    var result: Result<ChatLocation, LocationProblem> = .success(ChatLocation(latitude: 47.3769, longitude: 8.5417))
+    var requestCount = 0
+
+    func currentLocation() async throws -> ChatLocation {
+        requestCount += 1
+        return try result.get()
+    }
 }
 
 final class FakeUserService: UserServicing {

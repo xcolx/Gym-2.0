@@ -1,5 +1,5 @@
 // Port of ios/Gym 2.0/Core/Services/Sync/ChatSync.swift. Sending needs no lock: two tabs sending the same queued input
-// at once get the same message back, since it's sent with the same UUID.
+// (or location) at once get the same message back, since it's sent with the same UUID.
 
 import Dexie from "dexie";
 
@@ -16,6 +16,7 @@ import {
 } from "@/lib/api";
 import { getSyncTime, setSyncTime, type GymDB } from "@/lib/db";
 import { MAX_PREVIEW_LENGTH, PHOTO_PREVIEW } from "@/lib/domain/chat-feature";
+import { LOCATION_PREVIEW } from "@/lib/domain/location";
 import { prefixCharacters } from "@/lib/domain/format";
 import { storeChatIn } from "@/lib/repo/chats";
 import { newUUID } from "@/lib/uuid";
@@ -29,6 +30,17 @@ import { logSync } from "./log";
  * one contains the same changes again).
  */
 export const FULL_CHAT_RELOAD_INTERVAL_MS = 30_000;
+
+/** Whether a text or a location of the chat waits to be sent */
+function hasQueuedMessage(chat: Chat): boolean {
+  return chat.inputUUID !== null || chat.pendingLocationUUID != null;
+}
+
+/** The chat without its queued location, if it's still the one sent with the UUID */
+function withoutPendingLocation(chat: Chat, clientUuid: string): Chat {
+  if (chat.pendingLocationUUID !== clientUuid) return chat;
+  return { ...chat, pendingLatitude: null, pendingLongitude: null, pendingLocationUUID: null };
+}
 
 export class ChatSync {
   /** When all chats were loaded the last time (ms), for FULL_CHAT_RELOAD_INTERVAL_MS */
@@ -53,18 +65,19 @@ export class ChatSync {
 
   /** Returns the messages to show for the messages the server rejected */
   async pushMessages(): Promise<string[]> {
-    const queued = await this.db.chats.filter((chat) => chat.inputUUID !== null).toArray();
+    const queued = await this.db.chats.filter(hasQueuedMessage).toArray();
     const rejected: string[] = [];
     for (const chat of queued) {
-      const message = await this.send(chat.serverId);
-      if (message) rejected.push(message);
+      for (const message of [await this.send(chat.serverId), await this.sendLocation(chat.serverId)]) {
+        if (message) rejected.push(message);
+      }
     }
     return rejected;
   }
 
   /** Whether a chat has a message waiting to be sent */
   async hasQueuedMessages(): Promise<boolean> {
-    return (await this.db.chats.filter((chat) => chat.inputUUID !== null).count()) > 0;
+    return (await this.db.chats.filter(hasQueuedMessage).count()) > 0;
   }
 
   /**
@@ -107,6 +120,42 @@ export class ChatSync {
       logSync.error(`The server rejected a message to the chat ${chatId}: ${errorMessage(error)}`);
       await this.clearInputUUID(chatId, clientUuid);
       return `Your message could not be sent: ${errorMessage(error)}`;
+    }
+  }
+
+  /**
+   * Sends the queued location of the chat (`queueChatLocation`). Throws if the server couldn't be reached, the location
+   * and its UUID are kept then. One the server rejects is dropped: returns the message to show then.
+   */
+  async sendLocation(chatId: number): Promise<string | null> {
+    const chat = await this.db.chats.get(chatId);
+    const clientUuid = chat?.pendingLocationUUID;
+    if (!chat || clientUuid == null || chat.pendingLatitude == null || chat.pendingLongitude == null) return null;
+    const location = { latitude: chat.pendingLatitude, longitude: chat.pendingLongitude };
+
+    try {
+      const dto = await this.api.chats.sendMessage(chatId, { location, clientUuid });
+      await this.chatTransaction(async () => {
+        const current = await this.db.chats.get(chatId);
+        if (!current) return;
+        await this.insert(dto);
+        await this.db.chats.put({
+          ...withoutPendingLocation(current, clientUuid),
+          latestMessageTimestamp: parseServerDate(dto.createdAt),
+          // Like the server's preview
+          latestMessagePreview: LOCATION_PREVIEW,
+          latestMessageSenderId: dto.senderId,
+        });
+      });
+      return null;
+    } catch (error) {
+      if (!isRejection(error)) throw error;
+      logSync.error(`The server rejected a location to the chat ${chatId}: ${errorMessage(error)}`);
+      await this.chatTransaction(async () => {
+        const current = await this.db.chats.get(chatId);
+        if (current) await this.db.chats.put(withoutPendingLocation(current, clientUuid));
+      });
+      return `Your location could not be sent: ${errorMessage(error)}`;
     }
   }
 

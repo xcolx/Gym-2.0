@@ -9,8 +9,9 @@ import SwiftUI
 import SwiftData
 import PhotosUI
 
-/// A direct or group chat. Text is kept in `Chat.input` until the server accepted it, so it's sent again by the next
-/// sync if the server couldn't be reached. Photos are only sent while online.
+/// A direct or group chat. Text is kept in `Chat.input` and a position in `Chat.pendingLocation` until the server
+/// accepted it, so they're sent again by the next sync if the server couldn't be reached. Photos are only sent while
+/// online.
 struct ChatView: View {
 
     let chat: Chat
@@ -82,7 +83,7 @@ private struct ChatContentView: View {
                             let previous = index > 0 ? messages[index - 1] : nil
                             let next = index < messages.count - 1 ? messages[index + 1] : nil
                             let startsRun = previous.map { !Self.continues($0, with: message) } ?? true
-                            let endsRun = next.map { !Self.continues(message, with: $0) } ?? !model.isPending
+                            let endsRun = next.map { !Self.continues(message, with: $0) } ?? !model.hasPendingMessage
                             if previous.map({ !Calendar.current.isDate($0.createdAt, inSameDayAs: message.createdAt) }) ?? true {
                                 DaySeparator(date: message.createdAt)
                             }
@@ -108,8 +109,20 @@ private struct ChatContentView: View {
                         }
 
                         if model.isPending {
-                            pendingMessage
-                                .padding(.top, 10)
+                            pendingMessage(isSending: model.isSending, retry: model.retry) {
+                                Text(chat.input)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                            }
+                            .padding(.top, 10)
+                        }
+
+                        if let location = chat.pendingLocation {
+                            pendingMessage(isSending: model.isSendingLocation, retry: model.retryLocation) {
+                                LocationMessageView(location: location)
+                                    .padding(4)
+                            }
+                            .padding(.top, 10)
                         }
 
                         Color.clear
@@ -125,12 +138,12 @@ private struct ChatContentView: View {
                     withAnimation { proxy.scrollTo(bottomID, anchor: .bottom) }
                     Task { await model.markRead() }
                 }
-                .onChange(of: model.isPending) {
+                .onChange(of: model.hasPendingMessage) {
                     withAnimation { proxy.scrollTo(bottomID, anchor: .bottom) }
                 }
             }
             .overlay {
-                if messages.isEmpty && !model.isPending {
+                if messages.isEmpty && !model.hasPendingMessage {
                     ContentUnavailableView("No messages yet", systemImage: "bubble.left.and.bubble.right", description: Text("Say hi!"))
                 }
             }
@@ -182,6 +195,27 @@ private struct ChatContentView: View {
                 model.photoToSend = nil
                 Task { await model.sendPhoto(photo.image, caption: caption) }
             }
+        }
+        .sheet(item: $model.locationToSend) { location in
+            LocationComposeView(location: location) {
+                Task { await model.sendLocation() }
+            }
+        }
+        .alert(
+            model.locationProblem?.title ?? "",
+            isPresented: Binding(get: { model.locationProblem != nil }, set: { if !$0 { model.locationProblem = nil } }),
+            presenting: model.locationProblem
+        ) { problem in
+            if problem == .noAccess, let url = URL(string: UIApplication.openSettingsURLString) {
+                Button("Open Settings") {
+                    UIApplication.shared.open(url)
+                }
+                Button("Cancel", role: .cancel) {}
+            } else {
+                Button("OK", role: .cancel) {}
+            }
+        } message: { problem in
+            Text(problem.message)
         }
         .alert("Not sent", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
@@ -235,16 +269,22 @@ private struct ChatContentView: View {
     private var inputBar: some View {
         @Bindable var model = model
         // read here, the label of the menu isn't isolated to the main actor
-        let isSendingPhoto = model.isSendingPhoto
+        let isBusy = model.isSendingPhoto || model.isLocating
         let tint = userSettings.appColor
         return HStack(alignment: .bottom, spacing: 8) {
-            PhotoSourceMenu {
-                showsCamera = true
-            } onChooseFromLibrary: {
-                showsPhotoLibrary = true
+            Menu {
+                if CameraPicker.isAvailable {
+                    Button("Take Photo", systemImage: "camera") { showsCamera = true }
+                }
+                Button("Choose from Library", systemImage: "photo.on.rectangle") { showsPhotoLibrary = true }
+                Divider()
+                Button("Current Position", systemImage: "location") {
+                    Task { await model.locate() }
+                }
+                .disabled(!model.canSendLocation)
             } label: {
                 Group {
-                    if isSendingPhoto {
+                    if isBusy {
                         ProgressView()
                     } else {
                         Image(systemName: "plus")
@@ -256,8 +296,8 @@ private struct ChatContentView: View {
                 .background(Color(.secondarySystemGroupedBackground), in: Circle())
             }
             .buttonStyle(.plain)
-            .disabled(model.isSendingPhoto)
-            .accessibilityLabel("Send photo")
+            .disabled(isBusy)
+            .accessibilityLabel(model.isLocating ? "Determining your position" : "Attach")
             .photosPicker(isPresented: $showsPhotoLibrary, selection: $model.selectedPhoto, matching: .images, photoLibrary: .shared())
             .cameraPicker(isPresented: $showsCamera) { image in
                 model.photoToSend = PickedPhoto(image: image)
@@ -283,19 +323,18 @@ private struct ChatContentView: View {
         .background(.bar)
     }
 
-    /// The text that couldn't be sent yet, e.g. offline. It's sent again by every sync until the server accepts it.
-    private var pendingMessage: some View {
+    /// The text or position that couldn't be sent yet, e.g. offline. It's sent again by every sync until the server
+    /// accepts it.
+    private func pendingMessage<Content: View>(isSending: Bool, retry: @escaping () async -> Void, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .trailing, spacing: 4) {
             HStack {
                 Spacer(minLength: 60)
-                Text(chat.input)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                content()
                     .background(userSettings.appColor.opacity(0.45), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .foregroundStyle(userSettings.appColorForeground)
             }
             HStack(spacing: 6) {
-                if model.isSending {
+                if isSending {
                     ProgressView()
                         .controlSize(.mini)
                     Text("Sending…")
@@ -303,7 +342,7 @@ private struct ChatContentView: View {
                     Image(systemName: "exclamationmark.circle.fill")
                         .foregroundStyle(.red)
                     Text("Not sent, it's sent when you're online")
-                    Button("Retry") { Task { await model.retry() } }
+                    Button("Retry") { Task { await retry() } }
                         .fontWeight(.semibold)
                 }
             }
@@ -425,8 +464,12 @@ struct MessageBubbleView: View {
                 .accessibilityLabel("Photo")
                 .padding(4)
             }
-            if let content = message.content {
-                // No text selection: the long press opens the context menu, which has "Copy"
+            if let location = message.location {
+                LocationMessageView(location: location)
+                    .padding(4)
+            } else if let content = message.content {
+                // No text selection: the long press opens the context menu, which has "Copy". A location message's
+                // content is the server's fallback text for older app versions.
                 Text(content)
                     .padding(.horizontal, 12)
                     .padding(.top, message.imageUrl == nil ? 8 : 4)
@@ -438,9 +481,10 @@ struct MessageBubbleView: View {
         .foregroundStyle(isOwn ? userSettings.appColorForeground : .primary)
         .contentShape(.contextMenuPreview, shape)
         .contextMenu {
-            if let content = message.content {
+            // the coordinates of a location
+            if let text = message.location?.formatted ?? message.content {
                 Button("Copy", systemImage: "doc.on.doc") {
-                    UIPasteboard.general.string = content
+                    UIPasteboard.general.string = text
                 }
             }
             if let onDelete {

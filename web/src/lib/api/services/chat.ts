@@ -63,14 +63,31 @@ export const chatApi = {
   join: (chatId: number) => send<ChatDTO>({ method: "POST", path: `/chats/${chatId}/members/me` }),
 
   /**
-   * Sends text and/or a photo. At least one of them is required, the text can be up to 10'000 characters. If a
+   * Sends text and/or a photo, or a location without either. Text or a photo is required otherwise, the text can be
+   * up to 10'000 characters. The server sets the content of a location to a fallback text with the coordinates. If a
    * message with the client UUID was already sent, that message is returned instead of sending it again.
    */
-  sendMessage: (chatId: number, options: { text?: string | null; image?: ImageUpload | null; clientUuid?: UUIDString | null }) =>
+  sendMessage: (
+    chatId: number,
+    options: {
+      text?: string | null;
+      image?: ImageUpload | null;
+      location?: { latitude: number; longitude: number } | null;
+      clientUuid?: UUIDString | null;
+    },
+  ) =>
     send<MessageDTO>({
       method: "POST",
       path: `/chats/${chatId}/messages`,
-      form: formData({ client_uuid: options.clientUuid, content: options.text }, { image: options.image }),
+      form: formData(
+        {
+          client_uuid: options.clientUuid,
+          content: options.text,
+          latitude: options.location?.latitude,
+          longitude: options.location?.longitude,
+        },
+        { image: options.image },
+      ),
     }),
 
   /**

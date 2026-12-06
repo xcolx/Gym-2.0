@@ -46,6 +46,8 @@ def create_message(
     chat_id: int,
     content: str | None = None,
     image_url: str | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
     client_uuid: UUID | None = None
 ) -> Message:
     db_message = Message(
@@ -54,7 +56,9 @@ def create_message(
         sender_id=sender_id,
         created_at=func.now(),
         content=content,
-        image_url=image_url
+        image_url=image_url,
+        latitude=latitude,
+        longitude=longitude
     )
     db.add(db_message)
     db.flush()
@@ -363,15 +367,19 @@ def clear_latest_message(db: Session, chat_id: int) -> None:
     )
 
 
+# What a message keeps of its content once its sender deleted it
+_EMPTIED_MESSAGE = {"content": "", "image_url": None, "latitude": None, "longitude": None}
+
+
 def soft_delete_message(db: Session, message_id: int) -> None:
     """
-    Marks a message as deleted and empties its text and photo. The row stays in the database, so that /chats/delta
-    can deliver the deletion.
+    Marks a message as deleted and empties its text, photo and location. The row stays in the database, so that
+    /chats/delta can deliver the deletion.
     """
     db.execute(
         update(Message)
         .where(Message.id == message_id, Message.deleted_at.is_(None))
-        .values(content="", image_url=None, deleted_at=func.now(), updated_at=func.now())
+        .values(**_EMPTIED_MESSAGE, deleted_at=func.now(), updated_at=func.now())
     )
 
 
@@ -410,13 +418,13 @@ def lock_chats_of_user(db: Session, user_id: int) -> list[Chat]:
 
 def soft_delete_messages_of_sender(db: Session, sender_id: int) -> int:
     """
-    Marks all non-deleted messages of the user as deleted and empties their text and photo, like soft_delete_message.
-    Returns the number of deleted messages.
+    Marks all non-deleted messages of the user as deleted and empties their text, photo and location, like
+    soft_delete_message. Returns the number of deleted messages.
     """
     result = db.execute(
         update(Message)
         .where(Message.sender_id == sender_id, Message.deleted_at.is_(None))
-        .values(content="", image_url=None, deleted_at=func.now(), updated_at=func.now())
+        .values(**_EMPTIED_MESSAGE, deleted_at=func.now(), updated_at=func.now())
     )
     return cast(CursorResult[Any], result).rowcount
 

@@ -32,6 +32,11 @@ struct MultipartFormData {
         append(String(value), name: name)
     }
 
+    mutating func append(_ value: Double, name: String) {
+        // The shortest text that reads back as the same number, independent of the locale
+        append(String(value), name: name)
+    }
+
     mutating func append(_ value: Bool, name: String) {
         append(value ? "true" : "false", name: name)
     }

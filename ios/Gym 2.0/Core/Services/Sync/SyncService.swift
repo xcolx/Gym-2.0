@@ -216,6 +216,25 @@ final class SyncService {
         save()
     }
 
+    /// Sends the position to the chat right away (a chat holds one at a time: a queued one is sent instead). If the
+    /// server can't be reached, it's kept and sent with the next sync, like a text.
+    func sendLocation(_ location: ChatLocation, in chat: Chat) async {
+        if chat.pendingLocationUUID == nil {
+            chat.pendingLatitude = location.latitude
+            chat.pendingLongitude = location.longitude
+            chat.pendingLocationUUID = UUID()
+        }
+        save()
+        do {
+            if let rejected = try await chatSync.sendLocation(chat) {
+                report(rejected)
+            }
+        } catch {
+            Logger.sync.error("Sending a location failed: \(error.localizedDescription, privacy: .public)")
+        }
+        save()
+    }
+
     /// Only the chats and their new members, e.g. to poll for new messages while a chat is open. There are no push updates yet.
     func syncChats() async {
         guard authService.state != .signedOut, !LegacyV2Data.exists else { return }

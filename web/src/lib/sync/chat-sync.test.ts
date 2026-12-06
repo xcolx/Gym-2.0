@@ -3,6 +3,7 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deleteUserDb, getSyncTime, openUserDb, setSyncTime, type GymDB } from "@/lib/db";
+import { messageLocation } from "@/lib/domain/location";
 import { makeChatDTO, makeMessageDTO } from "@/test/fixtures";
 import { ChatSync } from "./chat-sync";
 import { FakeServer, offline, rejected } from "./testing/fake-server";
@@ -139,6 +140,106 @@ describe("sending", () => {
     expect(first).not.toBe(second);
   });
 });
+
+describe("sending a location", () => {
+  const queueLocation = (pendingLocationUUID = "location-1") =>
+    db.chats.update(7, { pendingLatitude: 47.3769, pendingLongitude: 8.5417, pendingLocationUUID });
+
+  it("sends the queued position with its UUID and clears it", async () => {
+    await queueLocation();
+    expect(await chatSync.hasQueuedMessages()).toBe(true);
+    expect(await chatSync.pushMessages()).toEqual([]);
+
+    expect(server.api.chats.sendMessage).toHaveBeenCalledWith(7, {
+      location: { latitude: 47.3769, longitude: 8.5417 },
+      clientUuid: "location-1",
+    });
+    expect(await db.chats.get(7)).toMatchObject({
+      pendingLatitude: null,
+      pendingLongitude: null,
+      pendingLocationUUID: null,
+      latestMessagePreview: "📍 Location",
+    });
+    const [message] = await db.messages.where("chatId").equals(7).toArray();
+    expect(message).toMatchObject({ latitude: 47.3769, longitude: 8.5417 });
+    expect(await chatSync.hasQueuedMessages()).toBe(false);
+  });
+
+  it("sends a queued text and a queued position of the same chat", async () => {
+    await queue("Here I am");
+    await queueLocation();
+    await chatSync.pushMessages();
+    expect(server.api.chats.sendMessage).toHaveBeenCalledTimes(2);
+    expect(await db.messages.where("chatId").equals(7).count()).toBe(2);
+    expect(await db.chats.get(7)).toMatchObject({ input: "", inputUUID: null, pendingLocationUUID: null });
+  });
+
+  it("keeps the position when offline and drops one the server rejects", async () => {
+    await queueLocation();
+    vi.mocked(server.api.chats.sendMessage).mockRejectedValueOnce(offline());
+    await expect(chatSync.sendLocation(7)).rejects.toMatchObject({ kind: "transport" });
+    expect((await db.chats.get(7))?.pendingLocationUUID).toBe("location-1");
+
+    vi.mocked(server.api.chats.sendMessage).mockRejectedValueOnce(rejected(403, "Not friends"));
+    expect(await chatSync.pushMessages()).toEqual(["Your location could not be sent: Not friends"]);
+    expect(await db.chats.get(7)).toMatchObject({ pendingLatitude: null, pendingLocationUUID: null });
+  });
+
+  it("keeps a position that was queued again while the first one was sent", async () => {
+    await queueLocation();
+    const send = vi.mocked(server.api.chats.sendMessage);
+    const original = send.getMockImplementation()!;
+    send.mockImplementationOnce(async (...args) => {
+      await queueLocation("location-2");
+      return original(...args);
+    });
+    await chatSync.sendLocation(7);
+    expect((await db.chats.get(7))?.pendingLocationUUID).toBe("location-2");
+  });
+});
+
+describe("data stored before locations", () => {
+  /** Chat 7 and a message as a version without locations stored them: without the location fields */
+  async function storeOldFormat() {
+    const chat = (await db.chats.get(7))!;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- removed to get the old format
+    const { pendingLatitude, pendingLongitude, pendingLocationUUID, ...oldChat } = chat;
+    await db.chats.put(oldChat);
+    await db.messages.put({ serverId: 500, chatId: 7, senderId: 9, createdAt: new Date("2026-10-15T08:00:00Z"), content: "Old", imageUrl: null });
+    expect(Object.keys((await db.chats.get(7))!)).not.toContain("pendingLocationUUID");
+    expect(Object.keys((await db.messages.get(500))!)).not.toContain("latitude");
+  }
+
+  it("sends nothing for an old chat and shows its old messages as text", async () => {
+    await storeOldFormat();
+    expect(await chatSync.hasQueuedMessages()).toBe(false);
+    expect(await chatSync.pushMessages()).toEqual([]);
+    expect(await chatSync.sendLocation(7)).toBeNull();
+    expect(server.api.chats.sendMessage).not.toHaveBeenCalled();
+    expect(messageLocation((await db.messages.get(500))!)).toBeNull();
+  });
+
+  it("keeps the old messages when the chat is stored again, which adds the empty location fields", async () => {
+    await storeOldFormat();
+    server.chats.get(7)!.messages.push(makeMessageDTO({ id: 500, content: "Old" }), makeMessageDTO({ id: 501, content: "New" }));
+    await chatSync.store(structuredClone(server.chats.get(7)!));
+    expect((await db.messages.get(500))?.content).toBe("Old");
+    expect((await db.messages.get(501))?.latitude).toBeNull();
+    expect(await db.chats.get(7)).toMatchObject({ pendingLatitude: null, pendingLongitude: null, pendingLocationUUID: null });
+  });
+
+  it("sends a queued text and a new position of an old chat", async () => {
+    await storeOldFormat();
+    await queue("Still works");
+    await queueLocation7();
+    expect(await chatSync.pushMessages()).toEqual([]);
+    expect(server.api.chats.sendMessage).toHaveBeenCalledTimes(2);
+    expect(await db.chats.get(7)).toMatchObject({ inputUUID: null, pendingLocationUUID: null, latestMessagePreview: "📍 Location" });
+  });
+});
+
+/** Queues a position for chat 7 like "Current Position" does (queueChatLocation opens the DB of the session) */
+const queueLocation7 = () => db.chats.update(7, { pendingLatitude: 46.948, pendingLongitude: 7.4474, pendingLocationUUID: "location-old" });
 
 describe("marking read", () => {
   beforeEach(async () => {

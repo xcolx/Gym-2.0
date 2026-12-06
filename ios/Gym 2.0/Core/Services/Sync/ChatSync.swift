@@ -11,9 +11,9 @@ import SwiftData
 
 /// Syncs the chats, their members and their messages. Used by `SyncService`.
 ///
-/// Chats only change online, so they are pulled. The only local change is a message in `Chat.input` that was sent
-/// (`inputUUID` is set) but not accepted by the server yet: it's sent again with the same UUID by every sync,
-/// so the server never creates it twice.
+/// Chats only change online, so they are pulled. The only local changes are a message in `Chat.input` that was sent
+/// (`inputUUID` is set) and a position the user chose to send (`pendingLocationUUID` is set), both not accepted by the
+/// server yet: they're sent again with the same UUID by every sync, so the server never creates them twice.
 @MainActor
 final class ChatSync {
 
@@ -33,8 +33,11 @@ final class ChatSync {
     /// Returns the messages to show for the messages the server rejected
     func pushMessages() async throws -> [String] {
         var rejected: [String] = []
-        for chat in try context.fetchAll(Chat.self) where chat.inputUUID != nil {
+        for chat in try context.fetchAll(Chat.self) where chat.inputUUID != nil || chat.pendingLocationUUID != nil {
             if let message = try await send(chat) {
+                rejected.append(message)
+            }
+            if let message = try await sendLocation(chat) {
                 rejected.append(message)
             }
         }
@@ -75,6 +78,37 @@ final class ChatSync {
             }
             return "Your message could not be sent: \(error.localizedDescription)"
         }
+    }
+
+    /// Sends the queued position of the chat. Throws if the server couldn't be reached, the position and its UUID are
+    /// kept then. One the server rejects is dropped: returns the message to show then.
+    func sendLocation(_ chat: Chat) async throws -> String? {
+        guard let clientUuid = chat.pendingLocationUUID, let location = chat.pendingLocation else { return nil }
+
+        do {
+            let dto = try await chatService.sendMessage(to: chat.serverId, location: location, clientUuid: clientUuid)
+            guard !chat.isDeleted, chat.modelContext != nil else { return nil }
+            try insert(dto, into: chat)
+            chat.latestMessageTimestamp = dto.createdAt
+            // Like the server's preview
+            chat.latestMessagePreview = ChatLocation.preview
+            chat.latestMessageSenderId = dto.senderId
+            clearPendingLocation(of: chat, ifSentWith: clientUuid)
+            return nil
+        } catch {
+            guard error.isRejection else { throw error }
+            Logger.sync.error("The server rejected a location to the chat \(chat.serverId): \(error.localizedDescription, privacy: .public)")
+            clearPendingLocation(of: chat, ifSentWith: clientUuid)
+            return "Your location could not be sent: \(error.localizedDescription)"
+        }
+    }
+
+    /// Unless another position was queued while this one was sent
+    private func clearPendingLocation(of chat: Chat, ifSentWith clientUuid: UUID) {
+        guard chat.pendingLocationUUID == clientUuid else { return }
+        chat.pendingLatitude = nil
+        chat.pendingLongitude = nil
+        chat.pendingLocationUUID = nil
     }
 
     /// Sends a photo with an optional caption right away. Photos aren't stored locally, so unlike text they aren't

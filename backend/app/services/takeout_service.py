@@ -261,6 +261,8 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 "chat_id": message.chat_id,
                 "content": message.content,
                 "image": message.image_url,
+                "latitude": message.latitude,
+                "longitude": message.longitude,
                 "created_at": _iso(message.created_at),
                 "deleted_at": _iso(message.deleted_at),
             }

@@ -82,6 +82,8 @@ protocol SyncServicing: AnyObject {
     /// Sends the text in `Chat.input`
     func sendMessage(in chat: Chat) async
     func sendPhoto(_ upload: ImageUpload, caption: String?, in chat: Chat) async throws
+    /// Queues the position (unless one is queued already) and sends it
+    func sendLocation(_ location: ChatLocation, in chat: Chat) async
 }
 
 extension SyncService: SyncServicing {}

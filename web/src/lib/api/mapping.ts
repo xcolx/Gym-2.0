@@ -481,6 +481,9 @@ export function chatFromDTO(dto: ChatDTO, existing?: Chat | null): Chat {
     latestMessageSenderId: dto.latestMessageSenderId,
     input: existing?.input ?? "",
     inputUUID: existing?.inputUUID ?? null,
+    pendingLatitude: existing?.pendingLatitude ?? null,
+    pendingLongitude: existing?.pendingLongitude ?? null,
+    pendingLocationUUID: existing?.pendingLocationUUID ?? null,
   };
 }
 
@@ -524,5 +527,7 @@ export function messageFromDTO(dto: MessageDTO): Message {
     createdAt: parseServerDate(dto.createdAt),
     content: dto.content,
     imageUrl: dto.imageUrl,
+    latitude: dto.latitude ?? null,
+    longitude: dto.longitude ?? null,
   };
 }

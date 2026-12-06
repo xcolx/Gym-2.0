@@ -334,5 +334,20 @@ struct DTOMappingTests {
         #expect(message.senderId == 2)
         #expect(message.content == "Hi")
         #expect(message.imageUrl == "img")
+        #expect(message.location == nil)
+
+        let location = Message(MessageDTO(id: 12, chatId: 4, senderId: 2, createdAt: .now, content: "📍 Location: 47.376900, 8.541700", imageUrl: nil, latitude: 47.3769, longitude: 8.5417), chat: chat)
+        #expect(location.location == ChatLocation(latitude: 47.3769, longitude: 8.5417))
+    }
+
+    @Test func keepsThePendingLocationOfAChat() {
+        let chat = Chat(serverId: 4, groupChat: true, createdAt: .now)
+        store.context.insert(chat)
+        chat.pendingLatitude = 47.3769
+        chat.pendingLongitude = 8.5417
+        chat.pendingLocationUUID = UUID()
+
+        chat.apply(chatDTO())
+        #expect(chat.pendingLocation == ChatLocation(latitude: 47.3769, longitude: 8.5417))
     }
 }

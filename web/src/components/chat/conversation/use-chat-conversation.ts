@@ -8,18 +8,28 @@ import type { ReportTarget } from "@/components/chat/ReportDialog";
 import type { ActionSheetButton } from "@/components/ui/ActionSheet";
 import { errorMessage, type ImageUpload } from "@/lib/api";
 import { deleteMessage } from "@/lib/chat/actions";
+import { currentPosition, LocationProblemError } from "@/lib/current-position";
 import { canSendText, isChatAdmin } from "@/lib/domain/chat-feature";
 import { messageMenuActions } from "@/lib/domain/chat-screens";
+import { formatCoordinates, messageLocation, type Coordinates, type LocationProblem } from "@/lib/domain/location";
 import { setChatInput, useChatMessages, useCurrentUserId, useUsersById } from "@/lib/repo";
-import { markChatRead, OPEN_CHAT_POLL_INTERVAL_MS, sendChatMessage, sendChatPhoto, useChatMembersRefresh, useChatPolling } from "@/lib/sync";
+import {
+  markChatRead,
+  OPEN_CHAT_POLL_INTERVAL_MS,
+  sendChatLocation,
+  sendChatMessage,
+  sendChatPhoto,
+  useChatMembersRefresh,
+  useChatPolling,
+} from "@/lib/sync";
 import type { ChatWithMembers, Message } from "@/types/models";
 
 /** The draft is stored a moment after the last change, not for every character */
 const DRAFT_SAVE_DELAY_MS = 500;
 
 /**
- * The state and actions of ChatView.swift: the messages, the draft (stored in `Chat.input`), sending text and photos,
- * the menu of a message and polling while the chat is open.
+ * The state and actions of ChatView.swift: the messages, the draft (stored in `Chat.input`), sending text, photos and
+ * the current position, the menu of a message and polling while the chat is open.
  */
 export function useChatConversation(chat: ChatWithMembers) {
   const chatId = chat.serverId;
@@ -34,6 +44,13 @@ export function useChatConversation(chat: ChatWithMembers) {
   const [isSendingPhoto, setIsSendingPhoto] = useState(false);
   /** The picked photo, shown with a caption field before it's sent */
   const [photoToSend, setPhotoToSend] = useState<{ upload: ImageUpload; url: string } | null>(null);
+  /** The current position is being determined, for "Current Position" in the + menu */
+  const [isLocating, setIsLocating] = useState(false);
+  /** The determined position, shown before it's sent */
+  const [locationToSend, setLocationToSend] = useState<Coordinates | null>(null);
+  const [isSendingLocation, setIsSendingLocation] = useState(false);
+  /** Why the position can't be sent, shown as an alert */
+  const [locationProblem, setLocationProblem] = useState<LocationProblem | null>(null);
   /** The hash of the photo shown in full screen */
   const [viewedPhoto, setViewedPhoto] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +64,11 @@ export function useChatConversation(chat: ChatWithMembers) {
   const isPending = chat.inputUUID !== null;
   const text = draft ?? (isPending ? "" : chat.input);
   const canSend = canSendText(text, { isSending, isPending });
+  /** The position that was sent but not accepted by the server yet */
+  const pendingLocation: Coordinates | null =
+    chat.pendingLocationUUID != null && chat.pendingLatitude != null && chat.pendingLongitude != null
+      ? { latitude: chat.pendingLatitude, longitude: chat.pendingLongitude }
+      : null;
 
   // The draft is stored shortly after typing and when leaving, so it's still there after a reload
   const latest = useRef({ draft, isPending });
@@ -82,9 +104,10 @@ export function useChatConversation(chat: ChatWithMembers) {
     void markChatRead(chatId);
     scrollToBottom(scrollRef.current);
   }, [chatId, lastMessageId]);
+  const hasPendingLocation = pendingLocation !== null;
   useEffect(() => {
     scrollToBottom(scrollRef.current);
-  }, [isPending]);
+  }, [isPending, hasPendingLocation]);
 
   // If the server can't be reached, the message stays queued and is sent by the next sync. One the server rejects is
   // shown in the "Not saved" alert of the sync.
@@ -130,6 +153,44 @@ export function useChatConversation(chat: ChatWithMembers) {
     }
   };
 
+  /** Determines the current position and shows it before it's sent, or why it can't be sent */
+  const locate = async () => {
+    setIsLocating(true);
+    try {
+      setLocationToSend(await currentPosition());
+    } catch (caught) {
+      setLocationProblem(caught instanceof LocationProblemError ? caught.problem : "unavailable");
+    } finally {
+      setIsLocating(false);
+    }
+  };
+
+  /**
+   * Sends a position (the shown one, or the pending one again). If the server can't be reached it stays queued, one
+   * the server rejects is shown in the "Not saved" alert of the sync.
+   */
+  const sendLocation = async (location: Coordinates) => {
+    setIsSendingLocation(true);
+    try {
+      await sendChatLocation(chatId, location.latitude, location.longitude);
+    } catch (caught) {
+      console.error("Sending a location failed", caught);
+    } finally {
+      setIsSendingLocation(false);
+    }
+  };
+
+  const sendComposedLocation = () => {
+    if (!locationToSend) return;
+    const location = locationToSend;
+    setLocationToSend(null);
+    void sendLocation(location);
+  };
+
+  const retryLocation = () => {
+    if (pendingLocation) void sendLocation(pendingLocation);
+  };
+
   const removeMessage = async (message: Message) => {
     try {
       await deleteMessage(message.serverId);
@@ -150,7 +211,7 @@ export function useChatConversation(chat: ChatWithMembers) {
     return messageMenuActions(message, currentUserId, isAdmin).map((action): ActionSheetButton => {
       switch (action) {
         case "copy":
-          return { label: "Copy", onSelect: () => void navigator.clipboard?.writeText(message.content ?? "").catch(() => {}) };
+          return { label: "Copy", onSelect: () => void navigator.clipboard?.writeText(copyText(message)).catch(() => {}) };
         case "delete":
           return { label: "Delete for everyone", destructive: true, onSelect: () => void removeMessage(message) };
         case "deleteAndReport":
@@ -191,6 +252,16 @@ export function useChatConversation(chat: ChatWithMembers) {
     isSendingPhoto,
     send,
     retry,
+    isLocating,
+    locate,
+    locationToSend,
+    closeLocationCompose: () => setLocationToSend(null),
+    sendComposedLocation,
+    pendingLocation,
+    isSendingLocation,
+    retryLocation,
+    locationProblem,
+    clearLocationProblem: () => setLocationProblem(null),
     pickPhoto,
     photoToSend,
     closePhotoCompose,
@@ -208,4 +279,10 @@ export function useChatConversation(chat: ChatWithMembers) {
     reportTarget,
     closeReport: () => setReportTarget(null),
   };
+}
+
+/** What "Copy" copies: the text, or the coordinates of a location (its content is the fallback text for older apps) */
+function copyText(message: Message): string {
+  const location = messageLocation(message);
+  return location ? formatCoordinates(location) : (message.content ?? "");
 }

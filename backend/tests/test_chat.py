@@ -180,6 +180,94 @@ def test_send_message_validation(friends):
     assert send(alice, 9999).status_code == 404
 
 
+def send_location(user, chat_id, latitude=47.3769, longitude=8.5417, **data):
+    return user.client.post(f"/v1/chats/{chat_id}/messages", data={"latitude": latitude, "longitude": longitude, **data})
+
+
+def test_send_location_message(friends):
+    alice, bob, _ = friends
+    chat = create_direct(alice, bob)
+
+    response = send_location(alice, chat["id"])
+
+    assert response.status_code == 201, response.text
+    message = response.json()
+    assert (message["latitude"], message["longitude"]) == (47.3769, 8.5417)
+    # The fallback text for the app versions before locations
+    assert message["content"] == "📍 Location: 47.376900, 8.541700"
+    assert message["image_url"] is None
+    stored = chat_in(bob.client.get("/v1/chats").json(), chat["id"])
+    assert stored["latest_message_preview"] == "📍 Location"
+    assert (stored["messages"][0]["latitude"], stored["messages"][0]["longitude"]) == (47.3769, 8.5417)
+
+
+def test_text_messages_have_no_location(friends):
+    alice, bob, _ = friends
+    chat = create_direct(alice, bob)
+
+    message = send(alice, chat["id"]).json()
+
+    assert message["latitude"] is None and message["longitude"] is None
+
+
+def test_send_location_validation(friends):
+    alice, bob, _ = friends
+    chat = create_direct(alice, bob)
+    messages = f"/v1/chats/{chat['id']}/messages"
+
+    assert alice.client.post(messages, data={"latitude": 47.3769}).status_code == 400
+    assert alice.client.post(messages, data={"longitude": 8.5417}).status_code == 400
+    assert send_location(alice, chat["id"], content="Here").status_code == 400
+    with_photo = alice.client.post(
+        messages, data={"latitude": 47.3769, "longitude": 8.5417}, files={"image": ("p.png", png_bytes(), "image/png")}
+    )
+    assert with_photo.status_code == 400
+    assert send_location(alice, chat["id"], latitude=90.1).status_code == 422
+    assert send_location(alice, chat["id"], longitude=-180.1).status_code == 422
+    assert send_location(alice, chat["id"], latitude="nan").status_code == 422
+    assert send_location(alice, chat["id"], latitude=-90, longitude=180).status_code == 201
+
+
+def test_send_location_with_client_uuid_is_idempotent(friends):
+    alice, bob, _ = friends
+    chat = create_direct(alice, bob)
+    client_uuid = new_uuid()
+
+    first = send_location(alice, chat["id"], client_uuid=client_uuid)
+    retry = send_location(alice, chat["id"], client_uuid=client_uuid)
+
+    assert first.status_code == retry.status_code == 201
+    assert first.json()["id"] == retry.json()["id"]
+
+
+def test_deleting_a_location_message_empties_its_location(friends):
+    alice, bob, _ = friends
+    chat = create_direct(alice, bob)
+    first = send(alice, chat["id"], "first").json()
+    location = send_location(alice, chat["id"]).json()
+    since = sync_time(bob)
+
+    assert alice.client.delete(f"/v1/chats/messages/{location['id']}").status_code == 204
+
+    deleted = chat_in(delta(bob, since), chat["id"])["messages"]
+    assert [(m["id"], m["latitude"], m["longitude"]) for m in deleted] == [(location["id"], None, None)]
+    assert run_sql("SELECT content, latitude, longitude FROM message WHERE id = :id", id=location["id"])[0] == ("", None, None)
+    assert chat_in(bob.client.get("/v1/chats").json(), chat["id"])["latest_message_preview"] == first["content"]
+
+
+def test_reports_keep_the_location_of_a_message(friends):
+    alice, bob, _ = friends
+    chat = create_direct(alice, bob)
+    location = send_location(bob, chat["id"]).json()
+
+    reported = alice.client.post("/v1/reports", json={"reported_message_id": location["id"], "reason": "Spam"})
+    bob.client.delete(f"/v1/chats/messages/{location['id']}")
+
+    assert reported.status_code == 201, reported.text
+    text = run_sql("SELECT message_text FROM report WHERE id = :id", id=reported.json()["id"])[0][0]
+    assert text == "📍 Location: 47.376900, 8.541700"
+
+
 def test_only_members_can_send_and_mark_read(friends):
     alice, bob, carol = friends
     chat = create_direct(alice, bob)

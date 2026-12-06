@@ -11,10 +11,10 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// The input of a chat, sending text and photos, deleting messages and polling for new ones.
+/// The input of a chat, sending text, photos and the current position, deleting messages and polling for new ones.
 ///
-/// Text is kept in `Chat.input` until the server accepted it, so it's sent again by the next sync if the server
-/// couldn't be reached. Photos are only sent while online.
+/// Text is kept in `Chat.input` and a position in `Chat.pendingLocation` until the server accepted it, so they're sent
+/// again by the next sync if the server couldn't be reached. Photos are only sent while online.
 @MainActor
 @Observable
 final class ChatViewModel {
@@ -29,6 +29,7 @@ final class ChatViewModel {
     @ObservationIgnored private let chatService: (any ChatServicing)?
     @ObservationIgnored private let syncService: any SyncServicing
     @ObservationIgnored private let chats: ChatRepository
+    @ObservationIgnored private let locationProvider: any CurrentLocationProviding
 
     var draft = ""
     var isSending = false
@@ -38,20 +39,38 @@ final class ChatViewModel {
     var photoToSend: PickedPhoto?
     /// The hash of the photo shown in full screen
     var viewedPhoto: ViewedPhoto?
+    /// The current position is being determined, for "Current Position" in the + menu
+    var isLocating = false
+    /// The determined position, shown before it's sent
+    var locationToSend: ChatLocation?
+    var isSendingLocation = false
+    /// Why the position can't be sent, shown as an alert
+    var locationProblem: LocationProblem?
     var errorMessage: String?
     var deleteErrorMessage: String?
     var reportTarget: ReportTarget?
 
-    init(chat: Chat, chatService: (any ChatServicing)?, syncService: any SyncServicing, chats: ChatRepository) {
+    init(chat: Chat, chatService: (any ChatServicing)?, syncService: any SyncServicing, chats: ChatRepository, locationProvider: (any CurrentLocationProviding)? = nil) {
         self.chat = chat
         self.chatService = chatService
         self.syncService = syncService
         self.chats = chats
+        self.locationProvider = locationProvider ?? CurrentLocationProvider()
     }
 
     /// The text that was sent but not accepted by the server yet
     var isPending: Bool {
         chat.inputUUID != nil
+    }
+
+    /// A text or a position that was sent but not accepted by the server yet follows the last message
+    var hasPendingMessage: Bool {
+        isPending || chat.pendingLocation != nil
+    }
+
+    /// A chat holds one position at a time
+    var canSendLocation: Bool {
+        chat.pendingLocation == nil && !isSendingLocation && !isLocating
     }
 
     var canSend: Bool {
@@ -114,6 +133,39 @@ final class ChatViewModel {
         if !isPending && !chat.input.isEmpty && draft.isEmpty {
             draft = chat.input
         }
+    }
+
+    // MARK: - Location
+
+    /// Determines the current position and shows it before it's sent, or why it can't be sent
+    func locate() async {
+        guard canSendLocation else { return }
+        isLocating = true
+        defer { isLocating = false }
+        do {
+            locationToSend = try await locationProvider.currentLocation()
+        } catch {
+            locationProblem = error as? LocationProblem ?? .unavailable
+        }
+    }
+
+    /// Sends the shown position. If the server can't be reached it stays queued, one the server rejects is shown in
+    /// the "Not saved" alert of the sync.
+    func sendLocation() async {
+        guard let location = locationToSend else { return }
+        locationToSend = nil
+        await send(location)
+    }
+
+    func retryLocation() async {
+        guard let location = chat.pendingLocation else { return }
+        await send(location)
+    }
+
+    private func send(_ location: ChatLocation) async {
+        isSendingLocation = true
+        await syncService.sendLocation(location, in: chat)
+        isSendingLocation = false
     }
 
     // MARK: - Deleting
@@ -187,4 +239,8 @@ struct ViewedPhoto: Identifiable {
 struct PickedPhoto: Identifiable {
     let id = UUID()
     let image: UIImage
+}
+
+extension ChatLocation: Identifiable {
+    var id: String { formatted }
 }

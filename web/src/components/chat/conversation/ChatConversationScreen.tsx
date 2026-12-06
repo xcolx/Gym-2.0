@@ -9,16 +9,18 @@ import { PageHeader } from "@/components/ui/Page";
 import { BottomAnchoredScroll, ChatScreen } from "@/components/chat/ChatScreen";
 import { ContentUnavailable } from "@/components/chat/chat-controls";
 import { ActionSheet } from "@/components/ui/ActionSheet";
-import { MessageAlert } from "@/components/ui/Alert";
+import { Alert, MessageAlert } from "@/components/ui/Alert";
 import { ReportDialog } from "@/components/chat/ReportDialog";
 import { ChatImage } from "@/components/chat/images";
 import { DaySeparator, MessageBubble } from "@/components/chat/messages";
 import { chatTitle, sendingBlockedReason } from "@/lib/domain/chat";
 import { memberCountText, messageRows } from "@/lib/domain/chat-feature";
+import { locationProblemAlert } from "@/lib/domain/location";
 import { useChat } from "@/lib/repo";
 import type { ChatWithMembers, User } from "@/types/models";
 
 import { ChatComposer } from "./ChatComposer";
+import { LocationCompose } from "./LocationCompose";
 import { PendingMessage } from "./PendingMessage";
 import { PhotoCompose } from "./PhotoCompose";
 import { useChatConversation } from "./use-chat-conversation";
@@ -47,11 +49,13 @@ export function ChatConversationScreen({ chatId }: { chatId: number }) {
 
 function ChatConversation({ chat }: { chat: ChatWithMembers }) {
   const conversation = useChatConversation(chat);
-  const { messages, users, currentUserId, isPending, isSending, photoToSend, viewedPhoto, menuMessage } = conversation;
+  const { messages, users, currentUserId, isPending, isSending, photoToSend, viewedPhoto, menuMessage, pendingLocation } =
+    conversation;
 
   if (messages === undefined || users === undefined) return <ChatScreen>{null}</ChatScreen>;
 
-  const rows = messageRows(messages, chat, users, currentUserId, isPending);
+  const rows = messageRows(messages, chat, users, currentUserId, isPending || pendingLocation !== null);
+  const locationProblem = conversation.locationProblem ? locationProblemAlert(conversation.locationProblem) : null;
   const blockedReason = sendingBlockedReason(chat, users, currentUserId);
   const title = chatTitle(chat, users, currentUserId);
 
@@ -84,9 +88,16 @@ function ChatConversation({ chat }: { chat: ChatWithMembers }) {
               </Fragment>
             ))}
             {isPending && <PendingMessage text={chat.input} isSending={isSending} onRetry={() => void conversation.retry()} />}
+            {pendingLocation && (
+              <PendingMessage
+                location={pendingLocation}
+                isSending={conversation.isSendingLocation}
+                onRetry={conversation.retryLocation}
+              />
+            )}
           </div>
         </BottomAnchoredScroll>
-        {messages.length === 0 && !isPending && (
+        {messages.length === 0 && !isPending && !pendingLocation && (
           <ContentUnavailable
             icon={MessagesSquare}
             title="No messages yet"
@@ -104,15 +115,32 @@ function ChatConversation({ chat }: { chat: ChatWithMembers }) {
         canSend={conversation.canSend}
         isSending={isSending}
         isSendingPhoto={conversation.isSendingPhoto}
+        isLocating={conversation.isLocating}
+        canSendLocation={pendingLocation === null && !conversation.isSendingLocation}
         onSend={() => void conversation.send()}
         onPickPhoto={(file) => void conversation.pickPhoto(file)}
+        onSendLocation={() => void conversation.locate()}
       />
 
       {viewedPhoto && <PhotoViewer hash={viewedPhoto} onClose={() => conversation.setViewedPhoto(null)} />}
       {photoToSend && (
         <PhotoCompose url={photoToSend.url} onCancel={conversation.closePhotoCompose} onSend={conversation.sendComposedPhoto} />
       )}
+      {conversation.locationToSend && (
+        <LocationCompose
+          location={conversation.locationToSend}
+          onCancel={conversation.closeLocationCompose}
+          onSend={conversation.sendComposedLocation}
+        />
+      )}
       <MessageAlert title="Not sent" message={conversation.error} onClose={conversation.clearError} />
+      <Alert
+        open={locationProblem !== null}
+        title={locationProblem?.title ?? ""}
+        message={locationProblem?.message}
+        buttons={[{ label: "OK", role: "cancel" }]}
+        onClose={conversation.clearLocationProblem}
+      />
       <ActionSheet
         open={menuMessage !== null}
         title="Message"

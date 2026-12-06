@@ -97,10 +97,11 @@ final class ChatService {
         try await api.send(.joinChat(id: chatId))
     }
 
-    /// Sends text and/or a photo. At least one of them is required, the text can be up to 10'000 characters.
+    /// Sends text and/or a photo, or a location without either. Text or a photo is required otherwise, the text can be
+    /// up to 10'000 characters. The server sets the content of a location to a fallback text with the coordinates.
     /// If a message with the client UUID was already sent, that message is returned instead of sending it again.
-    func sendMessage(to chatId: Int, text: String? = nil, image: ImageUpload? = nil, clientUuid: UUID? = nil) async throws -> MessageDTO {
-        try await api.send(.sendMessage(chatId: chatId, text: text, image: image, clientUuid: clientUuid))
+    func sendMessage(to chatId: Int, text: String? = nil, image: ImageUpload? = nil, location: ChatLocation? = nil, clientUuid: UUID? = nil) async throws -> MessageDTO {
+        try await api.send(.sendMessage(chatId: chatId, text: text, image: image, location: location, clientUuid: clientUuid))
     }
 
     /// Marks all messages up to the given one as read. The read state only moves forward.
@@ -175,13 +176,17 @@ private extension Endpoint {
         Endpoint(method: .post, path: "/chats/\(id)/members/me")
     }
 
-    static func sendMessage(chatId: Int, text: String?, image: ImageUpload?, clientUuid: UUID?) -> Endpoint {
+    static func sendMessage(chatId: Int, text: String?, image: ImageUpload?, location: ChatLocation?, clientUuid: UUID?) -> Endpoint {
         var form = MultipartFormData()
         if let clientUuid {
             form.append(clientUuid.uuidString, name: "client_uuid")
         }
         if let text {
             form.append(text, name: "content")
+        }
+        if let location {
+            form.append(location.latitude, name: "latitude")
+            form.append(location.longitude, name: "longitude")
         }
         if let image {
             form.appendFile(image.data, name: "image", filename: image.filename, mimeType: image.mimeType)
