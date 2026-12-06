@@ -134,6 +134,11 @@ export interface Workout {
   /** In minutes. */
   duration: number;
   inProgress: boolean;
+  /**
+   * Free text about the workout, null if it has none. Missing (undefined) in the workouts stored before notes, so
+   * compare with `!= null`. At most MAX_WORKOUT_NOTES_LENGTH unicode scalars on the server.
+   */
+  notes?: string | null;
 }
 
 /** One exercise of a workout with its sets. Can be created and updated offline. */

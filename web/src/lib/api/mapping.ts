@@ -17,6 +17,7 @@ import type {
   WorkoutScheme,
   WorkoutSchemeExercise,
 } from "@/types/models";
+import { prefixUnicodeScalars } from "@/lib/domain/format";
 import { newUUID } from "@/lib/uuid";
 import type {
   ChatDTO,
@@ -45,6 +46,7 @@ import type {
 const SERVER_LIMITS = {
   name: 25,
   duration: { min: 0, max: 1440 },
+  notes: 1000,
 } as const;
 
 /** The server rejects empty names and names longer than 25 characters (it counts code points) */
@@ -53,6 +55,19 @@ export function serverName(name: string, fallback: string): string {
   return Array.from(trimmed === "" ? fallback : trimmed)
     .slice(0, SERVER_LIMITS.name)
     .join("");
+}
+
+/** The server trims the notes and rejects more than 1000 unicode scalars. Empty notes are an empty text. */
+export function serverNotes(notes: string | null | undefined): string {
+  return prefixUnicodeScalars((notes ?? "").trim(), SERVER_LIMITS.notes);
+}
+
+/**
+ * The notes of a workout the server sent: the server trims them, local notes that only differ by that are kept, e.g.
+ * the space just typed
+ */
+function notesFromServer(local: string | null | undefined, server: string | null | undefined): string | null {
+  return (local ?? "").trim() === (server ?? "") ? (local ?? null) : (server ?? null);
 }
 
 function clampDuration(duration: number): number {
@@ -227,17 +242,19 @@ export function newWorkoutRequest(
     date: serverDateString(workout.date),
     duration: clampDuration(workout.duration),
     inProgress: workout.inProgress,
+    notes: serverNotes(workout.notes) || null,
     exercises: drafts,
   };
 }
 
-/** `workout.updateRequest`: the workout itself, without its exercises */
+/** `workout.updateRequest`: the workout itself, without its exercises. The notes are always sent, "" removes them. */
 export function workoutUpdateRequest(workout: Workout): WorkoutUpdate {
   return {
     name: serverName(workout.name, "Workout"),
     date: serverDateString(workout.date),
     duration: clampDuration(workout.duration),
     inProgress: workout.inProgress,
+    notes: serverNotes(workout.notes),
   };
 }
 
@@ -296,6 +313,7 @@ export function applyWorkoutDTO(
     date: parseServerDate(dto.date),
     duration: dto.duration,
     inProgress: dto.inProgress,
+    notes: notesFromServer(existing?.notes, dto.notes),
   };
 
   let complete = true;

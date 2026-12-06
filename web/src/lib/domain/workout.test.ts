@@ -4,7 +4,17 @@ import { makeExercise, makeWorkout, makeWorkoutExercise, makeWorkoutWithExercise
 import { formatDate, roundHalfAwayFromZero, startOfWeek, timeFromDate } from "./format";
 import { notTrainedMuscles, progressPercentage, timeWorkedOutShort } from "./home";
 import { suggestExercises, suggestedExerciseCount } from "./suggest";
-import { durationInput, isInCurrentWeek, isRecent, musclesTrained, planFinishWorkout, suggestedWorkoutEnd } from "./workout";
+import {
+  durationInput,
+  isInCurrentWeek,
+  isRecent,
+  MAX_WORKOUT_NOTES_LENGTH,
+  musclesTrained,
+  notesInput,
+  planFinishWorkout,
+  suggestedWorkoutEnd,
+  trimmedNotes,
+} from "./workout";
 
 describe("musclesTrained", () => {
   it("lists primary muscles and the muscles only trained as secondary muscle", () => {
@@ -190,5 +200,22 @@ describe("durationInput", () => {
     expect(durationInput("12a")).toBeNull();
     expect(durationInput("-5")).toBeNull();
     expect(durationInput("1.5")).toBeNull();
+  });
+});
+
+describe("notes", () => {
+  it("keeps what is typed but cuts it to the limit of the server, empty is null", () => {
+    expect(notesInput("")).toBeNull();
+    expect(notesInput("Sick ")).toBe("Sick ");
+    expect(notesInput("x".repeat(MAX_WORKOUT_NOTES_LENGTH + 5))).toHaveLength(MAX_WORKOUT_NOTES_LENGTH);
+    // counted in unicode scalars like the server, a character is never split
+    const thumbs = "👍🏽"; // two scalars
+    expect(notesInput("x".repeat(MAX_WORKOUT_NOTES_LENGTH - 1) + thumbs)).toBe("x".repeat(MAX_WORKOUT_NOTES_LENGTH - 1));
+  });
+
+  it("trims the notes to show or store, nothing left is null", () => {
+    expect(trimmedNotes(undefined)).toBeNull();
+    expect(trimmedNotes(" \n ")).toBeNull();
+    expect(trimmedNotes(" Camp\n")).toBe("Camp");
   });
 });

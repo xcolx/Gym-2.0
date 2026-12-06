@@ -17,7 +17,7 @@ import {
   withoutRow,
   type RowChanges,
 } from "@/lib/domain/past-workout-draft";
-import { durationInput } from "@/lib/domain/workout";
+import { durationInput, notesInput } from "@/lib/domain/workout";
 import { defaultWeight } from "@/lib/domain/workout-exercise";
 import { goBack } from "@/lib/navigation";
 import { newWorkoutExercise, saveEditedWorkout } from "@/lib/repo";
@@ -25,7 +25,7 @@ import { useReferenceData, useUserSettings } from "@/lib/repo/hooks";
 import type { Exercise, LocalId, WorkoutExerciseWithExercise, WorkoutWithExercises } from "@/types/models";
 
 /**
- * The draft of EditPastWorkoutView.swift: the name, the day, the duration and the exercises with their sets. "Save"
+ * The draft of EditPastWorkoutView.swift: the name, day, duration, notes and the exercises with their sets. "Save"
  * stores it and marks only what changed for the sync (`saveEditedWorkout`), closing discards it.
  */
 export function useEditPastWorkout(workout: WorkoutWithExercises) {
@@ -99,12 +99,16 @@ export function useEditPastWorkout(workout: WorkoutWithExercises) {
     if (minutes !== null) setDraft((current) => ({ ...current, duration: minutes }));
   };
 
+  /** The typed notes, cut to the limit of the server. Trimmed when saved. */
+  const changeNotes = (text: string) => setDraft((current) => ({ ...current, notes: notesInput(text) }));
+
   return {
     draft,
     trimmedName,
     enteredTime,
     changeDay,
     changeDuration,
+    changeNotes,
     resetEnteredTime: () => setEnteredTime(String(draft.duration)),
     showEditSheet,
     openEditSheet: () => setShowEditSheet(true),

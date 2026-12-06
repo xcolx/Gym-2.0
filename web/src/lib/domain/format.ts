@@ -79,6 +79,26 @@ export function characterCount(text: string): number {
   return Array.from(text).length;
 }
 
+/**
+ * `String.prefix(unicodeScalars:)` of the iOS app: the longest beginning of whole characters (grapheme clusters) with
+ * at most `maxCount` unicode scalars, the way the server counts its limits
+ */
+export function prefixUnicodeScalars(text: string, maxCount: number): string {
+  if (characterCount(text) <= maxCount) return text;
+  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
+  const characters = Segmenter
+    ? Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(text), (segment) => segment.segment)
+    : Array.from(text);
+  let result = "";
+  let count = 0;
+  for (const character of characters) {
+    count += characterCount(character);
+    if (count > maxCount) break;
+    result += character;
+  }
+  return result;
+}
+
 /** Swift's `String.prefix(_:)`: the first `count` characters (grapheme clusters, an emoji with skin tone is one) */
 export function prefixCharacters(text: string, count: number): string {
   const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;

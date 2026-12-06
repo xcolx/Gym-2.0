@@ -71,6 +71,22 @@ struct WorkoutShareImageTests {
         #expect(sizes(10, 9) == [4, 4, 2])
     }
 
+    @Test func showsTheTrimmedNotesAndMakesRoomForThemAboveTheList() throws {
+        let store = try TestStore()
+        let withNotes = { (notes: String?) in
+            let workout = self.workout(in: store, exercises: 7)
+            workout.notes = notes
+            return self.content(of: workout)
+        }
+        #expect(withNotes(nil).notes == nil)
+        #expect(withNotes("  ").notes == nil)
+        #expect(withNotes(" Summer camp \n").notes == "Summer camp")
+        // 568 - 98 - 16 = 454 high: five exercises of 68 with their gaps fit instead of seven
+        #expect(withNotes(nil).columns.map(\.count) == [7])
+        #expect(withNotes("Summer camp").columns.map(\.count) == [5, 2])
+        #expect(WorkoutShareImageContent.columnHeight(hasNotes: true) == 454)
+    }
+
     @Test func countsTheExercisesThatDoNotFit() throws {
         let store = try TestStore()
         #expect(content(of: workout(in: store, exercises: 21)).moreExercisesText == nil)

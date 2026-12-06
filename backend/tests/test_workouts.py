@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import new_uuid, run_sql
+from sqlalchemy.exc import IntegrityError
 
 
 def workout_payload(exercise_id: int, **overrides) -> dict:
@@ -152,6 +153,52 @@ def test_update_workout(make_user, exercise_id):
     assert response.json()["in_progress"] is True and response.json()["duration"] == 75
     assert response.json()["name"] == "Push Day"
     assert null_name.status_code == 422
+
+
+def test_workout_notes(make_user, exercise_id):
+    user = make_user()
+    workout = create_workout(user, exercise_id, notes="  Trained with friends at summer camp\n")
+    assert workout["notes"] == "Trained with friends at summer camp"
+    assert create_workout(user, exercise_id)["notes"] is None
+    assert create_workout(user, exercise_id, notes="   ")["notes"] is None
+
+    url = f"/v1/workouts/{workout['id']}"
+    assert user.client.patch(url, json={"name": "Pull Day"}).json()["notes"] == "Trained with friends at summer camp"
+    assert user.client.patch(url, json={"notes": "Sick the week before"}).json()["notes"] == "Sick the week before"
+    assert user.client.patch(url, json={"notes": ""}).json()["notes"] is None
+    user.client.patch(url, json={"notes": "Again"})
+    assert user.client.patch(url, json={"notes": None}).json()["notes"] is None
+
+    # Counted after trimming, in code points like char_length of the database
+    assert user.client.patch(url, json={"notes": " " + "💪" * 1000 + " "}).status_code == 200
+    assert user.client.patch(url, json={"notes": "x" * 1001}).status_code == 422
+    assert user.client.post("/v1/workouts", json=workout_payload(exercise_id, notes="x" * 1001)).status_code == 422
+
+
+def test_delta_and_list_include_notes(make_user, exercise_id):
+    user = make_user()
+    since = sync_time(user)
+    workout = create_workout(user, exercise_id, notes="Felt strong")
+
+    assert delta(user, since)["updates"][0]["notes"] == "Felt strong"
+    assert user.client.get("/v1/workouts").json()["workouts"][0]["notes"] == "Felt strong"
+
+    user.client.delete(f"/v1/workouts/{workout['id']}")
+    assert delta(user, since)["updates"][0]["notes"] is None
+
+
+def test_database_refuses_empty_and_too_long_notes(make_user, exercise_id):
+    # The API and the admin reject them first, this checks the CHECK of the column itself
+    user = make_user()
+    workout = create_workout(user, exercise_id)
+    set_notes = "UPDATE workout SET notes = :notes WHERE id = :id"
+
+    run_sql(set_notes, notes="💪" * 1000, id=workout["id"])  # counted in code points like the API
+    run_sql(set_notes, notes=None, id=workout["id"])
+    for notes in ["", "x" * 1001]:
+        with pytest.raises(IntegrityError, match="workout_notes_length_check"):
+            run_sql(set_notes, notes=notes, id=workout["id"])
+    assert run_sql("SELECT notes FROM workout WHERE id = :id", id=workout["id"]) == [(None,)]
 
 
 def _indexes(user) -> list[tuple[int, int]]:

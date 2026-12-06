@@ -10,13 +10,16 @@ import { MuscleLegend, PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR } from "@/co
 import { BottomActionBar, PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SquareActionButton } from "@/components/workout/EditWorkout";
 import { ExercisesSheet } from "@/components/workout/ExercisesSheet";
+import { WorkoutNotesField } from "@/components/workout/WorkoutNotes";
 import { doneSetsText, exercisesWithSetsText } from "@/lib/domain/active-workout";
 import { formatDuration } from "@/lib/domain/stats";
 import { formatVolume } from "@/lib/domain/units";
 import { volume } from "@/lib/domain/workout-exercise";
 import { musclesWorked } from "@/lib/domain/workout-setup";
-import { addExercisesToWorkout } from "@/lib/repo";
+import { notesInput } from "@/lib/domain/workout";
+import { addExercisesToWorkout, setWorkoutNotes } from "@/lib/repo";
 import { useMuscles, useUserSettings } from "@/lib/repo/hooks";
+import { useBoundText } from "@/lib/use-bound-text";
 import { useNow } from "@/lib/use-now";
 import { UnitSystem, type Exercise, type WorkoutWithExercises } from "@/types/models";
 import { useDoneSetCounts } from "./active/use-active-workout";
@@ -24,6 +27,8 @@ import { useDoneSetCounts } from "./active/use-active-workout";
 /** The last page of the workout in progress: what was done, the muscles trained, more exercises and finishing it */
 export function EndWorkout({ workout, onEnd }: { workout: WorkoutWithExercises; onEnd: () => void }) {
   const [showsExercises, setShowsExercises] = useState(false);
+  // Bound to the stored notes, not a change for the suggested end of the workout: notes are often written after it
+  const notes = useBoundText(workout.notes ?? "");
   const settings = useUserSettings();
   const muscles = useMuscles();
   const now = useNow(60_000);
@@ -59,6 +64,18 @@ export function EndWorkout({ workout, onEnd }: { workout: WorkoutWithExercises; 
             <MuscleLegend color={PRIMARY_MUSCLE_COLOR} title="Trained" muscles={trained.primary} />
             {trained.secondary.length > 0 && <MuscleLegend color={SECONDARY_MUSCLE_COLOR} title="A bit" muscles={trained.secondary} />}
           </div>
+        </div>
+
+        <div className="card p-4">
+          <WorkoutNotesField
+            value={notes.text}
+            onChange={(text) => {
+              const stored = notesInput(text);
+              notes.change(stored ?? "", stored ?? "");
+              void setWorkoutNotes(workout.id, stored);
+            }}
+            onBlur={notes.end}
+          />
         </div>
 
         <ul className="card overflow-hidden">

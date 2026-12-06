@@ -76,7 +76,7 @@ extension GlobalStateTests {
             #expect(!LegacyV2Data.exists)
         }
 
-        @Test func migratesAV3StoreToV4AndKeepsTheChats() throws {
+        @Test func migratesAV3StoreToV4AndKeepsTheChatsAndWorkouts() throws {
             defer { cleanUp() }
             try create(VersionedSchemaV3.self) { context in
                 let chat = VersionedSchemaV3.Chat(serverId: 4, groupChat: false, createdAt: isoDate("2026-10-01T08:00:00Z"))
@@ -95,7 +95,10 @@ extension GlobalStateTests {
             let message = try #require(chat.messages.first)
             #expect(message.content == "Hi")
             #expect(message.location == nil)
-            #expect(try context.fetchAll(Workout.self).map(\.name) == ["Legs"])
+            let workouts = try context.fetchAll(Workout.self)
+            #expect(workouts.map(\.name) == ["Legs"])
+            // added in V4, empty for the workouts of V3
+            #expect(workouts.first?.notes == nil)
             #expect(!LegacyV2Data.exists)
         }
 

@@ -17,7 +17,8 @@ import SwiftData
 // so a complete resync never breaks relationships.
 
 // V4: the locations of the chats (Message.latitude and longitude, Chat.pendingLatitude, pendingLongitude and
-// pendingLocationUUID). Only optional properties were added, so V3 is migrated lightweight.
+// pendingLocationUUID) and the notes of the workouts (Workout.notes). Only optional properties were added, so V3 is
+// migrated lightweight.
 
 enum VersionedSchemaV4: VersionedSchema {
 
@@ -190,6 +191,8 @@ extension VersionedSchemaV4 {
         var date: Date    
         var duration: Int // in minutes
         var inProgress: Bool
+        // free text about the workout, nil if it has none. At most Workout.maxNotesLength characters on the server.
+        var notes: String?
 
         @Relationship(deleteRule: .cascade, inverse: \WorkoutExercise.workout)
         var workoutExercises: [WorkoutExercise] = []

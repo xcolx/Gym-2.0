@@ -59,7 +59,7 @@ enum MyMigrationPlan: SchemaMigrationPlan {
         didMigrate: nil
     )
 
-    // Only optional properties were added (the locations of the chats)
+    // Only optional properties were added (the locations of the chats and the notes of the workouts)
     static let migrateV3toV4 = MigrationStage.lightweight(
         fromVersion: VersionedSchemaV3.self,
         toVersion: VersionedSchemaV4.self

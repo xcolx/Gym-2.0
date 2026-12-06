@@ -121,7 +121,34 @@ struct DTOMappingTests {
 
     @Test func buildsTheUpdateRequestOfTheWorkoutItself() {
         let workout = store.workout("  ", date: isoDate("2026-10-15T08:00:00Z"), duration: -5, inProgress: true)
-        #expect(workout.updateRequest == WorkoutUpdate(name: "Workout", date: isoDate("2026-10-15T08:00:00Z"), duration: 0, inProgress: true))
+        // the notes are always sent, an empty text removes them on the server
+        #expect(workout.updateRequest == WorkoutUpdate(name: "Workout", date: isoDate("2026-10-15T08:00:00Z"), duration: 0, inProgress: true, notes: ""))
+    }
+
+    @Test func sendsTheNotesTrimmedAndCutToTheLimitOfTheServer() throws {
+        let workout = store.workout()
+        workout.notes = "  Sick last week \n"
+        #expect(workout.updateRequest.notes == "Sick last week")
+        #expect(try #require(workout.newWorkoutRequest).notes == "Sick last week")
+        // counted in unicode scalars, the thumb with skin tone (two scalars) isn't split
+        workout.notes = String(repeating: "x", count: 999) + "👍🏽"
+        #expect(workout.updateRequest.notes == String(repeating: "x", count: 999))
+        workout.notes = " "
+        #expect(try #require(workout.newWorkoutRequest).notes == nil)
+    }
+
+    @Test func takesTheNotesOfTheServerButKeepsLocalOnesThatOnlyDifferByWhitespace() {
+        let workout = store.workout()
+        let notesAfter = { (local: String?, server: String?) -> String? in
+            workout.notes = local
+            workout.apply(WorkoutDTO(id: 1, clientUuid: nil, name: "Legs", date: .now, duration: 30, inProgress: true, notes: server, exercises: []), exercises: [:])
+            return workout.notes
+        }
+        #expect(notesAfter(nil, "Felt good") == "Felt good")
+        #expect(notesAfter("Felt good ", "Felt good") == "Felt good ")
+        #expect(notesAfter("Felt bad", "Felt good") == "Felt good")
+        #expect(notesAfter("Felt good", nil) == nil)
+        #expect(notesAfter(" ", nil) == " ")
     }
 
     @Test func buildsTheUpdateRequestOfAWorkoutExercise() throws {

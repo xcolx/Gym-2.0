@@ -623,3 +623,21 @@ def test_pages_can_be_opened_from_other_sites():
     # Opening a page changes nothing, e.g. a link to a report in an email
     client = TestClient(app, base_url="http://admin.localhost")
     assert client.get("/exercise/list", headers={"sec-fetch-site": "cross-site"}).status_code == 200
+
+
+def test_workout_notes_are_trimmed_and_empty_notes_removed(admin, make_user, make_exercise):
+    user = make_user()
+    workout = workouts.create_workout(user, make_exercise(), notes="Felt strong")
+    since = workouts.sync_time(user)
+    data = {"name": "Push Day", "date": "2024-06-01 16:30:00", "duration": "60"}
+
+    response = admin.post(f"/workout/edit/{workout['id']}", data={**data, "notes": "  Sick the week before \n"}, follow_redirects=False)
+    assert response.status_code == 302, response.text
+    [changed] = workouts.delta(user, since)["updates"]
+    assert changed["notes"] == "Sick the week before"
+
+    assert admin.post(f"/workout/edit/{workout['id']}", data={**data, "notes": " "}, follow_redirects=False).status_code == 302
+    assert run_sql("SELECT notes FROM workout WHERE id = :id", id=workout["id"]) == [(None,)]
+
+    response = admin.post(f"/workout/edit/{workout['id']}", data={**data, "notes": "x" * 1001})
+    assert "at most 1000 characters" in response.text

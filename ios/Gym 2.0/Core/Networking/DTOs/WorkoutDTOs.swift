@@ -23,6 +23,8 @@ struct WorkoutDTO: Decodable, Identifiable, Equatable {
     /// In minutes.
     let duration: Int
     let inProgress: Bool
+    /// Free text about the workout, nil if it has none.
+    var notes: String? = nil
     /// Ordered by index.
     let exercises: [WorkoutExerciseDTO]
 }
@@ -93,6 +95,8 @@ struct NewWorkout: Encodable, Equatable {
     var duration: Int
     /// Several workouts can be in progress, the app avoids it.
     var inProgress: Bool
+    /// At most 1000 characters (Unicode scalars), nil for none.
+    var notes: String? = nil
     /// Their indexes must be exactly 0..<count.
     var exercises: [WorkoutExerciseDraft]
 }
@@ -119,6 +123,8 @@ struct WorkoutUpdate: Codable, Equatable {
     var duration: Int?
     /// False finishes the workout, true continues it.
     var inProgress: Bool?
+    /// At most 1000 characters (Unicode scalars). An empty text removes the notes, nil leaves them unchanged.
+    var notes: String?
 }
 
 /// Only the fields that are set are changed. When the exercise changes, the sets have to fit the new exercise.

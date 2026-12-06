@@ -16,6 +16,8 @@ export interface WorkoutDTO {
   /** In minutes. */
   duration: number;
   inProgress: boolean;
+  /** Free text about the workout, null if it has none. Missing in the responses of servers before notes. */
+  notes?: string | null;
   /** Ordered by index. */
   exercises: WorkoutExerciseDTO[];
 }
@@ -73,6 +75,8 @@ export interface NewWorkout {
   duration: number;
   /** Several workouts can be in progress, the app avoids it. */
   inProgress: boolean;
+  /** At most 1000 unicode scalars, null or missing for none. */
+  notes?: string | null;
   /** Their indexes must be exactly 0..<count. */
   exercises: WorkoutExerciseDraft[];
 }
@@ -102,6 +106,8 @@ export interface WorkoutUpdate {
   duration?: number;
   /** False finishes the workout, true continues it. */
   inProgress?: boolean;
+  /** At most 1000 unicode scalars. An empty text removes the notes, undefined leaves them unchanged. */
+  notes?: string;
   /** At most 2 * MAX_EXERCISES. */
   exerciseChanges?: WorkoutExerciseChange[];
 }

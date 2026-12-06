@@ -86,6 +86,7 @@ def _map_workout(workout: Workout) -> WorkoutResponse:
         date=to_iso(workout.date),
         duration=workout.duration,
         in_progress=workout.in_progress,
+        notes=workout.notes,
         # Sorted, since exercises created or moved in this session keep their position in the loaded collection
         exercises=[_map_workout_exercise(ex) for ex in sorted(workout.exercises, key=lambda ex: ex.index)]
     )
@@ -156,6 +157,7 @@ def get_workout_delta(db: Session, user_id: int, last_sync_time: datetime) -> Wo
                 date=to_iso(workout.date) if action != 2 else None,
                 duration=workout.duration if action != 2 else None,
                 in_progress=workout.in_progress if action != 2 else None,
+                notes=workout.notes if action != 2 else None,
                 exercises=mapped_exercises
             )
         )
@@ -191,6 +193,7 @@ def create_workout(db: Session, user_id: int, payload: CreateWorkoutRequest) -> 
         date=payload.date,
         duration=payload.duration,
         in_progress=payload.in_progress,
+        notes=payload.notes,
         client_uuid=payload.client_uuid
     )
     db.flush()

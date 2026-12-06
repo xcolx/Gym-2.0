@@ -26,7 +26,10 @@ const OVERVIEW_HEIGHT = 304;
 const BODY_ASPECT = 1051 / 1261;
 const SUMMARY_COLUMNS = 2;
 const SUMMARY_ROWS = 4;
+/** The top of the notes, or of the list if there are none */
 const LIST_TOP = 476;
+const NOTES_FONT_SIZE = 18;
+const NOTES_LINE_HEIGHT = 22;
 const LIST_PADDING = 16;
 const INDEX_WIDTH = 32;
 
@@ -90,6 +93,40 @@ function fitText(context: CanvasRenderingContext2D, text: string, maxWidth: numb
     else high = middle - 1;
   }
   return `${characters.slice(0, low).join("").trimEnd()}…`;
+}
+
+/**
+ * The lines of the text wrapped at `maxWidth` in the current font, at most `maxLines`: the last one ends with "…" if
+ * the text is longer. Line breaks of the text are kept, a word wider than a line is broken.
+ */
+function wrapText(context: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+  const lines: string[] = [];
+  const fits = (line: string) => context.measureText(line).width <= maxWidth;
+  for (const paragraph of text.split(/\r\n|[\n\r\u2028\u2029]/)) {
+    let line = "";
+    for (const word of paragraph.split(/(?<=\s)/)) {
+      if (fits(line + word)) {
+        line += word;
+        continue;
+      }
+      if (line !== "") lines.push(line.trimEnd());
+      line = "";
+      // a word wider than the line is broken by characters
+      for (const character of Array.from(word)) {
+        if (line !== "" && !fits(line + character)) {
+          lines.push(line);
+          line = "";
+        }
+        line += character;
+      }
+    }
+    lines.push(line.trimEnd());
+  }
+  if (lines.length <= maxLines) return lines;
+  const shown = lines.slice(0, maxLines);
+  // "…" after the last line, which is shortened if that makes it too wide
+  shown[maxLines - 1] = fitText(context, `${shown[maxLines - 1]}…`, maxWidth);
+  return shown;
 }
 
 function fillCard(context: CanvasRenderingContext2D, palette: Palette, x: number, y: number, width: number, height: number) {
@@ -237,14 +274,28 @@ export async function renderWorkoutShareImage(
     context.fillText(fitText(context, line.value, summaryColumnWidth - 16), x, center + 14);
   });
 
+  // The notes, cut to their lines
+  let listTop = LIST_TOP;
+  if (content.notes !== null) {
+    fillCard(context, palette, PADDING, LIST_TOP, cardWidth, SHARE_IMAGE_LIST.notesHeight);
+    context.fillStyle = palette.label;
+    context.font = `400 ${NOTES_FONT_SIZE}px ${palette.sans}`;
+    const lines = wrapText(context, content.notes, cardWidth - 2 * CARD_PADDING, SHARE_IMAGE_LIST.notesMaxLines);
+    lines.forEach((line, index) => {
+      const center = LIST_TOP + LIST_PADDING + (index + 0.5) * NOTES_LINE_HEIGHT;
+      context.fillText(line, PADDING + CARD_PADDING, center);
+    });
+    listTop += SHARE_IMAGE_LIST.notesHeight + SHARE_IMAGE_LIST.notesGap;
+  }
+
   // The exercises with their sets, column by column
   const listHeight = Math.max(0, ...content.columns.map(shareImageColumnHeight)) + 2 * LIST_PADDING;
-  if (content.columns.length > 0) fillCard(context, palette, PADDING, LIST_TOP, cardWidth, listHeight);
+  if (content.columns.length > 0) fillCard(context, palette, PADDING, listTop, cardWidth, listHeight);
   const columnWidth = (cardWidth - 2 * CARD_PADDING) / Math.max(1, content.columns.length);
   const textWidth = columnWidth - INDEX_WIDTH - 16;
   content.columns.forEach((column, columnIndex) => {
     const x = PADDING + CARD_PADDING + columnIndex * columnWidth;
-    let y = LIST_TOP + LIST_PADDING;
+    let y = listTop + LIST_PADDING;
     for (const exercise of column) {
       const nameCenter = y + SHARE_IMAGE_LIST.nameHeight / 2;
       context.fillStyle = palette.secondaryLabel;
@@ -269,7 +320,7 @@ export async function renderWorkoutShareImage(
     context.fillStyle = palette.secondaryLabel;
     context.font = `500 18px ${palette.sans}`;
     context.textAlign = "center";
-    context.fillText(more, WIDTH / 2, (LIST_TOP + listHeight + HEIGHT) / 2);
+    context.fillText(more, WIDTH / 2, (listTop + listHeight + HEIGHT) / 2);
   }
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));

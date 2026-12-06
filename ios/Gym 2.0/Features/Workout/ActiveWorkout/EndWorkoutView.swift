@@ -95,6 +95,14 @@ private struct EndWorkoutContentView: View {
                 .padding()
                 .cardBackground()
 
+                // Not a change for the suggested end of the workout: notes are often written after it
+                WorkoutNotesField(workout: model.workout) {
+                    model.workout.markChanged(includingExercises: false)
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardBackground()
+
                 VStack(spacing: 0) {
                     ForEach(Array(zip(exercises, doneCounts).enumerated()), id: \.element.0.persistentModelID) { index, item in
                         let (workoutExercise, done) = item
@@ -121,6 +129,7 @@ private struct EndWorkoutContentView: View {
             .padding(.horizontal)
             .padding(.bottom, 40)
         }
+        .scrollDismissesKeyboard(.interactively)
         .bottomActionBar {
             Button {
                 showExercisesView.toggle()

@@ -4,7 +4,7 @@
 
 import { celebrationBadges } from "@/lib/domain/celebration";
 import { exerciseUsesBodyweight } from "@/lib/domain/exercise";
-import { planFinishWorkout } from "@/lib/domain/workout";
+import { planFinishWorkout, trimmedNotes } from "@/lib/domain/workout";
 import {
   appendEntry,
   convertEntries,
@@ -319,7 +319,22 @@ export async function renameWorkout(id: LocalId, name: string): Promise<void> {
 }
 
 /**
- * Stores the draft of an edited past workout (EditPastWorkoutView "Save"): the name, start and duration, the sets and
+ * Changes the notes of the workout, e.g. on the finish page of a workout in progress (`WorkoutNotesField`). Not a
+ * change for the suggested end of the workout: notes are often written after it. `notes` comes from `notesInput()`.
+ */
+export async function setWorkoutNotes(id: LocalId, notes: string | null): Promise<void> {
+  await write(
+    (db) => [db.workouts],
+    async (db) => {
+      const workout = await getOrThrow(db.workouts, id, "workout");
+      if ((workout.notes ?? null) === notes) return;
+      await db.workouts.put({ ...workout, notes, syncState: changedState(workout.syncState) });
+    },
+  );
+}
+
+/**
+ * Stores the draft of an edited past workout (EditPastWorkoutView "Save"): the name, start, duration, notes, the sets and
  * positions of its exercises, the added exercises, and the removed ones are deleted (also on the server with the next
  * sync). Only what differs from the stored rows is marked for the sync. The name is trimmed, the caller makes sure it
  * isn't empty.
@@ -330,12 +345,19 @@ export async function saveEditedWorkout(draft: WorkoutWithExercises): Promise<vo
     async (db) => {
       const workout = await getOrThrow(db.workouts, draft.id, "workout");
       const name = draft.name.trim();
-      if (name !== workout.name || draft.date.getTime() !== workout.date.getTime() || draft.duration !== workout.duration) {
+      const notes = trimmedNotes(draft.notes);
+      if (
+        name !== workout.name ||
+        draft.date.getTime() !== workout.date.getTime() ||
+        draft.duration !== workout.duration ||
+        notes !== (workout.notes ?? null)
+      ) {
         await db.workouts.put({
           ...workout,
           name,
           date: draft.date,
           duration: draft.duration,
+          notes,
           syncState: changedState(workout.syncState),
         });
       }
@@ -528,6 +550,8 @@ interface ImportedWorkout {
   date: Date;
   /** In minutes, 0 to 1440 */
   duration: number;
+  /** Trimmed and at most MAX_WORKOUT_NOTES_LENGTH, null for none */
+  notes: string | null;
   exercises: {
     exerciseId: LocalId;
     unilateral: boolean;
@@ -553,6 +577,7 @@ export async function importWorkouts(workouts: readonly ImportedWorkout[]): Prom
           date: imported.date,
           duration: imported.duration,
           inProgress: false,
+          notes: imported.notes,
         };
         await db.workouts.add(workout);
         await db.workoutExercises.bulkAdd(

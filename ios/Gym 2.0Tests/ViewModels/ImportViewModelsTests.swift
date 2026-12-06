@@ -62,6 +62,36 @@ import Testing
         #expect(model.importedWorkouts.map(\.name) == ["Legs"])
     }
 
+    @Test func importsTheNotesOfJSONAndCSVFiles() throws {
+        let other = try TestStore()
+        let workout = other.workout("Legs", exercises: [(other.exercise("Squat"), Sets(reps: [5], weights: [100]))])
+        workout.notes = "Camp; with friends\n\"great\""
+        store.exercise("Squat")
+
+        for (data, pathExtension) in [(try WorkoutFile(workouts: [workout]).json(), "json"), (Data(WorkoutFile(workouts: [workout]).csv().utf8), "csv")] {
+            let model = ImportWorkoutsViewModel(workouts: workouts)
+            model.importData(data, pathExtension: pathExtension)
+            #expect(model.importError == nil)
+            #expect(model.importedWorkouts.map(\.notes) == ["Camp; with friends\n\"great\""])
+        }
+    }
+
+    @Test func readsTheCSVOfTheVersionsBeforeTheNotes() throws {
+        let csv = """
+        Workout ID;Workout;Date;Duration (min);Exercise No.;Exercise;Unilateral;Set;Side;Reps;Weight (kg);Time (s);Intensity;Distance (m)
+        0A1B2C3D-4E5F-4A6B-8C7D-8E9F0A1B2C3D;Legs;2026-10-14T05:30:00Z;30;1;Squat;false;1;;5;100;;;
+
+        """
+        store.exercise("Squat")
+        let model = ImportWorkoutsViewModel(workouts: workouts)
+
+        model.importData(Data(csv.utf8), pathExtension: "csv")
+
+        #expect(model.importError == nil)
+        #expect(model.importedWorkouts.map(\.name) == ["Legs"])
+        #expect(model.importedWorkouts.first?.notes == nil)
+    }
+
     @Test func leavesOutTheWorkoutsWithUnknownExercises() throws {
         let model = ImportWorkoutsViewModel(workouts: workouts)
 

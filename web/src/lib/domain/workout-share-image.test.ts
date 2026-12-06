@@ -4,6 +4,7 @@ import { makeExercise, makeWorkoutWithExercises } from "@/test/fixtures";
 import { UnitSystem, type Exercise, type WorkoutExercise } from "@/types/models";
 import {
   moreExercisesText,
+  shareImageMaxColumnHeight,
   shareImageSetLines,
   workoutShareImageContent,
   workoutShareImageFileName,
@@ -68,6 +69,20 @@ describe("workoutShareImageContent (WorkoutShareImageContent)", () => {
     expect(sizes(21)).toEqual([7, 7, 7]);
     // With the most lines (128 high) four fit
     expect(sizes(10, 9)).toEqual([4, 4, 2]);
+  });
+
+  it("shows the trimmed notes and makes room for them above the list", () => {
+    const withNotes = (notes: string | null, count = 7) => {
+      const workout = workoutWith(count);
+      return workoutShareImageContent({ ...workout, notes }, metric);
+    };
+    expect(withNotes(null).notes).toBeNull();
+    expect(withNotes("  ").notes).toBeNull();
+    expect(withNotes(" Summer camp \n").notes).toBe("Summer camp");
+    // 568 - 98 - 16 = 454 high: five exercises of 68 with their gaps fit instead of seven
+    expect(withNotes(null).columns.map((column) => column.length)).toEqual([7]);
+    expect(withNotes("Summer camp").columns.map((column) => column.length)).toEqual([5, 2]);
+    expect(shareImageMaxColumnHeight(true)).toBe(454);
   });
 
   it("counts the exercises that don't fit", () => {

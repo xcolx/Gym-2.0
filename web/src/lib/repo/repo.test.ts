@@ -23,6 +23,7 @@ import {
   removeLastSet,
   saveEditedWorkout,
   setSetValue,
+  setWorkoutNotes,
   setUnilateral,
   startWorkout,
   startWorkoutFromScheme,
@@ -214,6 +215,24 @@ describe("workouts", () => {
       ["Bench Press", "created", [0]],
     ]);
     expect(await getPendingDeletions(db)).toEqual([{ kind: "workoutExercise", serverId: 91 }]);
+  });
+
+  it("stores the notes of a workout and saves edited notes trimmed", async () => {
+    const workout = await startWorkout("Push", ["bench"]);
+    await db.workouts.update(workout.id, { serverId: 9, syncState: "synced" });
+
+    await setWorkoutNotes(workout.id, "Camp ");
+    expect(await db.workouts.get(workout.id)).toMatchObject({ notes: "Camp ", syncState: "updated" });
+    await db.workouts.update(workout.id, { syncState: "synced" });
+    // unchanged: nothing is marked
+    await setWorkoutNotes(workout.id, "Camp ");
+    expect((await db.workouts.get(workout.id))?.syncState).toBe("synced");
+
+    const draft = (await workoutWithExercises(db, workout.id))!;
+    await saveEditedWorkout({ ...draft, notes: "  Sick last week\n" });
+    expect(await db.workouts.get(workout.id)).toMatchObject({ notes: "Sick last week", syncState: "updated" });
+    await saveEditedWorkout({ ...draft, notes: " " });
+    expect((await db.workouts.get(workout.id))?.notes).toBeNull();
   });
 
   it("continues a workout only while no other one is in progress", async () => {

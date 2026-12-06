@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// The image the share button of a past workout shares: the logo, the body with the totals of the workout and its
-/// first exercises. Never shown on screen, `render` draws it as a 2:3 image.
+/// The image the share button of a past workout shares: the logo, the body with the totals of the workout, its notes
+/// and its first exercises. Never shown on screen, `render` draws it as a 2:3 image.
 /// The web app draws the same image on a canvas (web/src/components/stats/workout-share-image.ts): keep the sizes
 /// the same.
 struct WorkoutShareImageView: View {
@@ -43,9 +43,22 @@ struct WorkoutShareImageView: View {
                 .frame(height: 304)
                 .padding(.top, 14)
 
+            if let notes = content.notes {
+                Text(notes)
+                    .font(.system(size: 18))
+                    .lineLimit(WorkoutShareImageContent.notesMaxLines)
+                    .truncationMode(.tail)
+                    .padding(.horizontal, Self.cardPadding)
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .frame(height: WorkoutShareImageContent.notesHeight, alignment: .topLeading)
+                    .background(card)
+                    .padding(.top, 16)
+            }
+
             if !content.columns.isEmpty {
                 exerciseList
-                    .padding(.top, 16)
+                    .padding(.top, content.notes == nil ? 16 : WorkoutShareImageContent.notesGap)
             }
 
             // The indicator that the workout had more exercises
