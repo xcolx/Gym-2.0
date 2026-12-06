@@ -67,13 +67,25 @@ class MessageResponse(BaseModel):
     )
     content: str | None = Field(
         default=None,
-        description="Text content of the message (null for photo-only messages)",
+        description="Text content of the message (null for photo-only messages). For a location message the server "
+                    "sets it to a fallback text with the coordinates, for the clients that don't show locations; "
+                    "clients that do show the location instead.",
         examples=["See you at the gym!"]
     )
     image_url: str | None = Field(
         default=None,
         description="Image hash of the attached photo (served by GET /v1/images/{hash}), if any",
         examples=["3fa9c1d2e4b5a6978877665544332211ffeeddccbbaa99887766554433221100"]
+    )
+    latitude: float | None = Field(
+        default=None,
+        description="Latitude of the shared position of a location message (WGS 84), null for other messages",
+        examples=[47.3769]
+    )
+    longitude: float | None = Field(
+        default=None,
+        description="Longitude of the shared position of a location message (WGS 84), null for other messages",
+        examples=[8.5417]
     )
     deleted_at: str | None = Field(
         default=None,

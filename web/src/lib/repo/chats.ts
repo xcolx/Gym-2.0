@@ -1,5 +1,6 @@
-// Chats only change online, the only offline change is the text in the input field: once it is sent, `inputUUID` is
-// set and the sync sends it (again) with that UUID until the server accepted it.
+// Chats only change online, the only offline changes are the text in the input field and a location the user chose to
+// send: once it is sent, `inputUUID` (`pendingLocationUUID`) is set and the sync sends it (again) with that UUID until
+// the server accepted it.
 
 import { chatChanged, chatFromDTO, messageFromDTO, replaceChatMembers, type ChatDTO } from "@/lib/api";
 import type { GymDB } from "@/lib/db";
@@ -39,6 +40,24 @@ export async function queueChatInput(chatId: number): Promise<string | null> {
       const inputUUID = newUUID();
       await db.chats.put({ ...chat, inputUUID });
       return inputUUID;
+    },
+  );
+}
+
+/**
+ * Queues a position to send to the chat ("Current Position"), which the sync sends with a UUID until the server
+ * accepted it. Returns that UUID. A chat holds one position at a time: while one is queued, it's kept and its UUID
+ * returned (the + menu doesn't offer another one then).
+ */
+export async function queueChatLocation(chatId: number, latitude: number, longitude: number): Promise<string> {
+  return write(
+    (db) => [db.chats],
+    async (db) => {
+      const chat = await getOrThrow(db.chats, chatId, "chat");
+      if (chat.pendingLocationUUID != null) return chat.pendingLocationUUID;
+      const pendingLocationUUID = newUUID();
+      await db.chats.put({ ...chat, pendingLatitude: latitude, pendingLongitude: longitude, pendingLocationUUID });
+      return pendingLocationUUID;
     },
   );
 }

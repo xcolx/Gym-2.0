@@ -44,6 +44,8 @@ CHAT_IMAGE_MAX_DIMENSION = 1024
 MESSAGE_IMAGE_QUALITY = 80
 MESSAGE_IMAGE_MAX_DIMENSION = 2048
 
+LOCATION_PREVIEW = "📍 Location"
+
 
 def _map_message(message: Message) -> MessageResponse:
     # A deleted message only tells the clients to remove it, its text and photo aren't sent anymore
@@ -55,13 +57,25 @@ def _map_message(message: Message) -> MessageResponse:
         created_at=message.created_at.isoformat(),
         content=None if deleted else message.content,
         image_url=None if deleted else message.image_url,
+        latitude=None if deleted else message.latitude,
+        longitude=None if deleted else message.longitude,
         deleted_at=message.deleted_at.isoformat() if message.deleted_at is not None else None
     )
 
 
 def _message_preview(message: Message) -> str:
-    """The latest message preview of a chat for the message, its text or a photo"""
+    """The latest message preview of a chat for the message: a location, its text or a photo"""
+    if message.latitude is not None:
+        return LOCATION_PREVIEW
     return message.content if message.content is not None else "📷 Photo"
+
+
+def location_fallback_text(latitude: float, longitude: float) -> str:
+    """
+    The content of a location message, which the app versions before locations show instead of the location. Six
+    decimals are about 10 cm, more than any phone measures.
+    """
+    return f"📍 Location: {latitude:.6f}, {longitude:.6f}"
 
 
 def _map_member(membership: ChatUser) -> ChatMemberResponse:
@@ -497,20 +511,29 @@ def send_message(
     chat_id: int,
     content: str | None = None,
     image_contents: bytes | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
     client_uuid: UUID | None = None
 ) -> MessageResponse:
     """
-    If the user already sent a message with the same client UUID, that message is returned instead. Photos that NudeNet
-    blocks are rejected, the ones it flags or blocks are reported (report_service.report_nudity). Texts the word filter
-    rejects are reported too (report_service.report_rejected_message).
+    A message has text and/or a photo, or a location (without text or photo), whose content is set to
+    location_fallback_text. If the user already sent a message with the same client UUID, that message is returned
+    instead. Photos that NudeNet blocks are rejected, the ones it flags or blocks are reported
+    (report_service.report_nudity). Texts the word filter rejects are reported too (report_service.report_rejected_message).
     """
     if content is not None and not content.strip():
         content = None
-    if content is None and image_contents is None:
+    if (latitude is None) != (longitude is None):
+        raise InvalidUserActionError("A location needs both the latitude and the longitude.")
+    if latitude is not None and longitude is not None:
+        if content is not None or image_contents is not None:
+            raise InvalidUserActionError("A location can't be sent with text or a photo.")
+        content = location_fallback_text(latitude, longitude)
+    elif content is None and image_contents is None:
         raise InvalidUserActionError("A message needs text or a photo.")
     if content is not None and len(content) > MAX_MESSAGE_LENGTH:
         raise InvalidUserActionError(f"A message cannot be longer than {MAX_MESSAGE_LENGTH} characters.")
-    if content is not None:
+    if content is not None and latitude is None:
         try:
             content_filter.check_message(content)
         except ObjectionableContentError:
@@ -547,7 +570,8 @@ def send_message(
         )
 
     db_message = crud.create_message(
-        db, sender_id=user.id, chat_id=chat_id, content=content, image_url=image_hash, client_uuid=client_uuid
+        db, sender_id=user.id, chat_id=chat_id, content=content, image_url=image_hash,
+        latitude=latitude, longitude=longitude, client_uuid=client_uuid
     )
 
     crud.update_latest_message(db, chat_id, user.id, _message_preview(db_message), db_message.created_at)

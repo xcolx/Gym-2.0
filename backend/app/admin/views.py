@@ -717,6 +717,7 @@ class MessageAdmin(SoftDeleteMixin, AdminView, model=Message):
     column_default_sort = ("id", True)
     column_filters = [
         NullFilter(Message.image_url, "Image"),
+        NullFilter(Message.latitude, "Location"),
         NullFilter(Message.deleted_at, "Deleted"),
         ValueFilter(Message.chat_id, "Chat ID"),
         ValueFilter(Message.sender_id, "Sender ID"),

@@ -86,7 +86,8 @@ export function PrivacyPolicy() {
         <List>
           <li>Your friends, friend requests you sent or received, and users you blocked.</li>
           <li>
-            Your chats: the messages and photos you send, the groups you create or join, their names and images, and
+            Your chats: the messages and photos you send, the positions you share in them (the precise coordinates,
+            only when you choose &quot;Current Position&quot;), the groups you create or join, their names and images, and
             which messages you have read.
           </li>
           <li>
@@ -193,7 +194,7 @@ export function PrivacyPolicy() {
             <b>Your friends</b> additionally see your language.
           </li>
           <li>
-            <b>Members of a chat</b> see the messages and photos sent in it and who is a member. <b>Public groups</b>{" "}
+            <b>Members of a chat</b> see the messages, photos and positions sent in it and who is a member. <b>Public groups</b>{" "}
             can be found and joined by every user, so everything sent in them is visible to all users.
           </li>
           <li>
@@ -283,8 +284,9 @@ export function PrivacyPolicy() {
           </li>
           <li>A copy of your data in the app&apos;s database, cached images and settings, so the app works offline.</li>
           <li>
-            Photos are only accessed when you pick one (profile image, group image, chat photo, exercise image). Files
-            you import or export stay on your device until you share them.
+            Photos are only accessed when you pick one (profile image, group image, chat photo, exercise image). Your
+            location is only accessed when you send your current position in a chat. Files you import or export stay on
+            your device until you share them.
           </li>
         </List>
         <p>

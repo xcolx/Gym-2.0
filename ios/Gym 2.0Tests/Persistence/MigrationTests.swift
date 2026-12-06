@@ -28,7 +28,7 @@ struct SchemaTests {
     @Test func theMigrationPlanEndsWithTheCurrentSchema() {
         #expect(MyMigrationPlan.schemas.last.map(ObjectIdentifier.init) == ObjectIdentifier(CurrentVersionOfSchema.self))
         #expect(MyMigrationPlan.schemas.count == MyMigrationPlan.stages.count + 1)
-        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(3, 0, 0))
+        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(4, 0, 0))
         #expect(CurrentVersionOfSchema.models.count == 12)
     }
 }
@@ -73,6 +73,29 @@ extension GlobalStateTests {
             }
             let reopened = try openCurrent()
             #expect(try reopened.mainContext.fetchAll(Workout.self).map(\.name) == ["Legs"])
+            #expect(!LegacyV2Data.exists)
+        }
+
+        @Test func migratesAV3StoreToV4AndKeepsTheChats() throws {
+            defer { cleanUp() }
+            try create(VersionedSchemaV3.self) { context in
+                let chat = VersionedSchemaV3.Chat(serverId: 4, groupChat: false, createdAt: isoDate("2026-10-01T08:00:00Z"))
+                chat.input = "Draft"
+                context.insert(chat)
+                context.insert(VersionedSchemaV3.Message(serverId: 10, chat: chat, senderId: 1, createdAt: isoDate("2026-10-01T09:00:00Z"), content: "Hi"))
+                context.insert(VersionedSchemaV3.Workout(name: "Legs"))
+            }
+
+            // The container is kept: a context without its container crashes on the first fetch
+            let container = try openCurrent()
+            let context = container.mainContext
+            let chat = try #require(try context.fetchAll(Chat.self).first)
+            #expect(chat.input == "Draft")
+            #expect(chat.pendingLocation == nil)
+            let message = try #require(chat.messages.first)
+            #expect(message.content == "Hi")
+            #expect(message.location == nil)
+            #expect(try context.fetchAll(Workout.self).map(\.name) == ["Legs"])
             #expect(!LegacyV2Data.exists)
         }
 

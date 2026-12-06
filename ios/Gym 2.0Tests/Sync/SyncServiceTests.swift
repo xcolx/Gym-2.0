@@ -397,6 +397,69 @@ extension GlobalStateTests {
             #expect(query == "last_sync_time=t0%2B00:00")
         }
 
+        /// Answers POST /chats/4/messages with a location message like the server
+        func acceptLocations() {
+            backend.on("POST", "/chats/4/messages") { request in
+                let body = String(decoding: request.body, as: UTF8.self)
+                #expect(body.contains("name=\"latitude\"\r\n\r\n47.3769\r\n"))
+                #expect(body.contains("name=\"longitude\"\r\n\r\n8.5417\r\n"))
+                #expect(!body.contains("name=\"content\""))
+                return .json(#"{"id": 90, "chat_id": 4, "sender_id": 1, "created_at": "2026-10-15T12:00:00Z", "content": "📍 Location: 47.376900, 8.541700", "image_url": null, "latitude": 47.3769, "longitude": 8.5417}"#, status: 201)
+            }
+        }
+
+        @Test func sendsALocationAndStoresItsMessage() async throws {
+            let chat = Chat(serverId: 4, groupChat: false, createdAt: isoDate("2026-10-01T08:00:00Z"))
+            store.context.insert(chat)
+            acceptLocations()
+            let sync = try await makeSync()
+
+            await sync.sendLocation(ChatLocation(latitude: 47.3769, longitude: 8.5417), in: chat)
+
+            #expect(chat.pendingLocation == nil)
+            #expect(chat.pendingLocationUUID == nil)
+            #expect(chat.latestMessagePreview == "📍 Location")
+            let message = try #require(chat.messages.first)
+            #expect(message.location == ChatLocation(latitude: 47.3769, longitude: 8.5417))
+            #expect(message.content == "📍 Location: 47.376900, 8.541700")
+        }
+
+        @Test func keepsALocationThatCouldNotBeSentAndSendsItWithTheNextSync() async throws {
+            let chat = Chat(serverId: 4, groupChat: false, createdAt: isoDate("2026-10-01T08:00:00Z"))
+            store.context.insert(chat)
+            backend.on("POST", "/chats/4/messages") { _ in throw URLError(.notConnectedToInternet) }
+            let sync = try await makeSync()
+
+            await sync.sendLocation(ChatLocation(latitude: 47.3769, longitude: 8.5417), in: chat)
+            let uuid = try #require(chat.pendingLocationUUID)
+            // a chat holds one position: a second one sends the queued one again
+            await sync.sendLocation(ChatLocation(latitude: 1, longitude: 2), in: chat)
+            #expect(chat.pendingLocationUUID == uuid)
+            #expect(chat.pendingLocation == ChatLocation(latitude: 47.3769, longitude: 8.5417))
+
+            acceptLocations()
+            await sync.syncChats()
+            #expect(chat.pendingLocation == nil)
+            #expect(chat.messages.count == 1)
+            let body = String(decoding: try #require(backend.requests("POST", "/chats/4/messages").last).body, as: UTF8.self)
+            #expect(body.contains(uuid.uuidString))
+        }
+
+        @Test func dropsALocationTheServerRejects() async throws {
+            let chat = Chat(serverId: 4, groupChat: false, createdAt: isoDate("2026-10-01T08:00:00Z"))
+            store.context.insert(chat)
+            backend.on("POST", "/chats/4/messages") { _ in
+                .json(#"{"error": "PermissionDeniedError", "detail": "You can only send messages to friends."}"#, status: 403)
+            }
+            let sync = try await makeSync()
+
+            await sync.sendLocation(ChatLocation(latitude: 47.3769, longitude: 8.5417), in: chat)
+
+            #expect(chat.pendingLocationUUID == nil)
+            #expect(chat.pendingLatitude == nil)
+            #expect(chat.messages.isEmpty)
+        }
+
         @Test func removesTheDataOfAnotherUser() async throws {
             UserDefaults.standard.set(2, forKey: "syncUserId")
             let other = store.workout("Of user 2", serverId: 5, syncState: .synced)

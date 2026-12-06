@@ -7,7 +7,7 @@
 
 import Foundation
 
-typealias CurrentVersionOfSchema = VersionedSchemaV3
+typealias CurrentVersionOfSchema = VersionedSchemaV4
 
 typealias SyncState = CurrentVersionOfSchema.SyncState
 typealias User = CurrentVersionOfSchema.User

@@ -268,19 +268,22 @@ def send_message(
     request: Request,
     chat_id: int,
     content: str | None = Form(None, max_length=10000),
+    latitude: float | None = Form(None, ge=-90, le=90),
+    longitude: float | None = Form(None, ge=-180, le=180),
     client_uuid: UUID | None = Form(None),
     image: UploadFile | None = File(None),
     db: Session = DbSession,
     user = Depends(get_current_user)
 ):
     """
-    Sends a message with text and/or a photo to a chat the current user is a member of.
+    Sends a message with text and/or a photo, or a location (latitude and longitude, without text or photo), to a chat
+    the current user is a member of. The content of a location message is a fallback text with the coordinates.
     In a direct chat the other member has to still be a friend, and neither may have blocked the other.
     Uses multipart/form-data. If the user already sent a message with the same client_uuid, that message is returned instead.
     """
     image_contents = image_service.read_upload(image.file) if image else None
 
-    return chat_service.send_message(db, user, chat_id, content, image_contents, client_uuid)
+    return chat_service.send_message(db, user, chat_id, content, image_contents, latitude, longitude, client_uuid)
 
 
 @router.put("/{chat_id}/read-marker", status_code=status.HTTP_204_NO_CONTENT)

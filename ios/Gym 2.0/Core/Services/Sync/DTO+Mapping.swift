@@ -362,7 +362,7 @@ extension Chat {
 
 extension Message {
     convenience init(_ dto: MessageDTO, chat: Chat) {
-        self.init(serverId: dto.id, chat: chat, senderId: dto.senderId, createdAt: dto.createdAt, content: dto.content, imageUrl: dto.imageUrl)
+        self.init(serverId: dto.id, chat: chat, senderId: dto.senderId, createdAt: dto.createdAt, content: dto.content, imageUrl: dto.imageUrl, latitude: dto.latitude, longitude: dto.longitude)
     }
 }
 

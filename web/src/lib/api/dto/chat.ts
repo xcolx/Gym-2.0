@@ -46,6 +46,9 @@ export interface MessageDTO {
   content: string | null;
   /** Image hash of the attached photo, served by GET /images/{hash}. */
   imageUrl: string | null;
+  /** The shared position of a location message, null for other messages (missing from servers before locations). */
+  latitude?: number | null;
+  longitude?: number | null;
   /**
    * Set if the sender deleted the message: it comes without text and photo, only in a delta (and as the answer to a
    * repeated send), and has to be removed. The full chat list leaves deleted messages out.

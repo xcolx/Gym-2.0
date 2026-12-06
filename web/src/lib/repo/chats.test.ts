@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatDTO } from "@/lib/api";
 import { deleteUserDb, openUserDb, type GymDB } from "@/lib/db";
 import { unreadCountIn } from "./chat-hooks";
-import { deleteChatLocally, deleteMessageLocally, queueChatInput, setChatInput, storeChat, storeChatIn } from "./chats";
+import { deleteChatLocally, deleteMessageLocally, queueChatInput, queueChatLocation, setChatInput, storeChat, storeChatIn } from "./chats";
 import { chatsWithMembers } from "./queries";
 
 const USER_ID = 42;
@@ -55,6 +55,38 @@ describe("chat input", () => {
     await setChatInput(4, "   ");
     expect(await queueChatInput(4)).toBeNull();
     expect((await db.chats.get(4))?.inputUUID).toBeNull();
+  });
+});
+
+describe("chat location", () => {
+  it("queues one position at a time and keeps it when the chat is stored again", async () => {
+    const uuid = await queueChatLocation(4, 47.3769, 8.5417);
+    expect(await queueChatLocation(4, 1, 2)).toBe(uuid);
+    expect(await db.chats.get(4)).toMatchObject({ pendingLatitude: 47.3769, pendingLongitude: 8.5417, pendingLocationUUID: uuid });
+
+    await storeChat({ ...chatDTO, name: null, latestMessagePreview: "Later" });
+    expect(await db.chats.get(4)).toMatchObject({ pendingLatitude: 47.3769, pendingLocationUUID: uuid, latestMessagePreview: "Later" });
+  });
+
+  it("queues a position in a chat stored before locations", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- removed to get the old format
+    const { pendingLatitude, pendingLongitude, pendingLocationUUID, ...oldChat } = (await db.chats.get(4))!;
+    await db.chats.put(oldChat);
+
+    const uuid = await queueChatLocation(4, 47.3769, 8.5417);
+    expect(await db.chats.get(4)).toMatchObject({ pendingLatitude: 47.3769, pendingLongitude: 8.5417, pendingLocationUUID: uuid });
+  });
+
+  it("stores the position of a location message", async () => {
+    await storeChat({
+      ...chatDTO,
+      messages: [
+        ...chatDTO.messages,
+        { id: 2, chatId: 4, senderId: 7, createdAt: "2026-10-15T08:02:00+00:00", content: "📍 Location: 1.000000, 2.000000", imageUrl: null, latitude: 1, longitude: 2 },
+      ],
+    });
+    expect(await db.messages.get(2)).toMatchObject({ latitude: 1, longitude: 2 });
+    expect(await db.messages.get(1)).toMatchObject({ latitude: null, longitude: null });
   });
 });
 

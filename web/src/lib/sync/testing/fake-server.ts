@@ -436,20 +436,28 @@ export class FakeServer {
         this.checkSyncTime(syncTime);
         return this.chatDelta();
       }),
-      sendMessage: vi.fn(async (chatId: number, options: { text?: string | null; clientUuid?: string | null }) => {
+      sendMessage: vi.fn(
+        async (
+          chatId: number,
+          options: { text?: string | null; location?: { latitude: number; longitude: number } | null; clientUuid?: string | null },
+        ) => {
         const chat = this.chats.get(chatId);
         if (!chat) throw notFound("ChatNotFoundError");
+        const location = options.location ?? null;
         const message: MessageDTO = {
           id: this.id(),
           chatId,
           senderId: this.me.id,
           createdAt: "2026-10-15T12:00:00+00:00",
-          content: options.text ?? null,
+          content: location ? `📍 Location: ${location.latitude.toFixed(6)}, ${location.longitude.toFixed(6)}` : (options.text ?? null),
           imageUrl: null,
+          latitude: location?.latitude ?? null,
+          longitude: location?.longitude ?? null,
         };
         chat.messages.push(message);
         return clone(message);
-      }),
+        },
+      ),
       markRead: vi.fn(async () => {}),
     },
   };
