@@ -15,6 +15,7 @@ import { pastWorkoutSummaryLines } from "@/lib/domain/stats-screens";
 import { workoutShareImageContent } from "@/lib/domain/workout-share-image";
 import { musclesTrainedInWorkout } from "@/lib/domain/workout";
 
+import { WorkoutNotesCard } from "@/components/workout/WorkoutNotes";
 import { PastWorkoutExerciseList } from "./PastWorkoutExerciseList";
 import { usePastWorkoutDetail } from "./use-past-workout-detail";
 
@@ -87,6 +88,8 @@ export function PastWorkoutDetailScreen({ workoutId }: { workoutId: string }) {
               ))}
           </dl>
         </div>
+
+        <WorkoutNotesCard notes={workout.notes} />
 
         <PastWorkoutExerciseList workout={workout} settings={settings} />
       </div>

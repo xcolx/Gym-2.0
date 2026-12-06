@@ -133,7 +133,31 @@ describe("workouts", () => {
       date: "2026-10-15T08:00:00.000Z",
       duration: 1440,
       inProgress: true,
+      // always sent, an empty text removes them on the server
+      notes: "",
     });
+  });
+
+  it("sends the notes trimmed and cut to the limit of the server", () => {
+    expect(workoutUpdateRequest({ ...workout, notes: "  Sick last week \n" }).notes).toBe("Sick last week");
+    // counted in unicode scalars, an emoji isn't split
+    const long = `${"x".repeat(999)}👍🏽`; // the thumb with skin tone is two scalars
+    expect(Array.from(workoutUpdateRequest({ ...workout, notes: long }).notes!)).toHaveLength(999);
+    expect(newWorkoutRequest({ ...workout, notes: "  " }, [], new Map())!.notes).toBeNull();
+    expect(newWorkoutRequest({ ...workout, notes: " Camp " }, [], new Map())!.notes).toBe("Camp");
+  });
+
+  it("takes the notes of the server but keeps local ones that only differ by whitespace", () => {
+    const dto: WorkoutDTO = { id: 1, clientUuid: null, name: "Legs", date: "2026-10-15T08:00:00+00:00", duration: 30, inProgress: true, notes: "Felt good", exercises: [] };
+    const notesAfter = (local: string | null | undefined, notes?: string | null) =>
+      applyWorkoutDTO({ ...dto, notes }, local === undefined ? null : { ...workout, notes: local }, [], new Map()).workout.notes;
+    expect(notesAfter(undefined, "Felt good")).toBe("Felt good");
+    expect(notesAfter("Felt good ", "Felt good")).toBe("Felt good ");
+    expect(notesAfter("Felt bad", "Felt good")).toBe("Felt good");
+    expect(notesAfter("Felt good", null)).toBeNull();
+    // a server before notes doesn't send them
+    expect(notesAfter("Felt good", undefined)).toBeNull();
+    expect(notesAfter(" ", undefined)).toBe(" ");
   });
 
   it("applies the server's workout and matches its exercises", () => {

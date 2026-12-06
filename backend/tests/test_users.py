@@ -486,7 +486,7 @@ def test_takeout_contains_the_users_data_without_secrets(make_user, make_exercis
     make_friends(alice, bob)
     exercise_id = make_exercise()
     alice.client.post("/v1/workouts", json={
-        "name": "Push", "date": "2024-06-01T18:30:00Z", "duration": 60, "in_progress": False,
+        "name": "Push", "date": "2024-06-01T18:30:00Z", "duration": 60, "in_progress": False, "notes": "Felt strong",
         "exercises": [{"exercise_id": exercise_id, "unilateral": False, "index": 0, "reps": [10], "weights": [52.5]}]
     })
 
@@ -505,6 +505,7 @@ def test_takeout_contains_the_users_data_without_secrets(make_user, make_exercis
     assert takeout["friend_requests"][0]["status"] == "accepted"
     assert takeout["workouts"][0]["exercises"][0]["exercise_name"] == "Bench Press"
     assert takeout["workouts"][0]["exercises"][0]["weights"] == [52.5]
+    assert takeout["workouts"][0]["notes"] == "Felt strong"
     assert len(takeout["sessions"]) == 1
 
     raw = json.dumps(takeout)

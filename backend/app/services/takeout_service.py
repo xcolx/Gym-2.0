@@ -203,6 +203,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 "date": _iso(workout.date),
                 "duration": workout.duration,
                 "in_progress": workout.in_progress,
+                "notes": workout.notes,
                 "created_at": _iso(workout.created_at),
                 "updated_at": _iso(workout.updated_at),
                 "deleted_at": _iso(workout.deleted_at),

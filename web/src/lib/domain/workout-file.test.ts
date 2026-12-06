@@ -98,7 +98,8 @@ const IOS_JSON = `{
         }
       ],
       "id" : "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
-      "name" : "Push\\/Pull \\"A\\""
+      "name" : "Push\\/Pull \\"A\\"",
+      "notes" : "Felt strong; slept well\\n\\"Great\\" day"
     },
     {
       "date" : "2026-10-14T05:30:00Z",
@@ -124,12 +125,19 @@ const IOS_JSON = `{
 
 /** The same workouts as WorkoutFile.csv() writes them */
 const IOS_CSV = [
+  "Workout ID;Workout;Date;Duration (min);Exercise No.;Exercise;Unilateral;Set;Side;Reps;Weight (kg);Time (s);Intensity;Distance (m);Notes",
+  'E621E1F8-C36C-495A-93FC-0C247A3E6E5F;"Push/Pull ""A""";2026-10-12T16:00:00Z;62;1;Bench Press;false;1;;10;60;;;;"Felt strong; slept well\n""Great"" day"',
+  'E621E1F8-C36C-495A-93FC-0C247A3E6E5F;"Push/Pull ""A""";2026-10-12T16:00:00Z;62;1;Bench Press;false;2;;8;62.5;;;;"Felt strong; slept well\n""Great"" day"',
+  'E621E1F8-C36C-495A-93FC-0C247A3E6E5F;"Push/Pull ""A""";2026-10-12T16:00:00Z;62;2;Bulgarian Split Squat;true;1;R;12;22.68;;;;"Felt strong; slept well\n""Great"" day"',
+  'E621E1F8-C36C-495A-93FC-0C247A3E6E5F;"Push/Pull ""A""";2026-10-12T16:00:00Z;62;2;Bulgarian Split Squat;true;1;L;11;22.68;;;;"Felt strong; slept well\n""Great"" day"',
+  'E621E1F8-C36C-495A-93FC-0C247A3E6E5F;"Push/Pull ""A""";2026-10-12T16:00:00Z;62;3;Rowing;false;1;;;;480;7.5;2000;"Felt strong; slept well\n""Great"" day"',
+  "0A1B2C3D-4E5F-4A6B-8C7D-8E9F0A1B2C3D;Cardio;2026-10-14T05:30:00Z;30;1;Rowing;false;1;;;;0;-2;0;",
+  "",
+].join("\n");
+
+/** A CSV exported before the notes, without their column */
+const IOS_CSV_WITHOUT_NOTES = [
   "Workout ID;Workout;Date;Duration (min);Exercise No.;Exercise;Unilateral;Set;Side;Reps;Weight (kg);Time (s);Intensity;Distance (m)",
-  'E621E1F8-C36C-495A-93FC-0C247A3E6E5F;"Push/Pull ""A""";2026-10-12T16:00:00Z;62;1;Bench Press;false;1;;10;60;;;',
-  'E621E1F8-C36C-495A-93FC-0C247A3E6E5F;"Push/Pull ""A""";2026-10-12T16:00:00Z;62;1;Bench Press;false;2;;8;62.5;;;',
-  'E621E1F8-C36C-495A-93FC-0C247A3E6E5F;"Push/Pull ""A""";2026-10-12T16:00:00Z;62;2;Bulgarian Split Squat;true;1;R;12;22.68;;;',
-  'E621E1F8-C36C-495A-93FC-0C247A3E6E5F;"Push/Pull ""A""";2026-10-12T16:00:00Z;62;2;Bulgarian Split Squat;true;1;L;11;22.68;;;',
-  'E621E1F8-C36C-495A-93FC-0C247A3E6E5F;"Push/Pull ""A""";2026-10-12T16:00:00Z;62;3;Rowing;false;1;;;;480;7.5;2000',
   "0A1B2C3D-4E5F-4A6B-8C7D-8E9F0A1B2C3D;Cardio;2026-10-14T05:30:00Z;30;1;Rowing;false;1;;;;0;-2;0",
   "",
 ].join("\n");
@@ -153,6 +161,7 @@ function localWorkouts() {
         name: 'Push/Pull "A"',
         date: new Date(Date.UTC(2026, 9, 12, 16, 0, 0, 345)),
         duration: 62,
+        notes: 'Felt strong; slept well\n"Great" day',
       },
       [
         [bench, { reps: [10, 8], weights: [60, 62.5] }],
@@ -230,7 +239,9 @@ describe("JSON import", () => {
       id: "E621E1F8-C36C-495A-93FC-0C247A3E6E5F",
       name: 'Push/Pull "A"',
       durationMinutes: 62,
+      notes: 'Felt strong; slept well\n"Great" day',
     });
+    expect(cardio.notes).toBeNull();
     expect(push.date.getTime()).toBe(Date.UTC(2026, 9, 12, 16));
     expect(push.exercises[1]).toEqual({
       exercise: "Bulgarian Split Squat",
@@ -270,6 +281,12 @@ describe("CSV import", () => {
     expect(fromCsv).toEqual(fromJson);
   });
 
+  it("reads the CSV of the versions before the notes", () => {
+    const [cardio] = workoutFileFromCsv(IOS_CSV_WITHOUT_NOTES).workouts;
+    expect(cardio).toMatchObject({ name: "Cardio", durationMinutes: 30, notes: null });
+    expect(cardio.exercises[0].sets[0]).toMatchObject({ time: 0, intensity: -2, distance: 0 });
+  });
+
   it("reads quoted fields, CRLF line breaks and blank lines", () => {
     expect(parseCsv('a;"b;c";"d ""e"""\r\n\r\n"f\ng";h')).toEqual([["a", "b;c", 'd "e"'], [""], ["f\ng", "h"]]);
     const windows = IOS_CSV.replaceAll("\n", "\r\n");
@@ -279,11 +296,17 @@ describe("CSV import", () => {
   it("fails with the messages of the iOS app", () => {
     expect(() => workoutFileFromCsv("\n \n")).toThrow("The file is empty.");
     expect(() => workoutFileFromCsv("a;b\n1;2\n")).toThrow(NOT_A_WORKOUT_FILE_MESSAGE);
-    const lines = IOS_CSV.split("\n");
-    expect(() => workoutFileFromCsv([lines[0], "x;y"].join("\n"))).toThrow("Row 2 doesn't have 14 columns.");
+    // The header and the row of Cardio, whose notes are empty
+    const [header, cardio] = IOS_CSV.split("\n").filter(
+      (line) => line.startsWith("Workout ID") || line.includes("Cardio"),
+    );
+    expect(() => workoutFileFromCsv([header, "x;y"].join("\n"))).toThrow("Row 2 doesn't have 15 columns.");
+    const [headerWithoutNotes, cardioWithoutNotes] = IOS_CSV_WITHOUT_NOTES.split("\n");
+    expect(() => workoutFileFromCsv([headerWithoutNotes, cardio].join("\n"))).toThrow("Row 2 doesn't have 14 columns.");
     expect(() =>
-      workoutFileFromCsv([lines[0], lines[1], lines[2].replace("2026-10-12T16:00:00Z", "yesterday")].join("\n")),
+      workoutFileFromCsv([header, cardio, cardio.replace("2026-10-14T05:30:00Z", "yesterday")].join("\n")),
     ).toThrow("Row 3 has an invalid workout id or date.");
+    expect(() => workoutFileFromCsv([headerWithoutNotes, cardioWithoutNotes].join("\n"))).not.toThrow();
   });
 
   it("reads the CSV of earlier versions", () => {
@@ -333,8 +356,10 @@ describe("planWorkoutImport", () => {
     expect(plan.missingExerciseNames).toEqual([]);
     expect(plan.invalidWorkouts).toEqual([]);
     expect(plan.workouts).toHaveLength(2);
-    const [push] = plan.workouts;
+    const [push, cardio] = plan.workouts;
     expect(push.name).toBe('Push/Pull "A"');
+    expect(push.notes).toBe('Felt strong; slept well\n"Great" day');
+    expect(cardio.notes).toBeNull();
     expect(push.duration).toBe(62);
     expect(push.exercises).toEqual([
       {

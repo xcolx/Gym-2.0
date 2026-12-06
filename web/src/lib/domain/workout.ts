@@ -3,11 +3,29 @@
 
 import type { LocalId, Muscle, ReferenceData, Workout, WorkoutExercise, WorkoutExerciseWithExercise } from "@/types/models";
 import { exercisePrimaryMuscles, exerciseSecondaryMuscles } from "./exercise";
-import { startOfWeek } from "./format";
+import { prefixUnicodeScalars, startOfWeek } from "./format";
 import { entryCount, isEntryEmpty, removeEntry, type SetArrays } from "./workout-exercise";
 
 /** The server takes at most 25 characters for the names of workouts and workout schemes */
 export const MAX_WORKOUT_NAME_LENGTH = 25;
+
+/** The server takes notes of at most 1000 unicode scalars (`Workout.maxNotesLength`) */
+export const MAX_WORKOUT_NOTES_LENGTH = 1000;
+
+/**
+ * The notes field of the finish page and of EditPastWorkoutView (`WorkoutNotesField`): the text cut to the limit of
+ * the server, null when it is empty. Not trimmed while typing, the server trims it.
+ */
+export function notesInput(text: string): string | null {
+  const limited = prefixUnicodeScalars(text, MAX_WORKOUT_NOTES_LENGTH);
+  return limited === "" ? null : limited;
+}
+
+/** The notes to show or store for good: trimmed, null if nothing is left */
+export function trimmedNotes(notes: string | null | undefined): string | null {
+  const trimmed = (notes ?? "").trim();
+  return trimmed === "" ? null : trimmed;
+}
 
 /** The longest duration the server stores (minutes, `Limits.duration`), longer ones are cut to it */
 const MAX_WORKOUT_DURATION_MINUTES = 1440;

@@ -78,10 +78,13 @@ final class EditPastWorkoutViewModel {
         guard !trimmedName.isEmpty, !original.isGone else { return }
 
         let name = trimmedName
-        if original.name != name || original.date != workout.date || original.duration != workout.duration {
+        let notes = workout.notes?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedNotes = notes?.isEmpty == false ? notes : nil
+        if original.name != name || original.date != workout.date || original.duration != workout.duration || original.notes != trimmedNotes {
             original.name = name
             original.date = workout.date
             original.duration = workout.duration
+            original.notes = trimmedNotes
             original.markChanged(includingExercises: false)
         }
 

@@ -77,9 +77,10 @@ export function PrivacyPolicy() {
 
         <H3>Workouts and exercises</H3>
         <p>
-          Your workouts (name, date, duration, exercises and sets with repetitions, weights, times, intensities and
-          distances), your workout schemes, and the exercises you create (name, description, images, muscles and
-          equipment). Workouts and bodyweight can say something about your health, see section 3.
+          Your workouts (name, date, duration, notes, exercises and sets with repetitions, weights, times, intensities
+          and distances), your workout schemes, and the exercises you create (name, description, images, muscles and
+          equipment). Notes are free text you choose to add, such as how a workout went or that you were ill. Workouts,
+          their notes and bodyweight can say something about your health, see section 3.
         </p>
 
         <H3>Friends, chats and moderation</H3>
@@ -159,9 +160,9 @@ export function PrivacyPolicy() {
             account emails): necessary to perform the contract with you, i.e. to provide the service you signed up for.
           </li>
           <li>
-            <b>Health-related data</b> (workouts and bodyweight): only processed because you enter it, to show it to you
-            and sync it. By entering it you explicitly consent to this. You can delete individual entries or
-            your account at any time, which withdraws the consent for the future.
+            <b>Health-related data</b> (workouts with their notes, and bodyweight): only processed because you enter
+            it, to show it to you and sync it. By entering it you explicitly consent to this. You can delete individual
+            entries or your account at any time, which withdraws the consent for the future.
           </li>
           <li>
             <b>Security and operation</b> (server logs, rate limiting, attack detection with CrowdSec, failed login counter, sessions, backups,

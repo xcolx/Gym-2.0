@@ -12,6 +12,17 @@ MAX_EXERCISES = 100             # Per workout
 # Names of workouts and workout schemes: leading and trailing whitespace is removed, the rest can't be empty
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=25)]
 
+MAX_NOTES_LENGTH = 1000         # CHECK of workout.notes
+Notes = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_NOTES_LENGTH)]
+
+
+def normalize_notes(notes: str | None) -> str | None:
+    """Notes are trimmed, empty notes are stored as NULL."""
+    if notes is None:
+        return None
+    notes = notes.strip()
+    return notes or None
+
 RepsValue = Annotated[int, Field(ge=0, le=9999)]
 WeightValue = Annotated[float, Field(ge=-9999.9, le=9999.9, allow_inf_nan=False)]                  # NUMERIC(5,1), negative for assisted exercises
 TimeValue = Annotated[int, Field(ge=0, le=86400)]                                                  # Seconds, max. 24 hours per set
@@ -102,11 +113,21 @@ class CreateWorkoutRequest(BaseModel):
         description="Indicates if the workout is currently in progress. A user can have several workouts in progress, the clients try to avoid it.",
         examples=[False]
     )
+    notes: Notes | None = Field(
+        default=None,
+        description=f"Free text about the workout, at most {MAX_NOTES_LENGTH} characters. Leading and trailing whitespace is removed, empty notes are stored as null.",
+        examples=["Trained with my friends at summer camp"]
+    )
     exercises: list[WorkoutExerciseRequest] = Field(
         ...,
         max_length=MAX_EXERCISES,
         description="List of exercises included in the workout. Their indexes must be exactly 0..n-1."
     )
+
+    @field_validator("notes")
+    @classmethod
+    def empty_notes_are_null(cls, value):
+        return normalize_notes(value)
 
     @model_validator(mode="after")
     def indexes_are_consecutive(self):
@@ -229,6 +250,11 @@ class UpdateWorkoutRequest(BaseModel):
         description="Whether the workout is in progress, false when it was finished",
         examples=[False]
     )
+    notes: Notes | None = Field(
+        default=None,
+        description=f"Free text about the workout, at most {MAX_NOTES_LENGTH} characters. Null or an empty text removes the notes.",
+        examples=["Trained with my friends at summer camp"]
+    )
 
     exercise_changes: list[WorkoutExerciseChange] = Field(
         default=[],
@@ -243,6 +269,12 @@ class UpdateWorkoutRequest(BaseModel):
         if value is None:
             raise ValueError("Field cannot be null.")
         return value
+
+    @field_validator("notes")
+    @classmethod
+    def empty_notes_are_null(cls, value):
+        # Unlike the other fields, null is allowed: it removes the notes
+        return normalize_notes(value)
 
 
 class WorkoutExerciseResponse(BaseModel):
@@ -297,6 +329,11 @@ class WorkoutResponse(BaseModel):
         ...,
         description="Indicates if the workout is currently in progress",
         examples=[False]
+    )
+    notes: str | None = Field(
+        default=None,
+        description="Free text about the workout, null if it has none",
+        examples=["Trained with my friends at summer camp"]
     )
     exercises: list[WorkoutExerciseResponse] = Field(
         ...,

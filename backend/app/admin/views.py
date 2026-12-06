@@ -50,6 +50,7 @@ from app.db.models import (
     WorkoutSchemeExercise,
 )
 from app.db.models import Session as UserSession
+from app.schemas.workouts import MAX_NOTES_LENGTH, normalize_notes
 from app.services import auth_service, chat_service, image_service, mail_service, user_service
 from app.services.chat_service import CHAT_IMAGE_MAX_DIMENSION, CHAT_IMAGE_QUALITY
 from app.services.exercise_service import EXERCISE_IMAGE_MAX_DIMENSION, EXERCISE_IMAGE_QUALITY, MAX_EXERCISE_IMAGES
@@ -563,20 +564,29 @@ class ReportAdmin(AdminView, model=Report):
 class WorkoutAdmin(SoftDeleteMixin, AdminView, model=Workout):
     category = "Workouts"
     can_create = False
-    column_list = ["id", "user_id", "name", "date", "duration", "in_progress", "created_at", "deleted_at"]
-    column_searchable_list = ["name"]
+    column_list = ["id", "user_id", "name", "date", "duration", "in_progress", "notes", "created_at", "deleted_at"]
+    column_searchable_list = ["name", "notes"]
     column_sortable_list = ["id", "user_id", "name", "date", "duration", "in_progress", "created_at", "updated_at", "deleted_at"]
     column_default_sort = ("id", True)
     column_filters = [BooleanFilter(Workout.in_progress), NullFilter(Workout.deleted_at, "Deleted"), ValueFilter(Workout.user_id, "User ID")]
     column_labels = {"duration": "Duration (min)"}
-    column_formatters = {"user_id": link_to("user")}
+    column_formatters = {"user_id": link_to("user"), "notes": truncate(80)}
     column_formatters_detail = {
         "id": related_links(("Exercises", "workout-exercise", "workout_id")),
         "user_id": link_to("user"),
     }
     column_details_exclude_list = ["user", "exercises"]
     column_export_exclude_list = ["user", "exercises"]
-    form_columns = ["name", "date", "duration", "in_progress"]
+    form_columns = ["name", "date", "duration", "in_progress", "notes"]
+    form_args = {"notes": {"description": f"Up to {MAX_NOTES_LENGTH} characters, empty notes are removed."}}
+
+    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> None:
+        # Stored like the API does: trimmed, and NULL instead of empty
+        if "notes" in data:
+            data["notes"] = normalize_notes(data["notes"])
+            if data["notes"] is not None and len(data["notes"]) > MAX_NOTES_LENGTH:
+                raise ValueError(f"Notes can have at most {MAX_NOTES_LENGTH} characters.")
+        await super().on_model_change(data, model, is_created, request)
 
 
 class WorkoutExerciseAdmin(AdminView, model=WorkoutExercise):

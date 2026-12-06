@@ -96,6 +96,8 @@ private struct PastWorkoutDetailContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .cardBackground()
 
+                WorkoutNotesCard(notes: workout.notes)
+
                 ForEach(workout.workoutExercises.sorted { $0.index < $1.index }){ workoutExercise in
                     VStack(alignment: .leading, spacing: 8) {
                         ExerciseNameText(name: workoutExercise.exercise?.name ?? "", verified: workoutExercise.exercise?.verified == true)

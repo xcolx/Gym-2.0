@@ -38,6 +38,8 @@ struct WorkoutFile: Codable {
         var name: String
         var date: Date
         var durationMinutes: Int
+        /// Missing in files without notes and in the files of earlier versions
+        var notes: String? = nil
         var exercises: [ExerciseEntry]
     }
 
@@ -69,6 +71,7 @@ extension WorkoutFile {
                 name: workout.name,
                 date: workout.date,
                 durationMinutes: workout.duration,
+                notes: workout.notes,
                 exercises: workout.sortedWorkoutExercises.map { workoutExercise in
                     ExerciseEntry(
                         exercise: workoutExercise.exercise?.name ?? "",
@@ -117,8 +120,11 @@ extension WorkoutFile {
 
 extension WorkoutFile {
 
-    /// One row per entry of a set, separated by semicolons
-    private static let csvHeader = ["Workout ID", "Workout", "Date", "Duration (min)", "Exercise No.", "Exercise", "Unilateral", "Set", "Side", "Reps", "Weight (kg)", "Time (s)", "Intensity", "Distance (m)"]
+    /// One row per entry of a set, separated by semicolons. The notes of the workout are repeated in every row of it,
+    /// like its name.
+    private static let csvHeader = ["Workout ID", "Workout", "Date", "Duration (min)", "Exercise No.", "Exercise", "Unilateral", "Set", "Side", "Reps", "Weight (kg)", "Time (s)", "Intensity", "Distance (m)", "Notes"]
+    /// The files exported before the notes have every column but the last one
+    private static let csvColumnCountWithoutNotes = csvHeader.count - 1
     /// The header of the CSV files of earlier versions, with reps and weights as arrays per exercise
     private static let legacyCSVColumnCount = 9
 
@@ -142,7 +148,8 @@ extension WorkoutFile {
                         set.weight.map { UnitSystem.number($0, maxDecimals: 2) } ?? "",
                         set.time.map { "\($0)" } ?? "",
                         set.intensity.map { UnitSystem.number($0, maxDecimals: 2) } ?? "",
-                        set.distance.map { UnitSystem.number($0, maxDecimals: 3) } ?? ""
+                        set.distance.map { UnitSystem.number($0, maxDecimals: 3) } ?? "",
+                        workout.notes ?? ""
                     ])
                 }
             }
@@ -157,7 +164,7 @@ extension WorkoutFile {
             throw WorkoutFileError("The file is empty.")
         }
         if header.first?.trimmingCharacters(in: .whitespaces) == Self.csvHeader.first {
-            workouts = try Self.workouts(fromRows: rows.dropFirst())
+            workouts = try Self.workouts(fromRows: rows.dropFirst(), columnCount: header.count == Self.csvColumnCountWithoutNotes ? header.count : Self.csvHeader.count)
         } else if header.count == Self.legacyCSVColumnCount {
             workouts = Self.workouts(fromLegacyRows: rows.dropFirst())
         } else {
@@ -177,15 +184,15 @@ extension WorkoutFile {
         workouts = Self.workouts(fromLegacyRows: rows.dropFirst())
     }
 
-    private static func workouts(fromRows rows: ArraySlice<[String]>) throws -> [WorkoutEntry] {
+    private static func workouts(fromRows rows: ArraySlice<[String]>, columnCount: Int) throws -> [WorkoutEntry] {
         let dateFormatter = ISO8601DateFormatter()
         var workouts: [WorkoutEntry] = []
         // The exercise number of the last exercise of every workout, a new number starts a new exercise
         var lastExerciseNumber: [UUID: String] = [:]
 
         for (rowIndex, row) in rows.enumerated() {
-            guard row.count == csvHeader.count else {
-                throw WorkoutFileError("Row \(rowIndex + 2) doesn't have \(csvHeader.count) columns.")
+            guard row.count == columnCount else {
+                throw WorkoutFileError("Row \(rowIndex + 2) doesn't have \(columnCount) columns.")
             }
             let cell = { (index: Int) in row[index].trimmingCharacters(in: .whitespaces) }
             guard let id = UUID(uuidString: cell(0)), let date = dateFormatter.date(from: cell(2)) else {
@@ -193,7 +200,8 @@ extension WorkoutFile {
             }
 
             if !workouts.contains(where: { $0.id == id }) {
-                workouts.append(WorkoutEntry(id: id, name: cell(1), date: date, durationMinutes: Int(cell(3)) ?? 0, exercises: []))
+                let notes = columnCount > csvColumnCountWithoutNotes ? row[14] : ""
+                workouts.append(WorkoutEntry(id: id, name: cell(1), date: date, durationMinutes: Int(cell(3)) ?? 0, notes: notes.isEmpty ? nil : notes, exercises: []))
             }
             let workoutIndex = workouts.firstIndex { $0.id == id }!
             if lastExerciseNumber[id] != cell(4) {
@@ -367,6 +375,11 @@ extension WorkoutFile {
 
             let duration = min(max(entry.durationMinutes, Limits.duration.lowerBound), Limits.duration.upperBound)
             let workout = Workout(name: name, date: entry.date, duration: duration, inProgress: false)
+            // Cut to the limit of the server, like the notes field
+            let notes = entry.notes?.trimmingCharacters(in: .whitespacesAndNewlines)
+                .prefix(unicodeScalars: Workout.maxNotesLength)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            workout.notes = notes?.isEmpty == false ? notes : nil
             for (exerciseEntry, exercise, sets) in exercisesToImport {
                 let workoutExercise = WorkoutExercise(
                     workout: workout,

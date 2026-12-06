@@ -137,6 +137,9 @@ extension Workout {
 
     // The server takes a duration of at most a day, in minutes
     static let maxDuration = 1440
+
+    // The server takes notes of at most 1000 characters, counted in Unicode scalars like PostgreSQL does
+    static let maxNotesLength = 1000
     
     // Appends the exercises after the existing ones, each with one empty set. The bodyweight is in kilograms.
     func addExercises(_ exercises: [Exercise], bodyWeight: Double) {
@@ -199,5 +202,21 @@ extension Array where Element == Workout {
             }
         }
         return muscles
+    }
+}
+
+extension String {
+    /// The longest beginning of whole characters with at most `maxCount` Unicode scalars, e.g. to fit the notes of a
+    /// workout into the limit of the server, which counts Unicode scalars and not characters
+    func prefix(unicodeScalars maxCount: Int) -> String {
+        guard unicodeScalars.count > maxCount else { return self }
+        var result = ""
+        var count = 0
+        for character in self {
+            count += character.unicodeScalars.count
+            if count > maxCount { break }
+            result.append(character)
+        }
+        return result
     }
 }

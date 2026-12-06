@@ -23,6 +23,7 @@ def create_workout(
     date: datetime,
     duration: int,
     in_progress: bool = True,
+    notes: str | None = None,
     client_uuid: UUID | None = None
 ) -> Workout:
     new_workout = Workout(
@@ -32,6 +33,7 @@ def create_workout(
         date=date,
         duration=duration,
         in_progress=in_progress,
+        notes=notes,
         created_at=func.now()
     )
     db.add(new_workout)

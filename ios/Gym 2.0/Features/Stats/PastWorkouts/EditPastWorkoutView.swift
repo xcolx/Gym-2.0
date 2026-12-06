@@ -109,7 +109,7 @@ private struct EditPastWorkoutContentView: View {
         })
     }
 
-    /// The name, the date and the duration
+    /// The name, the date, the duration and the notes
     private func details(_ workout: Workout) -> some View {
         @Bindable var model = model
         @Bindable var workout = workout
@@ -162,6 +162,11 @@ private struct EditPastWorkoutContentView: View {
                     .foregroundStyle(.secondary)
             }
             .padding(.vertical, 8)
+
+            Divider()
+
+            WorkoutNotesField(workout: workout)
+                .padding(.vertical, 12)
         }
         .padding(.horizontal)
         .cardBackground()

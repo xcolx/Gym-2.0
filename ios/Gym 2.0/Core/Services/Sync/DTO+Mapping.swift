@@ -22,6 +22,12 @@ private func serverName(_ name: String, fallback: String) -> String {
     return String((trimmed.isEmpty ? fallback : trimmed).prefix(Limits.name))
 }
 
+/// The server trims the notes and rejects more than 1000 characters, counted in Unicode scalars. Empty notes are
+/// sent as an empty text, which removes them on the server.
+private func serverNotes(_ notes: String?) -> String {
+    (notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(unicodeScalars: Workout.maxNotesLength)
+}
+
 // MARK: - Reference data
 
 extension Muscle {
@@ -113,12 +119,14 @@ extension Workout {
             date: date,
             duration: Limits.duration.clamped(duration),
             inProgress: inProgress,
+            notes: serverNotes(notes).isEmpty ? nil : serverNotes(notes),
             exercises: drafts
         )
     }
 
+    /// The notes are always sent, an empty text removes them
     var updateRequest: WorkoutUpdate {
-        WorkoutUpdate(name: serverName(name, fallback: "Workout"), date: date, duration: Limits.duration.clamped(duration), inProgress: inProgress)
+        WorkoutUpdate(name: serverName(name, fallback: "Workout"), date: date, duration: Limits.duration.clamped(duration), inProgress: inProgress, notes: serverNotes(notes))
     }
 
     var sortedWorkoutExercises: [WorkoutExercise] {
@@ -138,6 +146,10 @@ extension Workout {
         date = dto.date
         duration = dto.duration
         inProgress = dto.inProgress
+        // The server trims the notes: notes that only differ by that are kept, e.g. the space just typed
+        if (notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines) != (dto.notes ?? "") {
+            notes = dto.notes
+        }
 
         var complete = true
         var remaining = workoutExercises

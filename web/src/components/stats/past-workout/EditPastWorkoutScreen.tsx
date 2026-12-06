@@ -6,6 +6,7 @@ import { CalendarDays, Clock, List, type LucideIcon } from "lucide-react";
 import { ExerciseName } from "@/components/ui/ExerciseName";
 import { SheetButton } from "@/components/ui/overlay";
 import { EditWorkoutExercise } from "@/components/workout/EditWorkoutExercise";
+import { WorkoutNotesField } from "@/components/workout/WorkoutNotes";
 import { EditWorkoutExercisesSheet } from "@/components/stats/EditWorkoutExercisesSheet";
 import { prefixCharacters } from "@/lib/domain/format";
 import { dayInputValue } from "@/lib/domain/past-workout-draft";
@@ -24,7 +25,7 @@ export function EditPastWorkoutScreen({ workoutId }: { workoutId: string }) {
   return <EditPastWorkout workout={workout} />;
 }
 
-/** The name, the date and the duration of a draft, and a card with all sets per exercise. "Save" stores it. */
+/** The name, date, duration and notes of a draft, and a card with all sets per exercise. "Save" stores it. */
 function EditPastWorkout({ workout }: { workout: WorkoutWithExercises }) {
   const editor = useEditPastWorkout(workout);
   const { draft, trimmedName, isSaving } = editor;
@@ -44,7 +45,7 @@ function EditPastWorkout({ workout }: { workout: WorkoutWithExercises }) {
         </header>
 
         <div className="flex flex-col gap-3 px-4 pb-6 pt-2">
-          {/* the name, the date and the duration */}
+          {/* the name, the date, the duration and the notes */}
           <div className="card flex flex-col px-4">
             <div className="flex flex-col gap-1 py-3">
               <input
@@ -92,6 +93,10 @@ function EditPastWorkout({ workout }: { workout: WorkoutWithExercises }) {
                 min
               </span>
             </label>
+
+            <div className="border-t border-separator py-3">
+              <WorkoutNotesField value={draft.notes ?? ""} onChange={editor.changeNotes} />
+            </div>
           </div>
 
           <div className="flex items-baseline justify-between px-1 pt-3">

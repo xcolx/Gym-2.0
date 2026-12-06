@@ -5,9 +5,9 @@
 import { SET_METRICS, type Exercise, type SetMetric, type Workout, type WorkoutWithExercises } from "@/types/models";
 import { exerciseTrackedMetrics, isInRange, SET_METRIC_SERVER_RANGES } from "./set-metric";
 import { newUUID } from "@/lib/uuid";
-import { appLocale, prefixCharacters } from "./format";
+import { appLocale, prefixCharacters, prefixUnicodeScalars } from "./format";
 import { printfFixed } from "./printf";
-import { MAX_WORKOUT_NAME_LENGTH } from "./workout";
+import { MAX_WORKOUT_NAME_LENGTH, MAX_WORKOUT_NOTES_LENGTH, trimmedNotes } from "./workout";
 import { entryCount, type SetArrays } from "./workout-exercise";
 
 const WORKOUT_FILE_FORMAT_NAME = "gym2-workouts";
@@ -36,6 +36,8 @@ export interface WorkoutFileWorkout {
   name: string;
   date: Date;
   durationMinutes: number;
+  /** Null (missing in the file) in files without notes and in the files of earlier versions */
+  notes: string | null;
   exercises: WorkoutFileExercise[];
 }
 
@@ -96,6 +98,7 @@ export function workoutFileFromWorkouts(workouts: readonly WorkoutWithExercises[
         name: workout.name,
         date: workout.date,
         durationMinutes: workout.duration,
+        notes: workout.notes ?? null,
         exercises: [...workout.workoutExercises]
           .sort((a, b) => a.index - b.index)
           .map((workoutExercise) => ({
@@ -284,6 +287,7 @@ export function workoutFileToJson(file: WorkoutFile): string {
       name: workout.name,
       date: iso8601String(workout.date),
       duration_minutes: new JsonNumber(intText(workout.durationMinutes)),
+      ...optional([["notes", workout.notes]]),
       exercises: workout.exercises.map((exercise) => ({
         exercise: exercise.exercise,
         unilateral: exercise.unilateral,
@@ -397,6 +401,7 @@ export function workoutFileFromJson(text: string): WorkoutFile {
         name,
         date,
         durationMinutes: decodeInt(workout.durationMinutes),
+        notes: optionalValue(workout.notes, decodeString),
         exercises: array(workout.exercises).map((exerciseItem) => {
           const exercise = container(exerciseItem);
           return {
@@ -424,7 +429,10 @@ export function workoutFileFromJson(text: string): WorkoutFile {
 
 // MARK: - CSV
 
-/** One row per entry of a set, separated by semicolons */
+/**
+ * One row per entry of a set, separated by semicolons. The notes of the workout are repeated in every row of it, like
+ * its name.
+ */
 const CSV_HEADER = [
   "Workout ID",
   "Workout",
@@ -440,7 +448,11 @@ const CSV_HEADER = [
   "Time (s)",
   "Intensity",
   "Distance (m)",
+  "Notes",
 ] as const;
+
+/** The files exported before the notes have every column but the last one */
+const CSV_COLUMN_COUNT_WITHOUT_NOTES = CSV_HEADER.length - 1;
 
 /** The header of the CSV files of earlier versions, with reps and weights as arrays per exercise */
 const LEGACY_CSV_COLUMN_COUNT = 9;
@@ -475,6 +487,7 @@ export function workoutFileToCsv(file: WorkoutFile): string {
           set.time === null ? "" : intText(set.time),
           set.intensity === null ? "" : swiftNumber(set.intensity, 2),
           set.distance === null ? "" : swiftNumber(set.distance, 3),
+          workout.notes ?? "",
         ]);
       });
     });
@@ -532,7 +545,8 @@ export function workoutFileFromCsv(text: string): WorkoutFile {
   if (!header) throw new WorkoutFileError("The file is empty.");
   let workouts: WorkoutFileWorkout[];
   if (trimWhitespace(header[0] ?? "") === CSV_HEADER[0]) {
-    workouts = workoutsFromRows(rows.slice(1));
+    const columnCount = header.length === CSV_COLUMN_COUNT_WITHOUT_NOTES ? header.length : CSV_HEADER.length;
+    workouts = workoutsFromRows(rows.slice(1), columnCount);
   } else if (header.length === LEGACY_CSV_COLUMN_COUNT) {
     workouts = workoutsFromLegacyRows(rows.slice(1));
   } else {
@@ -560,15 +574,15 @@ export function workoutFileFromLegacyCsv(text: string): WorkoutFile {
   };
 }
 
-function workoutsFromRows(rows: string[][]): WorkoutFileWorkout[] {
+function workoutsFromRows(rows: string[][], columnCount: number): WorkoutFileWorkout[] {
   const workouts: WorkoutFileWorkout[] = [];
   const byId = new Map<string, WorkoutFileWorkout>();
   // The exercise number of the last exercise of every workout, a new number starts a new exercise
   const lastExerciseNumber = new Map<string, string>();
 
   rows.forEach((row, rowIndex) => {
-    if (row.length !== CSV_HEADER.length) {
-      throw new WorkoutFileError(`Row ${rowIndex + 2} doesn't have ${CSV_HEADER.length} columns.`);
+    if (row.length !== columnCount) {
+      throw new WorkoutFileError(`Row ${rowIndex + 2} doesn't have ${columnCount} columns.`);
     }
     const cell = (index: number) => trimWhitespace(row[index]);
     const id = parseUUID(cell(0));
@@ -579,7 +593,15 @@ function workoutsFromRows(rows: string[][]): WorkoutFileWorkout[] {
 
     let workout = byId.get(id);
     if (!workout) {
-      workout = { id, name: cell(1), date, durationMinutes: parseSwiftInt(cell(3)) ?? 0, exercises: [] };
+      const notes = columnCount > CSV_COLUMN_COUNT_WITHOUT_NOTES ? row[14] : "";
+      workout = {
+        id,
+        name: cell(1),
+        date,
+        durationMinutes: parseSwiftInt(cell(3)) ?? 0,
+        notes: notes === "" ? null : notes,
+        exercises: [],
+      };
       byId.set(id, workout);
       workouts.push(workout);
     }
@@ -622,6 +644,7 @@ function workoutsFromLegacyRows(rows: string[][]): WorkoutFileWorkout[] {
         name: cells[1],
         date: parseLegacyDate(cells[2]) ?? new Date(),
         durationMinutes: parseSwiftInt(cells[3]) ?? 0,
+        notes: null,
         exercises: [],
       });
     }
@@ -719,6 +742,8 @@ export interface PlannedImportWorkout {
   name: string;
   date: Date;
   duration: number;
+  /** Trimmed and at most MAX_WORKOUT_NOTES_LENGTH, null for none */
+  notes: string | null;
   exercises: { exerciseId: string; unilateral: boolean; sets: SetArrays }[];
 }
 
@@ -820,6 +845,7 @@ export function planWorkoutImport(
       name,
       date: entry.date,
       duration: Math.min(Math.max(entry.durationMinutes, LIMITS.duration.min), LIMITS.duration.max),
+      notes: trimmedNotes(prefixUnicodeScalars(trimmedNotes(entry.notes) ?? "", MAX_WORKOUT_NOTES_LENGTH)),
       exercises: toImport.map(({ entry: exerciseEntry, exercise, sets }) => {
         const tracked = new Set(exerciseTrackedMetrics(exercise));
         const arrays = Object.fromEntries(
