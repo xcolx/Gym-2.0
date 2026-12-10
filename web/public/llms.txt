@@ -15,6 +15,14 @@
 - Train with friends: chats, groups and Gym-AI, an assistant for ideas for your next session
 - Works offline: everything is stored on the device first and synced between the iPhone and the web app
 
+## Questions
+
+- Is it free? Yes, without ads, a subscription or paid features
+- Does it work offline? Yes, workouts are tracked without a connection once you're logged in. Logging in and Gym-AI need one
+- Is there an Android version? Not in the Google Play Store, but the web app can be installed from the browser
+- Can workouts be imported and exported? Yes, as JSON or CSV files of Gym 2.0. Files from other workout apps can't be imported
+- Can it be self-hosted? Yes, the server and the web app run with Docker (AGPL v3 with additional terms)
+
 ## Privacy
 
 - No analytics, no third-party SDKs, data is never sold or used to train AI models
