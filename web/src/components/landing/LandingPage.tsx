@@ -1,3 +1,4 @@
+import { Faq } from "./Faq";
 import { Features } from "./Features";
 import { FinalCallToAction } from "./FinalCallToAction";
 import { Hero } from "./Hero";
@@ -18,6 +19,7 @@ export function LandingPage() {
         <Features />
         <Showcase />
         <PrivacySection />
+        <Faq />
         <FinalCallToAction />
       </main>
       <LandingFooter />

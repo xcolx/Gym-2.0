@@ -25,10 +25,14 @@ export function Hero() {
         Every set logged.
         <br />
         <span className={BRAND_TEXT}>Every muscle seen.</span>
+        {/* In the heading, so search engines see what the app is */}
+        <span className="mt-4 block text-[22px] leading-tight font-bold tracking-normal md:mt-5 md:text-3xl">
+          The free workout tracker for iPhone and web
+        </span>
       </h1>
-      <p className="mx-auto mt-5 max-w-2xl text-[17px] leading-7 text-secondary-label md:text-[19px]">
-        Gym 2.0 is the workout tracker that shows you which muscles you trained, suggests what to train next and
-        keeps working in the basement gym without signal. On your iPhone and in the browser.
+      <p className="mx-auto mt-4 max-w-2xl text-[17px] leading-7 text-secondary-label md:text-[19px]">
+        Gym 2.0 shows you which muscles you trained, suggests what to train next and keeps working in the basement
+        gym without signal.
       </p>
 
       <div className="relative mx-auto mt-10 flex h-[300px] w-full max-w-4xl items-center justify-center md:mt-6 md:h-[460px]">

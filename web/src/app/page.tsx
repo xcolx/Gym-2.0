@@ -6,7 +6,7 @@ import { APP_STORE_ID, APP_STORE_URL, SITE_URL } from "@/lib/site";
 
 // A server component, so it is readable without JavaScript and by crawlers. The sections are in components/landing.
 
-const TITLE = "Gym 2.0 – Track your workouts, see every muscle you trained";
+const TITLE = "Gym 2.0 – Free Workout Tracker for iPhone & Web";
 const DESCRIPTION =
   "A free, open source workout tracker for iPhone and the web: log your sets, see which muscles you trained, get suggested workouts and train with friends. No ads, no tracking.";
 

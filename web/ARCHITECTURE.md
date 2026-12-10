@@ -62,7 +62,8 @@ web/
                             tab uses: HighlightedBody, PhotoViewer, ServerImage, ProfileIcon, LegalPage
       shell/                AppShell.tsx, TabBar.tsx (RootView + MainView), the status and update screens
       landing/              LandingPage.tsx and its sections (server components): LandingHeader, Hero, StartButton,
-                            Features, Showcase, PrivacySection, FinalCallToAction, LandingFooter, SectionTitle, brand.ts
+                            Features, Showcase, PrivacySection, Faq, FinalCallToAction, LandingFooter, SectionTitle,
+                            brand.ts
       legal/                PrivacyPolicy.tsx, TermsOfUse.tsx: the texts of /privacy and /tos (built with ui/LegalPage),
                             ThirdPartyLicenses.tsx + third-party-licenses.json (generated): /licenses
       auth/                 AuthScreen.tsx (switches the views, back through the history), WelcomeView, LoginView,
