@@ -5,6 +5,7 @@ import { formData, send, sendForBlob, sendVoid, type ImageUpload } from "../clie
 import type {
   FriendRequestAnswerDTO,
   FriendRequestDTO,
+  LegalAcceptance,
   ProfileImageDTO,
   ProfileUpdate,
   SentFriendRequestDTO,
@@ -30,6 +31,10 @@ export const userApi = {
   /** Online only. The offline settings (bodyweight, units, color) go through lib/repo/user.ts and the sync instead. */
   updateProfile: (update: ProfileUpdate) =>
     send<UpdateResultDTO>({ method: "PATCH", path: "/users/me", json: update }),
+
+  /** Accepts the current terms of use and/or privacy policy. Use `acceptLegalDocuments()` of lib/auth instead. */
+  acceptLegalDocuments: (acceptance: LegalAcceptance) =>
+    send<UserDTO>({ method: "PUT", path: "/users/me/legal-acceptance", json: acceptance }),
 
   /** Uploads a new profile image. The backend also generates a square icon from it. */
   updateProfileImage: (image: ImageUpload) =>

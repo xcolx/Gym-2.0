@@ -14,7 +14,7 @@ import Foundation
 protocol AuthServicing: AnyObject {
     var currentUser: UserDTO? { get }
     func login(email: String, password: String) async throws
-    func signUp(email: String, password: String, username: String) async throws -> String
+    func signUp(email: String, password: String, username: String, acceptance: LegalAcceptance) async throws -> String
     func resendVerificationEmail(to email: String) async throws -> String
     func forgotPassword(email: String) async throws -> String
     func verifyEmail(userId: Int, token: String) async throws -> String
@@ -24,6 +24,13 @@ protocol AuthServicing: AnyObject {
 }
 
 extension AuthService: AuthServicing {}
+
+@MainActor
+protocol LegalServicing: AnyObject {
+    func accept(_ documents: OutdatedDocuments) async throws
+}
+
+extension LegalService: LegalServicing {}
 
 protocol UserServicing: AnyObject {
     func user(username: String) async throws -> UserDTO

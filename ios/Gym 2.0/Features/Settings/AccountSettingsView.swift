@@ -12,7 +12,7 @@ import SwiftData
 // The account of the current user. Unlike the other settings, these changes need a connection.
 
 /// The services of the account settings, read from the environment
-private struct AccountServicesReader<Content: View>: View {
+struct AccountServicesReader<Content: View>: View {
 
     @Environment(\.modelContext) private var context
     @Environment(AuthService.self) private var authService

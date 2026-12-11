@@ -7,7 +7,7 @@
 // is shared by all tabs and replaced by every login, so syncing while "restoring" could push the changes into the
 // account of another user.
 
-import { authApi, isApiError, onUnauthorized, userApi, type UserDTO } from "@/lib/api";
+import { authApi, isApiError, onUnauthorized, userApi, type LegalAcceptance, type UserDTO } from "@/lib/api";
 import { closeUserDb, deleteUserDb, openAccountDb, openUserDb, userDbName } from "@/lib/db";
 import { clearImageCache } from "@/lib/pwa/image-cache";
 import { createStore, useStore } from "@/lib/store";
@@ -204,8 +204,13 @@ export async function resetPassword(token: string, password: string): Promise<st
 }
 
 /** Creates the account and sends the verification email. Returns the message to show. */
-export async function signUp(email: string, password: string, username: string): Promise<string> {
-  return (await authApi.signUpWithEmail(email, password, username)).message;
+export async function signUp(
+  email: string,
+  password: string,
+  username: string,
+  acceptance: LegalAcceptance,
+): Promise<string> {
+  return (await authApi.signUpWithEmail(email, password, username, acceptance)).message;
 }
 
 /** Returns the message to show. */
@@ -223,6 +228,12 @@ export async function refreshCurrentUser(): Promise<UserDTO> {
   const me = await userApi.me();
   sessionStore.set((state) => ({ ...state, currentUser: me }));
   return me;
+}
+
+/** Accepts the current terms of use and/or privacy policy, the server stores when. Throws an ApiError, e.g. offline. */
+export async function acceptLegalDocuments(acceptance: LegalAcceptance): Promise<void> {
+  const me = await userApi.acceptLegalDocuments(acceptance);
+  sessionStore.set((state) => (state.userId === me.id ? { ...state, currentUser: me } : state));
 }
 
 // MARK: - Logout

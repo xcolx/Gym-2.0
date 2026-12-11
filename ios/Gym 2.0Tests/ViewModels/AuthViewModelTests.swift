@@ -147,6 +147,7 @@ import Testing
 
         #expect(auth.signUps.first?.email == "new@example.com")
         #expect(auth.signUps.first?.username == "new_user")
+        #expect(auth.signUps.first?.acceptance == LegalAcceptance(acceptedTos: true, acceptedPrivacy: true))
         #expect(session.email == "new@example.com")
         #expect(session.screen == .checkEmail(email: "new@example.com", message: "Account created.", password: signUp.password))
     }

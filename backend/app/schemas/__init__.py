@@ -42,6 +42,7 @@ from app.schemas.exercises import (
     SingleExerciseDeltaResponse,
 )
 from app.schemas.images import ImageResponse
+from app.schemas.legal import LegalAcceptanceRequest, LegalDocumentsResponse
 from app.schemas.reports import CreateReportRequest, ReportResponse
 from app.schemas.users import (
     DeleteAccountRequest,
@@ -154,6 +155,9 @@ __all__ = [
     "SendAIMessageResponse",
 
     "ImageResponse",
+
+    "LegalAcceptanceRequest",
+    "LegalDocumentsResponse",
 
     "CreateReportRequest",
     "ReportResponse",

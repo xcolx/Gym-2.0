@@ -5,7 +5,8 @@ import { A, LegalPage, List, Section } from "@/components/ui/LegalPage";
 // reporting, blocking, reports handled within 24 hours), section 11 the minimum terms Apple requires of a custom
 // license agreement and section 12 how these terms relate to the open source license of the code.
 
-const LAST_UPDATED = "November 17, 2026";
+// Users have to accept the terms again when this changes. Change TOS_UPDATED_AT in backend/app/core/legal.py with it.
+export const LAST_UPDATED = "November 17, 2026";
 const CONTACT_EMAIL = "tos@colinrueegg.com";
 const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
 

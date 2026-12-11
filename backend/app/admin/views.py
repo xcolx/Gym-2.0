@@ -330,7 +330,7 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
         NullFilter(User.oauth_provider, "Login", set_label="OAuth", unset_label="Password"),
         NullFilter(User.deleted_at, "Deleted"),
     ]
-    column_labels = {"profile_icon_url": "Icon", "profile_image_url": "Profile image", "active": "Email verified", "email_change": "Pending new email"}
+    column_labels = {"profile_icon_url": "Icon", "profile_image_url": "Profile image", "active": "Email verified", "email_change": "Pending new email", "accepted_tos": "Terms accepted", "accepted_privacy": "Privacy policy accepted"}
     column_formatters = {"profile_icon_url": image_preview(32)}
     column_details_exclude_list = ["pw_hash", "pw_reset_token", "email_verify_token", "workouts"]
     column_export_exclude_list = ["pw_hash", "pw_reset_token", "email_verify_token", "workouts"]

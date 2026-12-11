@@ -200,6 +200,18 @@ class UserResponse(BaseModel):
         description="Date and time the account was created in ISO 8601 format.",
         examples=["2024-06-01T18:30:00+00:00"]
     )
+    accepted_tos: str | None = Field( # only if requested user is current user
+        None,
+        description="Date and time the user last accepted the terms of use in ISO 8601 format, null if it isn't "
+        "recorded. Outdated if it is before tos_updated_at of GET /v1/legal.",
+        examples=["2026-12-11T18:30:00+00:00"]
+    )
+    accepted_privacy: str | None = Field( # only if requested user is current user
+        None,
+        description="Date and time the user last accepted the privacy policy in ISO 8601 format, null if it isn't "
+        "recorded. Outdated if it is before privacy_updated_at of GET /v1/legal.",
+        examples=["2026-12-11T18:30:00+00:00"]
+    )
 
 
 class FriendRequestResponse(BaseModel):

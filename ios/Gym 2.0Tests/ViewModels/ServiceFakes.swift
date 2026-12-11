@@ -34,7 +34,7 @@ final class FakeAuthService: AuthServicing {
     var currentUser: UserDTO?
     var failure: Error?
     var logins: [(email: String, password: String)] = []
-    var signUps: [(email: String, password: String, username: String)] = []
+    var signUps: [(email: String, password: String, username: String, acceptance: LegalAcceptance)] = []
     var resentTo: [String] = []
     var resetEmails: [String] = []
     var logoutCount = 0
@@ -45,8 +45,8 @@ final class FakeAuthService: AuthServicing {
         if let failure { throw failure }
     }
 
-    func signUp(email: String, password: String, username: String) async throws -> String {
-        signUps.append((email, password, username))
+    func signUp(email: String, password: String, username: String, acceptance: LegalAcceptance) async throws -> String {
+        signUps.append((email, password, username, acceptance))
         if let failure { throw failure }
         return "Account created."
     }
@@ -84,6 +84,17 @@ final class FakeAuthService: AuthServicing {
 
     func refreshCurrentUser() async throws {
         refreshCount += 1
+    }
+}
+
+@MainActor
+final class FakeLegalService: LegalServicing {
+    var failure: Error?
+    var accepted: [OutdatedDocuments] = []
+
+    func accept(_ documents: OutdatedDocuments) async throws {
+        accepted.append(documents)
+        if let failure { throw failure }
     }
 }
 

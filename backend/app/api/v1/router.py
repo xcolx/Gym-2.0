@@ -7,6 +7,7 @@ from app.api.v1.endpoints import (
     exercises,
     health,
     images,
+    legal,
     reports,
     users,
     workout_exercises,
@@ -22,6 +23,7 @@ api_router.include_router(chat.router, prefix="/chats", tags=["Chat"])
 api_router.include_router(exercises.router, prefix="/exercises", tags=["Exercises"])
 api_router.include_router(health.router, prefix="/health", tags=["Health"])
 api_router.include_router(images.router, prefix="/images", tags=["Images"])
+api_router.include_router(legal.router, prefix="/legal", tags=["Legal"])
 api_router.include_router(reports.router, prefix="/reports", tags=["Reports"])
 api_router.include_router(users.router, prefix="/users", tags=["Users"])
 api_router.include_router(workouts.router, prefix="/workouts", tags=["Workouts"])

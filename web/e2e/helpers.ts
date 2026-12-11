@@ -51,12 +51,26 @@ export async function verifyEmail(request: APIRequestContext, email: string): Pr
   return userId;
 }
 
-/** A verified account, created through the API */
-export async function createUser(request: APIRequestContext, prefix?: string): Promise<TestUser> {
+/**
+ * A verified account, created through the API. Without `acceptsLegal` like one from before the server stored when the
+ * terms of use and the privacy policy were accepted.
+ */
+export async function createUser(
+  request: APIRequestContext,
+  prefix?: string,
+  { acceptsLegal = true } = {},
+): Promise<TestUser> {
   const username = newUsername(prefix);
   const email = `${username}@e2e.gym2.app`;
   const response = await request.post(`${BACKEND_URL}/v1/auth/signup/email`, {
-    data: { client: "web", email, password: PASSWORD, username },
+    data: {
+      client: "web",
+      email,
+      password: PASSWORD,
+      username,
+      accepted_tos: acceptsLegal,
+      accepted_privacy: acceptsLegal,
+    },
   });
   expect(response.status()).toBe(201);
   const id = await verifyEmail(request, email);

@@ -5,6 +5,8 @@ import { useEffect, type ReactNode } from "react";
 
 import { TabBar } from "./TabBar";
 import { UpdateNotice, UpdateRequired } from "./UpdateScreens";
+import { LegalUpdateScreen } from "@/components/legal/LegalUpdateScreen";
+import { useLegalUpdate } from "@/components/legal/use-legal-update";
 import { OpenWorkoutAtLaunch } from "@/components/workout/OpenWorkoutAtLaunch";
 import { useAppUpdate } from "@/lib/api/app-update";
 import { applyAppColor, DEFAULT_APP_COLOR } from "@/lib/app-color";
@@ -26,6 +28,8 @@ if (typeof window !== "undefined") listenForInstallPrompt();
  * - the open routes (the landing page /, /privacy, /tos): the page alone for everyone, also while the session loads
  *   and when an update is required
  * - retired API version (410): only the update screen (UpdateRequiredView.swift)
+ * - the terms of use or the privacy policy changed since the user accepted them: only the screen to accept them
+ *   (LegalUpdateView.swift), while the sync keeps running
  * Everywhere: the appearance of this device (AppTheme), the service worker (offline app, updates) and the update
  * notice.
  */
@@ -35,6 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const session = useSession();
   const dbState = useDbState();
   const { isUpdateRequired } = useAppUpdate();
+  const outdatedDocuments = useLegalUpdate();
 
   useEffect(() => startSession(), []);
   useEffect(() => registerServiceWorker(), []);
@@ -77,6 +82,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (dbState.status === "unavailable") return <StorageUnavailable message={dbState.message} />;
   // Opening takes a moment after the login or reload
   if (dbState.status !== "open") return null;
+
+  // Instead of the app and not on top of it, so no open sheet or photo can cover it. The sync goes on, the logout
+  // uploads the local changes with it.
+  if (outdatedDocuments)
+    return (
+      <>
+        <AppColor />
+        <SyncRunner />
+        <LegalUpdateScreen outdated={outdatedDocuments} />
+      </>
+    );
 
   return (
     <>

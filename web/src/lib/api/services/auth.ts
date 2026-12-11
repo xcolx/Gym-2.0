@@ -1,7 +1,7 @@
 // The requests of ios/Gym 2.0/Core/Services/AuthService.swift. Features use lib/auth/session.ts instead.
 
 import { send } from "../client";
-import type { AuthClient, AuthResponse, VerifyEmailResponse } from "../dto";
+import type { AuthClient, AuthResponse, LegalAcceptance, VerifyEmailResponse } from "../dto";
 
 /** The backend records which app logged in (uses_web), see AuthClient in lib/api/dto/auth.ts */
 const AUTH_CLIENT: AuthClient = "web";
@@ -12,11 +12,11 @@ export const authApi = {
     send<AuthResponse>({ method: "POST", path: "/auth/login/email", json: { client: AUTH_CLIENT, email, password } }),
 
   /** Creates the account and sends the verification email. The user can log in once the email is verified. */
-  signUpWithEmail: (email: string, password: string, username: string) =>
+  signUpWithEmail: (email: string, password: string, username: string, acceptance: LegalAcceptance) =>
     send<AuthResponse>({
       method: "POST",
       path: "/auth/signup/email",
-      json: { client: AUTH_CLIENT, email, password, username },
+      json: { client: AUTH_CLIENT, email, password, username, ...acceptance },
     }),
 
   resendVerificationEmail: (email: string) =>

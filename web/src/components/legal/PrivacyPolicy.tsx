@@ -4,7 +4,8 @@ import { A, H3, LegalPage, List, Section } from "@/components/ui/LegalPage";
 // stored, who receives it, how long it is kept or the AI model (OLLAMA_MODEL, section 5) changes, and with the privacy
 // manifest of the iOS app (PrivacyInfo.xcprivacy).
 
-const LAST_UPDATED = "November 17, 2026";
+// Users have to accept the policy again when this changes. Change PRIVACY_UPDATED_AT in backend/app/core/legal.py with it.
+export const LAST_UPDATED = "December 11, 2026";
 const CONTACT_EMAIL = "privacy@colinrueegg.com";
 const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
 
@@ -71,7 +72,8 @@ export function PrivacyPolicy() {
           <li>
             Technical account data: when the account was created, the last login, the number of failed logins (to
             protect against password guessing), when the username, profile image, bodyweight or password were last
-            changed and whether you use the iOS app, the web app or both.
+            changed, when you last accepted the Terms of Use and this policy, and whether you use the iOS app, the web
+            app or both.
           </li>
         </List>
 

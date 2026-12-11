@@ -11,4 +11,5 @@ export { chatApi } from "./services/chat";
 export { reportApi } from "./services/reports";
 export { aiApi } from "./services/ai";
 export { authApi } from "./services/auth";
+export { legalApi } from "./services/legal";
 export { imageApi, imageUrl, detectImageUpload } from "./services/images";

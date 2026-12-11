@@ -25,6 +25,8 @@ struct EmailSignUpRequest: Encodable {
     let email: String
     let password: String
     let username: String
+    let acceptedTos: Bool
+    let acceptedPrivacy: Bool
 }
 
 struct ResendVerificationRequest: Encodable {

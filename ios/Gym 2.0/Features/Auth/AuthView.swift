@@ -553,7 +553,7 @@ struct AuthTextField: View {
 }
 
 /// A checkbox with a label, whose links can be tapped on their own
-private struct AuthCheckbox<Label: View>: View {
+struct AuthCheckbox<Label: View>: View {
 
     @Binding var isOn: Bool
     @ViewBuilder let label: Label
