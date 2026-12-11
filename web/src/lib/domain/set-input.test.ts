@@ -49,6 +49,7 @@ describe("parseSetInput", () => {
 
   it("converts weights and distances to the stored unit", () => {
     expect(parseSetInput("80,5", "weights", metric)).toBe(80.5);
+    expect(parseSetInput("5.111", "weights", metric)).toBe(5.1);
     expect(parseSetInput("100", "weights", imperial)).toBeCloseTo(45.359237, 6);
     expect(parseSetInput("10'000", "distance", metric)).toBe(10000);
     expect(parseSetInput("10'000.5", "distance", metric)).toBe(10000.5);

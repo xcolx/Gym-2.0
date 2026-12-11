@@ -205,9 +205,6 @@ described in [infra/README.md](infra/README.md).
   Google) will be implemented later, the backend only contains stubs for it.
 - **English only.** The apps are only available in English. Support for other languages will be added later, the
   backend already stores a language per user (`language`, set through PATCH /v1/users/me), but no app sets or uses it yet.
-- **Imperial weights drift.** Weights are always stored in kilograms with one decimal (`NUMERIC(5,1)`), so a value
-  entered in pounds is rounded when it's converted: 100 lbs becomes 45.4 kg and is shown as 100.1 lbs afterwards.
-  Distances don't have this problem, they are stored in meters with three decimals.
 
 ## Contributing
 

@@ -529,8 +529,8 @@ export function removeLastSet(workoutExerciseId: LocalId): Promise<void> {
 }
 
 /**
- * Sets one value of an entry in the stored unit (kg, m, s), reps and time are rounded. Null removes the value. Does
- * nothing if the exercise doesn't track the metric (NumberInsertView, `setValue`).
+ * Sets one value of an entry in the stored unit (kg, m, s), reps and time are rounded to integers, weights to two
+ * decimals. Null removes the value. Does nothing if the exercise doesn't track the metric (NumberInsertView, `setValue`).
  */
 export function setSetValue(
   workoutExerciseId: LocalId,

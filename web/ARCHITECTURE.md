@@ -435,7 +435,7 @@ Workouts (`workouts.ts`):
 - `addExercisesToWorkout(workoutId, exerciseIds)` — appended with one empty set each.
 - `removeExerciseFromWorkout(workoutExerciseId)` — pending deletion, following indexes move up (not marked).
 - `reorderWorkoutExercises(workoutId, orderedIds)` / `moveWorkoutExercise(workoutId, from, to)` — marks moved rows.
-- `addSet(id)`, `removeLastSet(id)` (always keeps one set), `setSetValue(id, metric, entryIndex, value)` (stored units, reps/time rounded, null removes the value), `setUnilateral(id, unilateral)` (converts entries).
+- `addSet(id)`, `removeLastSet(id)` (always keeps one set), `setSetValue(id, metric, entryIndex, value)` (stored units, reps/time rounded to integers, weights to two decimals, null removes the value), `setUnilateral(id, unilateral)` (converts entries).
 - `importWorkouts(workouts: ImportedWorkout[])` — finished workouts from an import file (validation is the feature's job, see WorkoutFile.swift).
 
 Schemes (`schemes.ts`):
@@ -443,7 +443,7 @@ Schemes (`schemes.ts`):
   `markSchemePerformedIn(db, id)` (inside a transaction: lastPerformed now + pending scheme performance; not a `syncState` change).
 
 User (`user.ts`, UserSettings.swift):
-- `setBodyweight(kg)` (one decimal), `setWeightUnit(unit)`, `setDistanceUnit(unit)`, `setSchemeColor(hex)` — only if changed; no-op before the first sync loaded the current user.
+- `setBodyweight(kg)` (two decimals), `setWeightUnit(unit)`, `setDistanceUnit(unit)`, `setSchemeColor(hex)` — only if changed; no-op before the first sync loaded the current user.
 - After online actions (no sync request): `storeUser(dto, flags?)`, `updateStoredUser(serverId, changes)`.
 - `DEFAULT_SCHEME_COLOR`, `isHexColor`, `currentUserIn(db)`.
 

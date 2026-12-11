@@ -4,6 +4,7 @@
 import { userFromDTO, profileUpdate, type UserDTO } from "@/lib/api";
 import { DEFAULT_APP_COLOR } from "@/lib/app-color";
 import type { GymDB } from "@/lib/db";
+import { storedKilograms } from "@/lib/domain/units";
 import type { UnitSystem, User } from "@/types/models";
 import { changedState, write } from "./write";
 
@@ -32,9 +33,9 @@ async function updateSettings(change: (user: User) => Partial<User>): Promise<vo
   );
 }
 
-/** In kilograms, stored with one decimal like on the server */
+/** In kilograms, stored with two decimals like on the server */
 export function setBodyweight(kilograms: number): Promise<void> {
-  return updateSettings(() => ({ bodyweight: Math.round(kilograms * 10) / 10 }));
+  return updateSettings(() => ({ bodyweight: storedKilograms(kilograms) }));
 }
 
 export function setWeightUnit(unit: UnitSystem): Promise<void> {

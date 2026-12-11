@@ -186,7 +186,7 @@ extension WorkoutExercise {
     func setValue(_ value: Double?, of metric: SetMetric, at index: Int) {
         switch metric {
         case .reps: reps?.set(value.map { Int($0.rounded()) }, at: index, filling: nil)
-        case .weights: weights?.set(value, at: index, filling: nil)
+        case .weights: weights?.set(value.map(UnitSystem.storedKilograms), at: index, filling: nil)
         case .time: time?.set(value.map { Int($0.rounded()) }, at: index, filling: nil)
         case .intensity: intensity?.set(value, at: index, filling: nil)
         case .distance: distance?.set(value, at: index, filling: nil)

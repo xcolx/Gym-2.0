@@ -9,7 +9,7 @@ class UpdateUserRequest(BaseModel):
     bodyweight: float | None = Field(
         None,
         allow_inf_nan=False,
-        description="User's bodyweight in kilograms, rounded to 1 decimal place. Must be between 0.1 and 999.9 after rounding.",
+        description="User's bodyweight in kilograms, rounded to 2 decimal places. Must be between 0.01 and 999.99 after rounding.",
         examples=[70.5]
     )
     scheme_color: str | None = Field(
@@ -43,12 +43,12 @@ class UpdateUserRequest(BaseModel):
     @field_validator("bodyweight")
     @classmethod
     def round_bodyweight(cls, value: float | None) -> float | None:
-        # Rounded here, so that a value like 999.95 isn't rounded up to 1000.0 by the NUMERIC(4,1) column, which overflows
+        # Rounded here, so that a value like 999.995 isn't rounded up to 1000 by the NUMERIC(5,2) column, which overflows
         if value is None:
             return value
-        value = round(value, 1)
-        if not 0.1 <= value <= 999.9:
-            raise ValueError("Bodyweight must be between 0.1 and 999.9 kg.")
+        value = round(value, 2)
+        if not 0.01 <= value <= 999.99:
+            raise ValueError("Bodyweight must be between 0.01 and 999.99 kg.")
         return value
 
 
@@ -170,7 +170,7 @@ class UserResponse(BaseModel):
     )
     bodyweight: float | None = Field( # only if requested user is current user
         None,
-        description="User's bodyweight in kilograms, with 1 decimal place.",
+        description="User's bodyweight in kilograms, with up to 2 decimal places.",
         examples=[70.5]
     )
     scheme_color: str | None = Field( # always included, null if the user never chose one

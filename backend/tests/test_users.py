@@ -110,8 +110,8 @@ def test_update_username(make_user):
     assert alice.client.get("/v1/users/me").json()["username"] == "alice_new"
 
 
-@pytest.mark.parametrize("sent, stored", [(999.94, 999.9), (0.06, 0.1), (72.0, 72.0)])
-def test_bodyweight_is_rounded_to_one_decimal(make_user, sent, stored):
+@pytest.mark.parametrize("sent, stored", [(999.994, 999.99), (0.006, 0.01), (72.0, 72.0), (72.5747792, 72.57)])
+def test_bodyweight_is_rounded_to_two_decimals(make_user, sent, stored):
     user = make_user("alice")
 
     assert user.client.patch("/v1/users/me", json={"bodyweight": sent}).status_code == 200
@@ -119,7 +119,7 @@ def test_bodyweight_is_rounded_to_one_decimal(make_user, sent, stored):
     assert user.client.get("/v1/users/me").json()["bodyweight"] == stored
 
 
-@pytest.mark.parametrize("sent", [999.95, 1000, 0.04, -1])
+@pytest.mark.parametrize("sent", [999.996, 1000, 0.004, -1])
 def test_bodyweight_that_rounds_out_of_range_is_rejected(make_user, sent):
     user = make_user("alice")
 

@@ -7,8 +7,10 @@ import {
   formatNumber,
   formatVolume,
   formatWeight,
+  kilogramsFromEnteredWeight,
   kilogramsFromWeight,
   metersFromDistance,
+  storedKilograms,
   unitOrMetric,
   weightFromKilograms,
 } from "./units";
@@ -22,6 +24,22 @@ describe("units", () => {
     expect(kilogramsFromWeight(weightFromKilograms(80, imperial), imperial)).toBeCloseTo(80);
     expect(distanceFromMeters(0.3048, imperial)).toBeCloseTo(1);
     expect(metersFromDistance(distanceFromMeters(500, imperial), imperial)).toBeCloseTo(500);
+  });
+
+  it("rounds entered weights to a tenth of the unit", () => {
+    expect(kilogramsFromEnteredWeight(5.111, metric)).toBe(5.1);
+    expect(kilogramsFromEnteredWeight(62.25, metric)).toBe(62.3);
+    expect(storedKilograms(kilogramsFromEnteredWeight(100.04, imperial))).toBe(45.36);
+  });
+
+  // Up to the highest weight that can be entered, 9999.9 kg
+  it("shows every stored tenth of a pound as entered", () => {
+    const changed: number[] = [];
+    for (let tenths = 0; tenths <= 220_459; tenths++) {
+      const stored = storedKilograms(kilogramsFromEnteredWeight(tenths / 10, imperial));
+      if (formatNumber(weightFromKilograms(stored, imperial), 1) !== formatNumber(tenths / 10, 1)) changed.push(tenths / 10);
+    }
+    expect(changed).toEqual([]);
   });
 
   it("treats a missing unit as metric", () => {

@@ -60,6 +60,12 @@ describe("set arrays", () => {
     expect(withValue(start, "time", 0, 30)).toBe(start);
   });
 
+  it("rounds weights to two decimals like the server", () => {
+    const start = sets({ weights: [null] });
+    expect(withValue(start, "weights", 0, 45.359237).weights).toEqual([45.36]);
+    expect(withValue(start, "weights", 0, null).weights).toEqual([null]);
+  });
+
   it("stores 0 apart from a value that wasn't entered", () => {
     const start = sets({ reps: [5], weights: [50] });
     expect(withValue(start, "reps", 0, 0).reps).toEqual([0]);

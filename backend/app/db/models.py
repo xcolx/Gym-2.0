@@ -41,7 +41,7 @@ class User(Base):
     email_change: Mapped[str | None] = mapped_column(String(255))
     profile_image_url: Mapped[str | None] = mapped_column(String(64))
     profile_icon_url: Mapped[str | None] = mapped_column(String(64))
-    bodyweight: Mapped[float | None] = mapped_column(Numeric(4, 1))
+    bodyweight: Mapped[float | None] = mapped_column(Numeric(5, 2))
     scheme_color: Mapped[str | None] = mapped_column(String(7))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -183,7 +183,7 @@ class WorkoutExercise(Base):
     unilateral: Mapped[bool] = mapped_column(Boolean, nullable=False)
     # One value per set, None inside an array if it wasn't entered. The array is None if the exercise doesn't track it.
     reps: Mapped[list[int | None] | None] = mapped_column(ARRAY(Integer), nullable=True)
-    weights: Mapped[list[float | None] | None] = mapped_column(ARRAY(Numeric(5, 1)), nullable=True)
+    weights: Mapped[list[float | None] | None] = mapped_column(ARRAY(Numeric(6, 2)), nullable=True)
     time: Mapped[list[int | None] | None] = mapped_column(ARRAY(Integer), nullable=True)
     intensity: Mapped[list[float | None] | None] = mapped_column(ARRAY(Numeric(6, 2)), nullable=True)
     distance: Mapped[list[float | None] | None] = mapped_column(ARRAY(Numeric(9, 3)), nullable=True)

@@ -61,9 +61,9 @@ final class UserSettings {
 
     // MARK: - Changing the settings
 
-    /// In kilograms. Stored with one decimal, like on the server.
+    /// In kilograms. Stored with two decimals, like on the server.
     func setBodyweight(_ kilograms: Double) {
-        update { $0.bodyweight = (kilograms * 10).rounded() / 10 }
+        update { $0.bodyweight = UnitSystem.storedKilograms(kilograms) }
     }
 
     func setWeightUnit(_ unit: UnitSystem) {

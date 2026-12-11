@@ -82,6 +82,14 @@ struct WorkoutExerciseHelpersTests {
         #expect(entry.weights == [50, 60])
     }
 
+    @Test func roundsWeightsToTwoDecimalsLikeTheServer() {
+        let entry = workoutExercise(Sets(reps: [nil], weights: [nil]))
+        entry.setValue(45.359237, of: .weights, at: 0)
+        #expect(entry.weights == [45.36])
+        entry.setValue(nil, of: .weights, at: 0)
+        #expect(entry.weights == [nil])
+    }
+
     @Test func roundsRepsAndTimeAndIgnoresUntrackedMetrics() {
         let entry = workoutExercise(Sets(reps: [nil], weights: [nil]))
         entry.setValue(7.5, of: .reps, at: 0)

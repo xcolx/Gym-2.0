@@ -4,7 +4,7 @@
 import { SET_METRICS, type Exercise, type SetMetric, type SetValues, type UnitSystem, type WorkoutExercise } from "@/types/models";
 import { roundHalfAwayFromZero } from "./format";
 import { formatIntensity, formatSetTime } from "./stats";
-import { formatDistance, formatWeight } from "./units";
+import { formatDistance, formatWeight, storedKilograms } from "./units";
 
 export type SetArrays = Pick<WorkoutExercise, SetMetric>;
 
@@ -118,11 +118,16 @@ export function valueOf(sets: SetArrays, metric: SetMetric, index: number): numb
   return sets[metric]?.[index] ?? null;
 }
 
-/** Sets the value of an entry, reps and time are rounded. Null removes it. Does nothing if the metric is not tracked (setValue). */
+/**
+ * Sets the value of an entry, reps and time are rounded to integers, weights to two decimals. Null removes it. Does
+ * nothing if the metric is not tracked (setValue).
+ */
 export function withValue(sets: SetArrays, metric: SetMetric, index: number, value: number | null): SetArrays {
   const values = sets[metric];
   if (!values) return sets;
-  const stored = value !== null && (metric === "reps" || metric === "time") ? roundHalfAwayFromZero(value) : value;
+  let stored = value;
+  if (value !== null && (metric === "reps" || metric === "time")) stored = roundHalfAwayFromZero(value);
+  if (value !== null && metric === "weights") stored = storedKilograms(value);
   return { ...sets, [metric]: values.map((old, i) => (i === index ? stored : old)) };
 }
 

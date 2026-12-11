@@ -1,6 +1,7 @@
 // Port of ios/Gym 2.0/Core/Domain/Units.swift
 
 import { UnitSystem } from "@/types/models";
+import { roundHalfAwayFromZero } from "./format";
 import { printfFixed } from "./printf";
 
 const KILOGRAMS_PER_POUND = 0.45359237;
@@ -26,6 +27,19 @@ export function weightFromKilograms(kilograms: number, unit: UnitSystem): number
 
 export function kilogramsFromWeight(weight: number, unit: UnitSystem): number {
   return unit === UnitSystem.metric ? weight : weight * KILOGRAMS_PER_POUND;
+}
+
+/** For a weight the user typed: rounded to a tenth of the unit, which is what the fields show afterwards */
+export function kilogramsFromEnteredWeight(weight: number, unit: UnitSystem): number {
+  return kilogramsFromWeight(roundHalfAwayFromZero(weight * 10) / 10, unit);
+}
+
+/**
+ * Rounded to two decimals, as the server stores weights, which keeps every tenth of a pound. Stored like this from the
+ * start, so that the same weight in pounds is equal before and after a sync, e.g. for the personal records.
+ */
+export function storedKilograms(kilograms: number): number {
+  return roundHalfAwayFromZero(kilograms * 100) / 100;
 }
 
 export function distanceFromMeters(meters: number, unit: UnitSystem): number {

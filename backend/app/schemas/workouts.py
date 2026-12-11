@@ -27,7 +27,7 @@ def normalize_notes(notes: str | None) -> str | None:
     return notes or None
 
 RepsValue = Annotated[int, Field(ge=0, le=9999)]
-WeightValue = Annotated[float, Field(ge=-9999.9, le=9999.9, allow_inf_nan=False)]                  # NUMERIC(5,1), negative for assisted exercises
+WeightValue = Annotated[float, Field(ge=-9999.9, le=9999.9, allow_inf_nan=False)]                  # NUMERIC(6,2), negative for assisted exercises
 TimeValue = Annotated[int, Field(ge=0, le=86400)]                                                  # Seconds, max. 24 hours per set
 IntensityValue = Annotated[float, Field(ge=-9999.99, le=9999.99, allow_inf_nan=False)]             # NUMERIC(6,2), negative for e.g. a declined treadmill
 DistanceValue = Annotated[float, Field(ge=0, le=999999.999, allow_inf_nan=False)]                  # NUMERIC(9,3)
