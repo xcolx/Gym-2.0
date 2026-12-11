@@ -13,13 +13,14 @@ import SwiftData
 /// Like the database, files always use kg, m and s, so they can be imported regardless of the unit settings.
 /// Exercises are referenced by name, since the ids differ between accounts. Every entry of a set is listed:
 /// unilateral exercises have a right ("R") and a left ("L") entry per set. A value is missing (nil, empty cell)
-/// if the exercise doesn't track it.
+/// if it wasn't entered or the exercise doesn't track it, 0 is a value like any other.
 struct WorkoutFile: Codable {
 
     static let formatName = "gym2-workouts"
 
     var format = Self.formatName
-    var version = 1
+    /// In version 1, a value that wasn't entered was 0
+    var version = 2
     var units = Units()
     var workouts: [WorkoutEntry]
 
@@ -79,11 +80,11 @@ extension WorkoutFile {
                         sets: (0..<workoutExercise.entryCount).map { index in
                             SetEntry(
                                 side: workoutExercise.unilateral ? (index % 2 == 0 ? "R" : "L") : nil,
-                                reps: workoutExercise.reps?[safe: index],
-                                weight: workoutExercise.weights?[safe: index],
-                                time: workoutExercise.time?[safe: index],
-                                intensity: workoutExercise.intensity?[safe: index],
-                                distance: workoutExercise.distance?[safe: index]
+                                reps: workoutExercise.reps?[safe: index] ?? nil,
+                                weight: workoutExercise.weights?[safe: index] ?? nil,
+                                time: workoutExercise.time?[safe: index] ?? nil,
+                                intensity: workoutExercise.intensity?[safe: index] ?? nil,
+                                distance: workoutExercise.distance?[safe: index] ?? nil
                             )
                         }
                     )
@@ -112,6 +113,19 @@ extension WorkoutFile {
         self = try decoder.decode(WorkoutFile.self, from: data)
         guard format == Self.formatName else {
             throw WorkoutFileError("This is not a Gym 2.0 workout file.")
+        }
+        if version < 2 {
+            removeZeros()
+        }
+    }
+
+    private mutating func removeZeros() {
+        for workout in workouts.indices {
+            for exercise in workouts[workout].exercises.indices {
+                for set in workouts[workout].exercises[exercise].sets.indices {
+                    workouts[workout].exercises[exercise].sets[set].removeZeros()
+                }
+            }
         }
     }
 }
@@ -241,11 +255,14 @@ extension WorkoutFile {
             let reps = numbers(cells[6]) { Int($0) }
             let weights = numbers(cells[7]) { Double($0) }
             let sets = (0..<max(reps.count, weights.count)).map { index in
-                SetEntry(
+                var set = SetEntry(
                     side: unilateral ? (index % 2 == 0 ? "R" : "L") : nil,
                     reps: index < reps.count ? reps[index] : nil,
                     weight: index < weights.count ? weights[index] : nil
                 )
+                // the earlier versions stored 0 for a value that wasn't entered
+                set.removeZeros()
+                return set
             }
             exercisesByWorkout[id, default: []].append((Int(cells[8]) ?? 0, ExerciseEntry(exercise: cells[4], unilateral: unilateral, sets: sets)))
         }
@@ -328,7 +345,7 @@ extension WorkoutFile {
     }
 
     /// Creates the workouts of the file without inserting them. Values the exercise doesn't track are left out,
-    /// tracked values missing in the file are 0.
+    /// tracked values missing in the file stay without a value.
     func makeWorkouts(context: ModelContext) throws -> ImportResult {
         let exercises = try context.fetchAll(Exercise.self).filter { $0.syncState != .deleted }
         // Verified exercises first, if a custom exercise has the same name
@@ -386,11 +403,11 @@ extension WorkoutFile {
                     exercise: exercise,
                     unilateral: exerciseEntry.unilateral,
                     index: workout.workoutExercises.count,
-                    reps: exercise.tracksReps ? sets.map { $0.reps ?? 0 } : nil,
-                    weights: exercise.tracksWeights ? sets.map { $0.weight ?? 0 } : nil,
-                    time: exercise.tracksTime ? sets.map { $0.time ?? 0 } : nil,
-                    intensity: exercise.tracksIntensity ? sets.map { $0.intensity ?? 0 } : nil,
-                    distance: exercise.tracksDistance ? sets.map { $0.distance ?? 0 } : nil
+                    reps: exercise.tracksReps ? sets.map(\.reps) : nil,
+                    weights: exercise.tracksWeights ? sets.map(\.weight) : nil,
+                    time: exercise.tracksTime ? sets.map(\.time) : nil,
+                    intensity: exercise.tracksIntensity ? sets.map(\.intensity) : nil,
+                    distance: exercise.tracksDistance ? sets.map(\.distance) : nil
                 )
                 workout.workoutExercises.append(workoutExercise)
             }
@@ -402,11 +419,20 @@ extension WorkoutFile {
 }
 
 private extension WorkoutFile.SetEntry {
-    /// Whether the server accepts the values the exercise tracks, a missing value is imported as 0
+    /// Whether the server accepts the values the exercise tracks, they can be missing
     func fits(_ exercise: Exercise) -> Bool {
         exercise.trackedMetrics.allSatisfy { metric in
-            metric.serverRange.contains(value(of: metric) ?? 0)
+            value(of: metric).map(metric.serverRange.contains) ?? true
         }
+    }
+
+    /// For the files of the versions that stored 0 for a value that wasn't entered
+    mutating func removeZeros() {
+        if reps == 0 { reps = nil }
+        if weight == 0 { weight = nil }
+        if time == 0 { time = nil }
+        if intensity == 0 { intensity = nil }
+        if distance == 0 { distance = nil }
     }
 
     func value(of metric: SetMetric) -> Double? {

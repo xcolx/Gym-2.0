@@ -33,7 +33,7 @@ struct StatsOverviewTests {
         let bench = store.exercise("Bench Press", primaryMuscleIds: [1], secondaryMuscleIds: [2])
         let dips = store.exercise("Dips", primaryMuscleIds: [2])
         let workouts = [
-            store.workout(exercises: [(bench, Sets(reps: [10, 8, 6], weights: [50, 60, 70])), (dips, Sets(reps: [10, 10], weights: [0, 0]))]),
+            store.workout(exercises: [(bench, Sets(reps: [10, 8, 6], weights: [50, 60, 70])), (dips, Sets(reps: [10, 10], weights: [nil, nil]))]),
             store.workout(exercises: [(bench, Sets(reps: [5, 5, 5, 5], weights: [60, 60, 60, 60], unilateral: true))]),
         ]
 

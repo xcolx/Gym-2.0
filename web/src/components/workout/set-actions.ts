@@ -7,8 +7,8 @@ import type { LocalId, SetMetric } from "@/types/models";
 export interface SetActions {
   addSet(workoutExerciseId: LocalId): void;
   removeLastSet(workoutExerciseId: LocalId): void;
-  /** In the stored unit (kg, m, s) */
-  setValue(workoutExerciseId: LocalId, metric: SetMetric, entryIndex: number, value: number): void;
+  /** In the stored unit (kg, m, s), null removes the value */
+  setValue(workoutExerciseId: LocalId, metric: SetMetric, entryIndex: number, value: number | null): void;
   setUnilateral(workoutExerciseId: LocalId, unilateral: boolean): void;
 }
 

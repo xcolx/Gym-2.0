@@ -49,6 +49,30 @@ import Testing
         #expect(model.importedWorkouts.isEmpty)
     }
 
+    @Test func keepsZeroAndNotEnteredApartInExportedFiles() throws {
+        let other = try TestStore()
+        let workout = other.workout("Max", exercises: [(other.exercise("Squat"), Sets(reps: [0, nil], weights: [150, 100]))])
+        store.exercise("Squat")
+
+        for (data, pathExtension) in [(try WorkoutFile(workouts: [workout]).json(), "json"), (Data(WorkoutFile(workouts: [workout]).csv().utf8), "csv")] {
+            let model = ImportWorkoutsViewModel(workouts: workouts)
+            model.importData(data, pathExtension: pathExtension)
+            #expect(model.importedWorkouts.first?.workoutExercises.first?.reps == [0, nil])
+        }
+    }
+
+    @Test func readsTheZerosOfVersion1AsNotEntered() throws {
+        let exported = String(decoding: try exportedFile(), as: UTF8.self)
+        let version1 = exported
+            .replacingOccurrences(of: "\"version\" : 2", with: "\"version\" : 1")
+            .replacingOccurrences(of: "\"reps\" : 8", with: "\"reps\" : 0")
+        #expect(version1 != exported)
+        store.exercise("Bench Press")
+        let model = ImportWorkoutsViewModel(workouts: workouts)
+        model.importData(Data(version1.utf8), pathExtension: "json")
+        #expect(model.importedWorkouts.first?.workoutExercises.first?.reps == [10, nil])
+    }
+
     @Test func readsTheCSVExportToo() throws {
         let other = try TestStore()
         let workout = other.workout("Legs", exercises: [(other.exercise("Squat"), Sets(reps: [5], weights: [100]))])

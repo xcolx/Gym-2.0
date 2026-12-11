@@ -88,6 +88,22 @@ newer schema. That works because migrations only remove something one release af
 [CONTRIBUTING.md](../CONTRIBUTING.md#branches-and-releases)). A backup only has to be restored when a migration lost
 data, see [Restore](#restore).
 
+The exception is migration V4: the versions before it fail on the NULL it allows inside the set arrays. To roll back
+to one of them, turn NULL into the 0 those versions expect, with the backend stopped and before starting the previous
+version. After that, a failed attempt (0 reps) can't be told from a value that wasn't entered anymore:
+
+```sql
+UPDATE workout_exercise
+SET reps      = array_replace(reps, NULL, 0),
+    weights   = array_replace(weights, NULL, 0),
+    "time"    = array_replace("time", NULL, 0),
+    intensity = array_replace(intensity, NULL, 0),
+    distance  = array_replace(distance, NULL, 0);
+```
+
+When releasing the newer version again, run the `UPDATE` of
+[V4](../backend/db/migrations/V4__allow_empty_set_values.sql) once more, since Flyway doesn't repeat it.
+
 Older iOS versions keep calling the API they were built for. Before an API version is removed, add it to
 `DEPRECATED_API_VERSIONS` in `.env`, so the apps show an update notice, and later to `RETIRED_API_VERSIONS`, so they
 only show the update screen. The traffic page of the admin interface shows how many requests each API version gets

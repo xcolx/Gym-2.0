@@ -40,7 +40,7 @@ extension GlobalStateTests {
         // MARK: - EditPerformingWorkoutViewModel
 
         @Test func renamesTheWorkoutWithTheTrimmedTitle() throws {
-            let workout = inProgress([(store.exercise("Bench Press"), Sets(reps: [0]))], serverId: 5)
+            let workout = inProgress([(store.exercise("Bench Press"), Sets(reps: [nil]))], serverId: 5)
             let model = EditPerformingWorkoutViewModel(workout: workout, defersDeletions: false, workouts: workouts)
             model.onAppear()
             #expect(model.title == "Push")
@@ -122,7 +122,7 @@ extension GlobalStateTests {
         // MARK: - EndWorkoutViewModel
 
         @Test func asksBeforeDiscardingAWorkoutWithoutEnteredValues() {
-            let workout = inProgress([(store.exercise("Bench Press"), Sets(reps: [0], weights: [0]))])
+            let workout = inProgress([(store.exercise("Bench Press"), Sets(reps: [nil], weights: [nil]))])
             let model = EndWorkoutViewModel(workout: workout, workouts: workouts)
 
             #expect(model.requestEnd(bodyWeight: 70) == nil)
@@ -133,8 +133,8 @@ extension GlobalStateTests {
 
         @Test func endsTheWorkoutRightAwayAndRemovesTheEmptySets() throws {
             let workout = inProgress([
-                (store.exercise("Bench Press"), Sets(reps: [10, 0], weights: [60, 0])),
-                (store.exercise("Fly"), Sets(reps: [0], weights: [0])),
+                (store.exercise("Bench Press"), Sets(reps: [10, nil], weights: [60, nil])),
+                (store.exercise("Fly"), Sets(reps: [nil], weights: [nil])),
             ], startedAgo: 45)
             let model = EndWorkoutViewModel(workout: workout, workouts: workouts)
 
@@ -169,7 +169,7 @@ extension GlobalStateTests {
         }
 
         @Test func discardingDeletesTheWorkoutAlsoOnTheServer() throws {
-            let workout = inProgress([(store.exercise("Bench Press"), Sets(reps: [0]))], serverId: 9)
+            let workout = inProgress([(store.exercise("Bench Press"), Sets(reps: [nil]))], serverId: 9)
             try store.context.save()
             WorkoutLastChange.record(workout.clientUUID)
             let clientUUID = workout.clientUUID
@@ -405,7 +405,7 @@ extension GlobalStateTests {
 
     init() throws {
         store = try TestStore()
-        let workout = store.workout(exercises: [(store.exercise(tracksReps: false, tracksWeights: false, tracksTime: true), Sets(time: [0]))])
+        let workout = store.workout(exercises: [(store.exercise(tracksReps: false, tracksWeights: false, tracksTime: true), Sets(time: [nil]))])
         try store.context.save()
         key = StopwatchStore.Key(workoutExercise: workout.workoutExercises[0].persistentModelID, set: 0)
     }

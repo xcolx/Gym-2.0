@@ -19,7 +19,7 @@ describe("summaryOfWorkouts", () => {
 
   const workouts = [
     makeWorkoutWithExercises({ duration: 60 }, [
-      [bench, { reps: [10, 8, 0], weights: [50, 60, 70] }],
+      [bench, { reps: [10, 8, null], weights: [50, 60, 70] }],
       [run, { time: [600], distance: [2000] }],
     ]),
     makeWorkoutWithExercises({ duration: 45 }, [[bench, { reps: [5, 5, 3, 3], weights: [60, 60, 70, 70], unilateral: true }]]),
@@ -37,17 +37,34 @@ describe("summaryOfWorkouts", () => {
     expect(summary.intensity.isTracked).toBe(false);
   });
 
-  it("averages only the entries with a value", () => {
+  it("averages only the entries with an entered value", () => {
     const summary = summaryOfWorkouts(workouts);
-    // the 0 reps entry is left out
+    // the entry without reps is left out
     expect(summary.reps.count).toBe(6);
     expect(metricAverage(summary.reps)).toBeCloseTo(34 / 6);
     expect(metricAverage(summary.intensity)).toBeNull();
   });
 
+  it("counts an entered 0 in the average", () => {
+    const summary = summaryOfWorkoutExercises([makeWorkoutExercise({ reps: [10, 0, null], weights: [50, 60, null] })]);
+    expect(summary.sets).toBe(3);
+    expect(summary.reps).toMatchObject({ total: 10, count: 2 });
+    expect(metricAverage(summary.reps)).toBe(5);
+  });
+
   it("finds the heaviest weight with the most reps as personal record", () => {
     const summary = summaryOfWorkouts(workouts);
     expect(summary.personalRecord).toEqual({ weight: 70, reps: 3 });
+  });
+
+  it("doesn't count a set with 0 reps as personal record", () => {
+    const record = (reps: (number | null)[] | null, weights: (number | null)[]) =>
+      summaryOfWorkoutExercises([makeWorkoutExercise({ reps, weights })]).personalRecord;
+    expect(record([5, 0], [100, 120])).toEqual({ weight: 100, reps: 5 });
+    expect(record([0], [120])).toBeNull();
+    // the weight counts if the reps weren't entered or aren't tracked
+    expect(record([5, null], [100, 120])).toEqual({ weight: 120, reps: 0 });
+    expect(record(null, [120])).toEqual({ weight: 120, reps: 0 });
   });
 
   it("counts the workouts of single workout exercises", () => {

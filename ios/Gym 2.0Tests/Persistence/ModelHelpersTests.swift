@@ -31,9 +31,9 @@ struct WorkoutExerciseHelpersTests {
         let bodyweight = store.exercise("Dips", equipmentId: 2, tracksTime: true)
         let entry = workoutExercise(Sets(), exercise: bodyweight)
         entry.startSets(bodyWeight: 80)
-        #expect(entry.reps == [0])
+        #expect(entry.reps == [nil])
         #expect(entry.weights == [80])
-        #expect(entry.time == [0])
+        #expect(entry.time == [nil])
         #expect(entry.intensity == nil)
         #expect(entry.distance == nil)
 
@@ -41,15 +41,19 @@ struct WorkoutExerciseHelpersTests {
         unilateral.startSets(bodyWeight: 80)
         #expect(unilateral.entryCount == 2)
         // only bodyweight exercises start with the bodyweight
-        #expect(unilateral.weights == [0, 0])
+        #expect(unilateral.weights == [nil, nil])
+
+        // the bodyweight isn't known
+        entry.startSets(bodyWeight: 0)
+        #expect(entry.weights == [nil])
     }
 
     @Test func appendsAndRemovesEntriesInEveryTrackedMetric() {
         let entry = workoutExercise(Sets(reps: [10], weights: [50]))
         entry.syncState = .synced
         entry.appendEntry(bodyWeight: 0)
-        #expect(entry.reps == [10, 0])
-        #expect(entry.weights == [50, 0])
+        #expect(entry.reps == [10, nil])
+        #expect(entry.weights == [50, nil])
         #expect(entry.syncState == .updated)
 
         let other = workoutExercise(Sets(reps: [1, 2, 3], weights: [4, 5, 6]))
@@ -69,17 +73,17 @@ struct WorkoutExerciseHelpersTests {
         let entry = workoutExercise(Sets(reps: [10, 8], weights: [50, 60]))
         entry.setUnilateral(true)
         #expect(entry.unilateral)
-        #expect(entry.reps == [10, 0, 8, 0])
-        #expect(entry.weights == [50, 0, 60, 0])
+        #expect(entry.reps == [10, nil, 8, nil])
+        #expect(entry.weights == [50, nil, 60, nil])
         entry.setUnilateral(true)
-        #expect(entry.reps == [10, 0, 8, 0])
+        #expect(entry.reps == [10, nil, 8, nil])
         entry.setUnilateral(false)
         #expect(entry.reps == [10, 8])
         #expect(entry.weights == [50, 60])
     }
 
     @Test func roundsRepsAndTimeAndIgnoresUntrackedMetrics() {
-        let entry = workoutExercise(Sets(reps: [0], weights: [0]))
+        let entry = workoutExercise(Sets(reps: [nil], weights: [nil]))
         entry.setValue(7.5, of: .reps, at: 0)
         entry.setValue(7.5, of: .weights, at: 0)
         entry.setValue(30, of: .time, at: 0)
@@ -90,10 +94,28 @@ struct WorkoutExerciseHelpersTests {
         #expect(entry.value(of: .time, at: 0) == nil)
     }
 
+    @Test func keepsZeroAndNotEnteredApart() {
+        let entry = workoutExercise(Sets(reps: [nil], weights: [nil]))
+        #expect(entry.isEntryEmpty(at: 0, bodyWeight: 80))
+        #expect(entry.value(of: .reps, at: 0) == nil)
+        #expect(!entry.isFailedAttempt(at: 0))
+
+        entry.setValue(0, of: .reps, at: 0)
+        #expect(entry.reps == [0])
+        #expect(entry.value(of: .reps, at: 0) == 0)
+        #expect(!entry.isEntryEmpty(at: 0, bodyWeight: 80))
+        #expect(entry.isFailedAttempt(at: 0))
+
+        entry.setValue(nil, of: .reps, at: 0)
+        #expect(entry.reps == [nil])
+        #expect(entry.isEntryEmpty(at: 0, bodyWeight: 80))
+    }
+
     @Test func treatsTheUnchangedBodyweightAsNotEntered() {
         let pullUp = store.exercise("Pull Up", equipmentId: 3)
-        #expect(workoutExercise(Sets(reps: [0], weights: [80]), exercise: pullUp).isEntryEmpty(at: 0, bodyWeight: 80))
-        #expect(!workoutExercise(Sets(reps: [0], weights: [80])).isEntryEmpty(at: 0, bodyWeight: 80))
+        #expect(workoutExercise(Sets(reps: [nil], weights: [80]), exercise: pullUp).isEntryEmpty(at: 0, bodyWeight: 80))
+        #expect(!workoutExercise(Sets(reps: [0], weights: [80]), exercise: pullUp).isEntryEmpty(at: 0, bodyWeight: 80))
+        #expect(!workoutExercise(Sets(reps: [nil], weights: [80])).isEntryEmpty(at: 0, bodyWeight: 80))
         #expect(!workoutExercise(Sets(reps: [1], weights: [80]), exercise: pullUp).isEntryEmpty(at: 0, bodyWeight: 80))
     }
 
@@ -109,6 +131,10 @@ struct WorkoutExerciseHelpersTests {
         let entry = workoutExercise(Sets(reps: [10, 9], weights: [50, 50], unilateral: true))
         #expect(entry.entryDescription(at: 0, weightUnit: .metric, distanceUnit: .metric) == "R 10x, 50.0 kg")
         #expect(entry.entryDescription(at: 1, weightUnit: .metric, distanceUnit: .metric) == "L 9x, 50.0 kg")
+        let attempts = workoutExercise(Sets(reps: [0, nil, nil], weights: [50, 50, nil]))
+        #expect(attempts.entryDescription(at: 0, weightUnit: .metric, distanceUnit: .metric) == "0x, 50.0 kg")
+        #expect(attempts.entryDescription(at: 1, weightUnit: .metric, distanceUnit: .metric) == "50.0 kg")
+        #expect(attempts.entryDescription(at: 2, weightUnit: .metric, distanceUnit: .metric) == "–")
         let run = workoutExercise(Sets(time: [90], distance: [1500]))
         #expect(run.entryDescription(at: 0, weightUnit: .metric, distanceUnit: .metric) == "1:30, 1.5 km")
         let intensity = workoutExercise(Sets(intensity: [5.5]))
@@ -153,8 +179,8 @@ struct WorkoutHelpersTests {
 
     @Test func removesTheEmptyEntriesAndExercisesAndReindexesTheRest() throws {
         let workout = store.workout(date: date(2026, 10, 12, 18, 0), exercises: [
-            (store.exercise(), Sets(reps: [0], weights: [0])),
-            (store.exercise(), Sets(reps: [10, 0, 8], weights: [50, 0, 50])),
+            (store.exercise(), Sets(reps: [nil], weights: [nil])),
+            (store.exercise(), Sets(reps: [10, nil, 0], weights: [50, nil, 50])),
         ])
         workout.inProgress = true
         let empty = workout.sortedWorkoutExercises[0]
@@ -167,28 +193,29 @@ struct WorkoutHelpersTests {
         #expect(empty.isDeleted)
         #expect(workout.workoutExercises.count == 1)
         #expect(done.index == 0)
-        #expect(done.reps == [10, 8])
+        // the failed attempt is kept
+        #expect(done.reps == [10, 0])
         #expect(done.weights == [50, 50])
     }
 
     @Test func removesUnilateralSetsOnlyIfBothSidesAreEmpty() {
         let workout = store.workout(date: date(2026, 10, 12, 18, 0), exercises: [
-            (store.exercise(), Sets(reps: [10, 0, 0, 0, 0, 8], weights: [20, 20, 0, 0, 0, 20], unilateral: true)),
+            (store.exercise(), Sets(reps: [10, nil, nil, nil, nil, 8], weights: [20, 20, nil, nil, nil, 20], unilateral: true)),
         ])
         workout.save(store.context, bodyWeight: 80, end: date(2026, 10, 12, 19, 0))
-        #expect(workout.workoutExercises[0].reps == [10, 0, 0, 8])
+        #expect(workout.workoutExercises[0].reps == [10, nil, nil, 8])
     }
 
     @Test func keepsTheBodyweightOfBodyweightExercisesAsNotEntered() {
         let pullUps = store.exercise("Pull Ups", equipmentId: 3)
-        let workout = store.workout(date: date(2026, 10, 12, 18, 0), exercises: [(pullUps, Sets(reps: [0, 5], weights: [80, 80]))])
+        let workout = store.workout(date: date(2026, 10, 12, 18, 0), exercises: [(pullUps, Sets(reps: [nil, 5], weights: [80, 80]))])
         #expect(workout.hasEnteredValues(bodyWeight: 80))
         workout.save(store.context, bodyWeight: 80, end: date(2026, 10, 12, 19, 0))
         #expect(workout.workoutExercises[0].reps == [5])
     }
 
     @Test func deletesTheWorkoutIfNothingWasEntered() {
-        let workout = store.workout(date: date(2026, 10, 12, 18, 0), exercises: [(store.exercise(), Sets(reps: [0], weights: [0]))])
+        let workout = store.workout(date: date(2026, 10, 12, 18, 0), exercises: [(store.exercise(), Sets(reps: [nil], weights: [nil]))])
         #expect(!workout.hasEnteredValues(bodyWeight: 80))
         workout.save(store.context, bodyWeight: 80, end: date(2026, 10, 12, 19, 0))
         #expect(workout.isDeleted)
@@ -208,7 +235,7 @@ struct WorkoutHelpersTests {
         #expect(workout.name == "Push")
         #expect(workout.inProgress)
         #expect(workout.sortedWorkoutExercises.map { $0.exercise?.name } == ["A", "B"])
-        #expect(workout.sortedWorkoutExercises.map(\.reps) == [[0], [0]])
+        #expect(workout.sortedWorkoutExercises.map(\.reps) == [[nil], [nil]])
         #expect(workout.sortedWorkoutExercises[1].weights == nil)
     }
 

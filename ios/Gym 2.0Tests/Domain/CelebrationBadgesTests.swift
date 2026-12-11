@@ -76,4 +76,12 @@ struct CelebrationBadgesTests {
         let first = Self.workout(store, 1, [(bench, Sets(reps: [10], weights: [80])), (run, Sets(distance: [5000]))], duration: 90)
         #expect(badges(first, [first]) == ["🚀"])
     }
+
+    @Test func aFailedAttemptGivesNoTrophy() {
+        let before = Self.workout(store, 8, [(bench, Sets(reps: [5], weights: [100]))], duration: 60)
+        let failed = Self.workout(store, 15, [(bench, Sets(reps: [3, 0], weights: [100, 120]))], duration: 60)
+        #expect(!badges(failed, [before]).contains("🏆"))
+        let lifted = Self.workout(store, 22, [(bench, Sets(reps: [3, 1], weights: [100, 120]))], duration: 60)
+        #expect(badges(lifted, [before, failed]).contains("🏆"))
+    }
 }

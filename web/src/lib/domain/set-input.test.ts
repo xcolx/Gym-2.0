@@ -5,6 +5,7 @@ import {
   displaySetInput,
   formatSetInput,
   groupThousands,
+  isWithoutValue,
   parseSetInput,
   secondsFromText,
   setInputChange,
@@ -42,7 +43,8 @@ describe("parseSetInput", () => {
     expect(parseSetInput("12", "reps", metric)).toBe(12);
     expect(parseSetInput("12.5", "reps", metric)).toBeNull();
     expect(parseSetInput("+5", "reps", metric)).toBe(5);
-    expect(parseSetInput("", "reps", metric)).toBe(0);
+    expect(parseSetInput("0", "reps", metric)).toBe(0);
+    expect(parseSetInput("", "reps", metric)).toBeNull();
   });
 
   it("converts weights and distances to the stored unit", () => {
@@ -55,10 +57,21 @@ describe("parseSetInput", () => {
     expect(parseSetInput("-", "weights", metric)).toBeNull();
   });
 
-  it("takes a lone minus of the intensity as 0", () => {
-    expect(parseSetInput("-", "intensity", metric)).toBe(0);
+  it("reads the sign of the intensity and formatted times", () => {
+    expect(parseSetInput("-", "intensity", metric)).toBeNull();
     expect(parseSetInput("-2.5", "intensity", metric)).toBe(-2.5);
     expect(parseSetInput("1:30", "time", metric)).toBe(90);
+  });
+});
+
+describe("isWithoutValue", () => {
+  it("is an empty text or only the first character of a value, not 0", () => {
+    expect(isWithoutValue(" ", "reps")).toBe(true);
+    expect(isWithoutValue("-", "intensity")).toBe(true);
+    expect(isWithoutValue(".", "time")).toBe(true);
+    expect(isWithoutValue("-", "weights")).toBe(false);
+    expect(isWithoutValue("0", "reps")).toBe(false);
+    expect(isWithoutValue("0.", "time")).toBe(false);
   });
 });
 
@@ -71,7 +84,12 @@ describe("formatSetInput", () => {
     expect(formatSetInput(5.25, "intensity", metric)).toBe("5.25");
     expect(formatSetInput(-2.25, "intensity", metric)).toBe("-2.25");
     expect(formatSetInput(10000.5, "distance", metric)).toBe("10'000.5");
-    expect(displaySetInput(0, "reps", metric)).toBe("");
+  });
+
+  it("shows 0, and nothing for a value that wasn't entered", () => {
+    expect(displaySetInput(0, "reps", metric)).toBe("0");
+    expect(displaySetInput(0, "time", metric)).toBe("0:00");
+    expect(displaySetInput(null, "reps", metric)).toBe("");
   });
 
   it("groups thousands", () => {
@@ -83,18 +101,25 @@ describe("formatSetInput", () => {
 
 describe("setInputChange", () => {
   it("stores valid values, keeps the shown one and reverts invalid ones", () => {
-    expect(setInputChange("80", "weights", 0, metric)).toEqual({ kind: "set", value: 80 });
+    expect(setInputChange("80", "weights", null, metric)).toEqual({ kind: "set", value: 80 });
     expect(setInputChange("80.", "weights", 80, metric)).toEqual({ kind: "keep" });
     expect(setInputChange("abc", "weights", 80, metric)).toEqual({ kind: "revert" });
     expect(setInputChange("1000", "reps", 10, metric)).toEqual({ kind: "revert" });
-    expect(setInputChange("-5", "weights", 0, metric)).toEqual({ kind: "revert" });
-    expect(setInputChange("-", "intensity", 0, metric)).toEqual({ kind: "keep" });
-    expect(setInputChange("", "reps", 10, metric)).toEqual({ kind: "set", value: 0 });
-    expect(setInputChange("5", "reps", null, metric)).toEqual({ kind: "keep" });
+    expect(setInputChange("-5", "weights", null, metric)).toEqual({ kind: "revert" });
+  });
+
+  it("stores 0 as a value, an empty field removes the value", () => {
+    expect(setInputChange("0", "reps", null, metric)).toEqual({ kind: "set", value: 0 });
+    expect(setInputChange("0", "reps", 0, metric)).toEqual({ kind: "keep" });
+    expect(setInputChange("-0", "intensity", null, metric)).toEqual({ kind: "set", value: 0 });
+    expect(setInputChange("", "reps", 10, metric)).toEqual({ kind: "set", value: null });
+    expect(setInputChange("", "reps", 0, metric)).toEqual({ kind: "set", value: null });
+    expect(setInputChange("", "reps", null, metric)).toEqual({ kind: "keep" });
+    expect(setInputChange("-", "intensity", null, metric)).toEqual({ kind: "keep" });
   });
 
   it("stores pounds as kilograms", () => {
-    const change = setInputChange("100", "weights", 0, imperial);
+    const change = setInputChange("100", "weights", null, imperial);
     expect(change.kind).toBe("set");
     expect(change.kind === "set" && change.value).toBeCloseTo(45.359237, 6);
     // the value shown in pounds is not set again

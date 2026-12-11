@@ -50,18 +50,22 @@ final class WorkoutService {
 }
 
 private extension Endpoint {
-    static let allWorkouts = Endpoint(method: .get, path: "/workouts")
+    /// Keeps the values that weren't entered (nil in the set arrays) and 0 apart. Without it, the server sends 0 for both
+    /// and takes every 0 as not entered, like the app did up to 4.1.
+    static let nullableSets = URLQueryItem(name: "nullable_sets", value: "true")
+
+    static let allWorkouts = Endpoint(method: .get, path: "/workouts", queryItems: [nullableSets])
 
     static func workoutChanges(since syncTime: String) -> Endpoint {
-        Endpoint(method: .get, path: "/workouts/delta", queryItems: [URLQueryItem(name: "last_sync_time", value: syncTime)])
+        Endpoint(method: .get, path: "/workouts/delta", queryItems: [URLQueryItem(name: "last_sync_time", value: syncTime), nullableSets])
     }
 
     static func createWorkout(_ workout: NewWorkout) -> Endpoint {
-        Endpoint(method: .post, path: "/workouts", body: .json(workout))
+        Endpoint(method: .post, path: "/workouts", queryItems: [nullableSets], body: .json(workout))
     }
 
     static func updateWorkout(id: Int, _ update: WorkoutBatchUpdate) -> Endpoint {
-        Endpoint(method: .patch, path: "/workouts/\(id)", body: .json(update))
+        Endpoint(method: .patch, path: "/workouts/\(id)", queryItems: [nullableSets], body: .json(update))
     }
 
     static func deleteWorkout(id: Int) -> Endpoint {

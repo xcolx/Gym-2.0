@@ -23,7 +23,7 @@ struct StatsCalculatorTests {
         let run = store.exercise("Run", tracksReps: false, tracksWeights: false, tracksTime: true, tracksDistance: true)
         workouts = [
             store.workout(duration: 60, exercises: [
-                (bench, Sets(reps: [10, 8, 0], weights: [50, 60, 70])),
+                (bench, Sets(reps: [10, 8, nil], weights: [50, 60, 70])),
                 (run, Sets(time: [600], distance: [2000])),
             ]),
             store.workout(duration: 45, exercises: [
@@ -51,11 +51,39 @@ struct StatsCalculatorTests {
 
     @Test func averagesOnlyTheEntriesWithAValue() throws {
         let summary = StatsCalculator.summary(of: workouts)
-        // the 0 reps entry is left out
+        // the entry without reps is left out
         #expect(summary.reps.count == 6)
         let average = try #require(summary.reps.average)
         #expect(abs(average - 34.0 / 6) < 1e-9)
         #expect(summary.intensity.average == nil)
+
+        // an entered 0 counts
+        let attempts = store.workout(exercises: [(store.exercise(), Sets(reps: [4, 0, nil], weights: [50, 60, 60]))])
+        #expect(StatsCalculator.summary(of: [attempts]).reps.average == 2)
+    }
+
+    @Test func aFailedAttemptIsNoPersonalRecord() throws {
+        let bench = store.exercise()
+        let workout = store.workout(exercises: [(bench, Sets(reps: [5, 0, 0], weights: [100, 110, 100]))])
+        let summary = StatsCalculator.summary(of: workout.workoutExercises)
+        let record = try #require(summary.personalRecord)
+        #expect(record.weight == 100)
+        #expect(record.reps == 5)
+
+        let failed = store.workout(exercises: [(bench, Sets(reps: [0], weights: [120]))])
+        #expect(StatsCalculator.summary(of: failed.workoutExercises).personalRecord == nil)
+    }
+
+    @Test func theWeightIsARecordWithoutEnteredReps() throws {
+        let bench = store.exercise()
+        let workout = store.workout(exercises: [(bench, Sets(reps: [0, nil], weights: [100, 100]))])
+        let summary = StatsCalculator.summary(of: workout.workoutExercises)
+        let record = try #require(summary.personalRecord)
+        #expect(record.weight == 100)
+        #expect(record.reps == 0)
+        // the trophy is at the set without reps, not at the failed attempt
+        let set = try #require(ExerciseHistoryCard.recordSet(of: bench, in: workout.workoutExercises, summary: summary))
+        #expect(set.index == 1)
     }
 
     @Test func findsTheHeaviestWeightWithTheMostRepsAsPersonalRecord() throws {

@@ -35,7 +35,7 @@ describe("SetTable", () => {
 
   it("stores valid values in kilograms and reverts invalid ones", async () => {
     settings.current = { weightUnit: UnitSystem.imperial, distanceUnit: UnitSystem.imperial };
-    const workoutExercise = makeWorkoutExercise({ reps: [10], weights: [0] });
+    const workoutExercise = makeWorkoutExercise({ reps: [10], weights: [null] });
     render(<SetTable workoutExercise={workoutExercise} actions={actions} />);
     const user = userEvent.setup();
 
@@ -52,8 +52,28 @@ describe("SetTable", () => {
     expect(vi.mocked(actions.setValue).mock.calls.every(([, field]) => field !== "reps")).toBe(true);
   });
 
+  it("shows 0 but nothing for a value that wasn't entered", () => {
+    const workoutExercise = makeWorkoutExercise({ reps: [0, null], weights: [100, null] });
+    render(<SetTable workoutExercise={workoutExercise} actions={actions} />);
+
+    expect((screen.getByLabelText("Reps of set 1") as HTMLInputElement).value).toBe("0");
+    expect((screen.getByLabelText("Reps of set 2") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("kg of set 2") as HTMLInputElement).value).toBe("");
+  });
+
+  it("stores an entered 0 and removes the value of an emptied field", async () => {
+    const workoutExercise = makeWorkoutExercise({ reps: [null, 5], weights: [100, 100] });
+    render(<SetTable workoutExercise={workoutExercise} actions={actions} />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText("Reps of set 1"), "0");
+    expect(actions.setValue).toHaveBeenLastCalledWith(workoutExercise.id, "reps", 0, 0);
+    await user.clear(screen.getByLabelText("Reps of set 2"));
+    expect(actions.setValue).toHaveBeenLastCalledWith(workoutExercise.id, "reps", 1, null);
+  });
+
   it("formats the value once the field is left", async () => {
-    const workoutExercise = makeWorkoutExercise({ reps: null, weights: null, time: [0] });
+    const workoutExercise = makeWorkoutExercise({ reps: null, weights: null, time: [null] });
     const { rerender } = render(<SetTable workoutExercise={workoutExercise} actions={actions} />);
     const user = userEvent.setup();
     const time = screen.getByLabelText("Time of set 1") as HTMLInputElement;

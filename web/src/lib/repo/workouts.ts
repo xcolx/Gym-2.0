@@ -19,7 +19,16 @@ import { addPendingDeletion, requireDb, type GymDB } from "@/lib/db";
 import { newUUID } from "@/lib/uuid";
 import { clearWorkoutLastChange, recordWorkoutChange } from "@/lib/workout-last-change";
 import { clearWorkoutSchemeOrigin, recordWorkoutSchemeOrigin, workoutSchemeOrigin } from "@/lib/workout-scheme-origin";
-import type { Equipment, Exercise, LocalId, SetMetric, Workout, WorkoutExercise, WorkoutWithExercises } from "@/types/models";
+import type {
+  Equipment,
+  Exercise,
+  LocalId,
+  SetMetric,
+  SetValues,
+  Workout,
+  WorkoutExercise,
+  WorkoutWithExercises,
+} from "@/types/models";
 import { finishedWorkouts, workoutWithExercises } from "./queries";
 import { markSchemePerformedIn } from "./schemes";
 import { changedState, getOrThrow, NotFoundError, write } from "./write";
@@ -40,7 +49,7 @@ async function bodyweightContext(db: GymDB) {
 }
 
 /** A new workout exercise with one empty set, see `defaultWeight` for the weight (`Workout.addExercises`) */
-export function newWorkoutExercise(workoutId: LocalId, exercise: Exercise, index: number, weight: number): WorkoutExercise {
+export function newWorkoutExercise(workoutId: LocalId, exercise: Exercise, index: number, weight: number | null): WorkoutExercise {
   return {
     id: newUUID(),
     serverId: null,
@@ -387,7 +396,7 @@ export async function saveEditedWorkout(draft: WorkoutWithExercises): Promise<vo
 }
 
 function setsOrPositionChanged(a: WorkoutExercise, b: WorkoutExercise): boolean {
-  const same = (x: number[] | null, y: number[] | null) =>
+  const same = (x: SetValues | null, y: SetValues | null) =>
     x === y || (x !== null && y !== null && x.length === y.length && x.every((value, i) => value === y[i]));
   return (
     a.unilateral !== b.unilateral ||
@@ -478,7 +487,7 @@ export async function moveWorkoutExercise(workoutId: LocalId, from: number, to: 
 
 async function changeSets(
   workoutExerciseId: LocalId,
-  change: (workoutExercise: WorkoutExercise, weight: number) => SetArrays | Partial<WorkoutExercise> | null,
+  change: (workoutExercise: WorkoutExercise, weight: number | null) => SetArrays | Partial<WorkoutExercise> | null,
 ): Promise<void> {
   await write(
     (db) => [db.workouts, db.workoutExercises, db.exercises, db.equipment, db.users],
@@ -520,10 +529,15 @@ export function removeLastSet(workoutExerciseId: LocalId): Promise<void> {
 }
 
 /**
- * Sets one value of an entry in the stored unit (kg, m, s), reps and time are rounded. Does nothing if the exercise
- * doesn't track the metric (NumberInsertView, `setValue`).
+ * Sets one value of an entry in the stored unit (kg, m, s), reps and time are rounded. Null removes the value. Does
+ * nothing if the exercise doesn't track the metric (NumberInsertView, `setValue`).
  */
-export function setSetValue(workoutExerciseId: LocalId, metric: SetMetric, entryIndex: number, value: number): Promise<void> {
+export function setSetValue(
+  workoutExerciseId: LocalId,
+  metric: SetMetric,
+  entryIndex: number,
+  value: number | null,
+): Promise<void> {
   return changeSets(workoutExerciseId, (we) => {
     if (!we[metric] || entryIndex < 0 || entryIndex >= entryCount(we)) return null;
     return withValue(we, metric, entryIndex, value);
@@ -531,7 +545,7 @@ export function setSetValue(workoutExerciseId: LocalId, metric: SetMetric, entry
 }
 
 /**
- * Switches between unilateral and not, converting the entries: every entry gets a left side (0), or only the right
+ * Switches between unilateral and not, converting the entries: every entry gets an empty left side, or only the right
  * sides are kept (`setUnilateral`). Only called by the switch, never by the sync.
  */
 export function setUnilateral(workoutExerciseId: LocalId, unilateral: boolean): Promise<void> {

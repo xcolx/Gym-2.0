@@ -27,11 +27,11 @@ struct InterestingFactsTests {
             // Monday 6:30
             store.workout(date: date(2026, 10, 5, 6, 30), duration: 200, exercises: [
                 (squat, Sets(reps: [10, 10], weights: [100, 100])),
-                (pushUp, Sets(reps: [20], weights: [0])),
+                (pushUp, Sets(reps: [20], weights: [nil])),
             ]),
             // Monday 18:00
             store.workout(date: date(2026, 10, 12, 18, 0), duration: 40, exercises: [
-                (pushUp, Sets(reps: [15], weights: [0])),
+                (pushUp, Sets(reps: [15], weights: [nil])),
             ]),
         ]
         facts = InterestingFactsCalculator.facts(

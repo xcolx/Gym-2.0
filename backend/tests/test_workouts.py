@@ -436,3 +436,66 @@ def test_sync_time_waits_for_running_transactions(make_user, exercise_id, db):
     assert sync <= started
     db.rollback()
     assert datetime.fromisoformat(sync_time(user)) > started
+
+
+# MARK: 0 and not entered (nullable_sets)
+
+NULLABLE = {"nullable_sets": "true"}
+
+
+def stored_reps(workout_exercise_id: int) -> list:
+    return run_sql("SELECT reps FROM workout_exercise WHERE id = :id", id=workout_exercise_id)[0][0]
+
+
+def test_zero_and_not_entered_are_kept_apart(make_user, exercise_id):
+    user = make_user()
+    since = sync_time(user)
+    sets = {"reps": [0, None, 5], "weights": [100, 80, None]}
+    payload = workout_payload(exercise_id, exercises=[{"exercise_id": exercise_id, "unilateral": False, "index": 0, **sets}])
+
+    created = user.client.post("/v1/workouts", params=NULLABLE, json=payload)
+
+    assert created.status_code == 201, created.text
+    workout = created.json()
+    listed = user.client.get("/v1/workouts", params=NULLABLE).json()["workouts"][0]
+    changed = user.client.get("/v1/workouts/delta", params={"last_sync_time": since, **NULLABLE}).json()["updates"][0]
+    for body in (workout, listed, changed):
+        assert {field: body["exercises"][0][field] for field in sets} == sets
+
+    updated = user.client.patch(f"/v1/workouts/{workout['id']}", params=NULLABLE, json={"exercise_changes": [
+        update_op(workout["exercises"][0]["id"], reps=[None, 0, 5]),
+        create_op(exercise_id, 1, reps=[0], weights=[None]),
+    ]})
+    assert [(ex["reps"], ex["weights"]) for ex in updated.json()["exercises"]] == [([None, 0, 5], [100, 80, None]), ([0], [None])]
+
+
+def test_clients_without_nullable_sets_never_get_null(make_user, exercise_id):
+    """The iOS app up to 4.1 can't read a null inside of the set arrays, its 0 means not entered."""
+    user = make_user()
+    since = sync_time(user)
+    payload = workout_payload(exercise_id, exercises=[
+        {"exercise_id": exercise_id, "unilateral": False, "index": 0, "reps": [0, None, 5], "weights": [100, None, 80]}
+    ])
+    workout = user.client.post("/v1/workouts", params=NULLABLE, json=payload).json()
+
+    listed = user.client.get("/v1/workouts").json()["workouts"][0]
+    changed = delta(user, since)["updates"][0]
+    renamed = patch_workout(user, workout["id"], name="Legs").json()
+
+    for body in (listed, changed, renamed):
+        assert body["exercises"][0]["reps"] == [0, 0, 5] and body["exercises"][0]["weights"] == [100, 0, 80]
+    assert stored_reps(workout["exercises"][0]["id"]) == [0, None, 5]  # renaming it doesn't touch the sets
+
+
+def test_zero_of_clients_without_nullable_sets_is_not_entered(make_user, exercise_id):
+    user = make_user()
+    workout = create_workout(user, exercise_id, exercises=[
+        {"exercise_id": exercise_id, "unilateral": False, "index": 0, "reps": [0, 5], "weights": [60, 0]}
+    ])
+    workout_exercise_id = workout["exercises"][0]["id"]
+    assert workout["exercises"][0]["reps"] == [0, 5]
+    assert stored_reps(workout_exercise_id) == [None, 5]
+
+    updated = patch_workout(user, workout["id"], update_op(workout_exercise_id, reps=[5, 0])).json()
+    assert updated["exercises"][0]["reps"] == [5, 0]
+    assert stored_reps(workout_exercise_id) == [5, None]

@@ -17,8 +17,8 @@ import SwiftData
 // so a complete resync never breaks relationships.
 
 // V4: the locations of the chats (Message.latitude and longitude, Chat.pendingLatitude, pendingLongitude and
-// pendingLocationUUID) and the notes of the workouts (Workout.notes). Only optional properties were added, so V3 is
-// migrated lightweight.
+// pendingLocationUUID) and the notes of the workouts (Workout.notes), all optional. The set arrays of WorkoutExercise
+// tell a value that wasn't entered from an entered 0, V3 stored 0 for both. See MyMigrationPlan.migrateV3toV4.
 
 enum VersionedSchemaV4: VersionedSchema {
 
@@ -218,24 +218,59 @@ extension VersionedSchemaV4 {
         var unilateral: Bool
         var index: Int //to sort the WorkoutExercises inside a workout, SwiftData gives them in a random order
 
-        // one value per "set", nil if the metric is not tracked by the exercise
-        var reps: [Int]?
-        var weights: [Double]?
-        var time: [Int]?
-        var intensity: [Double]?
-        var distance: [Double]?
+        // one value per "set", the array is nil if the metric is not tracked by the exercise. A nil inside an array is
+        // a value that wasn't entered, 0 was entered, e.g. 0 reps for a failed attempt.
+        var reps: [Int?]? {
+            get { storedReps?.map(NotEntered.decode) }
+            set { storedReps = newValue?.map(NotEntered.encode) }
+        }
+        var weights: [Double?]? {
+            get { storedWeights?.map(NotEntered.decode) }
+            set { storedWeights = newValue?.map(NotEntered.encode) }
+        }
+        var time: [Int?]? {
+            get { storedTime?.map(NotEntered.decode) }
+            set { storedTime = newValue?.map(NotEntered.encode) }
+        }
+        var intensity: [Double?]? {
+            get { storedIntensity?.map(NotEntered.decode) }
+            set { storedIntensity = newValue?.map(NotEntered.encode) }
+        }
+        var distance: [Double?]? {
+            get { storedDistance?.map(NotEntered.decode) }
+            set { storedDistance = newValue?.map(NotEntered.encode) }
+        }
 
-        init(workout: Workout, exercise: Exercise, unilateral: Bool = false, index: Int, reps: [Int]? = nil, weights: [Double]? = nil, time: [Int]? = nil, intensity: [Double]? = nil, distance: [Double]? = nil) {
+        // Only used by the properties above. The types have to stay the ones of V3: Core Data can't migrate an attribute
+        // from [Int] to [Int?], the store wouldn't open anymore. So nil is stored as a value no set can have.
+        @Attribute(originalName: "reps") var storedReps: [Int]?
+        @Attribute(originalName: "weights") var storedWeights: [Double]?
+        @Attribute(originalName: "time") var storedTime: [Int]?
+        @Attribute(originalName: "intensity") var storedIntensity: [Double]?
+        @Attribute(originalName: "distance") var storedDistance: [Double]?
+
+        init(workout: Workout, exercise: Exercise, unilateral: Bool = false, index: Int, reps: [Int?]? = nil, weights: [Double?]? = nil, time: [Int?]? = nil, intensity: [Double?]? = nil, distance: [Double?]? = nil) {
             self.workout = workout
             self.exercise = exercise
             self.unilateral = unilateral
             self.index = index
-            self.reps = reps
-            self.weights = weights
-            self.time = time
-            self.intensity = intensity
-            self.distance = distance
+            self.storedReps = reps?.map(NotEntered.encode)
+            self.storedWeights = weights?.map(NotEntered.encode)
+            self.storedTime = time?.map(NotEntered.encode)
+            self.storedIntensity = intensity?.map(NotEntered.encode)
+            self.storedDistance = distance?.map(NotEntered.encode)
         }
+    }
+
+    // How a value of a set that wasn't entered is stored, far outside of the limits of every metric
+    enum NotEntered {
+        static let int = Int.min
+        static let double = -Double.greatestFiniteMagnitude
+
+        static func encode(_ value: Int?) -> Int { value ?? int }
+        static func encode(_ value: Double?) -> Double { value ?? double }
+        static func decode(_ stored: Int) -> Int? { stored == int ? nil : stored }
+        static func decode(_ stored: Double) -> Double? { stored == double ? nil : stored }
     }
 
     // MARK: - Workout schemes

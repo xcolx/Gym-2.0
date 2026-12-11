@@ -2,8 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { api, createUser, deviceOf, logIn } from "./helpers";
 
+/** null is a value that wasn't entered */
+type SetValues = (number | null)[];
+
 interface ServerWorkouts {
-  workouts: { name: string; in_progress: boolean; exercises: { reps: number[] | null; weights: number[] | null }[] }[];
+  workouts: { name: string; in_progress: boolean; exercises: { reps: SetValues | null; weights: SetValues | null }[] }[];
 }
 
 /** Starts a free workout with Bench Press and opens it */
@@ -29,7 +32,7 @@ async function endWorkout(page: Page) {
 }
 
 const serverWorkout = async (page: Page, name: string) =>
-  (await api<ServerWorkouts>(page, "/workouts")).workouts.find((workout) => workout.name === name);
+  (await api<ServerWorkouts>(page, "/workouts?nullable_sets=true")).workouts.find((workout) => workout.name === name);
 
 test("logs a workout that reaches the server and the user's other devices", async ({ page, browser, request }) => {
   const user = await createUser(request);
@@ -52,6 +55,32 @@ test("logs a workout that reaches the server and the user's other devices", asyn
   const total = (label: string) => phone.getByRole("group", { name: label, exact: true });
   await expect(total("Workouts")).toContainText("1");
   await expect(total("Reps")).toContainText("18");
+});
+
+test("keeps a failed attempt apart from values that weren't entered", async ({ page, browser, request }) => {
+  const user = await createUser(request);
+  await logIn(page, user);
+
+  await startBenchPress(page, "Max Out");
+  await enterSet(page, 1, "1", "100");
+  await page.getByRole("button", { name: "Add set" }).click();
+  await enterSet(page, 2, "0", "110");
+  await page.getByRole("button", { name: "Add set" }).click();
+  await page.getByLabel("Reps of set 3").fill("5");
+  await endWorkout(page);
+
+  await expect.poll(() => serverWorkout(page, "Max Out")).toMatchObject({
+    in_progress: false,
+    exercises: [{ reps: [1, 0, 5], weights: [100, 110, null] }],
+  });
+
+  // The failed attempt is shown on the other device, but it is no record there
+  const phone = await deviceOf(browser, user);
+  await phone.goto("/stats/exercises");
+  await phone.getByText("Bench Press").first().click();
+  await expect(phone.getByText("0x, 110.0 kg")).toBeVisible();
+  await expect(phone.getByRole("definition").filter({ hasText: "1x 100.0 kg" })).toBeVisible();
+  await expect(phone.getByLabel("Personal record")).toHaveCount(1);
 });
 
 test("keeps the sets entered offline and uploads them once online", async ({ page, context, request }) => {

@@ -49,7 +49,7 @@ const IOS_JSON = `{
     "time" : "s",
     "weight" : "kg"
   },
-  "version" : 1,
+  "version" : 2,
   "workouts" : [
     {
       "date" : "2026-10-12T16:00:00Z",
@@ -259,6 +259,23 @@ describe("JSON import", () => {
     expect(workoutFileToJson(workoutFileFromJson(workoutFileToJson(file)))).toBe(IOS_JSON);
   });
 
+  it("keeps 0 and a value that wasn't entered apart", () => {
+    const workouts = [makeWorkoutWithExercises({ clientUUID: "0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d" }, [[bench, { reps: [0, null], weights: [100, null] }]])];
+    const exported = workoutFileFromWorkouts(workouts);
+    const sets = (file: WorkoutFile) => file.workouts[0].exercises[0].sets.map((set) => [set.reps, set.weight]);
+    expect(sets(workoutFileFromJson(workoutFileToJson(exported)))).toEqual([[0, 100], [null, null]]);
+    expect(sets(workoutFileFromCsv(workoutFileToCsv(exported)))).toEqual([[0, 100], [null, null]]);
+    expect(planWorkoutImport(exported, [bench], []).workouts[0].exercises[0].sets).toMatchObject({
+      reps: [0, null],
+      weights: [100, null],
+    });
+  });
+
+  it("reads the 0 of a version 1 file as not entered", () => {
+    const [, cardio] = workoutFileFromJson(IOS_JSON.replace('"version" : 2', '"version" : 1')).workouts;
+    expect(cardio.exercises[0].sets[0]).toMatchObject({ time: null, intensity: -2, distance: 0.00001 });
+  });
+
   it("fails like JSONDecoder", () => {
     expect(() => workoutFileFromJson("not json")).toThrow(DECODING_FORMAT_MESSAGE);
     expect(() => workoutFileFromJson('{"format": "gym2-workouts"}')).toThrow(DECODING_MISSING_MESSAGE);
@@ -313,7 +330,7 @@ describe("CSV import", () => {
     const legacy = [
       "ID;Name;Date;Time;Exercise;Unilateral;Reps;Weight;Index",
       "E621E1F8-C36C-495A-93FC-0C247A3E6E5F;Legs;2024-09-10 18:30:00 +0000;45;Squat;false;[10, 8];[100.0, 110.5];1",
-      "E621E1F8-C36C-495A-93FC-0C247A3E6E5F;Legs;2024-09-10 18:30:00 +0000;45;Lunge;true;[12, 12, 10];[20.0];0",
+      "E621E1F8-C36C-495A-93FC-0C247A3E6E5F;Legs;2024-09-10 18:30:00 +0000;45;Lunge;true;[12, 12, 10];[20.0, 0.0];0",
     ].join("\n");
     const [workout] = workoutFileFromCsv(legacy).workouts;
     expect(workout.date.getTime()).toBe(Date.UTC(2024, 8, 10, 18, 30));
@@ -380,7 +397,7 @@ describe("planWorkoutImport", () => {
     ]);
   });
 
-  it("leaves out missing exercises, and values the exercise doesn't track are dropped or 0", () => {
+  it("leaves out missing exercises, and values the exercise doesn't track are dropped, missing ones stay empty", () => {
     const timedBench = makeExercise({ id: "timed", name: "Bench Press", tracksTime: true });
     const plan = planWorkoutImport(file(), [timedBench], []);
     expect(plan.missingExerciseNames).toEqual(["Bulgarian Split Squat", "Rowing"]);
@@ -390,7 +407,7 @@ describe("planWorkoutImport", () => {
       {
         exerciseId: "timed",
         unilateral: false,
-        sets: { reps: [10, 8], weights: [60, 62.5], time: [0, 0], intensity: null, distance: null },
+        sets: { reps: [10, 8], weights: [60, 62.5], time: [null, null], intensity: null, distance: null },
       },
     ]);
   });
@@ -434,7 +451,7 @@ describe("planWorkoutImport", () => {
     const plan = planWorkoutImport(changed, [bench, splitSquat, rowing], []);
     expect(plan.workouts[0].name).toBe("A very long workout name ");
     expect(plan.workouts[0].duration).toBe(1440);
-    expect(plan.workouts[0].exercises[1].sets.reps).toEqual([12, 0]);
-    expect(plan.workouts[0].exercises[1].sets.weights).toEqual([22.6796185, 0]);
+    expect(plan.workouts[0].exercises[1].sets.reps).toEqual([12, null]);
+    expect(plan.workouts[0].exercises[1].sets.weights).toEqual([22.6796185, null]);
   });
 });

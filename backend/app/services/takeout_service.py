@@ -25,7 +25,7 @@ def _iso(value: datetime | None) -> str | None:
 
 def _numbers(values: list | None) -> list | None:
     # NUMERIC columns are loaded as Decimal
-    return [float(value) for value in values] if values is not None else None
+    return [None if value is None else float(value) for value in values] if values is not None else None
 
 
 def build_takeout(db: Session, user: User) -> dict[str, Any]:

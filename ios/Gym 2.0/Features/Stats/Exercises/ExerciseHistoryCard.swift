@@ -26,7 +26,8 @@ struct ExerciseHistoryCard: View {
         guard exercise.tracksWeights, let record = summary.personalRecord else { return nil }
         for workoutExercise in workoutExercises.reversed() {
             guard let weights = workoutExercise.weights else { continue }
-            for index in weights.indices where weights[index] == record.weight && (workoutExercise.reps?[safe: index] ?? 0) == record.reps {
+            for index in weights.indices where weights[index] == record.weight && !workoutExercise.isFailedAttempt(at: index)
+                && Int(workoutExercise.value(of: .reps, at: index) ?? 0) == record.reps {
                 return (workoutExercise, index)
             }
         }

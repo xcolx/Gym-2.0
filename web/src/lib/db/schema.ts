@@ -7,21 +7,22 @@
 
 import Dexie, { type Table } from "dexie";
 
-import type {
-  Chat,
-  ChatMember,
-  Equipment,
-  Exercise,
-  LocalId,
-  Message,
-  Muscle,
-  MuscleGroup,
-  UUID,
-  User,
-  Workout,
-  WorkoutExercise,
-  WorkoutScheme,
-  WorkoutSchemeExercise,
+import {
+  SET_METRICS,
+  type Chat,
+  type ChatMember,
+  type Equipment,
+  type Exercise,
+  type LocalId,
+  type Message,
+  type Muscle,
+  type MuscleGroup,
+  type UUID,
+  type User,
+  type Workout,
+  type WorkoutExercise,
+  type WorkoutScheme,
+  type WorkoutSchemeExercise,
 } from "@/types/models";
 
 // MARK: - Sync bookkeeping (UserDefaults on iOS)
@@ -129,6 +130,18 @@ export class GymDB extends Dexie {
       pendingSchemePerformances: "clientUUID",
       meta: "key",
     });
+    // The set arrays can contain null for a value that wasn't entered. In version 1 every 0 was one, the server converted
+    // its rows the same way. The sync state stays, there is nothing to push.
+    this.version(2).upgrade((transaction) =>
+      transaction
+        .table<WorkoutExercise>("workoutExercises")
+        .toCollection()
+        .modify((workoutExercise) => {
+          for (const metric of SET_METRICS) {
+            workoutExercise[metric] = workoutExercise[metric]?.map((value) => value || null) ?? null;
+          }
+        }),
+    );
   }
 
   /** The tables that hold the synced data, e.g. for a transaction over everything */

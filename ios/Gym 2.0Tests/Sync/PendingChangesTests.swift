@@ -122,7 +122,7 @@ extension GlobalStateTests {
             finished.noteChange()
             #expect(WorkoutLastChange.lastChange(of: finished.clientUUID) == nil)
 
-            let workout = store.workout(date: .now.addingTimeInterval(-3600), inProgress: true, exercises: [(store.exercise(), Sets(reps: [0]))])
+            let workout = store.workout(date: .now.addingTimeInterval(-3600), inProgress: true, exercises: [(store.exercise(), Sets(reps: [nil]))])
             workout.workoutExercises[0].setValue(5, of: .reps, at: 0)
             #expect(WorkoutLastChange.lastChange(of: workout.clientUUID) != nil)
             workout.save(store.context, bodyWeight: 0)
@@ -130,7 +130,7 @@ extension GlobalStateTests {
         }
 
         @Test func addsTheDeletionOfAPushedWorkoutThatEndsEmpty() {
-            let workout = store.workout(serverId: 42, exercises: [(store.exercise(), Sets(reps: [0]))])
+            let workout = store.workout(serverId: 42, exercises: [(store.exercise(), Sets(reps: [nil]))])
             workout.workoutExercises[0].serverId = 43
             workout.save(store.context, bodyWeight: 0)
             #expect(workout.isDeleted)

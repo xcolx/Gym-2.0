@@ -68,12 +68,22 @@ export function secondsFromText(text: string): number | null {
 }
 
 /**
- * The value of a typed text in the stored unit, null if the text is invalid. An empty field (and "-" for the
- * intensity, which can be negative) is 0. A comma (e.g. of a German keyboard) is read as point, "'" are ignored.
+ * Whether the text is empty, or only the first character of a value: the sign of an intensity or the point of a time.
+ * Then no value is entered, which is not the same as 0.
+ */
+export function isWithoutValue(text: string, metric: SetMetric): boolean {
+  const trimmed = text.trim();
+  if (trimmed === "") return true;
+  if (metric === "intensity") return trimmed === "-";
+  return metric === "time" && [".", ",", ":"].includes(trimmed);
+}
+
+/**
+ * The value of a typed text in the stored unit, null if the text is invalid (see `isWithoutValue` for an empty one). A
+ * comma (e.g. of a German keyboard) is read as point, "'" are ignored.
  */
 export function parseSetInput(text: string, metric: SetMetric, units: SetInputUnits): number | null {
   const cleaned = text.trim().replaceAll(",", ".").replaceAll("'", "");
-  if (cleaned === "" || (metric === "intensity" && cleaned === "-")) return 0;
   switch (metric) {
     case "reps":
       return INTEGER.test(cleaned) ? Number(cleaned) : null;
@@ -123,14 +133,14 @@ export function formatSetInput(value: number, metric: SetMetric, units: SetInput
   }
 }
 
-/** What a field shows when it isn't edited: the formatted value, nothing for 0 */
+/** What a field shows when it isn't edited: the formatted value (also 0), nothing if no value was entered */
 export function displaySetInput(value: number | null, metric: SetMetric, units: SetInputUnits): string {
-  return value ? formatSetInput(value, metric, units) : "";
+  return value === null ? "" : formatSetInput(value, metric, units);
 }
 
 type SetInputChange =
-  /** Store the value (stored unit), the field keeps the typed text */
-  | { kind: "set"; value: number }
+  /** Store the value (stored unit, null to remove it), the field keeps the typed text */
+  | { kind: "set"; value: number | null }
   /** Nothing to store, e.g. "80." while 80 is stored, or a partial input like "-" */
   | { kind: "keep" }
   /** Invalid or out of range: the field shows the stored value again */
@@ -138,15 +148,17 @@ type SetInputChange =
 
 /**
  * What a typed text does (NumberInsertView.textChanged): a valid value in range is stored unless it is the value
- * already shown, anything else shows the stored value again. `stored` is null if the metric isn't tracked.
+ * already shown, an empty text removes the value, anything else shows the stored value again. `stored` is null if no
+ * value was entered.
  */
 export function setInputChange(text: string, metric: SetMetric, stored: number | null, units: SetInputUnits): SetInputChange {
-  if (stored === null) return { kind: "keep" };
+  if (isWithoutValue(text, metric)) return stored === null ? { kind: "keep" } : { kind: "set", value: null };
   const value = parseSetInput(text, metric, units);
   if (value === null || !Number.isFinite(value) || !isInRange(value, SET_METRIC_RANGES[metric])) return { kind: "revert" };
   // Not set again for the value that is shown, e.g. right after it was formatted
-  if (parseSetInput(formatSetInput(stored, metric, units), metric, units) === value) return { kind: "keep" };
-  return { kind: "set", value };
+  if (stored !== null && parseSetInput(formatSetInput(stored, metric, units), metric, units) === value) return { kind: "keep" };
+  // "-0" on the way to "-0.5" is 0
+  return { kind: "set", value: value === 0 ? 0 : value };
 }
 
 /** "-" added to or removed from the start of the text (the "±" key of the intensity) */

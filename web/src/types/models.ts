@@ -1,4 +1,4 @@
-// A TypeScript mirror of ios/Gym 2.0/Core/Persistence/Schema/VersionedSchemaV3.swift.
+// A TypeScript mirror of ios/Gym 2.0/Core/Persistence/Schema/VersionedSchemaV4.swift.
 //
 // - Unlike SwiftData, IndexedDB needs an explicit primary key: the models that can be changed offline have a local
 //   `id` (a random UUID created on this device, never sent to the server). Relationships between them reference this
@@ -27,6 +27,12 @@ export type UnitSystem = (typeof UnitSystem)[keyof typeof UnitSystem];
 /** The values that can be tracked per set (SetMetric in WorkoutExercise+Helpers.swift). */
 export const SET_METRICS = ["reps", "weights", "time", "intensity", "distance"] as const;
 export type SetMetric = (typeof SET_METRICS)[number];
+
+/**
+ * The values of a metric, one per entry ("set"). Null inside of the array if no value was entered, 0 was entered, e.g.
+ * 0 reps for a failed attempt.
+ */
+export type SetValues = (number | null)[];
 
 // MARK: - Users
 
@@ -158,11 +164,11 @@ export interface WorkoutExercise {
 
   // One value per entry ("set"), null if the metric is not tracked by the exercise. Unilateral exercises have two
   // entries per set (right, left). Weights in kilograms, time in seconds, distance in meters.
-  reps: number[] | null;
-  weights: number[] | null;
-  time: number[] | null;
-  intensity: number[] | null;
-  distance: number[] | null;
+  reps: SetValues | null;
+  weights: SetValues | null;
+  time: SetValues | null;
+  intensity: SetValues | null;
+  distance: SetValues | null;
 }
 
 // MARK: - Workout schemes

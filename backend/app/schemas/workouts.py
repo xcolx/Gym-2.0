@@ -5,6 +5,9 @@ from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, field_v
 
 # The limits match the column types of the workout_exercise table, so that invalid
 # values are rejected with a 422 instead of failing in the database.
+#
+# The set arrays have one value per set. With nullable_sets (see the workout endpoints) a value that wasn't entered is
+# null and 0 is a value like any other, e.g. 0 reps for a failed attempt. Without it, 0 means "not entered".
 
 MAX_SETS = 100                  # Per workout exercise
 MAX_EXERCISES = 100             # Per workout
@@ -53,31 +56,31 @@ class WorkoutExerciseRequest(BaseModel):
         examples=[0]
     )
 
-    reps: list[RepsValue] | None = Field(
+    reps: list[RepsValue | None] | None = Field(
         default=None,
         max_length=MAX_SETS,
         description="Array of reps per set, null if the exercise does not track it",
         examples=[[12, 10, 8]]
     )
-    weights: list[WeightValue] | None = Field(
+    weights: list[WeightValue | None] | None = Field(
         default=None,
         max_length=MAX_SETS,
         description="Array of weights per set, null if the exercise does not track it",
         examples=[[12.5, 12.0, 10.0]]
     )
-    time: list[TimeValue] | None = Field(
+    time: list[TimeValue | None] | None = Field(
         default=None,
         max_length=MAX_SETS,
         description="Array of time/duration per set in seconds, null if the exercise does not track it",
         examples=[[30, 60, 30]]
     )
-    intensity: list[IntensityValue] | None = Field(
+    intensity: list[IntensityValue | None] | None = Field(
         default=None,
         max_length=MAX_SETS,
         description="Array of intensities per set for example resistance level of a machine, null if the exercise does not track it",
         examples=[[8.5, 135.0, 9.5]]
     )
-    distance: list[DistanceValue] | None = Field(
+    distance: list[DistanceValue | None] | None = Field(
         default=None,
         max_length=MAX_SETS,
         description="Array of distances per set in meters, null if the exercise does not track it",
@@ -185,31 +188,31 @@ class UpdateWorkoutExerciseChange(BaseModel):
         examples=[0]
     )
 
-    reps: list[RepsValue] | None = Field(
+    reps: list[RepsValue | None] | None = Field(
         default=None,
         max_length=MAX_SETS,
         description="Array of reps per set, null if the exercise does not track it",
         examples=[[12, 10, 8]]
     )
-    weights: list[WeightValue] | None = Field(
+    weights: list[WeightValue | None] | None = Field(
         default=None,
         max_length=MAX_SETS,
         description="Array of weights per set, null if the exercise does not track it",
         examples=[[12.5, 12.0, 10.0]]
     )
-    time: list[TimeValue] | None = Field(
+    time: list[TimeValue | None] | None = Field(
         default=None,
         max_length=MAX_SETS,
         description="Array of time/duration per set in seconds, null if the exercise does not track it",
         examples=[[30, 60, 30]]
     )
-    intensity: list[IntensityValue] | None = Field(
+    intensity: list[IntensityValue | None] | None = Field(
         default=None,
         max_length=MAX_SETS,
         description="Array of intensities per set for example resistance level of a machine, null if the exercise does not track it",
         examples=[[8.5, 135.0, 9.5]]
     )
-    distance: list[DistanceValue] | None = Field(
+    distance: list[DistanceValue | None] | None = Field(
         default=None,
         max_length=MAX_SETS,
         description="Array of distances per set in meters, null if the exercise does not track it",
@@ -292,11 +295,11 @@ class WorkoutExerciseResponse(BaseModel):
     unilateral: bool = Field(..., description="Whether the exercise is performed one side at a time", examples=[False])
     index: int = Field(..., description="Order in which the exercise is performed within the workout", examples=[0])
 
-    reps: list[int] | None = Field(default=None, description="Array of reps per set, null if the exercise does not track it")
-    weights: list[float] | None = Field(default=None, description="Array of weights per set, null if the exercise does not track it")
-    time: list[int] | None = Field(default=None, description="Array of time/duration per set in seconds, null if the exercise does not track it")
-    intensity: list[float] | None = Field(default=None, description="Array of intensities per set, null if the exercise does not track it")
-    distance: list[float] | None = Field(default=None, description="Array of distances per set in meters, null if the exercise does not track it")
+    reps: list[int | None] | None = Field(default=None, description="Array of reps per set, null if the exercise does not track it")
+    weights: list[float | None] | None = Field(default=None, description="Array of weights per set, null if the exercise does not track it")
+    time: list[int | None] | None = Field(default=None, description="Array of time/duration per set in seconds, null if the exercise does not track it")
+    intensity: list[float | None] | None = Field(default=None, description="Array of intensities per set, null if the exercise does not track it")
+    distance: list[float | None] | None = Field(default=None, description="Array of distances per set in meters, null if the exercise does not track it")
 
 class WorkoutResponse(BaseModel):
     id: int = Field(

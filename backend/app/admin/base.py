@@ -242,7 +242,8 @@ class NullFilter:
 class NumberListField(StringField):
     """
     Edits the set data arrays of workout exercises as comma separated numbers. sqladmin's default tag input would
-    drop repeated values, which are normal for sets (e.g. 10, 10, 10 reps). An empty field stores NULL.
+    drop repeated values, which are normal for sets (e.g. 10, 10, 10 reps). An empty field stores NULL, and "-" is NULL
+    for a set in which the value wasn't entered (e.g. 10, -, 0).
     """
 
     data: Any  # A list of numbers or None instead of StringField's text
@@ -254,17 +255,18 @@ class NumberListField(StringField):
     def _value(self) -> str:
         if self.raw_data:
             return self.raw_data[0]
-        return ", ".join(str(value) for value in self.data) if self.data else ""
+        return ", ".join("-" if value is None else str(value) for value in self.data) if self.data else ""
 
     def process_formdata(self, valuelist: list[str]) -> None:
         if not valuelist or not valuelist[0].strip():
             self.data = None
             return
         try:
-            self.data = [self.number_type(part.strip()) for part in valuelist[0].split(",")]
+            parts = [part.strip() for part in valuelist[0].split(",")]
+            self.data = [None if part == "-" else self.number_type(part) for part in parts]
         except (ValueError, InvalidOperation) as exc:
             self.data = None
-            raise ValueError("Enter numbers separated by commas.") from exc
+            raise ValueError("Enter numbers (or - for no value) separated by commas.") from exc
 
 
 class StringListField(StringField):

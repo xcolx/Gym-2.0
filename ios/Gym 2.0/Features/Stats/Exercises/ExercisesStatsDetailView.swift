@@ -281,23 +281,27 @@ enum ExerciseChartMetric: String, Hashable, CaseIterable {
         }
     }
 
-    /// In the units of the user, nil if no value was entered
+    /// In the units of the user, nil if no value above 0 was entered
     func value(of workoutExercise: WorkoutExercise, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> Double? {
         let value: Double
         switch self {
         case .heaviest:
-            value = weightUnit.weight(fromKilograms: workoutExercise.weights?.max() ?? 0)
+            // without the failed attempts, like the personal record
+            let weights = (workoutExercise.weights ?? []).enumerated().compactMap { index, weight in
+                workoutExercise.isFailedAttempt(at: index) ? nil : weight
+            }
+            value = weightUnit.weight(fromKilograms: weights.max() ?? 0)
         case .volume:
             value = weightUnit.weight(fromKilograms: workoutExercise.volume)
         case .reps:
             value = Double(workoutExercise.totalReps)
         case .time:
-            value = Double(workoutExercise.time?.reduce(0, +) ?? 0) / 60
+            value = Double((workoutExercise.time ?? []).reduce(0) { $0 + ($1 ?? 0) }) / 60
         case .intensity:
-            let entered = (workoutExercise.intensity ?? []).filter { $0 != 0 }
+            let entered = (workoutExercise.intensity ?? []).compactMap { $0 }
             value = entered.isEmpty ? 0 : entered.reduce(0, +) / Double(entered.count)
         case .distance:
-            value = distanceUnit.distance(fromMeters: workoutExercise.distance?.reduce(0, +) ?? 0)
+            value = distanceUnit.distance(fromMeters: (workoutExercise.distance ?? []).reduce(0) { $0 + ($1 ?? 0) })
         }
         return value > 0 ? value : nil
     }

@@ -86,6 +86,27 @@ describe("schema", () => {
     expect(await getMeta(db, "userId")).toBe(1);
   });
 
+  it("converts the 0 of version 1 to a value that wasn't entered", async () => {
+    const old = new Dexie(userDbName(2));
+    old.version(1).stores({ workoutExercises: "id, serverId, clientUUID, workoutId, [workoutId+index], syncState" });
+    await old.open();
+    await old.table("workoutExercises").bulkAdd([
+      { id: "a", workoutId: "w", index: 0, syncState: "synced", reps: [10, 0], weights: [0, 62.5], time: null, intensity: null, distance: null },
+      { id: "b", workoutId: "w", index: 1, syncState: "updated", reps: null, weights: null, time: [0], intensity: [-2], distance: [0] },
+    ]);
+    old.close();
+
+    const db = (await openUserDb(2))!;
+    expect(await db.workoutExercises.get("a")).toMatchObject({ syncState: "synced", reps: [10, null], weights: [null, 62.5], time: null });
+    expect(await db.workoutExercises.get("b")).toMatchObject({ syncState: "updated", reps: null, time: [null], intensity: [-2], distance: [null] });
+
+    // only once: a 0 entered since then stays
+    await db.workoutExercises.update("a", { reps: [10, 0] });
+    closeUserDb();
+    const reopened = (await openUserDb(2))!;
+    expect((await reopened.workoutExercises.get("a"))!.reps).toEqual([10, 0]);
+  });
+
   it("doesn't index null values, rows without server id are only found by a filter", async () => {
     const db = (await openUserDb(42))!;
     await db.chats.put({

@@ -73,8 +73,8 @@ describe("planFinishWorkout", () => {
   const now = new Date(2026, 9, 12, 19, 5, 30);
 
   it("removes the empty entries and exercises and reindexes the rest", () => {
-    const empty = makeWorkoutExercise({ id: "a", workoutId: "w", index: 0, reps: [0], weights: [0] });
-    const done = makeWorkoutExercise({ id: "b", workoutId: "w", index: 1, reps: [10, 0, 8], weights: [50, 0, 50] });
+    const empty = makeWorkoutExercise({ id: "a", workoutId: "w", index: 0, reps: [null], weights: [null] });
+    const done = makeWorkoutExercise({ id: "b", workoutId: "w", index: 1, reps: [10, null, 8], weights: [50, null, 50] });
     const plan = planFinishWorkout(workout, [done, empty], () => false, 80, now);
     expect(plan.duration).toBe(65);
     expect(plan.deletedIds).toEqual(["a"]);
@@ -89,21 +89,28 @@ describe("planFinishWorkout", () => {
       id: "u",
       workoutId: "w",
       unilateral: true,
-      reps: [10, 0, 0, 0, 0, 8],
-      weights: [20, 20, 0, 0, 0, 20],
+      reps: [10, null, null, null, null, 8],
+      weights: [20, 20, null, null, null, 20],
     });
     const plan = planFinishWorkout(workout, [unilateral], () => false, 80, now);
-    expect(plan.kept[0].reps).toEqual([10, 0, 0, 8]);
+    expect(plan.kept[0].reps).toEqual([10, null, null, 8]);
+  });
+
+  it("keeps failed attempts", () => {
+    const failed = makeWorkoutExercise({ id: "f", workoutId: "w", reps: [0, null], weights: [100, null] });
+    const plan = planFinishWorkout(workout, [failed], () => false, 80, now);
+    expect(plan.deleteWorkout).toBe(false);
+    expect(plan.kept[0]).toMatchObject({ reps: [0], weights: [100] });
   });
 
   it("keeps the bodyweight of bodyweight exercises as not entered", () => {
-    const pullUps = makeWorkoutExercise({ id: "p", workoutId: "w", reps: [0, 5], weights: [80, 80] });
+    const pullUps = makeWorkoutExercise({ id: "p", workoutId: "w", reps: [null, 5], weights: [80, 80] });
     const plan = planFinishWorkout(workout, [pullUps], () => true, 80, now);
     expect(plan.kept[0].reps).toEqual([5]);
   });
 
   it("deletes the workout if nothing was entered", () => {
-    const empty = makeWorkoutExercise({ id: "a", workoutId: "w", reps: [0], weights: [0] });
+    const empty = makeWorkoutExercise({ id: "a", workoutId: "w", reps: [null], weights: [null] });
     const plan = planFinishWorkout(workout, [empty], () => false, 80, now);
     expect(plan.deleteWorkout).toBe(true);
     expect(plan.deletedIds).toEqual(["a"]);

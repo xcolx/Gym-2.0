@@ -51,7 +51,7 @@ struct DTODecodingTests {
         "id": 50, "client_uuid": null, "name": "Legs", "date": "2026-10-15T08:00:00+00:00", "duration": 30, "in_progress": false,
         "exercises": [
             {"id": 100, "client_uuid": "C1C1C1C1-0000-4000-8000-000000000000", "exercise_id": 7, "unilateral": true, "index": 0,
-             "reps": [5, 5], "weights": [100, 100.5], "time": null, "intensity": null, "distance": null}
+             "reps": [0, null], "weights": [100, 100.5], "time": null, "intensity": null, "distance": null}
         ]
         """
 
@@ -68,7 +68,7 @@ struct DTODecodingTests {
             exerciseId: 7,
             unilateral: true,
             index: 0,
-            reps: [5, 5],
+            reps: [0, nil],
             weights: [100, 100.5]
         )])
     }

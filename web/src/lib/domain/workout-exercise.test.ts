@@ -5,9 +5,11 @@ import { UnitSystem } from "@/types/models";
 import {
   appendEntry,
   convertEntries,
+  defaultWeight,
   entryCount,
   entryDescription,
   isEntryEmpty,
+  isFailedAttempt,
   numberOfSets,
   removeEntry,
   startSets,
@@ -29,13 +31,13 @@ const sets = (overrides: Partial<SetArrays>): SetArrays => ({
 describe("set arrays", () => {
   it("starts with one empty entry per tracked metric, two if unilateral", () => {
     const exercise = makeExercise({ tracksReps: true, tracksWeights: true, tracksTime: true });
-    expect(startSets(exercise, false, 80)).toEqual(sets({ reps: [0], weights: [80], time: [0] }));
-    expect(entryCount(startSets(exercise, true, 0))).toBe(2);
+    expect(startSets(exercise, false, 80)).toEqual(sets({ reps: [null], weights: [80], time: [null] }));
+    expect(entryCount(startSets(exercise, true, null))).toBe(2);
   });
 
   it("appends and removes entries in every tracked metric", () => {
     const start = sets({ reps: [10], weights: [50] });
-    expect(appendEntry(start, 0)).toEqual(sets({ reps: [10, 0], weights: [50, 0] }));
+    expect(appendEntry(start, null)).toEqual(sets({ reps: [10, null], weights: [50, null] }));
     expect(removeEntry(sets({ reps: [1, 2, 3], weights: [4, 5, 6] }), 1)).toEqual(sets({ reps: [1, 3], weights: [4, 6] }));
   });
 
@@ -47,19 +49,39 @@ describe("set arrays", () => {
   it("converts the entries when switching unilateral", () => {
     const bilateral = sets({ reps: [10, 8], weights: [50, 60] });
     const unilateral = convertEntries(bilateral, true);
-    expect(unilateral).toEqual(sets({ reps: [10, 0, 8, 0], weights: [50, 0, 60, 0] }));
+    expect(unilateral).toEqual(sets({ reps: [10, null, 8, null], weights: [50, null, 60, null] }));
     expect(convertEntries(unilateral, false)).toEqual(bilateral);
   });
 
   it("rounds reps and time and ignores untracked metrics", () => {
-    const start = sets({ reps: [0], weights: [0] });
+    const start = sets({ reps: [null], weights: [null] });
     expect(withValue(start, "reps", 0, 7.5).reps).toEqual([8]);
     expect(withValue(start, "weights", 0, 7.5).weights).toEqual([7.5]);
     expect(withValue(start, "time", 0, 30)).toBe(start);
   });
 
+  it("stores 0 apart from a value that wasn't entered", () => {
+    const start = sets({ reps: [5], weights: [50] });
+    expect(withValue(start, "reps", 0, 0).reps).toEqual([0]);
+    expect(withValue(start, "reps", 0, null).reps).toEqual([null]);
+    expect(isEntryEmpty(sets({ reps: [0], weights: [null] }), 0, false, 0)).toBe(false);
+    expect(isEntryEmpty(sets({ reps: [null], weights: [null] }), 0, false, 0)).toBe(true);
+  });
+
+  it("knows a failed attempt by its 0 reps", () => {
+    const entry = sets({ reps: [0, null, 1], weights: [100, 100, 100] });
+    expect([0, 1, 2, 3].map((index) => isFailedAttempt(entry, index))).toEqual([true, false, false, false]);
+    expect(isFailedAttempt(sets({ weights: [100] }), 0)).toBe(false);
+  });
+
+  it("starts the weight with the bodyweight only if it was entered", () => {
+    expect(defaultWeight(true, 80)).toBe(80);
+    expect(defaultWeight(true, 0)).toBeNull();
+    expect(defaultWeight(false, 80)).toBeNull();
+  });
+
   it("treats the unchanged bodyweight as not entered", () => {
-    const entry = sets({ reps: [0], weights: [80] });
+    const entry = sets({ reps: [null], weights: [80] });
     expect(isEntryEmpty(entry, 0, true, 80)).toBe(true);
     expect(isEntryEmpty(entry, 0, false, 80)).toBe(false);
     expect(isEntryEmpty(sets({ reps: [1], weights: [80] }), 0, true, 80)).toBe(false);
@@ -78,5 +100,11 @@ describe("set arrays", () => {
     expect(entryDescription(entry, 1, UnitSystem.metric, UnitSystem.metric)).toBe("L 9x, 50.0 kg");
     const run = { ...sets({ time: [90], distance: [1500] }), unilateral: false };
     expect(entryDescription(run, 0, UnitSystem.metric, UnitSystem.metric)).toBe("1:30, 1.5 km");
+  });
+
+  it("describes an entered 0, and leaves out what wasn't entered", () => {
+    const entry = { ...sets({ reps: [0, null, 5, null], weights: [100, 100, null, null] }), unilateral: false };
+    const descriptions = [0, 1, 2, 3].map((index) => entryDescription(entry, index, UnitSystem.metric, UnitSystem.metric));
+    expect(descriptions).toEqual(["0x, 100.0 kg", "100.0 kg", "5x", "–"]);
   });
 });

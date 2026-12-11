@@ -137,7 +137,7 @@ struct LegacyImportPlanTests {
         let data = LegacyV2Data(
             exercises: [],
             workouts: [LegacyV2Data.Workout(name: "Push", date: .now, duration: 30, inProgress: false, exercises: [
-                LegacyV2Data.WorkoutExercise(exerciseName: "Pushdown", unilateral: false, index: 0, reps: [12, 10], weights: [0, 0]),
+                LegacyV2Data.WorkoutExercise(exerciseName: "Pushdown", unilateral: false, index: 0, reps: [12, 0], weights: [0, 0]),
                 LegacyV2Data.WorkoutExercise(exerciseName: "Plank", unilateral: false, index: 1, reps: [3], weights: [20]),
             ])],
             schemes: []
@@ -149,14 +149,14 @@ struct LegacyImportPlanTests {
         let workout = try #require(try plan(data, server: server).get().workouts.first)
         let exercises = workout.resolved([:]).exercises
 
-        #expect(exercises[0].reps == [12, 10])
+        #expect(exercises[0].reps == [12, nil])
         #expect(exercises[0].weights == nil)
-        #expect(exercises[0].intensity == [0, 0])
+        #expect(exercises[0].intensity == [nil, nil])
         #expect(exercises[0].time == nil && exercises[0].distance == nil)
 
         #expect(exercises[1].reps == nil && exercises[1].weights == nil && exercises[1].intensity == nil)
-        #expect(exercises[1].time == [0])
-        #expect(exercises[1].distance == [0])
+        #expect(exercises[1].time == [nil])
+        #expect(exercises[1].distance == [nil])
     }
 
     @Test func emptyDataNeedsNoRequests() throws {

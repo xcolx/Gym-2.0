@@ -1,8 +1,10 @@
 // Mirrors ios/Gym 2.0/Core/Networking/DTOs/WorkoutDTOs.swift and backend/app/schemas/workouts.py
 //
 // Sets are stored per metric: reps[i], weights[i], ... belong to entry i. A metric the exercise doesn't track is null,
-// a tracked metric has a value for every entry.
+// a tracked metric has an item for every entry: null if no value was entered, 0 is a value like any other. The server
+// only sends and accepts it like this with nullable_sets, see services/workouts.ts.
 
+import type { SetValues } from "@/types/models";
 import type { ChangeAction, ISODateString, UUIDString } from "./common";
 
 // MARK: - Responses
@@ -29,14 +31,14 @@ export interface WorkoutExerciseDTO {
   unilateral: boolean;
   index: number;
 
-  reps: number[] | null;
+  reps: SetValues | null;
   /** In kilograms. */
-  weights: number[] | null;
+  weights: SetValues | null;
   /** In seconds. */
-  time: number[] | null;
-  intensity: number[] | null;
+  time: SetValues | null;
+  intensity: SetValues | null;
   /** In meters. */
-  distance: number[] | null;
+  distance: SetValues | null;
 }
 
 export interface WorkoutListDTO {
@@ -89,11 +91,11 @@ export interface WorkoutExerciseDraft {
   unilateral: boolean;
   index: number;
 
-  reps: number[] | null;
-  weights: number[] | null;
-  time: number[] | null;
-  intensity: number[] | null;
-  distance: number[] | null;
+  reps: SetValues | null;
+  weights: SetValues | null;
+  time: SetValues | null;
+  intensity: SetValues | null;
+  distance: SetValues | null;
 }
 
 /**
@@ -128,9 +130,9 @@ export interface WorkoutExerciseUpdate {
   /** The other exercises of the workout are shifted accordingly. */
   index?: number;
 
-  reps?: number[] | null;
-  weights?: number[] | null;
-  time?: number[] | null;
-  intensity?: number[] | null;
-  distance?: number[] | null;
+  reps?: SetValues | null;
+  weights?: SetValues | null;
+  time?: SetValues | null;
+  intensity?: SetValues | null;
+  distance?: SetValues | null;
 }
