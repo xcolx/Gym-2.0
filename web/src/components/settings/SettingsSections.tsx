@@ -25,7 +25,7 @@ import { Alert } from "@/components/ui/Alert";
 import { AppColorSegmentedPicker } from "@/components/ui/AppColorSegmentedPicker";
 import { FormRow, FormSection, LinkRow, PressableRow, SettingsLabel } from "@/components/ui/Form";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
-import { formatNumber, kilogramsFromWeight, weightFromKilograms, weightSymbol } from "@/lib/domain/units";
+import { formatNumber, kilogramsFromEnteredWeight, weightFromKilograms, weightSymbol } from "@/lib/domain/units";
 import { LICENSES_ROUTE, PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
 import { promptInstall, useInstallPrompt } from "@/lib/pwa/install-prompt";
 import { setBodyweight, setDistanceUnit, setSchemeColor, setWeightUnit } from "@/lib/repo/user";
@@ -97,14 +97,14 @@ function BodyweightRow({ settings }: { settings: UserSettingsValues }) {
 
   // The server takes 0 < kg < 1000
   const value = Number(text);
-  const kilograms = kilogramsFromWeight(value, unit);
+  const kilograms = kilogramsFromEnteredWeight(value, unit);
   const isValid = text === "" || (text !== "." && Number.isFinite(value) && kilograms > 0 && kilograms < 1000);
 
   const change = (next: string) => {
     const normalized = next.replace(",", ".");
     if (!/^\d*\.?\d*$/.test(normalized)) return;
     setDraft(normalized);
-    const nextKilograms = kilogramsFromWeight(Number(normalized), unit);
+    const nextKilograms = kilogramsFromEnteredWeight(Number(normalized), unit);
     if (normalized !== "" && normalized !== "." && nextKilograms > 0 && nextKilograms < 1000) void setBodyweight(nextKilograms);
   };
 

@@ -3,7 +3,7 @@
 import type { SetMetric, UnitSystem } from "@/types/models";
 import { SET_METRIC_RANGES, isInRange } from "./set-metric";
 import { formatSetTime } from "./stats";
-import { distanceFromMeters, distanceSymbol, formatNumber, kilogramsFromWeight, metersFromDistance, weightFromKilograms, weightSymbol } from "./units";
+import { distanceFromMeters, distanceSymbol, formatNumber, kilogramsFromEnteredWeight, metersFromDistance, weightFromKilograms, weightSymbol } from "./units";
 
 export interface SetInputUnits {
   weightUnit: UnitSystem;
@@ -80,7 +80,7 @@ export function isWithoutValue(text: string, metric: SetMetric): boolean {
 
 /**
  * The value of a typed text in the stored unit, null if the text is invalid (see `isWithoutValue` for an empty one). A
- * comma (e.g. of a German keyboard) is read as point, "'" are ignored.
+ * comma (e.g. of a German keyboard) is read as point, "'" are ignored. Weights are rounded to a tenth of the unit.
  */
 export function parseSetInput(text: string, metric: SetMetric, units: SetInputUnits): number | null {
   const cleaned = text.trim().replaceAll(",", ".").replaceAll("'", "");
@@ -89,7 +89,7 @@ export function parseSetInput(text: string, metric: SetMetric, units: SetInputUn
       return INTEGER.test(cleaned) ? Number(cleaned) : null;
     case "weights": {
       const weight = parseDecimal(cleaned);
-      return weight === null ? null : kilogramsFromWeight(weight, units.weightUnit);
+      return weight === null ? null : kilogramsFromEnteredWeight(weight, units.weightUnit);
     }
     case "time":
       return secondsFromText(cleaned);

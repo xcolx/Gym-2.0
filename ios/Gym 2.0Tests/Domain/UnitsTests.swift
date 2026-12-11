@@ -21,6 +21,22 @@ struct UnitsTests {
         #expect(UnitSystem.metric.meters(fromDistance: 42) == 42)
     }
 
+    @Test func roundsEnteredWeightsToATenthOfTheUnit() {
+        #expect(UnitSystem.metric.kilograms(fromEnteredWeight: 5.111) == 5.1)
+        #expect(UnitSystem.metric.kilograms(fromEnteredWeight: 62.25) == 62.3)
+        #expect(UnitSystem.storedKilograms(UnitSystem.imperial.kilograms(fromEnteredWeight: 100.04)) == 45.36)
+    }
+
+    /// Up to the highest weight that can be entered, 9999.9 kg
+    @Test func showsEveryStoredTenthOfAPoundAsEntered() {
+        let changed = (0...220_459).filter { tenths in
+            let pounds = Double(tenths) / 10
+            let stored = UnitSystem.storedKilograms(UnitSystem.imperial.kilograms(fromEnteredWeight: pounds))
+            return UnitSystem.number(UnitSystem.imperial.weight(fromKilograms: stored), maxDecimals: 1) != UnitSystem.number(pounds, maxDecimals: 1)
+        }
+        #expect(changed.isEmpty)
+    }
+
     @Test func hasTheSymbolsOfTheUnit() {
         #expect(UnitSystem.metric.weightSymbol == "kg")
         #expect(UnitSystem.imperial.weightSymbol == "lbs")

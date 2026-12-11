@@ -31,6 +31,17 @@ extension UnitSystem {
         self == .metric ? weight : weight * Self.kilogramsPerPound
     }
 
+    /// For a weight the user typed: rounded to a tenth of the unit, which is what the fields show afterwards
+    func kilograms(fromEnteredWeight weight: Double) -> Double {
+        kilograms(fromWeight: (weight * 10).rounded() / 10)
+    }
+
+    /// Rounded to two decimals, as the server stores weights, which keeps every tenth of a pound. Stored like this from
+    /// the start, so that the same weight in pounds is equal before and after a sync, e.g. for the personal records.
+    static func storedKilograms(_ kilograms: Double) -> Double {
+        (kilograms * 100).rounded() / 100
+    }
+
     func distance(fromMeters meters: Double) -> Double {
         self == .metric ? meters : meters / Self.metersPerFoot
     }

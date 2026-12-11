@@ -197,8 +197,7 @@ struct LegacyImportPlan {
                 let (reference, tracking) = match
                 let setCount = min(legacyExercise.reps.count, legacyExercise.weights.count)
                 let reps = Array(legacyExercise.reps.prefix(setCount))
-                // The server stores weights with one decimal
-                let weights = legacyExercise.weights.prefix(setCount).map { ($0 * 10).rounded() / 10 }
+                let weights = legacyExercise.weights.prefix(setCount).map(UnitSystem.storedKilograms)
 
                 // Metrics the exercise doesn't track anymore are left out, so only the kept values are checked
                 let problem: String? =

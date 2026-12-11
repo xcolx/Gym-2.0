@@ -1,4 +1,6 @@
+import re
 from datetime import UTC, datetime
+from decimal import Decimal
 
 import pytest
 import test_workouts as workouts
@@ -577,6 +579,22 @@ def test_user_created_at_can_be_edited(admin, make_user):
     response = admin.post(f"/user/edit/{user.id}", data=data, follow_redirects=False)
     assert response.status_code == 302, response.text
     assert run_sql("SELECT created_at FROM \"user\" WHERE id = :id", id=user.id) == [(datetime(2024, 3, 1, 12, 30, tzinfo=UTC),)]
+
+
+def test_saving_a_user_keeps_the_accuracy_of_the_bodyweight(admin, make_user):
+    user = make_user()
+    run_sql('UPDATE "user" SET bodyweight = 72.57 WHERE id = :id', id=user.id)
+    page = admin.get(f"/user/edit/{user.id}").text
+    shown = re.search(r'<input[^>]*name="bodyweight"[^>]*>', page)
+    assert shown and 'value="72.57"' in shown.group()
+
+    data = {
+        "user_name": user.username, "email": user.email, "email_change": "", "active": "y", "bodyweight": "72.57",
+        "scheme_color": "", "weight_unit": "1", "distance_unit": "0", "language": "", "uses_web": "y",
+        "failed_login_attempts": "0", "created_at": "2024-03-01 12:30:00",
+    }
+    assert admin.post(f"/user/edit/{user.id}", data=data, follow_redirects=False).status_code == 302
+    assert run_sql('SELECT bodyweight FROM "user" WHERE id = :id', id=user.id) == [(Decimal("72.57"),)]
 
 
 def test_host_check_ignores_forwarded_host_and_port(client):

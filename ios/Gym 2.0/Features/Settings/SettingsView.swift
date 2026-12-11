@@ -143,7 +143,7 @@ private struct BodyweightRow: View {
     /// The server takes 0 < kg < 1000
     private var isValid: Bool {
         guard let value else { return text.isEmpty }
-        let kilograms = unit.kilograms(fromWeight: value)
+        let kilograms = unit.kilograms(fromEnteredWeight: value)
         return kilograms > 0 && kilograms < 1000
     }
 
@@ -178,7 +178,7 @@ private struct BodyweightRow: View {
         }
         .onChange(of: text) {
             guard isFocused, isValid, let value else { return }
-            userSettings.setBodyweight(unit.kilograms(fromWeight: value))
+            userSettings.setBodyweight(unit.kilograms(fromEnteredWeight: value))
         }
     }
 

@@ -36,7 +36,7 @@ struct LegacyImportPlanTests {
             ],
             workouts: [
                 LegacyV2Data.Workout(name: "  ", date: isoDate("2025-03-01T10:00:00Z"), duration: 2000, inProgress: true, exercises: [
-                    LegacyV2Data.WorkoutExercise(exerciseName: "My Curl", unilateral: true, index: 5, reps: [10, 8, 6], weights: [12.34, 12.36]),
+                    LegacyV2Data.WorkoutExercise(exerciseName: "My Curl", unilateral: true, index: 5, reps: [10, 8, 6], weights: [12.344, 12.356]),
                     LegacyV2Data.WorkoutExercise(exerciseName: "Bénch press ", unilateral: false, index: 2, reps: [5], weights: [100]),
                 ]),
             ],
@@ -75,9 +75,9 @@ struct LegacyImportPlanTests {
         #expect(resolved.exercises.map(\.exerciseId) == [1, 99])
         #expect(resolved.exercises.map(\.index) == [0, 1])
         #expect(resolved.exercises[0].reps == [5])
-        // only complete sets, weights with one decimal
+        // only complete sets, weights with two decimals
         #expect(resolved.exercises[1].reps == [10, 8])
-        #expect(resolved.exercises[1].weights == [12.3, 12.4])
+        #expect(resolved.exercises[1].weights == [12.34, 12.36])
         #expect(resolved.exercises[1].unilateral)
 
         let scheme = try #require(plan.schemes.first)

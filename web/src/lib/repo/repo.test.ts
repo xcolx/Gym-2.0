@@ -387,13 +387,13 @@ describe("unpushed changes", () => {
 
 describe("settings and chats", () => {
   it("stores the settings of the current user for the sync", async () => {
-    await setBodyweight(81.26);
+    await setBodyweight(81.264);
     await setSchemeColor("#00ff00");
-    expect(await db.users.get(USER_ID)).toMatchObject({ bodyweight: 81.3, schemeColor: "#00FF00", syncState: "updated" });
+    expect(await db.users.get(USER_ID)).toMatchObject({ bodyweight: 81.26, schemeColor: "#00FF00", syncState: "updated" });
 
     // nothing changed: not marked again
     await db.users.update(USER_ID, { syncState: "synced" });
-    await setBodyweight(81.3);
+    await setBodyweight(81.26);
     expect((await db.users.get(USER_ID))!.syncState).toBe("synced");
   });
 

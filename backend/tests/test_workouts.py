@@ -66,6 +66,21 @@ def test_create_workout(make_user, exercise_id):
     assert exercise["time"] is None and exercise["distance"] is None
 
 
+def test_weights_entered_in_pounds_keep_their_accuracy(make_user, exercise_id):
+    user = make_user()
+    pounds = [100, 2.5, 45.1, 22045.9]
+    kilograms_per_pound = 0.45359237
+    weights = [value * kilograms_per_pound for value in pounds]
+
+    create_workout(user, exercise_id, exercises=[
+        {"exercise_id": exercise_id, "unilateral": False, "index": 0, "reps": [1] * len(pounds), "weights": weights}
+    ])
+
+    stored = user.client.get("/v1/workouts").json()["workouts"][0]["exercises"][0]["weights"]
+    assert stored == [45.36, 1.13, 20.46, 9999.85]
+    assert [round(value / kilograms_per_pound, 1) for value in stored] == pounds
+
+
 def test_get_all_returns_only_own_non_deleted_workouts(make_user, exercise_id):
     alice, bob = make_user(), make_user()
     kept = create_workout(alice, exercise_id)

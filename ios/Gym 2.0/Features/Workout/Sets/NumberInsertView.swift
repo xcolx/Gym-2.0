@@ -327,7 +327,7 @@ struct NumberInsertView: View {
         case .reps:
             return Int(text).map(Double.init)
         case .weights:
-            return Double(text).map { userSettings.weightUnit.kilograms(fromWeight: $0) }
+            return Double(text).map { userSettings.weightUnit.kilograms(fromEnteredWeight: $0) }
         case .time:
             return Self.seconds(from: text).map(Double.init)
         case .intensity:
