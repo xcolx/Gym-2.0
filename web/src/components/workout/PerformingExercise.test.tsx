@@ -96,6 +96,7 @@ describe("PerformingExercise", () => {
     const entry = (await screen.findByText("Monday Push")).closest("li")!;
     // not just /12/, the date of the workout can contain 12 too (in December or on the 12th)
     expect(within(entry).getByText(/12x/)).toBeTruthy();
+    expect(screen.getByLabelText("1 entry").textContent).toBe("1");
     expect(screen.queryByText(/You have never done this exercise/)).toBeNull();
   });
 
@@ -106,6 +107,7 @@ describe("PerformingExercise", () => {
     render(<WorkoutPage workoutId={workout.id} onShowExercise={onShowExercise} />);
 
     expect(await screen.findByText(/You have never done this exercise/)).toBeTruthy();
+    expect(screen.queryByLabelText(/entries|entry/)).toBeNull();
     await userEvent.setup().click(screen.getByRole("button", { name: "Details of Bench Press" }));
     expect(onShowExercise).toHaveBeenCalledWith(exercise.id);
   });

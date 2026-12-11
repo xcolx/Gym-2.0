@@ -66,7 +66,17 @@ export function PerformingExercise({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-2.5 pt-2">
-        <h2 className="px-1 text-title3 font-bold">History</h2>
+        <div className="flex items-baseline gap-1.5 px-1">
+          <h2 className="text-title3 font-bold">History</h2>
+          {history && history.length > 0 && (
+            <span
+              className="text-subheadline tabular-nums text-secondary-label"
+              aria-label={history.length === 1 ? "1 entry" : `${history.length} entries`}
+            >
+              {history.length}
+            </span>
+          )}
+        </div>
         {history && history.length === 0 && (
           <p className="card p-4 text-subheadline text-secondary-label">
             You have never done this exercise. You will see your past workouts with this exercise here.
