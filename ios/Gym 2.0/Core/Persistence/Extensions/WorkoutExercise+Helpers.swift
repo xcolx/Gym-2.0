@@ -61,13 +61,19 @@ extension WorkoutExercise {
     }
 
     var totalReps: Int {
-        reps?.reduce(0, +) ?? 0
+        (reps ?? []).reduce(0) { $0 + ($1 ?? 0) }
     }
 
     // Sum of reps x weight, 0 if the exercise does not track both
     var volume: Double {
         guard let reps, let weights else { return 0 }
-        return zip(reps, weights).reduce(0) { $0 + Double($1.0) * $1.1 }
+        return zip(reps, weights).reduce(0) { $0 + Double($1.0 ?? 0) * ($1.1 ?? 0) }
+    }
+
+    // 0 reps were entered: the set was tried but no rep succeeded, so its weight wasn't lifted and is no record. False
+    // if the reps weren't entered or aren't tracked.
+    func isFailedAttempt(at index: Int) -> Bool {
+        value(of: .reps, at: index) == 0
     }
 
     // Starts the set arrays of a new workout exercise with one empty set for every metric the exercise tracks
@@ -92,13 +98,14 @@ extension WorkoutExercise {
         }
     }
 
-    // Adds one entry to every tracked metric, the weight starts with the bodyweight for bodyweight exercises
+    // Adds one entry without values to every tracked metric, the weight starts with the bodyweight (if the user entered
+    // it) for bodyweight exercises
     func appendEntry(bodyWeight: Double) {
-        reps?.append(0)
-        weights?.append(exercise?.usesBodyweight == true ? bodyWeight : 0)
-        time?.append(0)
-        intensity?.append(0)
-        distance?.append(0)
+        reps?.append(nil)
+        weights?.append(exercise?.usesBodyweight == true && bodyWeight != 0 ? bodyWeight : nil)
+        time?.append(nil)
+        intensity?.append(nil)
+        distance?.append(nil)
         markChanged()
     }
 
@@ -123,10 +130,10 @@ extension WorkoutExercise {
 
     // Doubles every entry (right and left) when switching to unilateral, keeps only the right side when switching back
     private func convertEntries(toUnilateral unilateral: Bool) {
-        func convert<T: Numeric>(_ values: [T]?) -> [T]? {
+        func convert<T: Numeric>(_ values: [T?]?) -> [T?]? {
             guard let values else { return nil }
             if unilateral {
-                return values.flatMap { [$0, 0] }
+                return values.flatMap { [$0, nil] }
             }
             return values.enumerated().filter { $0.offset % 2 == 0 }.map(\.element)
         }
@@ -138,15 +145,12 @@ extension WorkoutExercise {
         markChanged()
     }
 
-    // An entry is empty if no value was entered, the values not entered are 0. The weight of a bodyweight exercise
-    // starts with the bodyweight (in kilograms), so it counts as not entered as long as it wasn't changed.
+    // An entry is empty if no value was entered, an entered 0 counts. The weight of a bodyweight exercise starts with
+    // the bodyweight (in kilograms), so it counts as not entered as long as it wasn't changed.
     func isEntryEmpty(at index: Int, bodyWeight: Double) -> Bool {
         trackedMetrics.allSatisfy { metric in
-            let value = value(of: metric, at: index) ?? 0
-            if metric == .weights && exercise?.usesBodyweight == true && value == bodyWeight {
-                return true
-            }
-            return value == 0
+            guard let value = value(of: metric, at: index) else { return true }
+            return metric == .weights && exercise?.usesBodyweight == true && value == bodyWeight
         }
     }
 
@@ -166,41 +170,42 @@ extension WorkoutExercise {
     }
 
     // Reps and time are stored as Int, they are converted from and to Double so that all metrics can be edited the same way.
-    // Nil if the metric is not tracked or its array is shorter, as in synced or imported workouts.
+    // Nil if the value wasn't entered, the metric is not tracked or its array is shorter, as in synced or imported workouts.
     func value(of metric: SetMetric, at index: Int) -> Double? {
         switch metric {
-        case .reps: reps?[safe: index].map(Double.init)
-        case .weights: weights?[safe: index]
-        case .time: time?[safe: index].map(Double.init)
-        case .intensity: intensity?[safe: index]
-        case .distance: distance?[safe: index]
+        case .reps: (reps?[safe: index] ?? nil).map(Double.init)
+        case .weights: weights?[safe: index] ?? nil
+        case .time: (time?[safe: index] ?? nil).map(Double.init)
+        case .intensity: intensity?[safe: index] ?? nil
+        case .distance: distance?[safe: index] ?? nil
         }
     }
 
-    // Does nothing if the metric is not tracked. A shorter array of a synced or imported workout is filled up with zeros.
-    func setValue(_ value: Double, of metric: SetMetric, at index: Int) {
+    // Nil removes the value. Does nothing if the metric is not tracked. A shorter array of a synced or imported workout is
+    // filled up with empty entries.
+    func setValue(_ value: Double?, of metric: SetMetric, at index: Int) {
         switch metric {
-        case .reps: reps?.set(Int(value.rounded()), at: index, filling: 0)
-        case .weights: weights?.set(value, at: index, filling: 0)
-        case .time: time?.set(Int(value.rounded()), at: index, filling: 0)
-        case .intensity: intensity?.set(value, at: index, filling: 0)
-        case .distance: distance?.set(value, at: index, filling: 0)
+        case .reps: reps?.set(value.map { Int($0.rounded()) }, at: index, filling: nil)
+        case .weights: weights?.set(value, at: index, filling: nil)
+        case .time: time?.set(value.map { Int($0.rounded()) }, at: index, filling: nil)
+        case .intensity: intensity?.set(value, at: index, filling: nil)
+        case .distance: distance?.set(value, at: index, filling: nil)
         }
         markChanged()
         workout?.noteChange()
     }
 
-    // e.g. "R 10x, 50.0 kg" for the entry at the index, in the units the user picked. A metric whose array is shorter, as
-    // in synced or imported workouts, is left out.
+    // e.g. "R 10x, 50.0 kg" for the entry at the index, in the units the user picked. A value that wasn't entered is left
+    // out, "0x, 50.0 kg" is a failed attempt. "–" if nothing was entered.
     func entryDescription(at index: Int, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> String {
         var parts: [String] = []
-        if let reps = reps?[safe: index] { parts.append("\(reps)x") }
-        if let weight = weights?[safe: index] { parts.append(weightUnit.formatWeight(kilograms: weight)) }
-        if let time = time?[safe: index] { parts.append(StatsSummary.formatSetTime(seconds: time)) }
-        if let intensity = intensity?[safe: index] { parts.append(StatsSummary.formatIntensity(intensity)) }
-        if let distance = distance?[safe: index] { parts.append(distanceUnit.formatDistance(meters: distance)) }
+        if let reps = reps?[safe: index] ?? nil { parts.append("\(reps)x") }
+        if let weight = weights?[safe: index] ?? nil { parts.append(weightUnit.formatWeight(kilograms: weight)) }
+        if let time = time?[safe: index] ?? nil { parts.append(StatsSummary.formatSetTime(seconds: time)) }
+        if let intensity = intensity?[safe: index] ?? nil { parts.append(StatsSummary.formatIntensity(intensity)) }
+        if let distance = distance?[safe: index] ?? nil { parts.append(distanceUnit.formatDistance(meters: distance)) }
 
-        let description = parts.joined(separator: ", ")
+        let description = parts.isEmpty ? "–" : parts.joined(separator: ", ")
         if unilateral {
             return (index % 2 == 0 ? "R " : "L ") + description
         }

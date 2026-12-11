@@ -6,17 +6,22 @@ import { canRemoveSet, doneSetCount, doneSetsText, exercisesWithSetsText } from 
 
 describe("doneSetCount", () => {
   it("counts the sets with a value", () => {
-    const sets = makeWorkoutExercise({ reps: [10, 0, 8], weights: [50, 0, 0] });
+    const sets = makeWorkoutExercise({ reps: [10, null, 8], weights: [50, null, null] });
     expect(doneSetCount(sets, false, 0)).toBe(2);
   });
 
+  it("counts a failed attempt", () => {
+    const sets = makeWorkoutExercise({ reps: [0, null], weights: [100, null] });
+    expect(doneSetCount(sets, false, 0)).toBe(1);
+  });
+
   it("counts a unilateral set once if either side has a value", () => {
-    const sets = makeWorkoutExercise({ unilateral: true, reps: [10, 0, 0, 0, 0, 8], weights: [0, 0, 0, 0, 0, 0] });
+    const sets = makeWorkoutExercise({ unilateral: true, reps: [10, null, null, null, null, 8], weights: Array(6).fill(null) });
     expect(doneSetCount(sets, false, 0)).toBe(2);
   });
 
   it("doesn't count the bodyweight of a bodyweight exercise", () => {
-    const sets = makeWorkoutExercise({ reps: [0, 5], weights: [80, 80] });
+    const sets = makeWorkoutExercise({ reps: [null, 5], weights: [80, 80] });
     expect(doneSetCount(sets, true, 80)).toBe(1);
     expect(doneSetCount(sets, false, 80)).toBe(2);
   });

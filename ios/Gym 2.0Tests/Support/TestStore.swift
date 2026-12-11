@@ -11,13 +11,13 @@ import Foundation
 import SwiftData
 @testable import Gym_2_0
 
-/// The set arrays of a workout exercise, nil for the metrics that aren't tracked
+/// The set arrays of a workout exercise, nil for the metrics that aren't tracked. A nil inside of one wasn't entered.
 struct Sets {
-    var reps: [Int]? = nil
-    var weights: [Double]? = nil
-    var time: [Int]? = nil
-    var intensity: [Double]? = nil
-    var distance: [Double]? = nil
+    var reps: [Int?]? = nil
+    var weights: [Double?]? = nil
+    var time: [Int?]? = nil
+    var intensity: [Double?]? = nil
+    var distance: [Double?]? = nil
     var unilateral = false
 }
 

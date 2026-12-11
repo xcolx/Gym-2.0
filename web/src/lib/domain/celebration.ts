@@ -106,7 +106,7 @@ export function celebrationBadges(workout: WorkoutWithExercises, others: readonl
   const volumeOfWorkout = (w: WorkoutWithExercises) => w.workoutExercises.reduce((sum, we) => sum + volume(we), 0);
   const repsOfWorkout = (w: WorkoutWithExercises) => w.workoutExercises.reduce((sum, we) => sum + totalReps(we), 0);
   const distanceOfWorkout = (w: WorkoutWithExercises) =>
-    w.workoutExercises.reduce((sum, we) => sum + (we.distance?.reduce((total, meters) => total + meters, 0) ?? 0), 0);
+    w.workoutExercises.reduce((sum, we) => sum + (we.distance ?? []).reduce<number>((total, meters) => total + (meters ?? 0), 0), 0);
 
   // 🐳
   const volumeBefore = previous.reduce((sum, other) => sum + volumeOfWorkout(other), 0);

@@ -27,5 +27,9 @@ struct ExerciseStatsTests {
         #expect(ExerciseChartMetric.volume.value(of: sets, weightUnit: .metric, distanceUnit: .metric) == 800)
         #expect(ExerciseChartMetric.reps.value(of: sets, weightUnit: .metric, distanceUnit: .metric) == 15)
         #expect(ExerciseChartMetric.time.value(of: sets, weightUnit: .metric, distanceUnit: .metric) == nil)
+
+        // a failed attempt isn't the heaviest weight
+        let attempts = store.workout(exercises: [(bench, Sets(reps: [5, 0], weights: [100, 110]))]).workoutExercises[0]
+        #expect(ExerciseChartMetric.heaviest.value(of: attempts, weightUnit: .metric, distanceUnit: .metric) == 100)
     }
 }

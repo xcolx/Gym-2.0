@@ -34,7 +34,7 @@ web/
   public/                   manifest.webmanifest, icons/ (app icons for Android), images/ (bundled body images)
   src/
     proxy.ts                /api/:path* → BACKEND_URL/:path* at runtime (same-origin proxy, lib/backend-proxy.ts)
-    types/models.ts         the local data model, mirror of VersionedSchemaV3.swift (+ joined view types)
+    types/models.ts         the local data model, mirror of VersionedSchemaV4.swift (+ joined view types)
     app/                    routes (App Router). Every data page is a client component ("use client"). A page stays thin:
                             it reads its params and renders the screen component of components/<tab>/, which holds the
                             markup and gets its state, data access and actions from a hook next to it (use-*.ts)
@@ -195,7 +195,8 @@ afterwards or store a chat with its new members, both through the sync engine.
 so a second account never mixes data and unpushed changes of a user stay until that user logs in again.
 `navigator.storage.persist()` is requested once per page load. If IndexedDB can't be opened (blocked storage, some
 private windows) `dbStore` is `"unavailable"` and the AppShell shows "Storage unavailable" instead of the app.
-Schema changes need a new `this.version(n).stores(...)` in `schema.ts` (never edit version 1 after release).
+Schema changes need a new `this.version(n)` in `schema.ts` (never edit a version after its release). Version 2 converts
+the 0 in the set arrays of version 1, which meant "not entered", to null.
 
 ## Auth and session (`lib/auth/session.ts`, `components/shell/AppShell.tsx`)
 
@@ -428,7 +429,7 @@ Workouts (`workouts.ts`):
 - `addExercisesToWorkout(workoutId, exerciseIds)` — appended with one empty set each.
 - `removeExerciseFromWorkout(workoutExerciseId)` — pending deletion, following indexes move up (not marked).
 - `reorderWorkoutExercises(workoutId, orderedIds)` / `moveWorkoutExercise(workoutId, from, to)` — marks moved rows.
-- `addSet(id)`, `removeLastSet(id)` (always keeps one set), `setSetValue(id, metric, entryIndex, value)` (stored units, reps/time rounded), `setUnilateral(id, unilateral)` (converts entries).
+- `addSet(id)`, `removeLastSet(id)` (always keeps one set), `setSetValue(id, metric, entryIndex, value)` (stored units, reps/time rounded, null removes the value), `setUnilateral(id, unilateral)` (converts entries).
 - `importWorkouts(workouts: ImportedWorkout[])` — finished workouts from an import file (validation is the feature's job, see WorkoutFile.swift).
 
 Schemes (`schemes.ts`):
@@ -631,12 +632,12 @@ One implementation each, used by every tab. Overlays render into the body (`Port
 - `format.ts` (DateFormatting.swift): `formatDate` (dd.MM.yy), `formatMonthYear`, `timeFromDate` (HH:mm), `startOfWeek`, `firstWeekday`, `roundHalfAwayFromZero`,
   `appLocale()` (English with the browser's region), `characterCount` (unicode scalars like the server's limits), `prefixCharacters` (grapheme clusters like Swift's `prefix`).
 - `relative-date.ts`: `formatRelativeNamed(date, now?)` (`.relative(presentation: .named)`).
-- `set-input.ts` (NumberInsertView): `parseSetInput`, `formatSetInput`, `displaySetInput`, `setInputChange`, `setInputHeader`, `setLabel`, `toggleSign`, `secondsFromText`.
+- `set-input.ts` (NumberInsertView): `isWithoutValue` (an empty field removes the value, "0" is one), `parseSetInput`, `formatSetInput`, `displaySetInput`, `setInputChange`, `setInputHeader`, `setLabel`, `toggleSign`, `secondsFromText`.
 - Screens: `stats-screens.ts`, `muscle-distribution.ts`, `muscle-mask.ts`, `workout-file.ts` (WorkoutFile.swift import/export),
   `legacy-workout-import.ts` (LegacyWorkoutImport.swift: the CSV of earlier versions with the exercises matched by name),
   `exercise-form.ts` (CreateExerciseView), `stopwatch.ts`, `celebration.ts`, `chat-feature.ts` (chat views), `location.ts` (location messages: maps links, accuracy limits), `inline-markdown.ts`,
   `ai-chat.ts` (AIChatViewModel), `image-size.ts`, `profile-image-crop.ts`, `printf.ts`.
-- `workout-exercise.ts` (WorkoutExercise+Helpers): set arrays — `entryCount`, `numberOfSets`, `totalReps`, `volume`, `trackedMetrics`, `startSets`, `appendEntry`, `removeEntry`, `convertEntries`, `valueOf`, `withValue`, `isEntryEmpty`, `entryDescription`.
+- `workout-exercise.ts` (WorkoutExercise+Helpers): set arrays (null is a value that wasn't entered, 0 is a value) — `isFailedAttempt` (0 reps entered, never a personal record), `defaultWeight`, `entryCount`, `numberOfSets`, `totalReps`, `volume`, `trackedMetrics`, `startSets`, `appendEntry`, `removeEntry`, `convertEntries`, `valueOf`, `withValue`, `isEntryEmpty`, `entryDescription`.
 - `workout.ts` (Workout+Helpers): `musclesTrained` (3x secondary = primary only with `promoteSecondaryMuscles`, which the suggestion passes and Home doesn't), `musclesTrainedInWorkout`, `isInCurrentWeek`, `planFinishWorkout`, `MAX_WORKOUT_NAME_LENGTH`.
 - `exercise.ts` (Exercise+Helpers): reference lookups, `exerciseUsesBodyweight`, `exerciseCanEdit`, `exerciseCanChangeTrackedMetrics`, `EXERCISE_LIMITS`, `BODYWEIGHT_EQUIPMENT_NAMES`.
 - `set-metric.ts` (SetMetric): names, input ranges, server ranges.
@@ -696,7 +697,7 @@ backend, also offline. What is still different from iOS or left to do:
 
 | iOS (`ios/Gym 2.0/`) | web (`web/src/`) |
 | --- | --- |
-| Core/Persistence/Schema/VersionedSchemaV3.swift, Typealiases.swift | types/models.ts, lib/db/schema.ts |
+| Core/Persistence/Schema/VersionedSchemaV4.swift, Typealiases.swift | types/models.ts, lib/db/schema.ts |
 | Core/Persistence/CustomContainer.swift | lib/db/connection.ts |
 | Core/Persistence/Extensions/Exercise+Helpers.swift | lib/domain/exercise.ts, set-metric.ts, lib/repo/hooks.ts (`useExerciseInUse`) |
 | Core/Persistence/Extensions/Workout+Helpers.swift | lib/domain/workout.ts, lib/repo/workouts.ts |

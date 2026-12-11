@@ -56,7 +56,7 @@ enum CelebrationBadges {
             Double(workout.workoutExercises.reduce(0) { $0 + $1.totalReps })
         }
         func distance(of workout: Workout) -> Double {
-            workout.workoutExercises.reduce(0) { $0 + ($1.distance?.reduce(0, +) ?? 0) }
+            workout.workoutExercises.reduce(0) { $0 + ($1.distance ?? []).reduce(0) { $0 + ($1 ?? 0) } }
         }
 
         // 🐳

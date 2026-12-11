@@ -394,7 +394,7 @@ extension GlobalStateTests {
             #expect(SyncTime.allCases.allSatisfy { SyncTime.get($0) == "t2" })
             #expect(backend.requests("GET", "/workouts").isEmpty)
             let query = backend.requests("GET", "/workouts/delta").first?.url.query(percentEncoded: true)
-            #expect(query == "last_sync_time=t0%2B00:00")
+            #expect(query == "last_sync_time=t0%2B00:00&nullable_sets=true")
         }
 
         static let locationMessageJSON = #"{"id": 90, "chat_id": 4, "sender_id": 1, "created_at": "2026-10-15T12:00:00Z", "content": "📍 Location: 47.376900, 8.541700", "image_url": null, "latitude": 47.3769, "longitude": 8.5417}"#

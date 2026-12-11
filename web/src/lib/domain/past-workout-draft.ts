@@ -62,7 +62,7 @@ export function changingRow(
 }
 
 /** One more set with the given weight, two entries (right and left) for unilateral exercises */
-export function addSetChanges(row: WorkoutExerciseWithExercise, weight: number): RowChanges {
+export function addSetChanges(row: WorkoutExerciseWithExercise, weight: number | null): RowChanges {
   const once = appendEntry(row, weight);
   return row.unilateral ? appendEntry(once, weight) : once;
 }
@@ -74,12 +74,12 @@ export function removeLastSetChanges(row: WorkoutExerciseWithExercise): RowChang
   return count <= 1 ? null : removeEntry(row, count - 1);
 }
 
-/** The value of one entry, null if the metric isn't tracked or the entry doesn't exist */
+/** The value of one entry (null removes it), null if the metric isn't tracked or the entry doesn't exist */
 export function setValueChanges(
   row: WorkoutExerciseWithExercise,
   metric: SetMetric,
   entryIndex: number,
-  value: number,
+  value: number | null,
 ): RowChanges {
   if (!row[metric] || entryIndex < 0 || entryIndex >= entryCount(row)) return null;
   return withValue(row, metric, entryIndex, value);

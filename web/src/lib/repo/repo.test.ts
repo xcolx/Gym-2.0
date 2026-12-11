@@ -90,8 +90,8 @@ describe("workouts", () => {
     const loaded = (await workoutWithExercises(db, workout.id))!;
     expect(loaded).toMatchObject({ name: "Pull", inProgress: true, syncState: "created", duration: 0 });
     expect(loaded.workoutExercises.map((we) => [we.exercise?.name, we.index, we.reps, we.weights])).toEqual([
-      ["Bench Press", 0, [0], [0]],
-      ["Pull Ups", 1, [0], [80]],
+      ["Bench Press", 0, [null], [null]],
+      ["Pull Ups", 1, [null], [80]],
     ]);
     expect(requestSync).toHaveBeenCalled();
   });
@@ -106,18 +106,31 @@ describe("workouts", () => {
     await setSetValue(we.id, "weights", 1, 62.5);
     await setSetValue(we.id, "time", 0, 30);
     let row = (await db.workoutExercises.get(we.id))!;
-    expect(row).toMatchObject({ reps: [0, 8], weights: [0, 62.5], time: null, syncState: "updated" });
+    expect(row).toMatchObject({ reps: [null, 8], weights: [null, 62.5], time: null, syncState: "updated" });
 
     await setUnilateral(we.id, true);
     row = (await db.workoutExercises.get(we.id))!;
-    expect(row).toMatchObject({ unilateral: true, reps: [0, 0, 8, 0] });
+    expect(row).toMatchObject({ unilateral: true, reps: [null, null, 8, null] });
     await addSet(we.id);
     expect((await db.workoutExercises.get(we.id))!.reps).toHaveLength(6);
     await removeLastSet(we.id);
     await removeLastSet(we.id);
     await removeLastSet(we.id);
     // one set (two entries) always stays
-    expect((await db.workoutExercises.get(we.id))!.reps).toEqual([0, 0]);
+    expect((await db.workoutExercises.get(we.id))!.reps).toEqual([null, null]);
+  });
+
+  it("stores 0 as a value and removes a value", async () => {
+    const workout = await startWorkout("Push", ["bench"]);
+    const [we] = (await workoutWithExercises(db, workout.id))!.workoutExercises;
+
+    await setSetValue(we.id, "reps", 0, 0);
+    expect((await db.workoutExercises.get(we.id))!.reps).toEqual([0]);
+    expect(await workoutHasEnteredValues(workout.id)).toBe(true);
+
+    await setSetValue(we.id, "reps", 0, null);
+    expect((await db.workoutExercises.get(we.id))!.reps).toEqual([null]);
+    expect(await workoutHasEnteredValues(workout.id)).toBe(false);
   });
 
   it("adds, moves and removes exercises", async () => {
@@ -205,14 +218,14 @@ describe("workouts", () => {
       name: "  Chest  ",
       workoutExercises: [
         { ...benchRow, reps: [12] },
-        { ...newWorkoutExercise(workout.id, bench, 1, 0), exercise: bench },
+        { ...newWorkoutExercise(workout.id, bench, 1, null), exercise: bench },
       ],
     });
     const saved = (await workoutWithExercises(db, workout.id))!;
     expect(saved).toMatchObject({ name: "Chest", syncState: "updated" });
     expect(saved.workoutExercises.map((we) => [we.exercise?.name, we.syncState, we.reps])).toEqual([
       ["Bench Press", "updated", [12]],
-      ["Bench Press", "created", [0]],
+      ["Bench Press", "created", [null]],
     ]);
     expect(await getPendingDeletions(db)).toEqual([{ kind: "workoutExercise", serverId: 91 }]);
   });

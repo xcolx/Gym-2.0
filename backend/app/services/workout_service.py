@@ -63,22 +63,42 @@ def _get_owned_workout_exercise(db: Session, user_id: int, workout_exercise_id: 
     return db_workout, db_workout_exercise
 
 
-def _map_workout_exercise(ex: WorkoutExercise) -> WorkoutExerciseResponse:
+def _sets_from_request(values: dict, nullable_sets: bool) -> dict:
+    """
+    The values of a request with the set arrays as they are stored, where None is a value that wasn't entered. Clients
+    without nullable_sets send 0 for it.
+    """
+    if nullable_sets:
+        return values
+    return {
+        field: [value or None for value in value_or_sets] if field in SET_FIELDS and value_or_sets else value_or_sets
+        for field, value_or_sets in values.items()
+    }
+
+
+def _sets_for_response(values: list | None, nullable_sets: bool) -> list | None:
+    """The counterpart of _sets_from_request: the released apps can't read a null inside of a set array."""
+    if nullable_sets or values is None:
+        return values
+    return [0 if value is None else value for value in values]
+
+
+def _map_workout_exercise(ex: WorkoutExercise, nullable_sets: bool) -> WorkoutExerciseResponse:
     return WorkoutExerciseResponse(
         id=ex.id,
         client_uuid=ex.client_uuid,
         exercise_id=ex.exercise_id,
         unilateral=ex.unilateral,
         index=ex.index,
-        reps=ex.reps,
-        weights=ex.weights,
-        time=ex.time,
-        intensity=ex.intensity,
-        distance=ex.distance
+        reps=_sets_for_response(ex.reps, nullable_sets),
+        weights=_sets_for_response(ex.weights, nullable_sets),
+        time=_sets_for_response(ex.time, nullable_sets),
+        intensity=_sets_for_response(ex.intensity, nullable_sets),
+        distance=_sets_for_response(ex.distance, nullable_sets)
     )
 
 
-def _map_workout(workout: Workout) -> WorkoutResponse:
+def _map_workout(workout: Workout, nullable_sets: bool) -> WorkoutResponse:
     return WorkoutResponse(
         id=workout.id,
         client_uuid=workout.client_uuid,
@@ -88,7 +108,7 @@ def _map_workout(workout: Workout) -> WorkoutResponse:
         in_progress=workout.in_progress,
         notes=workout.notes,
         # Sorted, since exercises created or moved in this session keep their position in the loaded collection
-        exercises=[_map_workout_exercise(ex) for ex in sorted(workout.exercises, key=lambda ex: ex.index)]
+        exercises=[_map_workout_exercise(ex, nullable_sets) for ex in sorted(workout.exercises, key=lambda ex: ex.index)]
     )
 
 
@@ -115,18 +135,18 @@ def _normalize_sets(exercise: Exercise, sets: dict) -> dict:
     return normalized
 
 
-def get_all_workouts(db: Session, user_id: int) -> WorkoutListResponse:
+def get_all_workouts(db: Session, user_id: int, nullable_sets: bool) -> WorkoutListResponse:
     # Taken before the query so that changes made while the query runs are included in the next delta
     sync_time = crud.get_sync_time(db)
     db_workouts = crud.get_all_workouts_for_user(db, user_id)
 
     return WorkoutListResponse(
-        workouts=[_map_workout(workout) for workout in db_workouts if workout.deleted_at is None],
+        workouts=[_map_workout(workout, nullable_sets) for workout in db_workouts if workout.deleted_at is None],
         sync_time=to_iso(sync_time)
     )
 
 
-def get_workout_delta(db: Session, user_id: int, last_sync_time: datetime) -> WorkoutDeltaResponse:
+def get_workout_delta(db: Session, user_id: int, last_sync_time: datetime, nullable_sets: bool) -> WorkoutDeltaResponse:
     # Taken before the query so that changes made while the query runs are included in the next delta
     current_sync_time = crud.get_sync_time(db)
     last_sync_time = check_last_sync_time(db, last_sync_time)
@@ -146,7 +166,7 @@ def get_workout_delta(db: Session, user_id: int, last_sync_time: datetime) -> Wo
 
         mapped_exercises = []
         if action != 2:
-            mapped_exercises = [_map_workout_exercise(ex) for ex in workout.exercises]
+            mapped_exercises = [_map_workout_exercise(ex, nullable_sets) for ex in workout.exercises]
 
         updates.append(
             SingleWorkoutDeltaResponse(
@@ -168,7 +188,7 @@ def get_workout_delta(db: Session, user_id: int, last_sync_time: datetime) -> Wo
     )
 
 
-def create_workout(db: Session, user_id: int, payload: CreateWorkoutRequest) -> WorkoutResponse:
+def create_workout(db: Session, user_id: int, payload: CreateWorkoutRequest, nullable_sets: bool) -> WorkoutResponse:
     """
     If the user already created a workout with the same client UUID, that workout is returned instead.
     """
@@ -177,14 +197,14 @@ def create_workout(db: Session, user_id: int, payload: CreateWorkoutRequest) -> 
         crud.lock_user(db, user_id)
         existing_workout = crud.get_workout_by_client_uuid(db, user_id, payload.client_uuid)
         if existing_workout:
-            return _map_workout(existing_workout)
+            return _map_workout(existing_workout, nullable_sets)
 
     sets_by_exercise = []
     for exercise in payload.exercises:
         db_exercise = exercise_crud.get_usable_exercise_by_id(db, exercise.exercise_id, user_id)
         if not db_exercise:
             raise ExerciseNotFoundError(f"Exercise with ID {exercise.exercise_id} not found.")
-        sets_by_exercise.append((exercise, _normalize_sets(db_exercise, exercise.model_dump())))
+        sets_by_exercise.append((exercise, _normalize_sets(db_exercise, _sets_from_request(exercise.model_dump(), nullable_sets))))
 
     db_workout = crud.create_workout(
         db=db,
@@ -212,10 +232,10 @@ def create_workout(db: Session, user_id: int, payload: CreateWorkoutRequest) -> 
         )
     db.flush()
 
-    return _map_workout(db_workout)
+    return _map_workout(db_workout, nullable_sets)
 
 
-def _create_workout_exercise(db: Session, user_id: int, db_workout: Workout, change: CreateWorkoutExerciseChange) -> None:
+def _create_workout_exercise(db: Session, user_id: int, db_workout: Workout, change: CreateWorkoutExerciseChange, nullable_sets: bool) -> None:
     """
     Exercises at or after the index are moved back by one. If the workout already contains an exercise with the same
     client UUID, nothing is changed.
@@ -228,7 +248,7 @@ def _create_workout_exercise(db: Session, user_id: int, db_workout: Workout, cha
     db_exercise = exercise_crud.get_usable_exercise_by_id(db, change.exercise_id, user_id)
     if not db_exercise:
         raise ExerciseNotFoundError(f"Exercise with ID {change.exercise_id} not found.")
-    sets = _normalize_sets(db_exercise, change.model_dump())
+    sets = _normalize_sets(db_exercise, _sets_from_request(change.model_dump(), nullable_sets))
 
     existing_exercises = db_workout.exercises
     if len(existing_exercises) >= MAX_EXERCISES:
@@ -256,7 +276,7 @@ def _create_workout_exercise(db: Session, user_id: int, db_workout: Workout, cha
     db.flush()
 
 
-def update_workout(db: Session, user_id: int, workout_id: int, payload: UpdateWorkoutRequest) -> WorkoutResponse:
+def update_workout(db: Session, user_id: int, workout_id: int, payload: UpdateWorkoutRequest, nullable_sets: bool) -> WorkoutResponse:
     """
     First its fields, then the changes to its exercises in the given order. The workout is locked, so that concurrent
     changes to the exercise order are serialized.
@@ -273,14 +293,14 @@ def update_workout(db: Session, user_id: int, workout_id: int, payload: UpdateWo
 
     for change in payload.exercise_changes:
         if isinstance(change, CreateWorkoutExerciseChange):
-            _create_workout_exercise(db, user_id, db_workout, change)
+            _create_workout_exercise(db, user_id, db_workout, change, nullable_sets)
         else:
-            _update_workout_exercise(db, user_id, db_workout, change)
+            _update_workout_exercise(db, user_id, db_workout, change, nullable_sets)
 
-    return _map_workout(db_workout)
+    return _map_workout(db_workout, nullable_sets)
 
 
-def _update_workout_exercise(db: Session, user_id: int, db_workout: Workout, change: UpdateWorkoutExerciseChange) -> None:
+def _update_workout_exercise(db: Session, user_id: int, db_workout: Workout, change: UpdateWorkoutExerciseChange, nullable_sets: bool) -> None:
     """
     A changed index shifts the exercises in between. Exercises of other workouts are reported as not found.
     """
@@ -288,7 +308,7 @@ def _update_workout_exercise(db: Session, user_id: int, db_workout: Workout, cha
     if not db_workout_exercise:
         raise WorkoutExerciseNotFoundError(f"Workout exercise with ID {change.id} not found.")
 
-    changes = change.model_dump(exclude_unset=True, exclude={"op", "id"})
+    changes = _sets_from_request(change.model_dump(exclude_unset=True, exclude={"op", "id"}), nullable_sets)
 
     if "exercise_id" in changes or any(field in changes for field in SET_FIELDS):
         if "exercise_id" in changes:

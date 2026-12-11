@@ -11,7 +11,7 @@ import Foundation
 ///
 /// Every metric is only tracked by some exercises: an exercise that doesn't track it has nil instead of an array
 /// and is left out. Averages are per entry, so the right and the left side of a unilateral set count separately,
-/// and only over the entries in which the value was entered (not 0).
+/// and only over the entries in which the value was entered (not nil, an entered 0 counts).
 struct StatsSummary: Sendable {
 
     var workouts = 0
@@ -24,7 +24,8 @@ struct StatsSummary: Sendable {
     /// Sum of reps x weight, only of exercises that track both
     var volume = 0.0
     var weights = Metric()
-    /// The heaviest weight, with the most reps done with it (0 if the exercise doesn't track reps)
+    /// The heaviest weight, with the most reps done with it (0 if they weren't entered or the exercise doesn't track
+    /// them). A failed attempt (0 reps entered) is no record.
     var personalRecord: (weight: Double, reps: Int)?
     /// In seconds
     var time = Metric()
@@ -36,7 +37,7 @@ struct StatsSummary: Sendable {
         /// Whether any of the exercises tracks it
         var isTracked = false
         var total = 0.0
-        /// Entries with a value other than 0
+        /// Entries with an entered value, also 0
         var count = 0
         var max = 0.0
 
@@ -44,14 +45,14 @@ struct StatsSummary: Sendable {
             count > 0 ? total / Double(count) : nil
         }
 
-        fileprivate mutating func add<Value: BinaryInteger>(_ values: [Value]?) {
-            add(values?.map(Double.init))
+        fileprivate mutating func add<Value: BinaryInteger>(_ values: [Value?]?) {
+            add(values?.map { $0.map(Double.init) })
         }
 
-        fileprivate mutating func add(_ values: [Double]?) {
+        fileprivate mutating func add(_ values: [Double?]?) {
             guard let values else { return }
             isTracked = true
-            for value in values where value != 0 {
+            for case let value? in values {
                 total += value
                 count += 1
                 max = Swift.max(max, value)
@@ -86,8 +87,8 @@ enum StatsCalculator {
             summary.volume += workoutExercise.volume
 
             if let weights = workoutExercise.weights {
-                for (index, weight) in weights.enumerated() where weight > 0 {
-                    let reps = workoutExercise.reps?[safe: index] ?? 0
+                for case let (index, weight?) in weights.enumerated() where weight > 0 && !workoutExercise.isFailedAttempt(at: index) {
+                    let reps = (workoutExercise.reps?[safe: index] ?? nil) ?? 0
                     if let record = summary.personalRecord, weight < record.weight || (weight == record.weight && reps <= record.reps) {
                         continue
                     }
@@ -146,7 +147,7 @@ extension StatsSummary {
         "lvl " + UnitSystem.number(intensity, maxDecimals: 1)
     }
 
-    /// e.g. "10x 100.0 kg", or only the weight if the exercise doesn't track reps
+    /// e.g. "10x 100.0 kg", or only the weight without reps
     static func formatRecord(_ record: (weight: Double, reps: Int), unit: UnitSystem) -> String {
         let weight = unit.formatWeight(kilograms: record.weight)
         return record.reps > 0 ? "\(record.reps)x \(weight)" : weight

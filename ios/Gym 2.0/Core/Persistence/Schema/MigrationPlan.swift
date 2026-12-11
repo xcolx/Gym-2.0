@@ -59,9 +59,22 @@ enum MyMigrationPlan: SchemaMigrationPlan {
         didMigrate: nil
     )
 
-    // Only optional properties were added (the locations of the chats and the notes of the workouts)
-    static let migrateV3toV4 = MigrationStage.lightweight(
+    // Optional properties were added (the locations of the chats and the notes of the workouts), and the set arrays can
+    // contain nil (their attributes are only renamed, see WorkoutExercise.storedReps). In V3 every 0 was a value that
+    // wasn't entered, the server converted its rows the same way. The sync state stays, there is nothing to push.
+    static let migrateV3toV4 = MigrationStage.custom(
         fromVersion: VersionedSchemaV3.self,
-        toVersion: VersionedSchemaV4.self
+        toVersion: VersionedSchemaV4.self,
+        willMigrate: nil,
+        didMigrate: { context in
+            for workoutExercise in try context.fetch(FetchDescriptor<VersionedSchemaV4.WorkoutExercise>()) {
+                workoutExercise.reps = workoutExercise.reps?.map { $0 == 0 ? nil : $0 }
+                workoutExercise.weights = workoutExercise.weights?.map { $0 == 0 ? nil : $0 }
+                workoutExercise.time = workoutExercise.time?.map { $0 == 0 ? nil : $0 }
+                workoutExercise.intensity = workoutExercise.intensity?.map { $0 == 0 ? nil : $0 }
+                workoutExercise.distance = workoutExercise.distance?.map { $0 == 0 ? nil : $0 }
+            }
+            try context.save()
+        }
     )
 }

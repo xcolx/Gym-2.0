@@ -155,7 +155,7 @@ describe("progress chart (ExerciseChartMetric)", () => {
   });
 
   it("takes one value per time the exercise was done, in the units of the user", () => {
-    const sets = makeWorkoutExercise({ reps: [10, 8], weights: [60, 100], time: [90, 30], intensity: [0, 6], distance: [1000, 500] });
+    const sets = makeWorkoutExercise({ reps: [10, 8], weights: [60, 100], time: [90, 30], intensity: [null, 6], distance: [1000, 500] });
     expect(chartValue(sets, "heaviest", metric)).toBe(100);
     expect(chartValue(sets, "heaviest", { ...metric, weightUnit: UnitSystem.imperial })).toBeCloseTo(220.46, 1);
     expect(chartValue(sets, "volume", metric)).toBe(1400);
@@ -163,7 +163,14 @@ describe("progress chart (ExerciseChartMetric)", () => {
     expect(chartValue(sets, "time", metric)).toBe(2);
     expect(chartValue(sets, "intensity", metric)).toBe(6);
     expect(chartValue(sets, "distance", metric)).toBe(1500);
-    expect(chartValue(makeWorkoutExercise({ reps: [0], weights: [0] }), "heaviest", metric)).toBeNull();
+    expect(chartValue(makeWorkoutExercise({ reps: [null], weights: [null] }), "heaviest", metric)).toBeNull();
+  });
+
+  it("leaves the weight of a failed attempt out, and averages an entered 0", () => {
+    expect(chartValue(makeWorkoutExercise({ reps: [5, 0], weights: [100, 120] }), "heaviest", metric)).toBe(100);
+    expect(chartValue(makeWorkoutExercise({ reps: [0], weights: [120] }), "heaviest", metric)).toBeNull();
+    expect(chartValue(makeWorkoutExercise({ reps: [null], weights: [120] }), "heaviest", metric)).toBe(120);
+    expect(chartValue(makeWorkoutExercise({ intensity: [0, 6] }), "intensity", metric)).toBe(3);
   });
 
   it("starts the periods months or a year back", () => {
@@ -186,5 +193,16 @@ describe("personalRecordSet (ExerciseHistoryCard.recordSet)", () => {
       index: 1,
     });
     expect(personalRecordSet(bench, [], summaryOfWorkoutExercises([]))).toBeNull();
+  });
+
+  it("doesn't mark a failed attempt", () => {
+    // a set whose reps weren't entered has 0 reps in the record too
+    const history = [
+      makeWorkoutExercise({ id: "newer", reps: [null], weights: [100] }),
+      makeWorkoutExercise({ id: "older", reps: [0], weights: [100] }),
+    ];
+    expect(personalRecordSet(bench, history, summaryOfWorkoutExercises(history))).toEqual({ workoutExerciseId: "newer", index: 0 });
+    const failed = [makeWorkoutExercise({ reps: [0], weights: [100] })];
+    expect(personalRecordSet(bench, failed, summaryOfWorkoutExercises(failed))).toBeNull();
   });
 });

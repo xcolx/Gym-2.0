@@ -78,7 +78,7 @@ describe("distributionRows (DistributionByMuscleView.rows)", () => {
 describe("past workout (PastWorkoutDetailView)", () => {
   const workout = makeWorkoutWithExercises({ name: "Push", date: new Date(2026, 9, 12, 18, 0), duration: 75 }, [
     [bench, { reps: [10, 8], weights: [60, 62.5] }],
-    [rowing, { time: [480, 0], intensity: [7.5, 0], distance: [2000, 1500] }],
+    [rowing, { time: [480, null], intensity: [7.5, null], distance: [2000, 1500] }],
   ]);
 
   it("shows the lines of the metrics tracked in the workout", () => {
@@ -93,7 +93,7 @@ describe("past workout (PastWorkoutDetailView)", () => {
       { title: "Distance", value: "3.5 km" },
     ]);
     const onlyRowing = makeWorkoutWithExercises({ duration: 20 }, [
-      [rowing, { time: [0], intensity: [0], distance: [0] }],
+      [rowing, { time: [null], intensity: [null], distance: [null] }],
     ]);
     expect(
       pastWorkoutSummaryLines(onlyRowing, metric)
@@ -130,8 +130,8 @@ describe("exercise stats (ExercisesStatsView, ExercisesStatsDetailView)", () => 
         workoutId: "a",
         reps: null,
         weights: null,
-        time: [480, 0],
-        intensity: [7.5, 0],
+        time: [480, null],
+        intensity: [7.5, null],
         distance: [2000, 1500],
       }),
     ];

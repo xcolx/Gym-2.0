@@ -76,6 +76,25 @@ extension GlobalStateTests {
             #expect(!LegacyV2Data.exists)
         }
 
+        @Test func storesZeroAndNotEnteredApart() throws {
+            defer { cleanUp() }
+            do {
+                let container = try openCurrent()
+                let workout = Workout(name: "Legs")
+                let exercise = Exercise(name: "Squat", muscleGroupId: 1, equipmentId: 1)
+                container.mainContext.insert(workout)
+                container.mainContext.insert(exercise)
+                container.mainContext.insert(WorkoutExercise(workout: workout, exercise: exercise, index: 0, reps: [0, nil], weights: [nil, 0], intensity: [-1.5, nil]))
+                try container.mainContext.save()
+            }
+            let reopened = try openCurrent()
+            let workoutExercise = try #require(try reopened.mainContext.fetchAll(WorkoutExercise.self).first)
+            #expect(workoutExercise.reps == [0, nil])
+            #expect(workoutExercise.weights == [nil, 0])
+            #expect(workoutExercise.intensity == [-1.5, nil])
+            #expect(workoutExercise.time == nil)
+        }
+
         @Test func migratesAV3StoreToV4AndKeepsTheChatsAndWorkouts() throws {
             defer { cleanUp() }
             try create(VersionedSchemaV3.self) { context in
@@ -83,7 +102,13 @@ extension GlobalStateTests {
                 chat.input = "Draft"
                 context.insert(chat)
                 context.insert(VersionedSchemaV3.Message(serverId: 10, chat: chat, senderId: 1, createdAt: isoDate("2026-10-01T09:00:00Z"), content: "Hi"))
-                context.insert(VersionedSchemaV3.Workout(name: "Legs"))
+                let workout = VersionedSchemaV3.Workout(name: "Legs")
+                context.insert(workout)
+                let squat = VersionedSchemaV3.Exercise(name: "Squat", muscleGroupId: 1, equipmentId: 1)
+                context.insert(squat)
+                let workoutExercise = VersionedSchemaV3.WorkoutExercise(workout: workout, exercise: squat, index: 0, reps: [5, 0], weights: [100, 0])
+                workoutExercise.syncState = .synced
+                context.insert(workoutExercise)
             }
 
             // The container is kept: a context without its container crashes on the first fetch
@@ -99,6 +124,12 @@ extension GlobalStateTests {
             #expect(workouts.map(\.name) == ["Legs"])
             // added in V4, empty for the workouts of V3
             #expect(workouts.first?.notes == nil)
+            // the values that weren't entered were 0 in V3
+            let workoutExercise = try #require(workouts.first?.workoutExercises.first)
+            #expect(workoutExercise.reps == [5, nil])
+            #expect(workoutExercise.weights == [100, nil])
+            #expect(workoutExercise.time == nil)
+            #expect(workoutExercise.syncState == .synced)
             #expect(!LegacyV2Data.exists)
         }
 

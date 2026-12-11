@@ -68,9 +68,9 @@ describe("paths and methods", () => {
     ["equipment", () => exerciseApi.equipment(), "GET", "/api/v1/exercises/equipment"],
     ["muscle groups", () => exerciseApi.muscleGroups(), "GET", "/api/v1/exercises/muscle-groups"],
     ["muscles", () => exerciseApi.muscles(), "GET", "/api/v1/exercises/muscles"],
-    ["workouts", () => workoutApi.all(), "GET", "/api/v1/workouts"],
-    ["workout delta", () => workoutApi.changes("t"), "GET", "/api/v1/workouts/delta?last_sync_time=t"],
-    ["update workout", () => workoutApi.update(3, { name: "Legs" }), "PATCH", "/api/v1/workouts/3"],
+    ["workouts", () => workoutApi.all(), "GET", "/api/v1/workouts?nullable_sets=true"],
+    ["workout delta", () => workoutApi.changes("t"), "GET", "/api/v1/workouts/delta?last_sync_time=t&nullable_sets=true"],
+    ["update workout", () => workoutApi.update(3, { name: "Legs" }), "PATCH", "/api/v1/workouts/3?nullable_sets=true"],
     ["delete workout", () => workoutApi.delete(3), "DELETE", "/api/v1/workouts/3"],
     ["delete workout exercise", () => workoutApi.deleteExercise(8), "DELETE", "/api/v1/workout-exercises/8"],
     ["schemes", () => workoutSchemeApi.all(), "GET", "/api/v1/workout-schemes"],
@@ -114,15 +114,15 @@ describe("JSON bodies", () => {
       inProgress: false,
       exerciseChanges: [
         { op: "create", clientUuid: "u", exerciseId: 1, unilateral: false, index: 0, reps: [5], weights: null, time: null, intensity: null, distance: null },
-        { op: "update", id: 8, index: 1, reps: [8, 8] },
+        { op: "update", id: 8, index: 1, reps: [0, null] },
       ],
     });
-    expect(request()).toMatchObject({ url: "/api/v1/workouts/3", method: "PATCH" });
+    expect(request()).toMatchObject({ url: "/api/v1/workouts/3?nullable_sets=true", method: "PATCH" });
     expect(json()).toEqual({
       in_progress: false,
       exercise_changes: [
         { op: "create", client_uuid: "u", exercise_id: 1, unilateral: false, index: 0, reps: [5] },
-        { op: "update", id: 8, index: 1, reps: [8, 8] },
+        { op: "update", id: 8, index: 1, reps: [0, null] },
       ],
     });
   });

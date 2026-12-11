@@ -10,7 +10,8 @@ import Foundation
 // Mirrors backend/app/schemas/workouts.py
 //
 // Sets are stored per metric: reps[i], weights[i], ... belong to set i. A metric the exercise doesn't track is nil,
-// a tracked metric has a value for every set.
+// a tracked metric has an entry for every set: nil if no value was entered, 0 is a value like any other. The server only
+// sends and accepts it like this with nullable_sets, see WorkoutService.
 
 // MARK: - Responses
 
@@ -37,13 +38,13 @@ struct WorkoutExerciseDTO: Decodable, Identifiable, Equatable {
     let unilateral: Bool
     let index: Int
 
-    let reps: [Int]?
-    let weights: [Double]?
+    let reps: [Int?]?
+    let weights: [Double?]?
     /// In seconds.
-    let time: [Int]?
-    let intensity: [Double]?
+    let time: [Int?]?
+    let intensity: [Double?]?
     /// In meters.
-    let distance: [Double]?
+    let distance: [Double?]?
 }
 
 struct WorkoutListDTO: Decodable {
@@ -109,11 +110,11 @@ struct WorkoutExerciseDraft: Codable, Equatable {
     var unilateral: Bool = false
     var index: Int
 
-    var reps: [Int]? = nil
-    var weights: [Double]? = nil
-    var time: [Int]? = nil
-    var intensity: [Double]? = nil
-    var distance: [Double]? = nil
+    var reps: [Int?]? = nil
+    var weights: [Double?]? = nil
+    var time: [Int?]? = nil
+    var intensity: [Double?]? = nil
+    var distance: [Double?]? = nil
 }
 
 /// Only the fields that are set are changed.
@@ -134,11 +135,11 @@ struct WorkoutExerciseUpdate: Codable, Equatable {
     /// The other exercises of the workout are shifted accordingly.
     var index: Int?
 
-    var reps: [Int]?
-    var weights: [Double]?
-    var time: [Int]?
-    var intensity: [Double]?
-    var distance: [Double]?
+    var reps: [Int?]?
+    var weights: [Double?]?
+    var time: [Int?]?
+    var intensity: [Double?]?
+    var distance: [Double?]?
 }
 
 /// The body of PATCH /workouts/{id}: the fields of `workout` that are set, plus the changes of its exercises. The

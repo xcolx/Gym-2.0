@@ -78,8 +78,8 @@ describe("the exercises of the draft", () => {
 describe("the sets of a draft row", () => {
   it("adds one entry, two for unilateral exercises", () => {
     const [benchRow, , curlRow] = workout().workoutExercises;
-    expect(addSetChanges(benchRow, 70)).toMatchObject({ reps: [10, 8, 0], weights: [60, 60, 70] });
-    expect(addSetChanges(curlRow, 0)).toMatchObject({ reps: [12, 12, 0, 0], weights: [10, 10, 0, 0] });
+    expect(addSetChanges(benchRow, 70)).toMatchObject({ reps: [10, 8, null], weights: [60, 60, 70] });
+    expect(addSetChanges(curlRow, null)).toMatchObject({ reps: [12, 12, null, null], weights: [10, 10, null, null] });
   });
 
   it("removes the last set but never the only one", () => {
@@ -96,6 +96,8 @@ describe("the sets of a draft row", () => {
   it("sets a value of an existing entry of a tracked metric", () => {
     const [benchRow] = workout().workoutExercises;
     expect(setValueChanges(benchRow, "reps", 1, 9)).toMatchObject({ reps: [10, 9] });
+    expect(setValueChanges(benchRow, "reps", 1, 0)).toMatchObject({ reps: [10, 0] });
+    expect(setValueChanges(benchRow, "reps", 1, null)).toMatchObject({ reps: [10, null] });
     expect(setValueChanges(benchRow, "reps", 2, 9)).toBeNull();
     expect(setValueChanges(benchRow, "reps", -1, 9)).toBeNull();
     expect(setValueChanges(benchRow, "time", 0, 9)).toBeNull();

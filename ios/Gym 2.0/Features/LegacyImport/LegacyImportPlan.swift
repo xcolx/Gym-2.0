@@ -76,7 +76,7 @@ struct LegacyImportPlan {
     private struct Tracking {
         var reps = true
         var weights = true
-        // V2 didn't have these, they are imported as 0
+        // V2 didn't have these, they are imported without a value
         var time = false
         var intensity = false
         var distance = false
@@ -212,15 +212,16 @@ struct LegacyImportPlan {
                 }
 
                 references.append(reference)
+                // V2 stored 0 for a value that wasn't entered
                 drafts.append(WorkoutExerciseDraft(
                     exerciseId: 0,
                     unilateral: legacyExercise.unilateral,
                     index: drafts.count,
-                    reps: tracking.reps ? reps : nil,
-                    weights: tracking.weights ? weights : nil,
-                    time: tracking.time ? Array(repeating: 0, count: setCount) : nil,
-                    intensity: tracking.intensity ? Array(repeating: 0, count: setCount) : nil,
-                    distance: tracking.distance ? Array(repeating: 0, count: setCount) : nil
+                    reps: tracking.reps ? reps.map { $0 == 0 ? nil : $0 } : nil,
+                    weights: tracking.weights ? weights.map { $0 == 0 ? nil : $0 } : nil,
+                    time: tracking.time ? Array(repeating: nil, count: setCount) : nil,
+                    intensity: tracking.intensity ? Array(repeating: nil, count: setCount) : nil,
+                    distance: tracking.distance ? Array(repeating: nil, count: setCount) : nil
                 ))
             }
             guard drafts.count == sorted.count else { continue }

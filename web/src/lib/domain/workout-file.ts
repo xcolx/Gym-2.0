@@ -74,6 +74,19 @@ export const NOT_A_LEGACY_FILE_MESSAGE = "This is not a CSV file exported from a
 
 const DEFAULT_WORKOUT_FILE_UNITS: WorkoutFileUnits = { weight: "kg", distance: "m", time: "s", duration: "min" };
 
+/** In version 1, a value that wasn't entered was 0 */
+const WORKOUT_FILE_VERSION = 2;
+
+/** For the files of the versions that stored 0 for a value that wasn't entered */
+const withoutZeros = (set: WorkoutFileSet): WorkoutFileSet => ({
+  side: set.side,
+  reps: set.reps || null,
+  weight: set.weight || null,
+  time: set.time || null,
+  intensity: set.intensity || null,
+  distance: set.distance || null,
+});
+
 const emptySet = (side: string | null = null): WorkoutFileSet => ({
   side,
   reps: null,
@@ -89,7 +102,7 @@ const emptySet = (side: string | null = null): WorkoutFileSet => ({
 export function workoutFileFromWorkouts(workouts: readonly WorkoutWithExercises[]): WorkoutFile {
   return {
     format: WORKOUT_FILE_FORMAT_NAME,
-    version: 1,
+    version: WORKOUT_FILE_VERSION,
     units: { ...DEFAULT_WORKOUT_FILE_UNITS },
     workouts: [...workouts]
       .sort((a, b) => a.date.getTime() - b.date.getTime())
@@ -409,7 +422,7 @@ export function workoutFileFromJson(text: string): WorkoutFile {
             unilateral: decodeBool(exercise.unilateral),
             sets: array(exercise.sets).map((setItem) => {
               const set = container(setItem);
-              return {
+              const values = {
                 side: optionalValue(set.side, decodeString),
                 reps: optionalValue(set.reps, decodeInt),
                 weight: optionalValue(set.weight, decodeDouble),
@@ -417,6 +430,7 @@ export function workoutFileFromJson(text: string): WorkoutFile {
                 intensity: optionalValue(set.intensity, decodeDouble),
                 distance: optionalValue(set.distance, decodeDouble),
               };
+              return version < 2 ? withoutZeros(values) : values;
             }),
           };
         }),
@@ -552,7 +566,7 @@ export function workoutFileFromCsv(text: string): WorkoutFile {
   } else {
     throw new WorkoutFileError(NOT_A_WORKOUT_FILE_MESSAGE);
   }
-  return { format: WORKOUT_FILE_FORMAT_NAME, version: 1, units: { ...DEFAULT_WORKOUT_FILE_UNITS }, workouts };
+  return { format: WORKOUT_FILE_FORMAT_NAME, version: WORKOUT_FILE_VERSION, units: { ...DEFAULT_WORKOUT_FILE_UNITS }, workouts };
 }
 
 /**
@@ -568,7 +582,7 @@ export function workoutFileFromLegacyCsv(text: string): WorkoutFile {
   }
   return {
     format: WORKOUT_FILE_FORMAT_NAME,
-    version: 1,
+    version: WORKOUT_FILE_VERSION,
     units: { ...DEFAULT_WORKOUT_FILE_UNITS },
     workouts: workoutsFromLegacyRows(rows.slice(1)),
   };
@@ -652,11 +666,14 @@ function workoutsFromLegacyRows(rows: string[][]): WorkoutFileWorkout[] {
     const unilateral = cells[5] === "true";
     const reps = numbers(cells[6], parseSwiftInt);
     const weights = numbers(cells[7], parseSwiftDouble);
-    const sets = Array.from({ length: Math.max(reps.length, weights.length) }, (_, index) => ({
-      ...emptySet(unilateral ? (index % 2 === 0 ? "R" : "L") : null),
-      reps: index < reps.length ? reps[index] : null,
-      weight: index < weights.length ? weights[index] : null,
-    }));
+    const sets = Array.from({ length: Math.max(reps.length, weights.length) }, (_, index) =>
+      // the earlier versions stored 0 for a value that wasn't entered
+      withoutZeros({
+        ...emptySet(unilateral ? (index % 2 === 0 ? "R" : "L") : null),
+        reps: index < reps.length ? reps[index] : null,
+        weight: index < weights.length ? weights[index] : null,
+      }),
+    );
     const list = exercisesByWorkout.get(id) ?? [];
     list.push({ index: parseSwiftInt(cells[8]) ?? 0, entry: { exercise: cells[4], unilateral, sets } });
     exercisesByWorkout.set(id, list);
@@ -777,16 +794,17 @@ function setValue(set: WorkoutFileSet, metric: SetMetric): number | null {
   }
 }
 
-/** Whether the server accepts the values the exercise tracks, a missing value is imported as 0 */
+/** Whether the server accepts the values the exercise tracks, they can be missing */
 function setFits(set: WorkoutFileSet, exercise: Exercise): boolean {
-  return exerciseTrackedMetrics(exercise).every((metric) =>
-    isInRange(setValue(set, metric) ?? 0, SET_METRIC_SERVER_RANGES[metric]),
-  );
+  return exerciseTrackedMetrics(exercise).every((metric) => {
+    const value = setValue(set, metric);
+    return value === null || isInRange(value, SET_METRIC_SERVER_RANGES[metric]);
+  });
 }
 
 /**
  * The workouts of the file to insert (`makeWorkouts(context:)`). Values the exercise doesn't track are left out,
- * tracked values missing in the file are 0. `existingWorkouts` are all local workouts, also the ones in progress.
+ * tracked values missing in the file stay null. `existingWorkouts` are all local workouts, also the ones in progress.
  */
 export function planWorkoutImport(
   file: WorkoutFile,
@@ -840,7 +858,7 @@ export function planWorkoutImport(
       continue;
     }
 
-    const values = (sets: WorkoutFileSet[], metric: SetMetric) => sets.map((set) => setValue(set, metric) ?? 0);
+    const values = (sets: WorkoutFileSet[], metric: SetMetric) => sets.map((set) => setValue(set, metric));
     plan.workouts.push({
       name,
       date: entry.date,

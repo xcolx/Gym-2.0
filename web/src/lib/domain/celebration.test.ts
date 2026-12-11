@@ -114,6 +114,11 @@ describe("celebrationBadges", () => {
     expect(celebrationBadges(ended, [...history, yesterday, ended])).toEqual(["⏳", "🏆", "🏆", "🌅", "🔥", "📏", "🏋️‍♂️", "📈"]);
   });
 
+  it("gives no trophy for a failed attempt at a record", () => {
+    expect(celebrationBadges(workout(22, [[bench, { reps: [5, 0], weights: [60, 120] }]], 30), history)).toEqual([]);
+    expect(celebrationBadges(workout(22, [[bench, { reps: [5, 1], weights: [60, 120] }]], 30), history)).toContain("🏆");
+  });
+
   it("gives a whale when the total volume passes another 150 tons", () => {
     const heavy = workout(2, [[squat, { reps: [100], weights: [1490] }]], 30); // 149 t
     expect(celebrationBadges(workout(22, [[bench, { reps: [1], weights: [10] }]], 5), [heavy])).toEqual([]);

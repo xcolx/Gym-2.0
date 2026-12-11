@@ -273,15 +273,21 @@ struct NumberInsertView: View {
         metric == .reps ? .numberPad : .decimalPad
     }
 
-    // Takes the entered text over if it is valid, otherwise the field shows the stored value again.
-    // An empty field and partial input like "-" or "1:" are kept as they are.
+    // Takes the entered text over if it is valid, otherwise the field shows the stored value again. An empty field
+    // removes the value, 0 is a value. Partial input like "-" or "1:" is kept as it is.
     func textChanged(_ metric: SetMetric, set: Int) {
         guard !workoutExercise.isGone, let text = strings[metric]?[safe: set], workoutExercise.tracks(metric) else { return }
 
-        if let value = parse(text, metric: metric), metric.range.contains(value) {
+        let stored = workoutExercise.value(of: metric, at: set)
+        if isWithoutValue(text, metric: metric) {
+            if stored != nil {
+                workoutExercise.setValue(nil, of: metric, at: set)
+            }
+        } else if let value = parse(text, metric: metric), metric.range.contains(value) {
             // Not set again for the value that is shown, e.g. right after setStrings formatted it
-            if parse(format(workoutExercise.value(of: metric, at: set) ?? 0, metric: metric), metric: metric) != value {
-                workoutExercise.setValue(value, of: metric, at: set)
+            if stored.flatMap({ parse(format($0, metric: metric), metric: metric) }) != value {
+                // "-0" on the way to "-0.5" is 0
+                workoutExercise.setValue(value == 0 ? 0 : value, of: metric, at: set)
             }
         } else {
             showStoredValue(Field(metric: metric, set: set))
@@ -292,8 +298,23 @@ struct NumberInsertView: View {
     func showStoredValue(_ field: Field) {
         // e.g. the field loses the focus because its exercise was deleted
         guard !workoutExercise.isGone, strings[field.metric]?.indices.contains(field.set) == true,
-              let stored = workoutExercise.value(of: field.metric, at: field.set) else { return }
-        strings[field.metric]?[field.set] = stored != 0 ? format(stored, metric: field.metric) : ""
+              workoutExercise.tracks(field.metric) else { return }
+        strings[field.metric]?[field.set] = storedText(field.metric, set: field.set)
+    }
+
+    // Empty if no value was entered, an entered 0 is shown
+    func storedText(_ metric: SetMetric, set: Int) -> String {
+        workoutExercise.value(of: metric, at: set).map { format($0, metric: metric) } ?? ""
+    }
+
+    // An empty field, or only the first character of a value: the sign of an intensity or the point of a time
+    func isWithoutValue(_ text: String, metric: SetMetric) -> Bool {
+        switch text.trimmingCharacters(in: .whitespaces) {
+        case "": true
+        case "-": metric == .intensity
+        case ".", ",", ":": metric == .time
+        default: false
+        }
     }
 
     // The value in the stored unit, nil if the text is invalid
@@ -302,9 +323,6 @@ struct NumberInsertView: View {
         let text = text.trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: ",", with: ".")
             .replacingOccurrences(of: "'", with: "")
-        if text.isEmpty || (metric == .intensity && text == "-") {
-            return 0
-        }
         switch metric {
         case .reps:
             return Int(text).map(Double.init)
@@ -430,10 +448,7 @@ struct NumberInsertView: View {
     func setStrings(){
         var newStrings: [SetMetric: [String]] = [:]
         for metric in workoutExercise.trackedMetrics {
-            newStrings[metric] = (0..<workoutExercise.entryCount).map { set in
-                let value = workoutExercise.value(of: metric, at: set) ?? 0
-                return value != 0 ? format(value, metric: metric) : ""
-            }
+            newStrings[metric] = (0..<workoutExercise.entryCount).map { storedText(metric, set: $0) }
         }
         strings = newStrings
     }

@@ -525,8 +525,23 @@ def test_editing_sets_keeps_repeated_values_and_updates_the_workout(admin, make_
     response = admin.post(
         f"/workout-exercise/edit/{workout_exercise_id}", data=workout_exercise_form(exercise_id, reps="10, ten")
     )
-    assert "Enter numbers separated by commas." in response.text
+    assert "Enter numbers (or - for no value) separated by commas." in response.text
     assert run_sql("SELECT reps FROM workout_exercise WHERE id = :id", id=workout_exercise_id) == [([10, 10, 10],)]
+
+
+def test_editing_sets_distinguishes_zero_from_not_entered(admin, make_user, make_exercise):
+    exercise_id = make_exercise()
+    workout = workouts.create_workout(make_user(), exercise_id)
+    workout_exercise_id = workout["exercises"][0]["id"]
+
+    response = admin.post(
+        f"/workout-exercise/edit/{workout_exercise_id}",
+        data=workout_exercise_form(exercise_id, reps="10, -, 0", weights="60, 60, -"), follow_redirects=False,
+    )
+
+    assert response.status_code == 302, response.text
+    assert run_sql("SELECT reps FROM workout_exercise WHERE id = :id", id=workout_exercise_id) == [([10, None, 0],)]
+    assert 'value="10, -, 0"' in admin.get(f"/workout-exercise/edit/{workout_exercise_id}").text
 
 
 def exercise_edit_form(catalog, **fields) -> dict:

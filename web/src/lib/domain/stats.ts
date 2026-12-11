@@ -1,21 +1,21 @@
 // Port of ios/Gym 2.0/Core/Domain/StatsCalculator.swift
 
-import type { UnitSystem, Workout, WorkoutExercise } from "@/types/models";
+import type { SetValues, UnitSystem, Workout, WorkoutExercise } from "@/types/models";
 import { formatNumber, formatWeight } from "./units";
-import { numberOfSets, volume as volumeOf } from "./workout-exercise";
+import { isFailedAttempt, numberOfSets, volume as volumeOf } from "./workout-exercise";
 
 export interface StatsMetric {
   /** Whether any of the exercises tracks it */
   isTracked: boolean;
   total: number;
-  /** Entries with a value other than 0 */
+  /** Entries with an entered value, also 0 */
   count: number;
   max: number;
 }
 
 interface PersonalRecord {
   weight: number;
-  /** 0 if the exercise doesn't track reps */
+  /** 0 if they weren't entered or the exercise doesn't track reps */
   reps: number;
 }
 
@@ -30,7 +30,7 @@ interface StatsSummary {
   /** Sum of reps x weight, only of exercises that track both */
   volume: number;
   weights: StatsMetric;
-  /** The heaviest weight, with the most reps done with it */
+  /** The heaviest weight, with the most reps done with it. A failed attempt (0 reps entered) is no record. */
   personalRecord: PersonalRecord | null;
   /** In seconds */
   time: StatsMetric;
@@ -63,11 +63,11 @@ export function metricAverage(metric: StatsMetric): number | null {
   return metric.count > 0 ? metric.total / metric.count : null;
 }
 
-function addValues(metric: StatsMetric, values: number[] | null) {
+function addValues(metric: StatsMetric, values: SetValues | null) {
   if (!values) return;
   metric.isTracked = true;
   for (const value of values) {
-    if (value === 0) continue;
+    if (value === null) continue;
     metric.total += value;
     metric.count += 1;
     metric.max = Math.max(metric.max, value);
@@ -92,7 +92,7 @@ export function summaryOfWorkoutExercises(workoutExercises: readonly WorkoutExer
     summary.volume += volumeOf(workoutExercise);
 
     workoutExercise.weights?.forEach((weight, index) => {
-      if (weight <= 0) return;
+      if (weight === null || weight <= 0 || isFailedAttempt(workoutExercise, index)) return;
       const reps = workoutExercise.reps?.[index] ?? 0;
       const record = summary.personalRecord;
       if (record && (weight < record.weight || (weight === record.weight && reps <= record.reps))) return;
@@ -145,7 +145,7 @@ export function formatIntensity(intensity: number): string {
   return `lvl ${formatNumber(intensity, 1)}`;
 }
 
-/** e.g. "10x 100.0 kg", or only the weight if the exercise doesn't track reps */
+/** e.g. "10x 100.0 kg", or only the weight without reps */
 export function formatRecord(record: PersonalRecord, unit: UnitSystem): string {
   const weight = formatWeight(record.weight, unit);
   return record.reps > 0 ? `${record.reps}x ${weight}` : weight;

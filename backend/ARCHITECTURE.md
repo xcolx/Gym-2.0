@@ -74,6 +74,16 @@ the changed fields). In one transaction the workout is locked, its fields are ap
 single change). Any error rolls back the whole request. The response is the full `WorkoutResponse`, so clients map
 created exercises by `client_uuid`. Deleting is separate: `DELETE /v1/workout-exercises/{id}`.
 
+## Values of the sets
+
+The sets of a workout exercise are one array per metric (`reps`, `weights`, `time`, `intensity`, `distance`). The array
+is NULL if the exercise doesn't track the metric. Inside the array, NULL is a value that wasn't entered and 0 is a value
+like any other, e.g. 0 reps for a failed attempt, which the apps don't count as a personal record.
+
+iOS up to 4.1.0 only knows numbers, with 0 for "not entered". So the workout endpoints only speak NULL with the query
+parameter `nullable_sets=true`, which the current apps always send. Without it, `workout_service` returns NULL as 0 and
+stores a 0 of the request as NULL. Like this, editing the sets of an exercise in an old app also removes its entered 0s.
+
 ## Health checks
 
 There are two health checks on purpose: `/health` is version-less for infrastructure monitoring (Docker healthchecks,

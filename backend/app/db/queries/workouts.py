@@ -45,11 +45,11 @@ def create_workout_exercise(
     exercise_id: int,
     unilateral: bool,
     index: int,
-    reps: list[int] | None = None,
-    weights: list[float] | None = None,
-    time: list[int] | None = None,
-    intensity: list[float] | None = None,
-    distance: list[float] | None = None,
+    reps: list[int | None] | None = None,
+    weights: list[float | None] | None = None,
+    time: list[int | None] | None = None,
+    intensity: list[float | None] | None = None,
+    distance: list[float | None] | None = None,
     client_uuid: UUID | None = None
 ) -> WorkoutExercise:
     new_exercise = WorkoutExercise(

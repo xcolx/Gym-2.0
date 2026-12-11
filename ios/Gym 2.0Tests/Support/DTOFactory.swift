@@ -54,11 +54,11 @@ func workoutExerciseDTO(
     exerciseId: Int,
     unilateral: Bool = false,
     index: Int,
-    reps: [Int]? = nil,
-    weights: [Double]? = nil,
-    time: [Int]? = nil,
-    intensity: [Double]? = nil,
-    distance: [Double]? = nil
+    reps: [Int?]? = nil,
+    weights: [Double?]? = nil,
+    time: [Int?]? = nil,
+    intensity: [Double?]? = nil,
+    distance: [Double?]? = nil
 ) -> WorkoutExerciseDTO {
     WorkoutExerciseDTO(id: id, clientUuid: clientUuid, exerciseId: exerciseId, unilateral: unilateral, index: index, reps: reps, weights: weights, time: time, intensity: intensity, distance: distance)
 }

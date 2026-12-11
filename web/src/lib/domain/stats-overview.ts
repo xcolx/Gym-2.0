@@ -1,13 +1,13 @@
 // Ports of ios/Gym 2.0/Core/Domain/StatsOverview.swift and the helpers of the redesigned stats screens
 // (ActivityBoardView, StatsView, PastWorkoutsView, ExercisesStatsView, ExercisesStatsDetailView, ExerciseHistoryCard)
 
-import type { Exercise, Muscle, UnitSystem, Workout, WorkoutExercise, WorkoutWithExercises } from "@/types/models";
+import type { Exercise, Muscle, SetValues, UnitSystem, Workout, WorkoutExercise, WorkoutWithExercises } from "@/types/models";
 import { appLocale, startOfWeek } from "./format";
 import { fuzzyFilter } from "./fuzzy-search";
 import { exerciseSearchNames } from "./exercise";
 import type { summaryOfWorkoutExercises } from "./stats";
 import { distanceFromMeters, weightFromKilograms } from "./units";
-import { numberOfSets, totalReps, volume } from "./workout-exercise";
+import { isFailedAttempt, numberOfSets, totalReps, volume } from "./workout-exercise";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -250,17 +250,22 @@ export function chartUnit(metric: ExerciseChartMetric, weightSymbol: string, dis
   }
 }
 
-/** The value of one time the exercise was done, in the units of the user, null if no value was entered */
+/** The value of one time the exercise was done, in the units of the user, null if no value above 0 was entered */
 export function chartValue(
   workoutExercise: WorkoutExercise,
   metric: ExerciseChartMetric,
   units: { weightUnit: UnitSystem; distanceUnit: UnitSystem },
 ): number | null {
-  const sum = (values: number[] | null) => (values ?? []).reduce((total, value) => total + value, 0);
+  const entered = (values: SetValues | null) => (values ?? []).filter((value) => value !== null);
+  const sum = (values: SetValues | null) => entered(values).reduce((total, value) => total + value, 0);
   let value: number;
   switch (metric) {
     case "heaviest":
-      value = weightFromKilograms(Math.max(0, ...(workoutExercise.weights ?? [])), units.weightUnit);
+      // without the failed attempts, like the personal record
+      value = weightFromKilograms(
+        Math.max(0, ...entered((workoutExercise.weights ?? []).filter((_, index) => !isFailedAttempt(workoutExercise, index)))),
+        units.weightUnit,
+      );
       break;
     case "volume":
       value = weightFromKilograms(volume(workoutExercise), units.weightUnit);
@@ -272,8 +277,8 @@ export function chartValue(
       value = sum(workoutExercise.time) / 60;
       break;
     case "intensity": {
-      const entered = (workoutExercise.intensity ?? []).filter((intensity) => intensity !== 0);
-      value = entered.length === 0 ? 0 : sum(entered) / entered.length;
+      const intensities = entered(workoutExercise.intensity);
+      value = intensities.length === 0 ? 0 : sum(intensities) / intensities.length;
       break;
     }
     case "distance":
@@ -322,7 +327,11 @@ export function personalRecordSet(
     const weights = workoutExercise.weights;
     if (!weights) continue;
     for (let index = 0; index < weights.length; index++) {
-      if (weights[index] === record.weight && (workoutExercise.reps?.[index] ?? 0) === record.reps) {
+      if (
+        weights[index] === record.weight &&
+        !isFailedAttempt(workoutExercise, index) &&
+        (workoutExercise.reps?.[index] ?? 0) === record.reps
+      ) {
         return { workoutExerciseId: workoutExercise.id, index };
       }
     }

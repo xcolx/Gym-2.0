@@ -178,11 +178,12 @@ class WorkoutExercise(Base):
     workout_id: Mapped[int] = mapped_column(ForeignKey("workout.id", ondelete="CASCADE"), nullable=False)
     exercise_id: Mapped[int] = mapped_column(ForeignKey("exercise.id"), nullable=False)
     unilateral: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    reps: Mapped[list[int] | None] = mapped_column(ARRAY(Integer), nullable=True)
-    weights: Mapped[list[float] | None] = mapped_column(ARRAY(Numeric(5, 1)), nullable=True)
-    time: Mapped[list[int] | None] = mapped_column(ARRAY(Integer), nullable=True)
-    intensity: Mapped[list[float] | None] = mapped_column(ARRAY(Numeric(6, 2)), nullable=True)
-    distance: Mapped[list[float] | None] = mapped_column(ARRAY(Numeric(9, 3)), nullable=True)
+    # One value per set, None inside an array if it wasn't entered. The array is None if the exercise doesn't track it.
+    reps: Mapped[list[int | None] | None] = mapped_column(ARRAY(Integer), nullable=True)
+    weights: Mapped[list[float | None] | None] = mapped_column(ARRAY(Numeric(5, 1)), nullable=True)
+    time: Mapped[list[int | None] | None] = mapped_column(ARRAY(Integer), nullable=True)
+    intensity: Mapped[list[float | None] | None] = mapped_column(ARRAY(Numeric(6, 2)), nullable=True)
+    distance: Mapped[list[float | None] | None] = mapped_column(ARRAY(Numeric(9, 3)), nullable=True)
     index: Mapped[int] = mapped_column(Integer, nullable=False)
 
     workout: Mapped["Workout"] = relationship("Workout", back_populates="exercises")

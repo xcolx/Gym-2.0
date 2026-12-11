@@ -61,7 +61,7 @@ struct APIClientTests {
             date: isoDate("2026-10-15T08:30:00Z"),
             duration: 60,
             inProgress: false,
-            exercises: [WorkoutExerciseDraft(exerciseId: 7, index: 0, reps: [5], weights: [100])]
+            exercises: [WorkoutExerciseDraft(exerciseId: 7, index: 0, reps: [5, 0, nil], weights: [100, 110, nil])]
         )
         try await client(.json("{}"), log: log).send(Endpoint(method: .post, path: "/workouts", body: .json(request)))
 
@@ -76,7 +76,8 @@ struct APIClientTests {
         #expect(json["date"] as? String == "2026-10-15T08:30:00Z")
         let exercise = try #require((json["exercises"] as? [[String: Any]])?.first)
         #expect(exercise["exercise_id"] as? Int == 7)
-        #expect(exercise["reps"] as? [Int] == [5])
+        // a value that wasn't entered is null, not left out of the array
+        #expect(exercise["reps"] as? [Int?] == [5, 0, nil])
         // nil is left out, not sent as null
         #expect(exercise["time"] == nil)
         #expect(exercise["client_uuid"] == nil)
