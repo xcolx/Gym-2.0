@@ -3,4 +3,4 @@ pytest==9.2.0
 pytest-cov==7.1.0
 ruff==0.17.6
 mypy==2.4.1
-types-WTForms==3.3.0.20261104
+types-WTForms==3.3.0.20261201
