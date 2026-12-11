@@ -41,6 +41,7 @@ struct Gym_2_0App: App {
                 .environment(workoutTotals)
                 .environment(appEnvironment.authService)
                 .environment(appEnvironment.appUpdateService)
+                .environment(appEnvironment.legalService)
                 .environment(appEnvironment.legacyImportService)
                 .environment(appEnvironment.syncService)
                 .environment(\.imageService, appEnvironment.imageService)

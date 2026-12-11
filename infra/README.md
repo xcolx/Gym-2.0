@@ -67,6 +67,10 @@ git tag server-2026.10.30
 git push origin main:prod server-2026.10.30
 ```
 
+If the release contains a new version of the terms of use or the privacy policy, its date has to be the day of the
+release, in the document and in `backend/app/core/legal.py` (see there). Otherwise users who accepted the previous
+version in the meantime aren't asked to accept the new one.
+
 The push is refused if `prod` isn't an ancestor of `main`, so `prod` never gets commits of its own. Then, in the
 checkout of `prod` on the production host:
 

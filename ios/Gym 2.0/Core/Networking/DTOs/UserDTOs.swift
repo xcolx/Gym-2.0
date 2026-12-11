@@ -29,6 +29,9 @@ struct UserDTO: Decodable, Identifiable, Equatable {
     /// ISO 639-1 code, e.g. "en".
     let language: String?
     let createdAt: Date?
+    /// When the user last accepted the terms of use and the privacy policy. Nil if it isn't recorded.
+    let acceptedTos: Date?
+    let acceptedPrivacy: Date?
 }
 
 enum UnitSystem: Int, Codable {

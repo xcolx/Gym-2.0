@@ -84,6 +84,15 @@ iOS up to 4.1.0 only knows numbers, with 0 for "not entered". So the workout end
 parameter `nullable_sets=true`, which the current apps always send. Without it, `workout_service` returns NULL as 0 and
 stores a 0 of the request as NULL. Like this, editing the sets of an exercise in an old app also removes its entered 0s.
 
+## Terms of use and privacy policy
+
+`user.accepted_tos` and `user.accepted_privacy` are the times a user last accepted the documents, NULL if it isn't
+recorded (accounts and app versions from before the columns). `app/core/legal.py` has the dates the documents were last
+updated, which `GET /v1/legal` returns. The apps compare them with `accepted_tos` and `accepted_privacy` of
+`GET /v1/users/me`, and while one is older or missing they only show a screen to accept it
+(`PUT /v1/users/me/legal-acceptance`). The API itself doesn't refuse requests of users who haven't accepted, since the
+older iOS apps couldn't ask them. The signup takes the acceptance too (`accepted_tos`, `accepted_privacy`).
+
 ## Health checks
 
 There are two health checks on purpose: `/health` is version-less for infrastructure monitoring (Docker healthchecks,

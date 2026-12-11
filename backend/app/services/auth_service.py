@@ -153,6 +153,7 @@ def signup_with_email(db: Session, payload: EmailSignUpRequest) -> Signup | None
     if email_owner and replaced_id is None:
         return _signup_with_registered_email(db, email_owner)
 
+    now = datetime.now(UTC)
     try:
         # Savepoint, so a concurrent signup with the same email/username only rolls back this replacement and insert
         with db.begin_nested():
@@ -164,7 +165,9 @@ def signup_with_email(db: Session, payload: EmailSignUpRequest) -> Signup | None
                 email=payload.email,
                 hashed_password=hashed_password,
                 uses_ios=payload.client == "mobile",
-                uses_web=payload.client == "web"
+                uses_web=payload.client == "web",
+                accepted_tos=now if payload.accepted_tos else None,
+                accepted_privacy=now if payload.accepted_privacy else None
             )
     except IntegrityError as error:
         if getattr(getattr(error.orig, "diag", None), "constraint_name", None) == USERNAME_UNIQUE_CONSTRAINT:

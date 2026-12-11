@@ -88,7 +88,10 @@ export function useSignUp(
     try {
       const signUpEmail = trimmed(email);
       setEmail(signUpEmail);
-      const message = await signUp(signUpEmail, password, username);
+      const message = await signUp(signUpEmail, password, username, {
+        acceptedTos: acceptsTermsOfUse,
+        acceptedPrivacy: acceptsPrivacyPolicy,
+      });
       didSignUp(signUpEmail, message, password);
     } catch (caught) {
       setError(errorMessage(caught));

@@ -247,6 +247,8 @@ describe("users and chats", () => {
     distanceUnit: 0,
     language: "en",
     createdAt: "2024-07-28T10:00:00+00:00",
+    acceptedTos: null,
+    acceptedPrivacy: null,
   };
 
   it("keeps settings that weren't pushed yet", () => {

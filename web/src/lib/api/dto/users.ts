@@ -25,6 +25,9 @@ export interface UserDTO {
   /** ISO 639-1 code, e.g. "en". */
   language: string | null;
   createdAt: ISODateString | null;
+  /** When the user last accepted the terms of use and the privacy policy. Null if it isn't recorded. */
+  acceptedTos: ISODateString | null;
+  acceptedPrivacy: ISODateString | null;
 }
 
 /** The result of an update. `success` is false if nothing had to be changed (e.g. the same username again). */

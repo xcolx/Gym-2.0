@@ -13,7 +13,9 @@ def create_user_with_email(
     email: str,
     hashed_password: str,
     uses_ios: bool = False,
-    uses_web: bool = False
+    uses_web: bool = False,
+    accepted_tos: datetime | None = None,
+    accepted_privacy: datetime | None = None
 ) -> User:
     """
     Expects a hashed password. The email verification token is set afterwards, because it depends on the ID.
@@ -28,7 +30,9 @@ def create_user_with_email(
         uses_web=uses_web,
         weight_unit=0,
         distance_unit=0,
-        active=False
+        active=False,
+        accepted_tos=accepted_tos,
+        accepted_privacy=accepted_privacy
     )
 
     db.add(db_user)

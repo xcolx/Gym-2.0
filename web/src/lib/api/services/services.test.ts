@@ -6,6 +6,7 @@ import { authApi } from "./auth";
 import { chatApi } from "./chat";
 import { exerciseApi } from "./exercises";
 import { reportApi } from "./reports";
+import { legalApi } from "./legal";
 import { friendApi, userApi } from "./users";
 import { workoutSchemeApi } from "./workout-schemes";
 import { workoutApi } from "./workouts";
@@ -47,6 +48,7 @@ describe("paths and methods", () => {
     ["delete message", () => chatApi.deleteMessage(3), "DELETE", "/api/v1/chats/messages/3"],
     ["mark read", () => chatApi.markRead(7, 3), "PUT", "/api/v1/chats/7/read-marker"],
     ["me", () => userApi.me(), "GET", "/api/v1/users/me"],
+    ["legal documents", () => legalApi.documents(), "GET", "/api/v1/legal"],
     ["user", () => userApi.user(9), "GET", "/api/v1/users/9"],
     ["lookup", () => userApi.lookup("anna b"), "GET", "/api/v1/users?username=anna+b"],
     ["profile image", () => userApi.updateProfileImage(image), "PUT", "/api/v1/users/me/profile-image"],
@@ -130,8 +132,21 @@ describe("JSON bodies", () => {
   it("logs in and signs up as the web client", async () => {
     await authApi.loginWithEmail("a@example.com", "pw");
     expect(json()).toEqual({ client: "web", email: "a@example.com", password: "pw" });
-    await authApi.signUpWithEmail("a@example.com", "pw", "anna");
-    expect(json(1)).toEqual({ client: "web", email: "a@example.com", password: "pw", username: "anna" });
+    await authApi.signUpWithEmail("a@example.com", "pw", "anna", { acceptedTos: true, acceptedPrivacy: true });
+    expect(json(1)).toEqual({
+      client: "web",
+      email: "a@example.com",
+      password: "pw",
+      username: "anna",
+      accepted_tos: true,
+      accepted_privacy: true,
+    });
+  });
+
+  it("accepts only the documents that are named", async () => {
+    await userApi.acceptLegalDocuments({ acceptedTos: false, acceptedPrivacy: true });
+    expect(request()).toMatchObject({ url: "/api/v1/users/me/legal-acceptance", method: "PUT" });
+    expect(json()).toEqual({ accepted_tos: false, accepted_privacy: true });
   });
 
   it("sends the AI message with its client UUID, a new conversation without title", async () => {

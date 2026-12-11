@@ -15,6 +15,7 @@ from app.schemas import (
     FriendRequestPatchResponse,
     FriendRequestResponse,
     FriendRequestUpdateRequest,
+    LegalAcceptanceRequest,
     SentFriendRequestResponse,
     UpdateEmailRequest,
     UpdatePasswordRequest,
@@ -54,6 +55,21 @@ def update_user(
     user = Depends(get_current_user)
 ):
     return user_service.update_user_profile(db, user, payload)
+
+
+@router.put("/me/legal-acceptance", status_code=status.HTTP_200_OK, response_model=UserResponse)
+@limiter.limit("10/minute")
+def accept_legal_documents(
+    request: Request,
+    payload: LegalAcceptanceRequest,
+    db: Session = DbSession,
+    user = Depends(get_current_user)
+):
+    """
+    Accepts the current terms of use and/or privacy policy (GET /legal), at the time of the server. Returns the profile
+    of GET /users/me with the new accepted_tos and accepted_privacy.
+    """
+    return user_service.accept_legal_documents(db, user, payload)
 
 
 @router.put("/me/profile-image", status_code=status.HTTP_200_OK, response_model=UserImageUpdateResponse)

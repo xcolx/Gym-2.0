@@ -157,7 +157,8 @@ final class SignUpViewModel {
         defer { isLoading = false }
         do {
             session.email = session.trimmedEmail
-            let message = try await session.auth.signUp(email: session.email, password: password, username: username)
+            let acceptance = LegalAcceptance(acceptedTos: acceptsTermsOfUse, acceptedPrivacy: acceptsPrivacyPolicy)
+            let message = try await session.auth.signUp(email: session.email, password: password, username: username, acceptance: acceptance)
             session.didSignUp(message: message, password: password)
         } catch {
             errorMessage = error.localizedDescription

@@ -121,7 +121,7 @@ web/
         case.ts             snake_case <-> camelCase of JSON bodies
         dto/                DTO types (Core/Networking/DTOs/*.swift, checked against backend/app/schemas)
         services/           one object per iOS service: exerciseApi, workoutApi, workoutSchemeApi, userApi,
-                            friendApi, chatApi, aiApi, authApi, imageApi (+ imageUrl, detectImageUpload)
+                            friendApi, chatApi, aiApi, authApi, legalApi, imageApi (+ imageUrl, detectImageUpload)
         mapping.ts          DTO <-> model (DTO+Mapping.swift)
       db/                   Dexie
         schema.ts           GymDB (tables + indexes), PendingDeletion, PendingSchemePerformance, MetaValues
@@ -216,9 +216,9 @@ the 0 in the set arrays of version 1, which meant "not entered", to null.
   (Deprecation header or a waiting service worker, at most once a day), applies the app color (the default red while
   signed out) and the appearance of the device, registers the service worker and keeps the install prompt.
 - Functions: `login(email, password)` (opens the DB; throws ApiError: 401 wrong credentials, 403 with
-  `code === "EmailVerificationError"`), `signUp(email, password, username)` → message, `resendVerificationEmail(email)`
+  `code === "EmailVerificationError"`), `signUp(email, password, username, acceptance)` → message, `resendVerificationEmail(email)`
   → message, `verifyEmail(userId, token)` → `{ message, loggedIn }` (opens the DB of a new account the server logged
-  in), `forgotPassword(email)` → message, `resetPassword(token, password)` → message, `refreshCurrentUser()`, `logout({ force? })`,
+  in), `forgotPassword(email)` → message, `resetPassword(token, password)` → message, `refreshCurrentUser()`, `acceptLegalDocuments(acceptance)`, `logout({ force? })`,
   `deleteAccount(password)` (online, then removes the database), `handleSessionEnded()`. Changing the email is not a
   session function: the email page calls `userApi.changeEmail(email, password)` and the server only switches to the new
   address once its confirmation link was opened, the session stays.
@@ -226,6 +226,12 @@ the 0 in the set arrays of version 1, which meant "not entered", to null.
   `{ loggedOut: false, reason: "unpushedChanges" }`: show `UNPUSHED_CHANGES_MESSAGE` with "Try Again" / "Log Out Anyway"
   (`logout({ force: true })`) / "Cancel" like AccountSettingsView. A normal logout deletes the user's database; a forced
   one after a failed push keeps it so the changes are uploaded with the next login (as the iOS message promises).
+- New terms: `useLegalUpdate()` (`components/legal/`) compares the dates of `GET /legal` with `acceptedTos` and
+  `acceptedPrivacy` of the session's user, once the session is confirmed and whenever the page is shown again. While one
+  is older or missing the AppShell renders only `LegalUpdateScreen` (and the sync) instead of the app, until the user
+  accepts the documents that changed or logs out. Offline nothing is asked. To release a new version of a document,
+  change `LAST_UPDATED` in `TermsOfUse.tsx` or `PrivacyPolicy.tsx` and its date in `backend/app/core/legal.py`, a test
+  compares them.
 - Every 401 of a request (except the login) ends the session (`onUnauthorized` in the client).
 - Email verification: the "Check your email" screen keeps the password of the sign up or login and logs in by itself
   once the email is verified (`useLoginWhenVerified`: when the page is shown again and every 30 seconds, stops after
@@ -715,6 +721,7 @@ backend, also offline. What is still different from iOS or left to do:
 | Core/Services/AIService.swift | lib/api/services/ai.ts |
 | Core/Services/AuthService.swift, Core/Storage/KeychainStore.swift | lib/auth/session.ts, lib/api/services/auth.ts |
 | Core/Services/ImageService.swift | lib/api/services/images.ts |
+| Core/Services/LegalService.swift, Features/Auth/LegalUpdateView.swift | lib/api/services/legal.ts, lib/domain/legal.ts, components/legal/use-legal-update.ts, LegalUpdateScreen.tsx |
 | Core/Services/AppUpdateService.swift | lib/api/app-update.ts, lib/pwa/service-worker.ts |
 | Core/Persistence/UserSettings.swift | lib/repo/user.ts, `useUserSettings()`, lib/app-color.ts |
 | Core/Storage/AppTheme.swift | lib/theme.ts, lib/use-app-theme.ts |

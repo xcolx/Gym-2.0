@@ -18,6 +18,7 @@ from app.schemas import (
     FriendRequestPatchResponse,
     FriendRequestResponse,
     FriendRequestUpdateRequest,
+    LegalAcceptanceRequest,
     SentFriendRequestResponse,
     UpdateEmailRequest,
     UpdatePasswordRequest,
@@ -56,6 +57,23 @@ def update_user_profile(db: Session, user: User, payload: UpdateUserRequest) -> 
 
     db.flush()
     return UserUpdateResponse(success=True, message="Profile updated successfully.")
+
+
+def accept_legal_documents(db: Session, user: User, payload: LegalAcceptanceRequest) -> UserResponse:
+    """
+    Stores that the user accepts the current terms of use and/or privacy policy now. Returns the updated profile.
+    """
+    if not payload.accepted_tos and not payload.accepted_privacy:
+        raise InvalidUserActionError("Accept the terms of use or the privacy policy.")
+
+    now = datetime.now(UTC)
+    if payload.accepted_tos:
+        user.accepted_tos = now
+    if payload.accepted_privacy:
+        user.accepted_privacy = now
+    db.flush()
+
+    return get_user_profile(db, user, user.id)
 
 
 def update_profile_image(db: Session, user: User, file_contents: bytes) -> UserImageUpdateResponse:
@@ -220,7 +238,9 @@ def get_user_profile(db: Session, current_user: User, target_id: int) -> UserRes
             weight_unit=target_user.weight_unit,
             distance_unit=target_user.distance_unit,
             language=target_user.language,
-            created_at=to_iso(target_user.created_at)
+            created_at=to_iso(target_user.created_at),
+            accepted_tos=to_iso(target_user.accepted_tos) if target_user.accepted_tos else None,
+            accepted_privacy=to_iso(target_user.accepted_privacy) if target_user.accepted_privacy else None
         )
 
     if crud.is_blocked(db, current_user.id, target_user.id):

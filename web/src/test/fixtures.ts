@@ -159,6 +159,8 @@ export function makeUserDTO(overrides: Partial<UserDTO> = {}): UserDTO {
     distanceUnit: 0,
     language: "en",
     createdAt: "2026-10-01T10:00:00+00:00",
+    acceptedTos: "2026-12-11T10:00:00+00:00",
+    acceptedPrivacy: "2026-12-11T10:00:00+00:00",
     ...overrides,
   };
 }

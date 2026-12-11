@@ -60,8 +60,8 @@ final class AuthService {
 
     /// Creates the account and sends the verification email. The user can log in once the email is verified.
     /// Returns the message to show.
-    func signUp(email: String, password: String, username: String) async throws -> String {
-        let request = EmailSignUpRequest(email: email, password: password, username: username)
+    func signUp(email: String, password: String, username: String, acceptance: LegalAcceptance) async throws -> String {
+        let request = EmailSignUpRequest(email: email, password: password, username: username, acceptedTos: acceptance.acceptedTos, acceptedPrivacy: acceptance.acceptedPrivacy)
         return try await api.send(.signUpWithEmail(request), as: AuthResponse.self).message
     }
 
@@ -112,6 +112,14 @@ final class AuthService {
 
     func refreshCurrentUser() async throws {
         currentUser = try await userService.me()
+    }
+
+    /// Accepts the current terms of use and/or privacy policy, see LegalService
+    func acceptLegalDocuments(_ acceptance: LegalAcceptance) async throws {
+        let user = try await userService.acceptLegalDocuments(acceptance)
+        // Logged out in the meantime
+        guard state != .signedOut else { return }
+        currentUser = user
     }
 
     private func didLoseSession() {

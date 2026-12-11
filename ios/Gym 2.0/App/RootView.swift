@@ -8,7 +8,8 @@
 import SwiftUI
 
 /// Login first, then the import of the V2 data if there is any, then the app. Only the update screen once the
-/// backend no longer supports this app version. The links of the emails that open the app (EmailLink) show their sheet
+/// backend no longer supports this app version, and only the screen to accept the terms of use or the privacy policy
+/// once they changed since the user accepted them. The links of the emails that open the app (EmailLink) show their sheet
 /// on top, signed in or not. A friend link (FriendLink) opens the friends in the chat tab once signed in.
 struct RootView: View {
 
@@ -21,6 +22,8 @@ struct RootView: View {
     @Environment(AuthService.self) private var authService
     @Environment(LegacyImportService.self) private var legacyImportService
     @Environment(AppUpdateService.self) private var appUpdateService
+    @Environment(LegalService.self) private var legalService
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -34,7 +37,10 @@ struct RootView: View {
                     AuthView()
                 // While restoring, the stored session is used offline, like a signed in one
                 case .restoring, .signedIn:
-                    if legacyImportService.isPending {
+                    // Instead of the app and not on top of it, since an overlay would be below its open sheets
+                    if let outdated = legalService.outdatedDocuments {
+                        LegalUpdateView(outdated: outdated)
+                    } else if legacyImportService.isPending {
                         LegacyImportView()
                     } else {
                         MainView()
@@ -49,6 +55,17 @@ struct RootView: View {
                 openedFriendLink.username = username
             }
         }
+        // After the launch or login, and whenever the app comes back to the foreground
+        .task(id: authService.state) {
+            if authService.state == .signedIn {
+                await legalService.check()
+            }
+        }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active {
+                Task { await legalService.check() }
+            }
+        }
         .environment(openedFriendLink)
         .sheet(item: $emailLink) { link in
             EmailLinkView(model: EmailLinkViewModel(auth: authService, link: link))
@@ -56,6 +73,7 @@ struct RootView: View {
         .animation(.default, value: authService.state)
         .animation(.default, value: legacyImportService.isPending)
         .animation(.default, value: appUpdateService.isUpdateRequired)
+        .animation(.default, value: legalService.outdatedDocuments)
         .alert("Update available", isPresented: $appUpdateService.showsUpdateNotice) {
             Button("Later", role: .cancel) {}
             Button("Open the App Store") {

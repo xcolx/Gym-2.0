@@ -102,6 +102,8 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             "image_updated_at": _iso(user.updated_image_at),
             "bodyweight_updated_at": _iso(user.updated_bodyweight_at),
             "password_updated_at": _iso(user.updated_pw_at),
+            "terms_of_use_accepted_at": _iso(user.accepted_tos),
+            "privacy_policy_accepted_at": _iso(user.accepted_privacy),
         },
         "sessions": [
             {

@@ -44,6 +44,11 @@ final class UserService {
         try await api.send(.updateProfile(update))
     }
 
+    /// Accepts the current terms of use and/or privacy policy, the server stores when. Returns the updated profile.
+    func acceptLegalDocuments(_ acceptance: LegalAcceptance) async throws -> UserDTO {
+        try await api.send(.acceptLegalDocuments(acceptance))
+    }
+
     /// Uploads a new profile image. The backend also generates a square icon from it.
     func updateProfileImage(_ image: ImageUpload) async throws -> ProfileImageDTO {
         try await api.send(.updateProfileImage(image))
@@ -95,6 +100,10 @@ private extension Endpoint {
 
     static func updateProfile(_ update: ProfileUpdate) -> Endpoint {
         Endpoint(method: .patch, path: "/users/me", body: .json(update))
+    }
+
+    static func acceptLegalDocuments(_ acceptance: LegalAcceptance) -> Endpoint {
+        Endpoint(method: .put, path: "/users/me/legal-acceptance", body: .json(acceptance))
     }
 
     static func updateProfileImage(_ image: ImageUpload) -> Endpoint {

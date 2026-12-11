@@ -6,3 +6,4 @@ export * from "./users";
 export * from "./chat";
 export * from "./ai";
 export * from "./auth";
+export * from "./legal";

@@ -43,6 +43,17 @@ class EmailSignUpRequest(EmailLoginRequest):
         description="Unique, case-sensitive username for the user, between 3 and 20 characters. Allowed characters: a-z, A-Z, 0-9, '_', '.', '-'.",
         examples=["marggus", "fit_guy123", "muscle_mommy123"]
     )
+    # Optional, since iOS up to 4.1.0 doesn't send them
+    accepted_tos: bool = Field(
+        False,
+        description="Whether the user accepted the current terms of use. If not, the apps ask after the login.",
+        examples=[True]
+    )
+    accepted_privacy: bool = Field(
+        False,
+        description="Whether the user accepted the current privacy policy. If not, the apps ask after the login.",
+        examples=[True]
+    )
 
 
 class ResendVerificationRequest(BaseModel):

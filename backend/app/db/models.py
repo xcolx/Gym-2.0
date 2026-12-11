@@ -64,6 +64,9 @@ class User(Base):
     active: Mapped[bool] = mapped_column(Boolean, nullable=False)
     email_verify_token: Mapped[str | None] = mapped_column(String(255))
     email_verify_expire: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the user last accepted the terms of use and the privacy policy, None if it isn't recorded (app/core/legal.py)
+    accepted_tos: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accepted_privacy: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     workouts: Mapped[list["Workout"]] = relationship(back_populates="user")
 

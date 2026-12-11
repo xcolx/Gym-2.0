@@ -128,7 +128,10 @@ describe("SignUpView", () => {
     await user.click(screen.getByRole("checkbox", { name: "I accept the Privacy Policy" }));
     await user.click(submit);
 
-    expect(auth.signUp).toHaveBeenCalledWith("alice@example.com", PASSWORD, "alice");
+    expect(auth.signUp).toHaveBeenCalledWith("alice@example.com", PASSWORD, "alice", {
+      acceptedTos: true,
+      acceptedPrivacy: true,
+    });
     expect(didSignUp).toHaveBeenCalledWith("alice@example.com", "Check your inbox.", PASSWORD);
   });
 
