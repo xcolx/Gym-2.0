@@ -89,9 +89,19 @@ struct PerformingExerciseView: View {
 
     private var history: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("History")
-                .font(.title3.bold())
-                .padding(.horizontal, 4)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("History")
+                    .font(.title3.bold())
+                if !filteredPastWorkoutExercises.isEmpty {
+                    let count = filteredPastWorkoutExercises.count
+                    Text("\(count)")
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(count == 1 ? "1 entry" : "\(count) entries")
+                }
+            }
+            .padding(.horizontal, 4)
             if filteredPastWorkoutExercises.isEmpty {
                 Text("You have never done this exercise. You will see your past workouts with this exercise here.")
                     .font(.subheadline)
