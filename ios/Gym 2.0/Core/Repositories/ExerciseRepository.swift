@@ -30,6 +30,12 @@ struct ExerciseRepository: Repository {
         saveLoggingErrors("the edited exercise")
     }
 
+    /// A tap on the thumbs up (true) or down (false), see `Exercise.toggleLike`
+    func toggleLike(_ like: Bool, of exercise: Exercise) {
+        exercise.toggleLike(like)
+        saveLoggingErrors("the like of an exercise")
+    }
+
     /// Deleted here and, with the next sync, on the server
     func delete(_ exercise: Exercise) {
         context.deleteSynced(exercise)

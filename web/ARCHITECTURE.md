@@ -393,7 +393,7 @@ Dates and numbers are formatted with `appLocale()` of `lib/domain/format.ts`: En
 - Images: `imageUrl(hash)` → `/api/v1/images/<hash>` usable as `<img src>` (cookie sent, immutable cache);
   `imageApi.imageData(hash)` for processing (in-memory cache).
 - Services (all return promises of DTOs):
-  - `exerciseApi`: `all, changes(syncTime), create(draft, image?), update(id, draft, image?), delete(id), equipment, muscleGroups, muscles`
+  - `exerciseApi`: `all, changes(syncTime), create(draft, image?), update(id, draft, image?), delete(id), setLike(id, like), equipment, muscleGroups, muscles`
   - `workoutApi`: `all, changes, create(newWorkout), update(id, update), delete, deleteExercise(id)`. A workout is
     finished or continued with `update` and `inProgress`. `update` (PATCH /workouts/{id}) also creates and updates the
     workout's exercises: `update.exerciseChanges` is a list of `{ op: "create", ...draft }` and
@@ -421,6 +421,7 @@ They throw `DbNotOpenError` without a database and `NotFoundError` for an unknow
 Exercises (`exercises.ts`, CreateExerciseView):
 - `createExercise(input: ExerciseInput, pendingImages?)` → new unverified exercise (`created`); the images are uploaded by the sync in their order.
 - `updateExercise(id, input, images?)` — changes a custom exercise; tracked metrics only while not in use; `images` (`{ imageUrls, pendingImages }`: the uploaded images to keep, then the new ones) undefined keeps the current ones.
+- `setExerciseLike(id, like)` — true, false or null (neutral), also for verified exercises. Marked with `likePending` instead of `syncState`.
 - `deleteExercise(id)` — deletes, records the pending deletion, removes it from schemes. UI only offers it while `useExerciseInUse` is false.
 
 Workouts (`workouts.ts`):
@@ -493,7 +494,7 @@ lib/sync/
   context.ts              SyncContext (what the handlers get from SyncService: db, api, ensureRunning, transaction,
                           report, status, syncAgain), SyncStoppedError, sameJSON, loadDelta, exercisesByServerId
   deletions.ts            pushDeletions(ctx, kinds): the pending deletions
-  exercise-sync.ts        ExerciseSync: push (with the pending images), pull
+  exercise-sync.ts        ExerciseSync: push (with the pending images, then the likes), pull
   scheme-sync.ts          WorkoutSchemeSync: push, pushPerformances, pull
   workout-sync.ts         WorkoutSync: push (create, or one PATCH /workouts/{id} with the exercise changes), pull
   reference-data-sync.ts  pullReferenceData(ctx): muscles, muscle groups, equipment
@@ -517,7 +518,8 @@ running, stopping, lock).
   as fallback). Whether a pull is due is decided after taking the lock, with the last pull date in the database (meta
   `lastPullDate`), so tabs syncing on the same trigger (e.g. online) pull once. A 401 (session ended) or 410 (update required) stops it until it's started again.
 - **Push order** like iOS: deletions of workout exercises, workouts, schemes; exercises (with the pending images after the
-  kept uploaded ones, again without them if the images are rejected); deletions of exercises; schemes; scheme performances; workouts (create, or
+  kept uploaded ones, again without them if the images are rejected) and their changed likes (`likePending`, one
+  PUT or DELETE /exercises/{id}/like each); deletions of exercises; schemes; scheme performances; workouts (create, or
   one PATCH /workouts/{id} with the workout fields if they changed and the changed exercises as `exerciseChanges` in
   local index order, none if nothing changed); settings (`profileUpdate`); queued chat messages (a sync, a poll and
   `sendChatMessage` all send them through one coalesced run, so a tab never sends the same message twice at once). **Pull**: reference
@@ -645,7 +647,7 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   `ai-chat.ts` (AIChatViewModel), `image-size.ts`, `profile-image-crop.ts`, `printf.ts`.
 - `workout-exercise.ts` (WorkoutExercise+Helpers): set arrays (null is a value that wasn't entered, 0 is a value) — `isFailedAttempt` (0 reps entered, never a personal record), `defaultWeight`, `entryCount`, `numberOfSets`, `totalReps`, `volume`, `trackedMetrics`, `startSets`, `appendEntry`, `removeEntry`, `convertEntries`, `valueOf`, `withValue`, `isEntryEmpty`, `entryDescription`.
 - `workout.ts` (Workout+Helpers): `musclesTrained` (3x secondary = primary only with `promoteSecondaryMuscles`, which the suggestion passes and Home doesn't), `musclesTrainedInWorkout`, `isInCurrentWeek`, `planFinishWorkout`, `MAX_WORKOUT_NAME_LENGTH`.
-- `exercise.ts` (Exercise+Helpers): reference lookups, `exerciseUsesBodyweight`, `exerciseCanEdit`, `exerciseCanChangeTrackedMetrics`, `EXERCISE_LIMITS`, `BODYWEIGHT_EQUIPMENT_NAMES`.
+- `exercise.ts` (Exercise+Helpers): reference lookups, `exerciseUsesBodyweight`, `toggledLike`, `exerciseCanEdit`, `exerciseCanChangeTrackedMetrics`, `EXERCISE_LIMITS`, `BODYWEIGHT_EQUIPMENT_NAMES`.
 - `set-metric.ts` (SetMetric): names, input ranges, server ranges.
 - `chat.ts` (Chat+Helpers): `chatTitle`, `isChatHidden`, `sendingBlockedReason`, `otherMemberId`, `chatLastActivity`, `sortMessages`.
 - `home.ts` (HomeView helpers): `timeWorkedOutShort`, `progressPercentage`, `notTrainedMuscles`. `suggest.ts`: `suggestExercises`.

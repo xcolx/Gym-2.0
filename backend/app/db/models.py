@@ -22,6 +22,13 @@ class ExerciseMuscle(Base):
         back_populates="exercise_muscles"
     )
 
+class ExerciseLike(Base):
+    """Whether a user likes (True) or dislikes (False) an exercise. No row means neutral."""
+    __tablename__ = "exercise_like"
+    exercise_id: Mapped[int] = mapped_column(ForeignKey("exercise.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    like: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
 class ChatUser(Base):
     __tablename__ = "chat_user"
     chat_id: Mapped[int] = mapped_column(ForeignKey("chat.id", ondelete="CASCADE"), primary_key=True)

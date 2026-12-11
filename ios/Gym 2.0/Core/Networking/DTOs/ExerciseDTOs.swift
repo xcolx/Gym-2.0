@@ -87,14 +87,28 @@ extension ImageUpload {
     }
 }
 
+/// An exercise the current user likes (true) or dislikes (false).
+struct ExerciseLikeDTO: Decodable, Equatable {
+    let exerciseId: Int
+    let like: Bool
+}
+
+struct UpdateExerciseLikeRequest: Encodable {
+    let like: Bool
+}
+
 struct ExerciseListDTO: Decodable {
     let exercises: [ExerciseDTO]
+    /// All likes and dislikes of the current user, every other exercise is neutral. Missing on servers before likes.
+    let likes: [ExerciseLikeDTO]?
     /// Pass to `ExerciseService.changes(since:)` for the next sync. Kept as the server sent it to not lose precision.
     let syncTime: String
 }
 
 struct ExerciseDeltaDTO: Decodable {
     let updates: [ExerciseChangeDTO]
+    /// All likes and dislikes of the current user like in the list, not only the changes.
+    let likes: [ExerciseLikeDTO]?
     let syncTime: String
 }
 

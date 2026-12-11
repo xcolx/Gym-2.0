@@ -257,6 +257,37 @@ def test_merge_moves_workouts_to_the_kept_exercise(admin, make_user, make_exerci
     assert run_sql("SELECT deleted_at IS NOT NULL FROM exercise WHERE id = :id", id=duplicate)[0][0] is True
 
 
+def test_merge_moves_likes_to_the_kept_exercise(admin, make_user, make_exercise):
+    kept, duplicate = make_exercise("Bench Press"), make_exercise("Bench press")
+    # What each user thinks of the kept exercise and of the duplicate before, and of the kept one afterwards
+    expected = {}
+    for of_kept, of_duplicate, merged in [
+        (None, True, True), (None, False, False), (False, True, False), (True, None, True),
+    ]:
+        user = make_user()
+        for exercise_id, like in [(kept, of_kept), (duplicate, of_duplicate)]:
+            if like is not None:
+                assert user.client.put(f"/v1/exercises/{exercise_id}/like", json={"like": like}).status_code == 204
+        expected[user.id] = merged
+
+    action(admin, "exercise", "merge", duplicate, into=kept)
+
+    assert dict(run_sql('SELECT user_id, "like" FROM exercise_like WHERE exercise_id = :id', id=kept)) == expected
+
+
+def test_exercise_likes_are_listed(admin, make_user, make_exercise):
+    user = make_user("alice")
+    exercise_id = make_exercise("Bench Press")
+    user.client.put(f"/v1/exercises/{exercise_id}/like", json={"like": True})
+
+    response = admin.get("/exercise-like/list", params={"exercise_id": exercise_id})
+
+    assert response.status_code == 200, response.text
+    assert "alice" in response.text and "Bench Press" in response.text
+    assert "Bench Press" in admin.get("/exercise-like/list", params={"like": "true"}).text
+    assert "Bench Press" not in admin.get("/exercise-like/list", params={"like": "false"}).text
+
+
 @pytest.mark.parametrize(("into", "error"), [
     ("abc", "Enter the ID of an exercise."),
     ("self", "can&#39;t be merged into itself"),

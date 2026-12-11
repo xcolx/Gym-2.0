@@ -67,6 +67,8 @@ describe("paths and methods", () => {
     ["exercises", () => exerciseApi.all(), "GET", "/api/v1/exercises"],
     ["exercise delta", () => exerciseApi.changes("t"), "GET", "/api/v1/exercises/delta?last_sync_time=t"],
     ["delete exercise", () => exerciseApi.delete(4), "DELETE", "/api/v1/exercises/4"],
+    ["dislike an exercise", () => exerciseApi.setLike(4, false), "PUT", "/api/v1/exercises/4/like"],
+    ["take a like back", () => exerciseApi.setLike(4, null), "DELETE", "/api/v1/exercises/4/like"],
     ["equipment", () => exerciseApi.equipment(), "GET", "/api/v1/exercises/equipment"],
     ["muscle groups", () => exerciseApi.muscleGroups(), "GET", "/api/v1/exercises/muscle-groups"],
     ["muscles", () => exerciseApi.muscles(), "GET", "/api/v1/exercises/muscles"],

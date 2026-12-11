@@ -453,6 +453,106 @@ extension GlobalStateTests {
             #expect(body.contains(uuid.uuidString))
         }
 
+        // MARK: - Likes
+
+        /// Serves the exercises with these likes, with the list and the delta
+        func serveLikes(_ likes: [Int: Bool]) {
+            let json = likes.map { #"{"exercise_id": \#($0.key), "like": \#($0.value)}"# }.joined(separator: ",")
+            backend.on("GET", "/exercises") { _ in .json(#"{"exercises": [\#(FakeBackend.exerciseJSON(id: 7, name: "Squat"))], "likes": [\#(json)], "sync_time": "t1"}"#) }
+            backend.on("GET", "/exercises/delta") { _ in .json(#"{"updates": [], "likes": [\#(json)], "sync_time": "t1"}"#) }
+        }
+
+        @Test func sendsTheLikeOfAVerifiedExerciseOnce() async throws {
+            let squat = store.exercise("Squat", serverId: 7, verified: true)
+            backend.on("PUT", "/exercises/7/like") { _ in
+                serveLikes([7: true])
+                return .json("")
+            }
+            let sync = try await makeSync()
+            squat.toggleLike(true)
+            #expect(sync.hasUnpushedChanges)
+            // the exercise itself didn't change
+            #expect(squat.syncState == .synced)
+
+            await sync.sync()
+            await sync.sync()
+
+            #expect(sync.state == .idle)
+            #expect(backend.requests("PUT", "/exercises/7/like").map { $0.json?["like"] as? Bool } == [true])
+            #expect(backend.requests("PUT", "/exercises/7").isEmpty)
+            #expect(squat.like == true)
+            #expect(!sync.hasUnpushedChanges)
+        }
+
+        @Test func takesALikeBackOnTheServer() async throws {
+            let squat = store.exercise("Squat", serverId: 7, verified: true)
+            serveLikes([7: true])
+            backend.on("DELETE", "/exercises/7/like") { _ in
+                serveLikes([:])
+                return .json("")
+            }
+            let sync = try await makeSync()
+            await sync.sync()
+            #expect(squat.like == true)
+            squat.toggleLike(true)
+
+            await sync.sync()
+
+            #expect(sync.state == .idle)
+            #expect(backend.requests("DELETE", "/exercises/7/like").count == 1)
+            #expect(squat.like == nil)
+            #expect(!squat.likePending)
+        }
+
+        @Test func pullsTheLikesAndTheOnesTakenBack() async throws {
+            let squat = store.exercise("Squat", serverId: 7, verified: true)
+            let sync = try await makeSync()
+
+            serveLikes([7: false])
+            await sync.sync()
+            #expect(squat.like == false)
+
+            serveLikes([:])
+            await sync.sync()
+            #expect(squat.like == nil)
+        }
+
+        @Test func keepsALikeMadeOfflineUntilItIsSent() async throws {
+            let squat = store.exercise("Squat", serverId: 7, verified: true)
+            serveLikes([:])
+            let sync = try await makeSync()
+            squat.toggleLike(true)
+            backend.offline = true
+
+            await sync.sync()
+            #expect(squat.like == true)
+            #expect(squat.likePending)
+
+            backend.offline = false
+            backend.on("PUT", "/exercises/7/like") { _ in
+                serveLikes([7: true])
+                return .json("")
+            }
+            await sync.sync()
+            #expect(sync.state == .idle)
+            #expect(squat.like == true)
+            #expect(!squat.likePending)
+        }
+
+        @Test func reportsARejectedLikeAndRestoresTheOneOfTheServer() async throws {
+            let squat = store.exercise("Squat", serverId: 7, verified: true)
+            serveLikes([7: false])
+            backend.on("PUT", "/exercises/7/like") { _ in .json(#"{"detail": "Invalid"}"#, status: 422) }
+            let sync = try await makeSync()
+            squat.toggleLike(true)
+
+            await sync.sync()
+
+            #expect(sync.rejectedChanges.count == 1)
+            #expect(squat.like == false)
+            #expect(!squat.likePending)
+        }
+
         @Test func dropsALocationTheServerRejects() async throws {
             let chat = Chat(serverId: 4, groupChat: false, createdAt: isoDate("2026-10-01T08:00:00Z"))
             store.context.insert(chat)

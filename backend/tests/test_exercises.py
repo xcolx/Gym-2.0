@@ -1,5 +1,5 @@
 import pytest
-from conftest import image_file_exists, new_uuid, png_bytes
+from conftest import image_file_exists, new_uuid, png_bytes, run_sql
 
 
 def exercise_form(catalog, **overrides) -> dict:
@@ -125,6 +125,80 @@ def test_exercise_in_use_cannot_be_deleted_or_change_metrics(make_user, catalog)
 
     assert deleted.status_code == metrics.status_code == 409
     assert renamed.status_code == 200
+
+
+def set_like(user, exercise_id, like):
+    return user.client.put(f"/v1/exercises/{exercise_id}/like", json={"like": like})
+
+
+def get_likes(user) -> dict[int, bool]:
+    return {like["exercise_id"]: like["like"] for like in user.client.get("/v1/exercises").json()["likes"]}
+
+
+def test_like_and_dislike_exercises(make_user, catalog, make_exercise):
+    alice, bob = make_user(), make_user()
+    squat, bench = make_exercise("Squat"), make_exercise("Bench Press")
+    own = create_exercise(alice, catalog).json()["id"]
+    assert get_likes(alice) == {}
+
+    assert set_like(alice, squat, True).status_code == 204
+    assert set_like(alice, bench, True).status_code == 204
+    assert set_like(alice, bench, False).status_code == 204
+    assert set_like(alice, own, True).status_code == 204
+    assert set_like(bob, squat, False).status_code == 204
+
+    assert get_likes(alice) == {squat: True, bench: False, own: True}
+    assert get_likes(bob) == {squat: False}
+
+
+def test_take_a_like_back(make_user, make_exercise):
+    alice, bob = make_user(), make_user()
+    squat, bench = make_exercise("Squat"), make_exercise("Bench Press")
+    set_like(alice, squat, True)
+    set_like(alice, bench, False)
+    set_like(bob, squat, True)
+
+    # The second time there is nothing to delete anymore
+    for _ in range(2):
+        assert alice.client.delete(f"/v1/exercises/{squat}/like").status_code == 204
+
+    assert get_likes(alice) == {bench: False}
+    assert get_likes(bob) == {squat: True}
+    assert run_sql("SELECT count(*) FROM exercise_like")[0][0] == 2
+
+
+def test_exercise_delta_contains_all_likes(make_user, make_exercise):
+    user = make_user()
+    squat, bench = make_exercise("Squat"), make_exercise("Bench Press")
+    set_like(user, squat, True)
+    since = user.client.get("/v1/exercises").json()["sync_time"]
+    set_like(user, bench, False)
+
+    delta = user.client.get("/v1/exercises/delta", params={"last_sync_time": since}).json()
+
+    assert delta["updates"] == []
+    assert delta["likes"] == sorted(
+        [{"exercise_id": squat, "like": True}, {"exercise_id": bench, "like": False}],
+        key=lambda like: like["exercise_id"]
+    )
+
+
+def test_like_validation(client, make_user, catalog, make_exercise):
+    alice, bob = make_user(), make_user()
+    exercise_id = make_exercise()
+    others = create_exercise(bob, catalog).json()["id"]
+    deleted = create_exercise(alice, catalog).json()["id"]
+    alice.client.delete(f"/v1/exercises/{deleted}")
+
+    for invalid in ("love", None, 2):
+        assert set_like(alice, exercise_id, invalid).status_code == 422
+    for not_found in (others, deleted, 999999):
+        response = set_like(alice, not_found, True)
+        assert response.status_code == 404
+        assert response.json()["error"] == "ExerciseNotFoundError"
+    assert client.put(f"/v1/exercises/{exercise_id}/like", json={"like": True}).status_code == 401
+    assert client.delete(f"/v1/exercises/{exercise_id}/like").status_code == 401
+    assert get_likes(alice) == {}
 
 
 def test_catalog_endpoints(make_user, catalog):

@@ -11,6 +11,7 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 
 import app.db.queries.chat as chat_crud
+import app.db.queries.exercises as exercise_crud
 import app.db.queries.session as crud_session
 import app.db.queries.users as crud_users
 from app.admin.base import (
@@ -36,6 +37,7 @@ from app.db.models import (
     ChatUser,
     Equipment,
     Exercise,
+    ExerciseLike,
     ExerciseMuscle,
     Friend,
     FriendRequest,
@@ -146,6 +148,7 @@ class ExerciseAdmin(SoftDeleteMixin, ImageUploadMixin, AdminView, model=Exercise
         "id": related_links(
             ("Used in workouts", "workout-exercise", "exercise_id"),
             ("Used in schemes", "workout-scheme-exercise", "exercise_id"),
+            ("Likes", "exercise-like", "exercise_id"),
         ),
         "image_urls": image_list_preview(300),
         "muscle_group_id": link_to("muscle-group"),
@@ -293,6 +296,8 @@ class ExerciseAdmin(SoftDeleteMixin, ImageUploadMixin, AdminView, model=Exercise
                 row.exercise_id = target_id
             for scheme_row in session.scalars(select(WorkoutSchemeExercise).where(WorkoutSchemeExercise.exercise_id == exercise.id)):
                 scheme_row.exercise_id = target_id
+            # The likes need no update mark, every sync of the clients loads all of them
+            exercise_crud.merge_exercise_likes(session, exercise.id, target_id)
             if exercise.deleted_at is None:
                 exercise.deleted_at = func.now()
 
@@ -308,6 +313,20 @@ class ExerciseMuscleAdmin(AdminView, model=ExerciseMuscle):
     column_formatters = {"exercise_id": link_to("exercise"), "muscle_id": link_to("muscle")}
     column_formatters_detail = column_formatters
     form_columns = ["exercise_id", "muscle_id", "is_primary"]
+
+
+class ExerciseLikeAdmin(AdminView, model=ExerciseLike):
+    """Which exercises the users like (true) or dislike (false). Deleting a row makes the exercise neutral."""
+    name = "Exercise like"
+    category = "Exercise Catalog"
+    can_create = False
+    can_edit = False
+    column_list = ["exercise_id", "user_id", "like"]
+    column_sortable_list = ["exercise_id", "user_id", "like"]
+    column_details_list = ["exercise_id", "user_id", "like"]
+    column_filters = [BooleanFilter(ExerciseLike.like), ValueFilter(ExerciseLike.exercise_id, "Exercise ID"), ValueFilter(ExerciseLike.user_id, "User ID")]
+    column_formatters = {"exercise_id": link_to("exercise"), "user_id": link_to("user")}
+    column_formatters_detail = column_formatters
 
 
 class UserAdmin(SoftDeleteMixin, AdminView, model=User):
@@ -339,6 +358,7 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
             ("Workouts", "workout", "user_id"),
             ("Schemes", "workout-scheme", "user_id"),
             ("Exercises", "exercise", "user_id"),
+            ("Exercise likes", "exercise-like", "user_id"),
             ("Sessions", "session", "user_id"),
             ("Chats", "chat-user", "user_id"),
             ("Messages", "message", "sender_id"),

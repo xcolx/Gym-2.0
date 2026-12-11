@@ -11,6 +11,7 @@ import {
   exerciseTrackedMetrics,
   exerciseUsesBodyweight,
   musclesWithIds,
+  toggledLike,
 } from "./exercise";
 
 describe("reference data of an exercise", () => {
@@ -39,6 +40,14 @@ describe("reference data of an exercise", () => {
 describe("exercise rules", () => {
   it("searches the name and then the aliases", () => {
     expect(exerciseSearchNames({ name: "Cable Fly", aliases: ["Fly", "Pec Fly"] })).toEqual(["Cable Fly", "Fly", "Pec Fly"]);
+  });
+
+  it("takes a like back with a second tap and switches between like and dislike", () => {
+    expect(toggledLike({}, true)).toBe(true);
+    expect(toggledLike({ like: null }, false)).toBe(false);
+    expect(toggledLike({ like: true }, false)).toBe(false);
+    expect(toggledLike({ like: true }, true)).toBeNull();
+    expect(toggledLike({ like: false }, false)).toBeNull();
   });
 
   it("can't edit verified exercises, nor change the metrics of used ones", () => {

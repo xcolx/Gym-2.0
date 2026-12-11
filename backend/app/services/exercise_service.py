@@ -12,11 +12,13 @@ from app.schemas import (
     CreateExerciseRequest,
     EquipmentResponse,
     ExerciseDeltaResponse,
+    ExerciseLikeResponse,
     ExerciseListResponse,
     ExerciseResponse,
     MuscleGroupResponse,
     MuscleResponse,
     SingleExerciseDeltaResponse,
+    UpdateExerciseLikeRequest,
 )
 from app.services import image_service
 from app.util.time import to_iso
@@ -101,6 +103,10 @@ def _map_exercise(exercise: Exercise, user_id: int) -> ExerciseResponse:
     )
 
 
+def _get_likes(db: Session, user_id: int) -> list[ExerciseLikeResponse]:
+    return [ExerciseLikeResponse.model_validate(like) for like in crud.get_exercise_likes(db, user_id)]
+
+
 def get_all_exercises(db: Session, user_id: int) -> ExerciseListResponse:
     # Taken before the query so that changes made while the query runs are included in the next delta
     sync_time = crud.get_sync_time(db)
@@ -108,6 +114,7 @@ def get_all_exercises(db: Session, user_id: int) -> ExerciseListResponse:
 
     return ExerciseListResponse(
         exercises=[_map_exercise(exercise, user_id) for exercise in exercises],
+        likes=_get_likes(db, user_id),
         sync_time=to_iso(sync_time)
     )
 
@@ -139,6 +146,8 @@ def get_exercise_delta(db, user_id: int, last_sync_time: datetime) -> ExerciseDe
 
     return ExerciseDeltaResponse(
         updates=response_list,
+        # All of them, a user only has a few. So the likes need no timestamps of their own.
+        likes=_get_likes(db, user_id),
         sync_time=to_iso(current_sync_time)
     )
 
@@ -285,6 +294,16 @@ def soft_delete_exercise(db: Session, exercise_id: int, user_id: int):
     for image_hash in exercise.image_urls:
         image_service.discard_image(db, image_hash)
     db.flush()
+
+
+def update_exercise_like(db: Session, exercise_id: int, payload: UpdateExerciseLikeRequest, user_id: int) -> None:
+    if crud.get_usable_exercise_by_id(db, exercise_id, user_id) is None:
+        raise ExerciseNotFoundError(f"Exercise with ID {exercise_id} not found.")
+    crud.set_exercise_like(db, exercise_id, user_id, payload.like)
+
+
+def delete_exercise_like(db: Session, exercise_id: int, user_id: int) -> None:
+    crud.delete_exercise_like(db, exercise_id, user_id)
 
 
 def get_all_equipment(db: Session) -> list[EquipmentResponse]:

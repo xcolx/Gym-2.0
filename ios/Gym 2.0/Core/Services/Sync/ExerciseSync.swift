@@ -9,7 +9,8 @@ import Foundation
 import OSLog
 import SwiftData
 
-/// Pushes the exercises the user created or changed, with their new images, and pulls the exercises of the server.
+/// Pushes the exercises the user created or changed, with their new images, and the changed likes, and pulls the
+/// exercises and the likes of the server.
 /// Used by `SyncService`.
 @MainActor
 final class ExerciseSync {
@@ -52,6 +53,29 @@ final class ExerciseSync {
                 guard error.isRejection else { throw error }
                 guard !exercise.isGone else { continue }
                 rejections.didReject(exercise, kind: "exercise", name: exercise.name, error: error, notFound: "ExerciseNotFoundError", syncTime: .exercises)
+            }
+        }
+        try await pushLikes()
+    }
+
+    /// After the exercises, so that a new one can be liked. One the server doesn't have yet keeps its like pending.
+    private func pushLikes() async throws {
+        for exercise in try context.fetchAll(Exercise.self) where !exercise.isGone && exercise.likePending {
+            guard let serverId = exercise.serverId else { continue }
+            let sent = exercise.like
+            let name = exercise.name
+            do {
+                try await exerciseService.setLike(sent, id: serverId)
+            } catch {
+                guard error.isRejection else { throw error }
+                Logger.sync.error("The server rejected the like of the exercise \(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                rejections.report("Your like or dislike of the exercise “\(name)” could not be saved: \(error.localizedDescription)")
+                // The full pull restores the server's like, and removes the exercise if it doesn't exist anymore
+                SyncTime.remove(.exercises)
+            }
+            // Changed again while it was being sent: it stays pending
+            if !exercise.isGone && exercise.like == sent {
+                exercise.likePending = false
             }
         }
     }
@@ -106,6 +130,7 @@ final class ExerciseSync {
                         upsert(change.exercise, into: match)
                     }
                 }
+                try applyLikes(delta.likes)
                 SyncTime.set(delta.syncTime, for: .exercises)
                 return
             } catch {
@@ -123,7 +148,21 @@ final class ExerciseSync {
         for exercise in local where !exercise.isGone && exercise.syncState == .synced && !kept.contains(exercise.persistentModelID) {
             context.delete(exercise)
         }
+        try applyLikes(list.likes)
         SyncTime.set(list.syncTime, for: .exercises)
+    }
+
+    /// `likes` are all of the user, the exercises that aren't listed are neutral. Nil from a server before likes.
+    private func applyLikes(_ likes: [ExerciseLikeDTO]?) throws {
+        guard let likes else { return }
+        let likeOf = Dictionary(likes.map { ($0.exerciseId, $0.like) }, uniquingKeysWith: { first, _ in first })
+        for exercise in try context.fetchAll(Exercise.self) where !exercise.isGone && !exercise.likePending {
+            guard let serverId = exercise.serverId else { continue }
+            let like = likeOf[serverId]
+            if exercise.like != like {
+                exercise.like = like
+            }
+        }
     }
 
     @discardableResult

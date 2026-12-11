@@ -44,6 +44,15 @@ final class ExerciseService {
         try await api.send(.deleteExercise(id: id))
     }
 
+    /// Likes (true) or dislikes (false) the exercise, nil takes it back.
+    func setLike(_ like: Bool?, id: Int) async throws {
+        if let like {
+            try await api.send(.setExerciseLike(like, id: id))
+        } else {
+            try await api.send(.deleteExerciseLike(id: id))
+        }
+    }
+
     func equipment() async throws -> [EquipmentDTO] {
         try await api.send(.equipment)
     }
@@ -77,6 +86,14 @@ private extension Endpoint {
 
     static func deleteExercise(id: Int) -> Endpoint {
         Endpoint(method: .delete, path: "/exercises/\(id)")
+    }
+
+    static func setExerciseLike(_ like: Bool, id: Int) -> Endpoint {
+        Endpoint(method: .put, path: "/exercises/\(id)/like", body: .json(UpdateExerciseLikeRequest(like: like)))
+    }
+
+    static func deleteExerciseLike(id: Int) -> Endpoint {
+        Endpoint(method: .delete, path: "/exercises/\(id)/like")
     }
 
     private static func form(for draft: ExerciseDraft, images: [ImageUpload], isUpdate: Bool) -> MultipartFormData {

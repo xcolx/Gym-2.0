@@ -128,7 +128,7 @@ export const equipmentFromDTO = (dto: EquipmentDTO): Equipment => ({ serverId: d
 
 /**
  * The exercise as the server sent it (`Exercise(dto)` and `exercise.apply(dto)`), synced. An existing row keeps its
- * local id and pending images, and its client UUID if the server sent none.
+ * local id, pending images and like (which the server sends separately), and its client UUID if the server sent none.
  */
 export function exerciseFromDTO(dto: ExerciseDTO, existing?: Exercise | null): Exercise {
   return {
@@ -146,6 +146,8 @@ export function exerciseFromDTO(dto: ExerciseDTO, existing?: Exercise | null): E
     primaryMuscleIds: dto.primaryMuscleIds,
     secondaryMuscleIds: dto.secondaryMuscleIds,
     verified: dto.verified,
+    like: existing?.like ?? null,
+    likePending: existing?.likePending ?? false,
     tracksReps: dto.reps,
     tracksWeights: dto.weights,
     tracksTime: dto.time,

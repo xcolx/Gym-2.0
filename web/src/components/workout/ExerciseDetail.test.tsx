@@ -1,0 +1,47 @@
+import "fake-indexeddb/auto";
+
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { deleteUserDb, openUserDb, type GymDB } from "@/lib/db";
+import { makeExercise } from "@/test/fixtures";
+import { ExerciseDetail } from "./ExerciseDetail";
+
+const USER_ID = 42;
+let db: GymDB;
+
+beforeEach(async () => {
+  vi.spyOn(console, "info").mockImplementation(() => {});
+  db = (await openUserDb(USER_ID))!;
+});
+
+afterEach(async () => {
+  await deleteUserDb(USER_ID);
+  vi.restoreAllMocks();
+});
+
+const isPressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
+
+describe("ExerciseDetail", () => {
+  it("likes and dislikes a verified exercise, a second tap takes it back", async () => {
+    // Stored before likes: without `like`
+    await db.exercises.add(makeExercise({ id: "squat", name: "Squat", serverId: 7, syncState: "synced", verified: true }));
+    render(<ExerciseDetail exerciseId="squat" backLabel="Exercises" onBack={() => {}} />);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Like" }));
+    await waitFor(() => expect(isPressed("Like")).toBe(true));
+    expect(isPressed("Dislike")).toBe(false);
+    expect(await db.exercises.get("squat")).toMatchObject({ like: true, likePending: true, syncState: "synced" });
+
+    await user.click(screen.getByRole("button", { name: "Dislike" }));
+    await waitFor(() => expect(isPressed("Dislike")).toBe(true));
+    expect(isPressed("Like")).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Dislike" }));
+    await waitFor(() => expect(isPressed("Dislike")).toBe(false));
+    expect((await db.exercises.get("squat"))?.like).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+});

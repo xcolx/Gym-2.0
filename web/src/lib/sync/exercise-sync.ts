@@ -13,9 +13,10 @@ import {
   type ExerciseDTO,
   type ExerciseDeltaDTO,
   type ExerciseDraft,
+  type ExerciseLikeDTO,
   type ImageUpload,
 } from "@/lib/api";
-import { addPendingDeletion, getSyncTime, setSyncTime } from "@/lib/db";
+import { addPendingDeletion, getSyncTime, removeSyncTime, setSyncTime } from "@/lib/db";
 import type { Exercise, LocalId } from "@/types/models";
 import { loadDelta, sameJSON, type SyncContext } from "./context";
 import { imagesSignature, startsWithImages } from "./images";
@@ -54,6 +55,32 @@ export class ExerciseSync {
         if (!current) continue;
         await didReject(this.ctx, { type: "exercise", row: current }, error);
       }
+    }
+    await this.pushLikes();
+  }
+
+  /** After the exercises, so that a new one can be liked. One the server doesn't have yet keeps its like pending. */
+  private async pushLikes(): Promise<void> {
+    const pending = await this.db.exercises.filter((exercise) => exercise.likePending === true).toArray();
+    for (const { id, serverId, name, like = null } of pending) {
+      if (serverId === null) continue;
+      this.ctx.ensureRunning();
+      let rejected = false;
+      try {
+        await this.api.exercises.setLike(serverId, like);
+      } catch (error) {
+        if (!isRejection(error)) throw error;
+        rejected = true;
+        logSync.error(`The server rejected the like of the exercise ${name}: ${errorMessage(error)}`);
+        this.ctx.report(`Your like or dislike of the exercise “${name}” could not be saved: ${errorMessage(error)}`);
+      }
+      await this.ctx.transaction(async () => {
+        const current = await this.db.exercises.get(id);
+        // Changed again while it was being sent: it stays pending
+        if (current && (current.like ?? null) === like) await this.db.exercises.put({ ...current, likePending: false });
+        // The full pull restores the server's like, and removes the exercise if it doesn't exist anymore
+        if (rejected) await removeSyncTime(this.db, "exercises");
+      });
     }
   }
 
@@ -140,6 +167,7 @@ export class ExerciseSync {
               await this.upsert(change, match, local);
             }
           }
+          if (delta.likes) await this.applyLikes(delta.likes);
           await setSyncTime(this.db, "exercises", delta.syncTime);
         });
         return;
@@ -156,8 +184,21 @@ export class ExerciseSync {
       for (const exercise of [...local]) {
         if (exercise.syncState === "synced" && !kept.has(exercise.id)) await deleteLocally(this.ctx, "exercise", exercise.id);
       }
+      if (list.likes) await this.applyLikes(list.likes);
       await setSyncTime(this.db, "exercises", list.syncTime);
     });
+  }
+
+  /** Inside a transaction. `likes` are all of the user, the exercises that aren't listed are neutral. */
+  private async applyLikes(likes: readonly ExerciseLikeDTO[]): Promise<void> {
+    const likeOf = new Map(likes.map(({ exerciseId, like }) => [exerciseId, like]));
+    const changed: Exercise[] = [];
+    for (const exercise of await this.db.exercises.toArray()) {
+      if (exercise.serverId === null || exercise.likePending) continue;
+      const like = likeOf.get(exercise.serverId) ?? null;
+      if ((exercise.like ?? null) !== like) changed.push({ ...exercise, like });
+    }
+    await this.db.exercises.bulkPut(changed);
   }
 
   /** Inside a transaction. `local` is kept up to date for the following matches. */

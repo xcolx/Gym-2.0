@@ -16,9 +16,10 @@ import SwiftData
 // References to server-only data (users, muscles, equipment, muscle groups) are stored as fix server ids,
 // so a complete resync never breaks relationships.
 
-// V4: the locations of the chats (Message.latitude and longitude, Chat.pendingLatitude, pendingLongitude and
-// pendingLocationUUID) and the notes of the workouts (Workout.notes), all optional. The set arrays of WorkoutExercise
-// tell a value that wasn't entered from an entered 0, V3 stored 0 for both. See MyMigrationPlan.migrateV3toV4.
+// V4: the likes of the exercises (Exercise.like and likePending), the locations of the chats (Message.latitude and
+// longitude, Chat.pendingLatitude, pendingLongitude and pendingLocationUUID) and the notes of the workouts
+// (Workout.notes), all optional. The set arrays of WorkoutExercise tell a value that wasn't entered from an entered 0,
+// V3 stored 0 for both. See MyMigrationPlan.migrateV3toV4.
 
 enum VersionedSchemaV4: VersionedSchema {
 
@@ -147,6 +148,12 @@ extension VersionedSchemaV4 {
         var primaryMuscleIds: [Int]
         var secondaryMuscleIds: [Int]
         var verified: Bool
+
+        // whether the user likes (true) or dislikes (false) the exercise, nil is neutral
+        var like: Bool?
+        // whether the like was changed and still has to be sent to the server. It isn't part of syncState, since
+        // verified exercises can be liked but not changed.
+        var likePending: Bool = false
 
         // which values are tracked per set
         var tracksReps: Bool

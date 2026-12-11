@@ -16,6 +16,7 @@ from app.schemas import (
     ExerciseResponse,
     MuscleGroupResponse,
     MuscleResponse,
+    UpdateExerciseLikeRequest,
 )
 from app.services import exercise_service, image_service
 
@@ -175,3 +176,31 @@ def delete_exercise(
     and only as long as the exercise is not part of a workout or workout scheme.
     """
     exercise_service.soft_delete_exercise(db, exercise_id, user.id)
+
+@router.put("/{exercise_id}/like", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("100/minute")
+def update_exercise_like(
+    request: Request,
+    exercise_id: int,
+    payload: UpdateExerciseLikeRequest,
+    db: Session = DbSession,
+    user = Depends(get_current_user)
+):
+    """
+    Sets whether the current user likes (true) or dislikes (false) an exercise that is verified or their own.
+    The likes are returned by GET /exercises and GET /exercises/delta.
+    """
+    exercise_service.update_exercise_like(db, exercise_id, payload, user.id)
+
+@router.delete("/{exercise_id}/like", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("100/minute")
+def delete_exercise_like(
+    request: Request,
+    exercise_id: int,
+    db: Session = DbSession,
+    user = Depends(get_current_user)
+):
+    """
+    Takes back the like or dislike of the current user, so that the exercise is neutral. Also succeeds if there is none.
+    """
+    exercise_service.delete_exercise_like(db, exercise_id, user.id)

@@ -47,6 +47,11 @@ export function exerciseUsesBodyweight(exercise: Exercise, reference: Pick<Refer
   return BODYWEIGHT_EQUIPMENT_NAMES.has(exerciseEquipment(exercise, reference)?.name ?? "");
 }
 
+/** The like after a tap on the thumbs up (true) or down (false): the active one takes it back (Exercise.toggleLike) */
+export function toggledLike(exercise: Pick<Exercise, "like">, tapped: boolean): boolean | null {
+  return exercise.like === tapped ? null : tapped;
+}
+
 /** Verified exercises can't be changed. */
 export function exerciseCanEdit(exercise: Exercise): boolean {
   return !exercise.verified;

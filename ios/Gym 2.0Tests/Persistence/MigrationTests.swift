@@ -95,6 +95,21 @@ extension GlobalStateTests {
             #expect(workoutExercise.time == nil)
         }
 
+        @Test func storesTheLikeOfAnExercise() throws {
+            defer { cleanUp() }
+            do {
+                let container = try openCurrent()
+                let exercise = Exercise(name: "Squat", muscleGroupId: 1, equipmentId: 1, verified: true)
+                container.mainContext.insert(exercise)
+                exercise.toggleLike(false)
+                try container.mainContext.save()
+            }
+            let reopened = try openCurrent()
+            let exercise = try #require(try reopened.mainContext.fetchAll(Exercise.self).first)
+            #expect(exercise.like == false)
+            #expect(exercise.likePending)
+        }
+
         @Test func migratesAV3StoreToV4AndKeepsTheChatsAndWorkouts() throws {
             defer { cleanUp() }
             try create(VersionedSchemaV3.self) { context in
@@ -124,6 +139,10 @@ extension GlobalStateTests {
             #expect(workouts.map(\.name) == ["Legs"])
             // added in V4, empty for the workouts of V3
             #expect(workouts.first?.notes == nil)
+            // added in V4, neutral for the exercises of V3
+            let squat = try #require(try context.fetchAll(Exercise.self).first)
+            #expect(squat.like == nil)
+            #expect(!squat.likePending)
             // the values that weren't entered were 0 in V3
             let workoutExercise = try #require(workouts.first?.workoutExercises.first)
             #expect(workoutExercise.reps == [5, nil])

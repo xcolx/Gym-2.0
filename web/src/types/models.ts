@@ -117,6 +117,17 @@ export interface Exercise {
   secondaryMuscleIds: number[];
   verified: boolean;
 
+  /**
+   * Whether the current user likes (true) or dislikes (false) the exercise, null is neutral. Missing (undefined) in the
+   * exercises stored before likes, which are neutral too.
+   */
+  like?: boolean | null;
+  /**
+   * Whether `like` was changed and still has to be sent to the server. It isn't part of `syncState`, since verified
+   * exercises can be liked but not changed.
+   */
+  likePending?: boolean;
+
   // which values are tracked per set
   tracksReps: boolean;
   tracksWeights: boolean;

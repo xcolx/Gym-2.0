@@ -54,6 +54,12 @@ export const exerciseApi = {
 
   delete: (id: number) => sendVoid({ method: "DELETE", path: `/exercises/${id}` }),
 
+  /** Likes (true) or dislikes (false) the exercise, null takes it back. */
+  setLike: (id: number, like: boolean | null) =>
+    like === null
+      ? sendVoid({ method: "DELETE", path: `/exercises/${id}/like` })
+      : sendVoid({ method: "PUT", path: `/exercises/${id}/like`, json: { like } }),
+
   equipment: () => send<EquipmentDTO[]>({ method: "GET", path: "/exercises/equipment" }),
 
   muscleGroups: () => send<MuscleGroupDTO[]>({ method: "GET", path: "/exercises/muscle-groups" }),
