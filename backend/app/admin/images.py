@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 from anyio import to_thread
@@ -25,12 +26,13 @@ class ImageAwareAdmin(Admin):
     """
     sqladmin assumes file columns hold storage objects and calls .name/.open() on the stored value when an edit form
     is sent without a new file. Our image columns hold hashes, so the form data is passed through unchanged
-    and ImageUploadMixin decides what happens with the uploads.
+    and ImageUploadMixin decides what happens with the uploads. The second value names the file inputs whose stored file
+    sqladmin should keep, which is always empty here for the same reason.
     """
 
     @staticmethod
-    async def _handle_form_data(request: Request, obj: Any = None) -> FormData:
-        return await request.form()
+    async def _handle_form_data(request: Request, obj: Any = None) -> tuple[FormData, Sequence[str]]:
+        return await request.form(), ()
 
 
 class ImageFileField(FileField):
