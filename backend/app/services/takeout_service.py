@@ -41,6 +41,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
     nudenet_reports = crud.get_nudenet_reports(db, user.id)
     rejected_message_reports = crud.get_rejected_message_reports(db, user.id)
     exercises = crud.get_exercises(db, user.id)
+    likes = crud.get_exercise_likes(db, user.id)
     workouts = crud.get_workouts(db, user.id)
     schemes = crud.get_workout_schemes(db, user.id)
     memberships = crud.get_chat_memberships(db, user.id)
@@ -55,7 +56,8 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
     )
     exercise_names = crud.get_exercise_names(
         db,
-        {ex.exercise_id for w in workouts for ex in w.exercises} | {ex.exercise_id for s in schemes for ex in s.exercises},
+        {ex.exercise_id for w in workouts for ex in w.exercises} | {ex.exercise_id for s in schemes for ex in s.exercises}
+        | {like.exercise_id for like in likes},
     )
 
     members_by_chat: dict[int, list] = {}
@@ -197,6 +199,10 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 "deleted_at": _iso(exercise.deleted_at),
             }
             for exercise in exercises
+        ],
+        "exercise_likes": [
+            {"exercise_id": like.exercise_id, "exercise_name": exercise_names.get(like.exercise_id), "like": like.like}
+            for like in likes
         ],
         "workouts": [
             {

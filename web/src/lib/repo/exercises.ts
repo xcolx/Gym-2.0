@@ -89,6 +89,17 @@ export async function updateExercise(id: LocalId, input: ExerciseInput, images?:
   );
 }
 
+/** Likes (true) or dislikes (false) an exercise, also a verified one. null takes it back. Sent by the next sync. */
+export async function setExerciseLike(id: LocalId, like: boolean | null): Promise<void> {
+  await write(
+    (db) => [db.exercises],
+    async (db) => {
+      const exercise = await getOrThrow(db.exercises, id, "exercise");
+      await db.exercises.put({ ...exercise, like, likePending: true });
+    },
+  );
+}
+
 /**
  * Deletes the exercise, also on the server with the next sync. The UI only offers it while the exercise isn't part of
  * a workout (`useExerciseInUse`) or a workout scheme (`useExerciseInScheme`), the server keeps exercises that are.

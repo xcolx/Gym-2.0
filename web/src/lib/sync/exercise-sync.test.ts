@@ -3,7 +3,8 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPendingDeletions } from "@/lib/db";
-import { createExercise, createScheme, deleteExercise, updateExercise, updateScheme } from "@/lib/repo";
+import { createExercise, createScheme, deleteExercise, setExerciseLike, updateExercise, updateScheme } from "@/lib/repo";
+import { hasUnpushedChanges } from "@/lib/repo/queries";
 import { notFound, offline, rejected } from "./testing/fake-server";
 import {
   db,
@@ -251,5 +252,104 @@ describe("exercises", () => {
     expect([...server.exercises.values()].filter((exercise) => exercise.name === "Cable Fly")).toHaveLength(1);
     expect(await db.exercises.count()).toBe(3);
     expect((await db.exercises.get(created.id))?.syncState).toBe("synced");
+  });
+});
+
+describe("likes", () => {
+  beforeEach(() => service.sync());
+
+  it("sends the like of a verified exercise once, without changing the exercise", async () => {
+    const squat = (await localExercise("Squat"))!;
+    expect(squat.like).toBeNull();
+
+    await setExerciseLike(squat.id, true);
+    expect(await db.exercises.get(squat.id)).toMatchObject({ like: true, likePending: true, syncState: "synced" });
+    expect(await hasUnpushedChanges(db)).toBe(true);
+    await service.sync();
+    await service.sync();
+
+    expect(vi.mocked(server.api.exercises.setLike).mock.calls).toEqual([[squat.serverId, true]]);
+    expect(server.api.exercises.update).not.toHaveBeenCalled();
+    expect(await db.exercises.get(squat.id)).toMatchObject({ like: true, likePending: false });
+    expect(await hasUnpushedChanges(db)).toBe(false);
+
+    await setExerciseLike(squat.id, null);
+    await service.sync();
+    expect(server.likes.size).toBe(0);
+    expect((await localExercise("Squat"))?.like).toBeNull();
+  });
+
+  it("pulls the likes of another device, also the ones taken back, and with the first sync", async () => {
+    const id = serverExercise("Squat")!.id;
+    server.likes.set(id, false);
+    await service.sync();
+    expect((await localExercise("Squat"))?.like).toBe(false);
+    expect((await localExercise("Bench Press"))?.like).toBeNull();
+
+    server.likes.delete(id);
+    await service.sync();
+    expect((await localExercise("Squat"))?.like).toBeNull();
+
+    server.likes.set(id, true);
+    await service.resync();
+    expect((await localExercise("Squat"))?.like).toBe(true);
+  });
+
+  it("keeps the likes if the server doesn't send any", async () => {
+    server.likes.set(serverExercise("Squat")!.id, true);
+    await service.sync();
+    vi.mocked(server.api.exercises.changes).mockResolvedValueOnce({ updates: [], syncTime: "1" });
+    await service.sync();
+    expect(status().state).toBe("idle");
+    expect((await localExercise("Squat"))?.like).toBe(true);
+  });
+
+  it("keeps a like made offline until it's sent", async () => {
+    const squat = (await localExercise("Squat"))!;
+    await setExerciseLike(squat.id, true);
+    vi.mocked(server.api.exercises.setLike).mockRejectedValueOnce(offline());
+    await service.sync();
+    expect(status().state).toBe("failed");
+    expect(await db.exercises.get(squat.id)).toMatchObject({ like: true, likePending: true });
+
+    await service.sync();
+    expect(server.likes.get(squat.serverId!)).toBe(true);
+  });
+
+  it("sends a like that was changed while it was being sent again", async () => {
+    const squat = (await localExercise("Squat"))!;
+    await setExerciseLike(squat.id, true);
+    vi.mocked(server.api.exercises.setLike).mockImplementationOnce(async (id, like) => {
+      server.likes.set(id, like!);
+      await setExerciseLike(squat.id, false);
+    });
+    await service.sync();
+    // The pull of the same sync didn't overwrite it with the first one
+    expect(await db.exercises.get(squat.id)).toMatchObject({ like: false, likePending: true });
+
+    await service.sync();
+    expect(server.likes.get(squat.serverId!)).toBe(false);
+    expect(await db.exercises.get(squat.id)).toMatchObject({ like: false, likePending: false });
+  });
+
+  it("sends the like of a new exercise after creating it", async () => {
+    const created = await createExercise(input);
+    await setExerciseLike(created.id, true);
+    await service.sync();
+
+    expect(server.likes.get(serverExercise("Cable Fly")!.id)).toBe(true);
+    expect(await db.exercises.get(created.id)).toMatchObject({ syncState: "synced", like: true, likePending: false });
+  });
+
+  it("reports a rejected like and restores the one of the server", async () => {
+    const squat = (await localExercise("Squat"))!;
+    await setExerciseLike(squat.id, true);
+    vi.mocked(server.api.exercises.setLike).mockRejectedValueOnce(rejected());
+    await service.sync();
+
+    expect(status().rejectedChanges).toEqual([expect.stringContaining("“Squat”")]);
+    expect(await db.exercises.get(squat.id)).toMatchObject({ like: null, likePending: false });
+    await service.sync();
+    expect(server.api.exercises.setLike).toHaveBeenCalledTimes(1);
   });
 });

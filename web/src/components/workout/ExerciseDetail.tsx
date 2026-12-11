@@ -3,15 +3,16 @@
 // Port of ios/Gym 2.0/Features/Workout/Exercises/ExerciseDetailView.swift
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft, Image as ImageIcon, Plus, Sparkles } from "lucide-react";
+import { ChevronLeft, Image as ImageIcon, Plus, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 
 import { ExerciseName } from "@/components/ui/ExerciseName";
 import { HighlightedBody } from "@/components/ui/HighlightedBody";
 import { MuscleLegend, PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR } from "@/components/ui/MuscleLegend";
 import { BottomActionBar, PrimaryButton } from "@/components/ui/PrimaryButton";
-import { exerciseCanEdit, exerciseTrackedMetrics } from "@/lib/domain/exercise";
+import { exerciseCanEdit, exerciseTrackedMetrics, toggledLike } from "@/lib/domain/exercise";
 import { SET_METRIC_NAMES } from "@/lib/domain/set-metric";
 import { exerciseDetailsText, musclesWorked } from "@/lib/domain/workout-setup";
+import { setExerciseLike } from "@/lib/repo";
 import { useExercise, useMuscles, useReferenceData } from "@/lib/repo/hooks";
 import type { Exercise, LocalId } from "@/types/models";
 import { CreateExercise } from "./CreateExercise";
@@ -51,6 +52,7 @@ export function ExerciseDetail({
   const worked = musclesWorked([exercise], muscles ?? []);
   const description = exercise.exerciseDescription?.trim();
   const images = exerciseImageItems(exercise.imageUrls, exercise.pendingImages);
+  const canEdit = exerciseCanEdit(exercise);
   const details = reference ? exerciseDetailsText(exercise, reference) : "";
 
   return (
@@ -60,13 +62,18 @@ export function ExerciseDetail({
           <ChevronLeft size={30} strokeWidth={2.25} className="-mr-0.5" aria-hidden />
           {backLabel}
         </button>
-        <h1 className="absolute inset-x-28 truncate text-center text-headline font-semibold">{exercise.name}</h1>
-        {/* verified exercises can't be changed */}
-        {exerciseCanEdit(exercise) && (
-          <button type="button" onClick={() => setEditing(true)} className="z-10 px-2 text-body text-app active:opacity-50">
-            Edit
-          </button>
-        )}
+        <h1 className={`absolute truncate text-center text-headline font-semibold ${canEdit ? "inset-x-36" : "inset-x-28"}`}>
+          {exercise.name}
+        </h1>
+        <div className="z-10 flex items-center">
+          <LikeButtons exercise={exercise} />
+          {/* verified exercises can't be changed */}
+          {canEdit && (
+            <button type="button" onClick={() => setEditing(true)} className="px-2 text-body text-app active:opacity-50">
+              Edit
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 *:shrink-0 pb-6 pt-2">
@@ -144,6 +151,26 @@ export function ExerciseDetail({
       <CreateExercise open={editing} exercise={exercise} onClose={() => setEditing(false)} onDeleted={onBack} />
     </div>
   );
+}
+
+/** The thumbs up and down, the active one is filled. A tap on it takes the like or dislike back. */
+function LikeButtons({ exercise }: { exercise: Exercise }) {
+  return [true, false].map((value) => {
+    const active = exercise.like === value;
+    const Icon = value ? ThumbsUp : ThumbsDown;
+    return (
+      <button
+        key={String(value)}
+        type="button"
+        aria-label={value ? "Like" : "Dislike"}
+        aria-pressed={active}
+        onClick={() => void setExerciseLike(exercise.id, toggledLike(exercise, value))}
+        className="flex h-11 w-10 items-center justify-center text-app active:opacity-50"
+      >
+        <Icon size={21} className={active ? "fill-current" : ""} aria-hidden />
+      </button>
+    );
+  });
 }
 
 function DetailCard({ title, children }: { title: string; children: ReactNode }) {

@@ -80,9 +80,10 @@ export function PrivacyPolicy() {
         <H3>Workouts and exercises</H3>
         <p>
           Your workouts (name, date, duration, notes, exercises and sets with repetitions, weights, times, intensities
-          and distances), your workout schemes, and the exercises you create (name, description, images, muscles and
-          equipment). Notes are free text you choose to add, such as how a workout went or that you were ill. Workouts,
-          their notes and bodyweight can say something about your health, see section 3.
+          and distances), your workout schemes, the exercises you create (name, description, images, muscles and
+          equipment), and which exercises you like or dislike. Notes are free text you choose to add, such as how a
+          workout went or that you were ill. Workouts, their notes and bodyweight can say something about your health,
+          see section 3.
         </p>
 
         <H3>Friends, chats and moderation</H3>

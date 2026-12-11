@@ -41,6 +41,8 @@ export class FakeServer {
   private nextId = 1000;
   exercises = new Map<number, ExerciseDTO>();
   workouts = new Map<number, WorkoutDTO>();
+  /** The likes (true) and dislikes (false) of the user by exercise id */
+  likes = new Map<number, boolean>();
   schemes = new Map<number, WorkoutSchemeDTO>();
   chats = new Map<number, ChatDTO>();
   /** Changes per kind: id → [tick, deleted] */
@@ -192,6 +194,10 @@ export class FakeServer {
     throw notFound("WorkoutExerciseNotFoundError");
   }
 
+  private likeDTOs() {
+    return [...this.likes].map(([exerciseId, like]) => ({ exerciseId, like }));
+  }
+
   private checkExercise(id: number) {
     if (!this.exercises.has(id)) throw notFound("ExerciseNotFoundError");
   }
@@ -272,14 +278,14 @@ export class FakeServer {
 
   readonly api: SyncApi = {
     exercises: {
-      all: vi.fn(async () => ({ exercises: clone([...this.exercises.values()]), syncTime: this.now() })),
+      all: vi.fn(async () => ({ exercises: clone([...this.exercises.values()]), likes: this.likeDTOs(), syncTime: this.now() })),
       changes: vi.fn(async (syncTime: string) => {
         const updates = this.changedSince("exercises", syncTime, this.exercises).map(({ id, deleted, current }) =>
           current
             ? { ...clone(current), action: 1 as const }
             : { ...clone(deleted as ExerciseDTO), id, action: 2 as const },
         );
-        return { updates, syncTime: this.now() };
+        return { updates, likes: this.likeDTOs(), syncTime: this.now() };
       }),
       create: vi.fn(async (draft: ExerciseDraft, images?: readonly unknown[]) => {
         const existing = [...this.exercises.values()].find((entry) => entry.clientUuid === draft.clientUuid);
@@ -305,6 +311,14 @@ export class FakeServer {
         const inScheme = [...this.schemes.values()].some((scheme) => scheme.exercises.some((entry) => entry.exerciseId === id));
         if (inScheme) throw rejected(409, "The exercise is part of a workout scheme");
         this.removeExercise(id);
+      }),
+      setLike: vi.fn(async (id: number, like: boolean | null) => {
+        if (like === null) {
+          this.likes.delete(id);
+          return;
+        }
+        this.checkExercise(id);
+        this.likes.set(id, like);
       }),
       equipment: vi.fn(async () => [
         { id: 1, name: "Barbell" },

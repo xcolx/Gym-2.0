@@ -236,6 +236,29 @@ class MuscleResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class UpdateExerciseLikeRequest(BaseModel):
+    like: bool = Field(
+        ...,
+        description="true for a like (thumbs up), false for a dislike (thumbs down)",
+        examples=[True]
+    )
+
+
+class ExerciseLikeResponse(BaseModel):
+    exercise_id: int = Field(
+        ...,
+        description="The ID of the exercise",
+        examples=[123]
+    )
+    like: bool = Field(
+        ...,
+        description="Whether the current user likes (true) or dislikes (false) the exercise",
+        examples=[True, False]
+    )
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class SingleExerciseDeltaResponse(ExerciseResponse):
     """
     action: 0: created, 1: updated, 2: deleted
@@ -256,6 +279,10 @@ class ExerciseDeltaResponse(BaseModel):
         ...,
         description="List of exercises that have been created, updated, or deleted since the last sync"
     )
+    likes: list[ExerciseLikeResponse] = Field(
+        ...,
+        description="All exercises the current user likes or dislikes, not only the changes. Every other exercise is neutral."
+    )
     sync_time: str = Field(
         ...,
         description="Database timestamp of this response in ISO 8601 format. Pass it as last_sync_time for the next sync.",
@@ -267,6 +294,10 @@ class ExerciseListResponse(BaseModel):
     exercises: list[ExerciseResponse] = Field(
         ...,
         description="All non-deleted exercises that are verified or were created by the current user"
+    )
+    likes: list[ExerciseLikeResponse] = Field(
+        ...,
+        description="All exercises the current user likes or dislikes. Every other exercise is neutral."
     )
     sync_time: str = Field(
         ...,

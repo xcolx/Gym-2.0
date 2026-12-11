@@ -127,7 +127,7 @@ export async function hasUnpushedChanges(db: GymDB): Promise<boolean> {
   const [deletions, performances] = await Promise.all([db.pendingDeletions.count(), db.pendingSchemePerformances.count()]);
   if (deletions > 0 || performances > 0) return true;
   const counts = await Promise.all([
-    db.exercises.where("syncState").notEqual("synced").count(),
+    db.exercises.filter((exercise) => exercise.syncState !== "synced" || exercise.likePending === true).count(),
     db.workouts.where("syncState").notEqual("synced").count(),
     db.workoutExercises.where("syncState").notEqual("synced").count(),
     db.workoutSchemes.where("syncState").notEqual("synced").count(),

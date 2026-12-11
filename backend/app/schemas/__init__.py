@@ -35,11 +35,13 @@ from app.schemas.exercises import (
     CreateExerciseRequest,
     EquipmentResponse,
     ExerciseDeltaResponse,
+    ExerciseLikeResponse,
     ExerciseListResponse,
     ExerciseResponse,
     MuscleGroupResponse,
     MuscleResponse,
     SingleExerciseDeltaResponse,
+    UpdateExerciseLikeRequest,
 )
 from app.schemas.images import ImageResponse
 from app.schemas.legal import LegalAcceptanceRequest, LegalDocumentsResponse
@@ -99,7 +101,9 @@ __all__ = [
     "ExerciseResponse",
     "CreateExerciseRequest",
     "SingleExerciseDeltaResponse",
+    "UpdateExerciseLikeRequest",
     "ExerciseDeltaResponse",
+    "ExerciseLikeResponse",
     "ExerciseListResponse",
 
     "WorkoutExerciseRequest",

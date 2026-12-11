@@ -59,9 +59,10 @@ enum MyMigrationPlan: SchemaMigrationPlan {
         didMigrate: nil
     )
 
-    // Optional properties were added (the locations of the chats and the notes of the workouts), and the set arrays can
-    // contain nil (their attributes are only renamed, see WorkoutExercise.storedReps). In V3 every 0 was a value that
-    // wasn't entered, the server converted its rows the same way. The sync state stays, there is nothing to push.
+    // Optional properties and ones with a default were added (the locations of the chats, the notes of the workouts and
+    // the likes of the exercises), and the set arrays can contain nil (their attributes are only renamed, see
+    // WorkoutExercise.storedReps). In V3 every 0 was a value that wasn't entered, the server converted its rows the same
+    // way. The sync state stays, there is nothing to push.
     static let migrateV3toV4 = MigrationStage.custom(
         fromVersion: VersionedSchemaV3.self,
         toVersion: VersionedSchemaV4.self,

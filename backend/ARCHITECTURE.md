@@ -84,6 +84,14 @@ iOS up to 4.1.0 only knows numbers, with 0 for "not entered". So the workout end
 parameter `nullable_sets=true`, which the current apps always send. Without it, `workout_service` returns NULL as 0 and
 stores a 0 of the request as NULL. Like this, editing the sets of an exercise in an old app also removes its entered 0s.
 
+## Likes of exercises
+
+`exercise_like` has one row per user and exercise with `like`: true for a like and false for a dislike. No row means
+neutral. `PUT /v1/exercises/{id}/like` sets it and `DELETE /v1/exercises/{id}/like` takes it back. `GET /v1/exercises`
+and `GET /v1/exercises/delta` both return `likes`, the complete list of the user's likes and dislikes, since it is
+short. So the table needs no timestamps or soft deletes for the delta, and the clients treat every exercise that isn't
+in the list as neutral.
+
 ## Terms of use and privacy policy
 
 `user.accepted_tos` and `user.accepted_privacy` are the times a user last accepted the documents, NULL if it isn't

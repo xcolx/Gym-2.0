@@ -55,8 +55,16 @@ export interface ExerciseDraft {
   distance: boolean;
 }
 
+/** An exercise the current user likes (true) or dislikes (false). */
+export interface ExerciseLikeDTO {
+  exerciseId: number;
+  like: boolean;
+}
+
 export interface ExerciseListDTO {
   exercises: ExerciseDTO[];
+  /** All likes and dislikes of the current user, every other exercise is neutral. Missing on servers before likes. */
+  likes?: ExerciseLikeDTO[];
   /** Pass to `exerciseApi.changes()` for the next sync. Kept as the server sent it to not lose precision. */
   syncTime: string;
 }
@@ -66,6 +74,8 @@ export type ExerciseChangeDTO = ExerciseDTO & { action: ChangeAction };
 
 export interface ExerciseDeltaDTO {
   updates: ExerciseChangeDTO[];
+  /** All likes and dislikes of the current user like in the list, not only the changes. */
+  likes?: ExerciseLikeDTO[];
   syncTime: string;
 }
 

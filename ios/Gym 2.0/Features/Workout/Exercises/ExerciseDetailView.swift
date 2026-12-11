@@ -22,6 +22,7 @@ struct ExerciseDetailView: View {
     @Query(sort: \Muscle.name) private var muscles: [Muscle]
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
     @Environment(UserSettings.self) private var userSettings
 
     var body: some View {
@@ -90,6 +91,10 @@ struct ExerciseDetailView: View {
         .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                likeButton(true, label: "Like", systemImage: "hand.thumbsup")
+                likeButton(false, label: "Dislike", systemImage: "hand.thumbsdown")
+            }
             // verified exercises can't be changed
             if exercise.canEdit {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -115,6 +120,18 @@ struct ExerciseDetailView: View {
         .onChange(of: deletedExercise) {
             dismiss()
         }
+    }
+
+    /// The thumbs up (true) or down (false), filled while it's active. A tap on the active one takes the like or dislike back.
+    private func likeButton(_ like: Bool, label: String, systemImage: String) -> some View {
+        let isActive = exercise.like == like
+        return Button {
+            ExerciseRepository(context: context).toggleLike(like, of: exercise)
+        } label: {
+            Image(systemName: isActive ? "\(systemImage).fill" : systemImage)
+        }
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     /// The other names of the exercise, which the search finds it by as well

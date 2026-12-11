@@ -1,12 +1,14 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, exists, or_, select, true
+from sqlalchemy import delete, exists, literal, or_, select, true
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, joinedload
 
 from app.db.models import (
     Equipment,
     Exercise,
+    ExerciseLike,
     ExerciseMuscle,
     Muscle,
     MuscleGroup,
@@ -141,6 +143,39 @@ def is_exercise_used_in_workout_schemes(db: Session, exercise_id: int) -> bool:
             WorkoutScheme.deleted_at.is_(None)
         )
     ).scalar()
+
+
+def set_exercise_like(db: Session, exercise_id: int, user_id: int, like: bool) -> None:
+    db.execute(
+        insert(ExerciseLike)
+        .values(exercise_id=exercise_id, user_id=user_id, like=like)
+        .on_conflict_do_update(index_elements=[ExerciseLike.exercise_id, ExerciseLike.user_id], set_={"like": like})
+    )
+
+
+def delete_exercise_like(db: Session, exercise_id: int, user_id: int) -> None:
+    db.execute(delete(ExerciseLike).where(ExerciseLike.exercise_id == exercise_id, ExerciseLike.user_id == user_id))
+
+
+def get_exercise_likes(db: Session, user_id: int) -> list[ExerciseLike]:
+    return list(db.scalars(
+        select(ExerciseLike).where(ExerciseLike.user_id == user_id).order_by(ExerciseLike.exercise_id)
+    ).all())
+
+
+def merge_exercise_likes(db: Session, from_exercise_id: int, into_exercise_id: int) -> None:
+    """
+    Copies the likes of an exercise to the one that replaces it. Users who already like or dislike that one keep theirs.
+    """
+    db.execute(
+        insert(ExerciseLike)
+        .from_select(
+            ["exercise_id", "user_id", "like"],
+            select(literal(into_exercise_id), ExerciseLike.user_id, ExerciseLike.like)
+            .where(ExerciseLike.exercise_id == from_exercise_id)
+        )
+        .on_conflict_do_nothing(index_elements=[ExerciseLike.exercise_id, ExerciseLike.user_id])
+    )
 
 
 def get_all_equipment(db: Session) -> list[Equipment]:

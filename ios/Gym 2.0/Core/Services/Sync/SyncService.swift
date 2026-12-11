@@ -145,7 +145,7 @@ final class SyncService {
     var hasUnpushedChanges: Bool {
         guard PendingDeletions.all.isEmpty, PendingSchemePerformances.all.isEmpty else { return true }
         do {
-            return try context.fetchAll(Exercise.self).contains { $0.syncState != .synced }
+            return try context.fetchAll(Exercise.self).contains { $0.syncState != .synced || $0.likePending }
                 || context.fetchAll(WorkoutScheme.self).contains { $0.syncState != .synced }
                 || context.fetchAll(Workout.self).contains { workout in
                     workout.syncState != .synced || workout.workoutExercises.contains { $0.syncState != .synced }

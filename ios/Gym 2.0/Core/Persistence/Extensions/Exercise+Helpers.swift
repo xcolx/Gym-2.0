@@ -45,6 +45,13 @@ extension Exercise {
         Self.bodyweightEquipmentNames.contains(equipment?.name ?? "")
     }
 
+    // A tap on the thumbs up (true) or down (false), the active one takes the like or dislike back.
+    // Also possible for verified exercises, sent to the server by the next sync.
+    func toggleLike(_ tapped: Bool) {
+        like = like == tapped ? nil : tapped
+        likePending = true
+    }
+
     // The metrics tracked per set, in the order they are shown
     var trackedMetrics: [SetMetric] {
         SetMetric.allCases.filter(tracks)
