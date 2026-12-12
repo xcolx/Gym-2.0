@@ -104,20 +104,20 @@ Counted with [scc](https://github.com/boyter/scc) and updated regularly, not on 
 <!-- LOC:START -->
 | Language | Files | Code | Comments | Blanks |
 | --- | ---: | ---: | ---: | ---: |
-| TypeScript | 402 | 33,297 | 3,392 | 4,149 |
-| Swift | 199 | 23,436 | 3,226 | 3,964 |
-| Python | 90 | 12,109 | 1,480 | 3,316 |
-| JavaScript | 8 | 692 | 115 | 84 |
-| YAML | 9 | 658 | 66 | 39 |
+| TypeScript | 436 | 37,203 | 3,938 | 4,679 |
+| Swift | 224 | 27,051 | 3,824 | 4,602 |
+| Python | 94 | 13,087 | 1,639 | 3,621 |
+| JavaScript | 8 | 832 | 119 | 85 |
+| YAML | 9 | 736 | 79 | 40 |
 | HTML | 5 | 363 | 0 | 7 |
-| SQL | 1 | 260 | 35 | 27 |
+| SQL | 7 | 297 | 53 | 30 |
 | CSS | 1 | 218 | 22 | 17 |
 | Shell | 5 | 192 | 49 | 32 |
 | Dockerfile | 5 | 69 | 12 | 38 |
 | TOML | 1 | 45 | 1 | 7 |
 | Docker ignore | 1 | 12 | 1 | 0 |
 | INI | 1 | 8 | 0 | 0 |
-| **Total** | **728** | **71,359** | **8,399** | **11,680** |
+| **Total** | **797** | **80,113** | **9,737** | **13,158** |
 <!-- LOC:END -->
 
 ## Getting started
