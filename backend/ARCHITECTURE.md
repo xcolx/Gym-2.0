@@ -99,6 +99,15 @@ and `GET /v1/exercises/delta` both return `likes`, the complete list of the user
 short. So the table needs no timestamps or soft deletes for the delta, and the clients treat every exercise that isn't
 in the list as neutral.
 
+## Public exercise library
+
+`/v1/public` needs no login, it's for the exercise library of the website (gym2.app/exercises).
+`GET /v1/public/exercises` returns the non-deleted verified exercises (sorted by name, without `client_uuid`, likes or
+anything of a user) with the equipment, muscle groups and muscles (without their images). `GET /v1/public/images/{hash}`
+serves an image only if it belongs to a non-deleted verified exercise, every other hash is 404, so images of custom
+exercises, chats and profiles stay behind the login of `GET /v1/images/{hash}`. It's cached publicly for a day only,
+since an exercise can stop being public.
+
 ## Plate sets
 
 `plate_sets` holds the bars and plates of the plate calculator: `name`, `deadweight` (the empty bar) and `plates`, a

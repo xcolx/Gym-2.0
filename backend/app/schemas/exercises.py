@@ -304,3 +304,43 @@ class ExerciseListResponse(BaseModel):
         description="Database timestamp of this response in ISO 8601 format. Pass it as last_sync_time to /exercises/delta for the next sync.",
         examples=["2024-06-01T18:30:00.123456+00:00"]
     )
+
+
+class PublicExerciseResponse(BaseModel):
+    """
+    A verified exercise for the public exercise library of the website, without anything of a user.
+    """
+    id: int = Field(..., description="The unique identifier for the exercise", examples=[123])
+    name: str = Field(..., description="Name of the exercise", examples=["Barbell Bench Press"])
+    description: str | None = Field(None, description="Detailed instructions or description of the exercise")
+    aliases: list[str] = Field(default_factory=list, description="Other names of the exercise", examples=[["Flat Bench"]])
+    image_urls: list[str] = Field(
+        default_factory=list,
+        description="Image hashes of the instructional images in the order they are shown (served without login by GET /v1/public/images/{hash})"
+    )
+    muscle_group_id: int = Field(..., description="Foreign key ID of the main muscle group targeted", examples=[5])
+    equipment_id: int = Field(..., description="Foreign key ID of the required equipment", examples=[2])
+    reps: bool = Field(..., description="True if the exercise tracks repetition counts")
+    weights: bool = Field(..., description="True if the exercise tracks weight/resistance")
+    time: bool = Field(..., description="True if the exercise tracks duration")
+    intensity: bool = Field(..., description="True if the exercise tracks intensity (e.g., RPE)")
+    distance: bool = Field(..., description="True if the exercise tracks distance")
+    primary_muscle_ids: list[int] = Field(default_factory=list, description="List of muscle IDs where is_primary is True")
+    secondary_muscle_ids: list[int] = Field(default_factory=list, description="List of muscle IDs where is_primary is False")
+
+
+class PublicMuscleResponse(BaseModel):
+    """
+    A muscle without its image, which needs a login (the website uses its bundled images).
+    """
+    id: int = Field(..., description="The unique identifier for the individual muscle", examples=[1])
+    name: str = Field(..., description="The specific muscle name", examples=["Biceps"])
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PublicExerciseLibraryResponse(BaseModel):
+    exercises: list[PublicExerciseResponse] = Field(..., description="All non-deleted verified exercises, sorted by name")
+    equipment: list[EquipmentResponse] = Field(..., description="All equipment")
+    muscle_groups: list[MuscleGroupResponse] = Field(..., description="All muscle groups")
+    muscles: list[PublicMuscleResponse] = Field(..., description="All muscles")

@@ -45,6 +45,8 @@ web/
                             engines and crawlers"
       privacy/, tos/        the legal pages (metadata + components/legal), server components rendered alone for everyone
       licenses/             the third-party licenses (web only), like the legal pages, see "Third-party licenses"
+      exercises/            the public exercise library: page.tsx (/exercises) and [slug] (/exercises/<id>-<name>),
+                            server components rendered alone for everyone, see "Public exercise library"
       not-found.tsx         unknown routes and notFound() (e.g. a row deleted by a sync), inside the AppShell
       error.tsx             errors thrown while a page renders, "Try Again" / "Go to Home", inside the AppShell
       global-error.tsx      errors of the AppShell itself, own <html>, "Reload" (components/shell/StatusScreen.tsx)
@@ -61,6 +63,7 @@ web/
       ui/                   the shared SwiftUI building blocks, see "Shared UI components", and the components every
                             tab uses: HighlightedBody, PhotoViewer, ServerImage, ProfileIcon, LegalPage
       shell/                AppShell.tsx, TabBar.tsx (RootView + MainView), the status and update screens
+      exercises/            PublicExercises.tsx: the list and the detail of the public exercise library
       landing/              LandingPage.tsx and its sections (server components): LandingHeader, Hero, StartButton,
                             Features, Showcase, PrivacySection, Faq, FinalCallToAction, LandingFooter, SectionTitle,
                             brand.ts
@@ -423,9 +426,10 @@ server component and has `X-Robots-Tag: noindex`.
 
 ## Search engines and crawlers (`lib/site.ts`)
 
-Only the open routes are meant for search engines: `/`, `/privacy` and `/tos` (`INDEXED_ROUTES`). They are server
-components with a title, a description and a canonical URL (`metadataBase` = `SITE_URL` in the root layout), and they
-are the only entries of `/sitemap.xml` (app/sitemap.ts). `/robots.txt` (app/robots.ts) allows every crawler, search
+Only the open routes are meant for search engines: `/`, `/exercises`, `/privacy` and `/tos` (`INDEXED_ROUTES`) and
+the page of every public exercise. They are server components with a title, a description and a canonical URL
+(`metadataBase` = `SITE_URL` in the root layout), and they are the only entries of `/sitemap.xml` (app/sitemap.ts,
+which loads the exercises from the backend and lists only the other pages if it can't). `/robots.txt` (app/robots.ts) allows every crawler, search
 engines and AI crawlers alike, and only disallows `/api/`. Every other page gets `X-Robots-Tag: noindex`
 (next.config.ts), since it needs an account and is empty for a crawler; it is deliberately not disallowed in
 robots.txt, because a crawler that may not fetch a page never sees the header. A new public page needs an entry in
@@ -435,6 +439,18 @@ The landing page also has the Smart App Banner of Safari (`itunes` metadata, the
 structured data of the app as JSON-LD (`WebApplication`), and links to the App Store in the hero and the footer.
 `app/opengraph-image.tsx` renders the 1200×630 link preview at build time for every route, `public/llms.txt` describes
 the app in Markdown for AI assistants. Keep the texts of llms.txt in line with the landing page.
+
+## Public exercise library (`/exercises`, `lib/public-exercises.ts`)
+
+The verified exercises for everyone, signed in or not, and for search engines, linked from the header and the footer of
+the landing page. The pages load `GET /v1/public/exercises` on the server, directly from `BACKEND_URL` (not through the
+proxy), cached by Next.js for 5 minutes. They render per request (`connection()`), since `next build` has no backend.
+`/exercises` is the exercise library of the app (`ExerciseCatalog`: search, filter chips, letters) with a link per
+row, `/exercises/<id>-<name>` is its detail (`ExerciseDetailContent`); a slug with an old name is redirected to the
+current one (308). Both components only get their data as props, the app wraps them with the local database
+(`ExerciseBrowser`, `ExerciseDetail`). The images come from `GET /v1/public/images/<hash>` (`publicImageUrl`), which
+only serves images of verified exercises; the muscles use the bundled images, since the server's need a login. The
+service worker doesn't precache these pages (`ONLINE_ONLY_PAGES` of scripts/generate-sw.mjs).
 
 ## Appearance (`lib/theme.ts`, AppTheme.swift)
 

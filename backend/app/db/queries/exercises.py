@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, exists, literal, or_, select, true
+from sqlalchemy import any_, delete, exists, literal, or_, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, joinedload
 
@@ -206,3 +206,29 @@ def equipment_exists(db: Session, equipment_id: int) -> bool:
 
 def delete_exercise_muscles(db: Session, exercise_id: int) -> None:
     db.execute(delete(ExerciseMuscle).where(ExerciseMuscle.exercise_id == exercise_id))
+
+
+def get_public_exercises(db: Session) -> list[Exercise]:
+    """
+    Non-deleted verified exercises, sorted by name, for the public exercise library.
+    """
+    return (
+        db.query(Exercise)
+        .options(joinedload(Exercise.exercise_muscles))
+        .filter(Exercise.deleted_at.is_(None), Exercise.verified == true())
+        .order_by(Exercise.name, Exercise.id)
+        .all()
+    )
+
+
+def is_public_exercise_image(db: Session, image_hash: str) -> bool:
+    """
+    Whether the image belongs to a non-deleted verified exercise.
+    """
+    return db.query(
+        exists().where(
+            Exercise.deleted_at.is_(None),
+            Exercise.verified == true(),
+            literal(image_hash) == any_(Exercise.image_urls)
+        )
+    ).scalar()

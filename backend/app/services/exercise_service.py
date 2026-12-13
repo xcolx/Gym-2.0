@@ -4,7 +4,13 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import app.db.queries.exercises as crud
-from app.core.errors import ExerciseCreationError, ExerciseInUseError, ExerciseNotFoundError, PermissionDeniedError
+from app.core.errors import (
+    ExerciseCreationError,
+    ExerciseInUseError,
+    ExerciseNotFoundError,
+    ImageNotFoundError,
+    PermissionDeniedError,
+)
 from app.db.models import Exercise
 from app.db.queries.sync import check_last_sync_time
 from app.db.queries.workouts import lock_user
@@ -17,6 +23,9 @@ from app.schemas import (
     ExerciseResponse,
     MuscleGroupResponse,
     MuscleResponse,
+    PublicExerciseLibraryResponse,
+    PublicExerciseResponse,
+    PublicMuscleResponse,
     SingleExerciseDeltaResponse,
     UpdateExerciseLikeRequest,
 )
@@ -316,3 +325,43 @@ def get_all_muscle_groups(db: Session) -> list[MuscleGroupResponse]:
 
 def get_all_muscles(db: Session) -> list[MuscleResponse]:
     return [MuscleResponse.model_validate(muscle) for muscle in crud.get_all_muscles(db)]
+
+
+def get_public_library(db: Session) -> PublicExerciseLibraryResponse:
+    """
+    The verified exercises and the reference data for the public exercise library of the website, without login.
+    """
+    return PublicExerciseLibraryResponse(
+        exercises=[
+            PublicExerciseResponse(
+                id=exercise.id,
+                name=exercise.name,
+                description=exercise.description,
+                aliases=exercise.aliases,
+                image_urls=exercise.image_urls,
+                muscle_group_id=exercise.muscle_group_id,
+                equipment_id=exercise.equipment_id,
+                reps=exercise.reps,
+                weights=exercise.weights,
+                time=exercise.time,
+                intensity=exercise.intensity,
+                distance=exercise.distance,
+                primary_muscle_ids=[em.muscle_id for em in exercise.exercise_muscles if em.is_primary],
+                secondary_muscle_ids=[em.muscle_id for em in exercise.exercise_muscles if not em.is_primary]
+            )
+            for exercise in crud.get_public_exercises(db)
+        ],
+        equipment=get_all_equipment(db),
+        muscle_groups=get_all_muscle_groups(db),
+        muscles=[PublicMuscleResponse.model_validate(muscle) for muscle in crud.get_all_muscles(db)]
+    )
+
+
+def get_public_image_path(db: Session, image_hash: str):
+    """
+    The file of an image of a verified exercise. Every other image (of custom exercises, chats, profiles) is reported
+    as not found, so that it can't be probed without login.
+    """
+    if not crud.is_public_exercise_image(db, image_hash):
+        raise ImageNotFoundError("Image not found.")
+    return image_service.get_image_path(image_hash)

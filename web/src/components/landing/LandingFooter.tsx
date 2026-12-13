@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { LICENSES_ROUTE, PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
+import { LICENSES_ROUTE, PRIVACY_ROUTE, PUBLIC_EXERCISES_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
 import { APP_STORE_URL } from "@/lib/site";
 
 import { DEVELOPER_URL, SOURCE_CODE_URL } from "./brand";
@@ -24,6 +24,9 @@ export function LandingFooter() {
           <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
             iPhone App
           </a>
+          <Link href={PUBLIC_EXERCISES_ROUTE} className="hover:text-foreground">
+            Exercise Library
+          </Link>
           <Link href={PRIVACY_ROUTE} className="hover:text-foreground">
             Privacy Policy
           </Link>

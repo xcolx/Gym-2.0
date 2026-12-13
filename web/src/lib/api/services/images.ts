@@ -9,6 +9,11 @@ export function imageUrl(hash: string | null | undefined): string | null {
   return hash ? `${API_BASE_PATH}/images/${hash}` : null;
 }
 
+/** The URL of an image of a verified exercise that needs no login (the public exercise pages), null without a hash */
+export function publicImageUrl(hash: string | null | undefined): string | null {
+  return hash ? `${API_BASE_PATH}/public/images/${hash}` : null;
+}
+
 const MAX_CACHE_BYTES = 50 * 1024 * 1024;
 const cache = new Map<string, Blob>();
 let cachedBytes = 0;

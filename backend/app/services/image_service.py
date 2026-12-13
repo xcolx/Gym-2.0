@@ -218,10 +218,15 @@ def _on_rollback(session: Session) -> None:
 
 
 def get_image_path(image_hash: str) -> Path:
+    """
+    The file of a stored image. The hash comes from the URL of a request: besides its format, the resolved path is
+    checked to be inside the image storage, so that nothing else can be served (also not through a symbolic link).
+    """
     if not is_valid_hash(image_hash):
         raise ImageNotFoundError("Image not found.")
 
-    path = _storage_root() / _relative_path(image_hash)
-    if not path.is_file():
+    root = os.path.realpath(_storage_root())
+    path = os.path.realpath(os.path.join(root, _relative_path(image_hash)))
+    if not path.startswith(root + os.sep) or not os.path.isfile(path):
         raise ImageNotFoundError("Image not found.")
-    return path
+    return Path(path)
