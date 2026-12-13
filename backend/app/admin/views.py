@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
+from wtforms.validators import NumberRange
 
 import app.db.queries.chat as chat_crud
 import app.db.queries.exercises as exercise_crud
@@ -52,6 +53,7 @@ from app.db.models import (
     WorkoutSchemeExercise,
 )
 from app.db.models import Session as UserSession
+from app.schemas.users import MAX_TRAINING_CYCLE_DAYS, MIN_TRAINING_CYCLE_DAYS
 from app.schemas.workouts import MAX_NOTES_LENGTH, normalize_notes
 from app.services import auth_service, chat_service, image_service, mail_service, user_service
 from app.services.chat_service import CHAT_IMAGE_MAX_DIMENSION, CHAT_IMAGE_QUALITY
@@ -376,9 +378,16 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
     }
     form_columns = [
         "user_name", "email", "email_change", "active", "bodyweight", "scheme_color", "weight_unit", "distance_unit",
-        "language", "uses_ios", "uses_web", "failed_login_attempts", "created_at"
+        "training_cycle_days", "language", "uses_ios", "uses_web", "failed_login_attempts", "created_at"
     ]
-    form_args = {"active": {"label": "Email verified"}, "email_change": {"label": "Pending new email"}}
+    form_args = {
+        "active": {"label": "Email verified"},
+        "email_change": {"label": "Pending new email"},
+        "training_cycle_days": {
+            "label": "Training cycle (days)",
+            "validators": [NumberRange(MIN_TRAINING_CYCLE_DAYS, MAX_TRAINING_CYCLE_DAYS)],
+        },
+    }
 
     def soft_delete(self, session: Session, obj: User) -> None:
         if obj.deleted_at is None:

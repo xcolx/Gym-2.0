@@ -1,10 +1,11 @@
-// The settings (bodyweight, units, app color) are stored on the current user, so they can be changed offline and are
+// The settings (bodyweight, units, training cycle, app color) are stored on the current user, so they can be changed offline and are
 // pushed by the sync. The database always stores kilograms and meters: convert with lib/domain/units.
 
 import { userFromDTO, profileUpdate, type UserDTO } from "@/lib/api";
 import { DEFAULT_APP_COLOR } from "@/lib/app-color";
 import type { GymDB } from "@/lib/db";
 import { storedKilograms } from "@/lib/domain/units";
+import { MAX_TRAINING_CYCLE_DAYS, MIN_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
 import type { UnitSystem, User } from "@/types/models";
 import { changedState, write } from "./write";
 
@@ -44,6 +45,13 @@ export function setWeightUnit(unit: UnitSystem): Promise<void> {
 
 export function setDistanceUnit(unit: UnitSystem): Promise<void> {
   return updateSettings(() => ({ distanceUnit: unit }));
+}
+
+/** The days in which the user trains every muscle once, clamped to the range the server takes */
+export function setTrainingCycleDays(days: number): Promise<void> {
+  if (!Number.isInteger(days)) return Promise.reject(new Error(`Invalid training cycle: ${days}`));
+  const clamped = Math.min(Math.max(days, MIN_TRAINING_CYCLE_DAYS), MAX_TRAINING_CYCLE_DAYS);
+  return updateSettings(() => ({ trainingCycleDays: clamped }));
 }
 
 /** The app color as hex code, e.g. "#FF0000" (uppercase, as the server stores it) */

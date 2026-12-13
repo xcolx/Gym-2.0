@@ -311,6 +311,17 @@ struct WorkoutHelpersTests {
         #expect(!store.workout(date: date(2026, 10, 9, 23, 59)).isRecent(now: now, calendar: calendar))
         #expect(!store.workout(date: date(2026, 10, 12, 7, 0), inProgress: true).isRecent(now: now, calendar: calendar))
     }
+
+    @Test func countsTheDaysOfTheTrainingCycle() {
+        let now = date(2026, 10, 12, 8, 0)
+        let calendar = testCalendar()
+        // 5 days: today and the 4 days before
+        #expect(store.workout(date: date(2026, 10, 8, 0, 0)).isRecent(days: 5, now: now, calendar: calendar))
+        #expect(!store.workout(date: date(2026, 10, 7, 23, 59)).isRecent(days: 5, now: now, calendar: calendar))
+        // 1 day: only today
+        #expect(store.workout(date: date(2026, 10, 12, 0, 0)).isRecent(days: 1, now: now, calendar: calendar))
+        #expect(!store.workout(date: date(2026, 10, 11, 23, 59)).isRecent(days: 1, now: now, calendar: calendar))
+    }
 }
 
 @MainActor

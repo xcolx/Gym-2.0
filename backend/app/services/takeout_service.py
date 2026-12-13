@@ -97,6 +97,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             "scheme_color": user.scheme_color,
             "weight_unit": user.weight_unit,
             "distance_unit": user.distance_unit,
+            "training_cycle_days": user.training_cycle_days,
             "language": user.language,
             "uses_ios": user.uses_ios,
             "uses_web": user.uses_web,

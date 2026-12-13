@@ -28,7 +28,7 @@ struct SchemaTests {
     @Test func theMigrationPlanEndsWithTheCurrentSchema() {
         #expect(MyMigrationPlan.schemas.last.map(ObjectIdentifier.init) == ObjectIdentifier(CurrentVersionOfSchema.self))
         #expect(MyMigrationPlan.schemas.count == MyMigrationPlan.stages.count + 1)
-        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(4, 0, 0))
+        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(5, 0, 0))
         #expect(CurrentVersionOfSchema.models.count == 12)
     }
 }
@@ -108,6 +108,32 @@ extension GlobalStateTests {
             let exercise = try #require(try reopened.mainContext.fetchAll(Exercise.self).first)
             #expect(exercise.like == false)
             #expect(exercise.likePending)
+        }
+
+        @Test func migratesAV4StoreToV5AndKeepsTheUsersAndTheirSettings() throws {
+            defer { cleanUp() }
+            try create(VersionedSchemaV4.self) { context in
+                let user = VersionedSchemaV4.User(serverId: 1, username: "colin", profileImageUrl: "", profileIconUrl: "")
+                user.isCurrentUser = true
+                user.weightUnit = UnitSystem.imperial.rawValue
+                user.syncState = .updated
+                context.insert(user)
+                context.insert(VersionedSchemaV4.Workout(name: "Legs"))
+            }
+
+            let container = try openCurrent()
+            let context = container.mainContext
+            let user = try #require(try context.fetchAll(User.self).first)
+            #expect(user.isCurrentUser)
+            #expect(user.weightUnit == UnitSystem.imperial.rawValue)
+            #expect(user.syncState == .updated)
+            // added in V5, the settings use the default until the next pull
+            #expect(user.trainingCycleDays == nil)
+            #expect(try context.fetchAll(Workout.self).map(\.name) == ["Legs"])
+
+            user.trainingCycleDays = 7
+            try context.save()
+            #expect(try context.fetchAll(User.self).first?.trainingCycleDays == 7)
         }
 
         @Test func migratesAV3StoreToV4AndKeepsTheChatsAndWorkouts() throws {

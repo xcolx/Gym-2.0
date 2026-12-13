@@ -245,6 +245,7 @@ describe("users and chats", () => {
     schemeColor: "#00FF00",
     weightUnit: 1,
     distanceUnit: 0,
+    trainingCycleDays: 5,
     language: "en",
     createdAt: "2024-07-28T10:00:00+00:00",
     acceptedTos: null,
@@ -257,7 +258,7 @@ describe("users and chats", () => {
     expect(kept).toMatchObject({ username: "new", bodyweight: 75, syncState: "updated", isCurrentUser: true });
     const overwritten = userFromDTO(dto, existing, true);
     expect(overwritten).toMatchObject({ bodyweight: 80, syncState: "synced" });
-    expect(profileUpdate(overwritten)).toEqual({ bodyweight: 80, schemeColor: "#00FF00", weightUnit: 1, distanceUnit: 0 });
+    expect(profileUpdate(overwritten)).toEqual({ bodyweight: 80, schemeColor: "#00FF00", weightUnit: 1, distanceUnit: 0, trainingCycleDays: 5 });
   });
 
   it("keeps the local input of a chat and only returns changed members", () => {

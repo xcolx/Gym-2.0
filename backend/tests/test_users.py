@@ -30,6 +30,7 @@ def test_get_me_returns_full_profile(make_user):
     assert body["email"] == user.email
     assert body["profile_image_url"] == "" and body["profile_icon_url"] == ""
     assert body["weight_unit"] == 0 and body["distance_unit"] == 0
+    assert body["training_cycle_days"] == 3
     assert body["created_at"].endswith("+00:00")
 
 
@@ -42,6 +43,7 @@ def test_profile_of_others_depends_on_friendship(make_user):
     as_stranger = carol.client.get(f"/v1/users/{alice.id}").json()
 
     assert as_friend["language"] == "de"
+    assert as_friend.get("training_cycle_days") is None
     assert as_friend.get("email") is None
     assert as_stranger.get("language") is None
     assert as_stranger.get("email") is None
@@ -92,6 +94,21 @@ def test_update_profile_validates_values(make_user):
     assert user.client.patch("/v1/users/me", json={"weight_unit": 2}).status_code == 422
     assert user.client.patch("/v1/users/me", json={"language": "EN"}).status_code == 422
     assert user.client.patch("/v1/users/me", json={"weight_unit": None}).status_code == 400
+    assert user.client.patch("/v1/users/me", json={"training_cycle_days": 0}).status_code == 422
+    assert user.client.patch("/v1/users/me", json={"training_cycle_days": 15}).status_code == 422
+    assert user.client.patch("/v1/users/me", json={"training_cycle_days": None}).status_code == 400
+
+
+def test_update_training_cycle(make_user):
+    user = make_user()
+
+    response = user.client.patch("/v1/users/me", json={"training_cycle_days": 5})
+
+    assert response.status_code == 200 and response.json()["success"] is True
+    assert user.client.get("/v1/users/me").json()["training_cycle_days"] == 5
+    # the other settings stay
+    assert user.client.patch("/v1/users/me", json={"weight_unit": 1}).status_code == 200
+    assert user.client.get("/v1/users/me").json()["training_cycle_days"] == 5
 
 
 def test_update_username(make_user):

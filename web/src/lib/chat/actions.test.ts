@@ -38,6 +38,7 @@ const user: UserDTO = {
   schemeColor: "#FF0000",
   weightUnit: null,
   distanceUnit: null,
+  trainingCycleDays: null,
   language: null,
   createdAt: "2026-10-01T10:00:00+00:00",
   acceptedTos: null,

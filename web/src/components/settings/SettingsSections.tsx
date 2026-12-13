@@ -3,6 +3,7 @@
 import {
   ArrowUpRight,
   Bell,
+  CalendarSync,
   ChevronRight,
   Code,
   Contrast,
@@ -26,15 +27,16 @@ import { Alert, MessageAlert } from "@/components/ui/Alert";
 import { AppColorSegmentedPicker } from "@/components/ui/AppColorSegmentedPicker";
 import { FormRow, FormSection, LinkRow, PressableRow, SettingsLabel } from "@/components/ui/Form";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
-import { Spinner, Switch } from "@/components/ui/controls";
+import { Spinner, Stepper, Switch } from "@/components/ui/controls";
 import { errorMessage } from "@/lib/api";
 import { formatNumber, kilogramsFromEnteredWeight, weightFromKilograms, weightSymbol } from "@/lib/domain/units";
 import { LICENSES_ROUTE, PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
 import { useSession } from "@/lib/auth/session";
 import { syncStatusLabel } from "@/lib/domain/sync-status";
+import { DEFAULT_TRAINING_CYCLE_DAYS, MAX_TRAINING_CYCLE_DAYS, MIN_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
 import { promptInstall, useInstallPrompt } from "@/lib/pwa/install-prompt";
 import { disablePush, enablePush, loadPushState, usePushState, type PushState } from "@/lib/pwa/push";
-import { setBodyweight, setDistanceUnit, setSchemeColor, setWeightUnit } from "@/lib/repo/user";
+import { setBodyweight, setDistanceUnit, setSchemeColor, setTrainingCycleDays, setWeightUnit } from "@/lib/repo/user";
 import { useUnpushedChangeCount, type UserSettingsValues } from "@/lib/repo/hooks";
 import { APP_THEMES } from "@/lib/theme";
 import { useSyncProblems, useSyncState } from "@/lib/sync";
@@ -93,6 +95,37 @@ export function TrainingSection({ settings }: { settings: UserSettingsValues }) 
     </FormSection>
   );
 }
+
+/**
+ * trainingCycleSection of SettingsView.swift: the days in which the user trains every muscle once, which Home shows.
+ * Below the training section, with the explanation as its footer.
+ */
+export function TrainingCycleSection({ settings }: { settings: UserSettingsValues }) {
+  const days = settings.trainingCycleDays;
+  return (
+    <FormSection footer={TRAINING_CYCLE_FOOTER}>
+      <FormRow className="py-1.5">
+        <span className="flex-1">
+          <SettingsLabel icon={CalendarSync} title="Training cycle" />
+        </span>
+        <span className="text-secondary-label tabular-nums" aria-live="polite">
+          {days === 1 ? "1 day" : `${days} days`}
+        </span>
+        <Stepper
+          label="Training cycle"
+          value={days}
+          min={MIN_TRAINING_CYCLE_DAYS}
+          max={MAX_TRAINING_CYCLE_DAYS}
+          onChange={(next) => void setTrainingCycleDays(next)}
+        />
+      </FormRow>
+    </FormSection>
+  );
+}
+
+const TRAINING_CYCLE_FOOTER =
+  "The days in which you train all your muscles once. Home shows the muscles you trained in this time, so the body " +
+  `fills up again with every workout of your cycle. The default is ${DEFAULT_TRAINING_CYCLE_DAYS} days.`;
 
 /** BodyweightRow of SettingsView.swift: in the unit of the user, saved while typing if valid */
 function BodyweightRow({ settings }: { settings: UserSettingsValues }) {

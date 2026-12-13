@@ -2,7 +2,7 @@
 
 // The SwiftUI controls shared by every tab
 
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Minus, Plus } from "lucide-react";
 
 /**
  * `Toggle` with a hidden label: the iOS switch, in the app color when on (MainView tints the whole app with it).
@@ -42,6 +42,38 @@ export function Switch({
         />
       </span>
     </button>
+  );
+}
+
+/**
+ * `Stepper` without its label: the minus and plus buttons of iOS in one capsule, each disabled at its end of the range.
+ * `label` names the value for screen readers, e.g. "Training cycle".
+ */
+export function Stepper({
+  value,
+  onChange,
+  min,
+  max,
+  label,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  min: number;
+  max: number;
+  label: string;
+}) {
+  const button =
+    "flex h-8 w-[46px] items-center justify-center active:bg-field/60 disabled:text-secondary-label/60 disabled:active:bg-transparent";
+  return (
+    <span role="group" aria-label={label} className="flex shrink-0 items-center rounded-lg bg-field/40">
+      <button type="button" aria-label={`Decrease ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className={`${button} rounded-l-lg`}>
+        <Minus size={16} strokeWidth={2.5} aria-hidden />
+      </button>
+      <span className="h-4 w-px bg-separator" aria-hidden />
+      <button type="button" aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)} className={`${button} rounded-r-lg`}>
+        <Plus size={16} strokeWidth={2.5} aria-hidden />
+      </button>
+    </span>
   );
 }
 

@@ -6,7 +6,15 @@ import { deleteUserDb, openUserDb, type GymDB } from "@/lib/db";
 import { registerSyncHandlers } from "@/lib/sync/registry";
 import { makeUser, makeUserDTO } from "@/test/fixtures";
 import { UnitSystem } from "@/types/models";
-import { isHexColor, setDistanceUnit, setSchemeColor, setWeightUnit, storeUser, updateStoredUser } from "./user";
+import {
+  isHexColor,
+  setDistanceUnit,
+  setSchemeColor,
+  setTrainingCycleDays,
+  setWeightUnit,
+  storeUser,
+  updateStoredUser,
+} from "./user";
 
 const USER_ID = 42;
 let db: GymDB;
@@ -55,6 +63,18 @@ describe("settings", () => {
     await setSchemeColor("#123abc");
     expect(await db.users.get(9)).toMatchObject({ schemeColor: null, syncState: "synced" });
     expect(await db.users.get(USER_ID)).toMatchObject({ schemeColor: "#123ABC", syncState: "updated" });
+  });
+
+  it("changes the training cycle within the range the server takes", async () => {
+    // A row stored before the training cycle was added has none
+    await db.users.put(makeUser({ serverId: USER_ID, isCurrentUser: true }));
+    await setTrainingCycleDays(5);
+    expect(await db.users.get(USER_ID)).toMatchObject({ trainingCycleDays: 5, syncState: "updated" });
+    await setTrainingCycleDays(0);
+    expect((await db.users.get(USER_ID))?.trainingCycleDays).toBe(1);
+    await setTrainingCycleDays(20);
+    expect((await db.users.get(USER_ID))?.trainingCycleDays).toBe(14);
+    await expect(setTrainingCycleDays(2.5)).rejects.toThrow("Invalid training cycle: 2.5");
   });
 
   it("rejects an invalid color without changing anything", async () => {

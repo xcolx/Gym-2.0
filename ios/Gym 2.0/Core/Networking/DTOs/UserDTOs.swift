@@ -26,6 +26,8 @@ struct UserDTO: Decodable, Identifiable, Equatable {
     let schemeColor: String?
     let weightUnit: UnitSystem?
     let distanceUnit: UnitSystem?
+    /// The days in which the user trains every muscle once, shown on Home.
+    let trainingCycleDays: Int?
     /// ISO 639-1 code, e.g. "en".
     let language: String?
     let createdAt: Date?
@@ -80,6 +82,8 @@ struct ProfileUpdate: Encodable, Equatable {
     var schemeColor: String?
     var weightUnit: UnitSystem?
     var distanceUnit: UnitSystem?
+    /// Within UserSettings.trainingCycleRange.
+    var trainingCycleDays: Int?
 }
 
 struct UsernameUpdate: Encodable {

@@ -105,14 +105,15 @@ struct DTODecodingTests {
     @Test func decodesUsersWithTheirUnits() async throws {
         let full = try await decode(UserDTO.self, """
             {"id": 1, "username": "colin", "email": "c@example.com", "profile_image_url": "", "profile_icon_url": "",
-             "bodyweight": 80, "scheme_color": "#00FF00", "weight_unit": 1, "distance_unit": 0, "language": "en",
-             "created_at": "2024-07-28T10:00:00+00:00"}
+             "bodyweight": 80, "scheme_color": "#00FF00", "weight_unit": 1, "distance_unit": 0, "training_cycle_days": 5,
+             "language": "en", "created_at": "2024-07-28T10:00:00+00:00"}
             """)
         #expect(full == userDTO())
         // Other users come without the private fields
         let other = try await decode(UserDTO.self, #"{"id": 2, "username": "anna", "profile_image_url": "a", "profile_icon_url": "b", "scheme_color": null}"#)
         #expect(other.email == nil)
         #expect(other.weightUnit == nil)
+        #expect(other.trainingCycleDays == nil)
         #expect(other.createdAt == nil)
     }
 

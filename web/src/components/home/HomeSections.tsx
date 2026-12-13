@@ -8,7 +8,6 @@ import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import { appColorForeground } from "@/lib/app-color";
 import { formatMonthYear } from "@/lib/domain/format";
 import { notTrainedMuscles, progressPercentage } from "@/lib/domain/home";
-import { RECENT_DAYS } from "@/lib/domain/workout";
 import type { Muscle, User } from "@/types/models";
 
 /**
@@ -52,6 +51,7 @@ export function Totals({ totals }: { totals: { value: string; label: string }[] 
 export function RecentMuscles({
   trained,
   muscles,
+  days,
   appColor,
   selectedMuscle,
   onSelectMuscle,
@@ -59,6 +59,8 @@ export function RecentMuscles({
   trained: [Muscle[], Muscle[]];
   /** Every muscle, sorted by name */
   muscles: Muscle[];
+  /** The training cycle of the user, the days `trained` is from */
+  days: number;
   appColor: string;
   selectedMuscle: Muscle | null;
   onSelectMuscle: (muscle: Muscle | null) => void;
@@ -71,7 +73,7 @@ export function RecentMuscles({
 
   return (
     <section className="card m-4 flex flex-col gap-3 p-4">
-      <h2 className="text-headline font-semibold">Muscles · last {RECENT_DAYS} days</h2>
+      <h2 className="text-headline font-semibold">{days === 1 ? "Muscles · today" : `Muscles · last ${days} days`}</h2>
 
       <div className="mx-auto w-full max-w-[340px]">
         <MuscleCoverageGauge percentage={progressPercentage(trained, muscles)}>

@@ -64,6 +64,11 @@ export interface User {
   weightUnit: UnitSystem | null;
   /** Can be changed offline. */
   distanceUnit: UnitSystem | null;
+  /**
+   * The days in which the user trains every muscle once, shown on Home. Can be changed offline. Missing in the rows
+   * stored before it was added, `useUserSettings()` uses DEFAULT_TRAINING_CYCLE_DAYS until the next pull sets it.
+   */
+  trainingCycleDays?: number | null;
 
   isCurrentUser: boolean;
   isFriend: boolean;
