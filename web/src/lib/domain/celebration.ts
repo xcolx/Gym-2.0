@@ -3,7 +3,7 @@
 
 import type { WorkoutWithExercises } from "@/types/models";
 import { BLUE_WHALE_KILOGRAMS } from "./interesting-facts";
-import { summaryOfWorkoutExercises } from "./stats";
+import { beatsRecords, personalRecords } from "./personal-record";
 import { totalReps, volume } from "./workout-exercise";
 
 export const CELEBRATION_TIMING = {
@@ -81,7 +81,7 @@ const LONGEST_WORKOUTS = 3;
  * - 🚀 the first workout ever recorded
  * - ⏳ among the 3 longest workouts (once there are at least 3 others to compare with)
  * - 🐳 the total volume of all workouts passed another blue whale (see the "Heavy Lifter" interesting fact)
- * - 🏆 for every exercise whose personal record (the heaviest weight with the most reps) it beat
+ * - 🏆 for every exercise whose personal record or estimated one-rep max it beat (see `personalRecords`)
  * - 🌅 started before 8:00, 🌙 ended after 21:30 of the day it started, also past midnight (local time)
  * - 🔥 a workout on at least 3 consecutive days up to the day of the workout
  * - 📏 the longest total distance, 🏋️‍♂️ the highest volume, 📈 the most total reps of any workout
@@ -116,12 +116,10 @@ export function celebrationBadges(workout: WorkoutWithExercises, others: readonl
   }
 
   // 🏆
-  const exerciseIds = new Set(workout.workoutExercises.flatMap((we) => (we.exerciseId === null ? [] : [we.exerciseId])));
-  for (const exerciseId of exerciseIds) {
+  const exercises = new Map(workout.workoutExercises.flatMap((we) => (we.exercise === null ? [] : [[we.exercise.id, we.exercise] as const])));
+  for (const [exerciseId, exercise] of exercises) {
     const ofExercise = (w: WorkoutWithExercises) => w.workoutExercises.filter((we) => we.exerciseId === exerciseId);
-    const record = summaryOfWorkoutExercises(ofExercise(workout)).personalRecord;
-    const before = summaryOfWorkoutExercises(previous.flatMap(ofExercise)).personalRecord;
-    if (record && before && (record.weight > before.weight || (record.weight === before.weight && record.reps > before.reps))) {
+    if (beatsRecords(exercise, personalRecords(exercise, ofExercise(workout)), personalRecords(exercise, previous.flatMap(ofExercise)))) {
       badges.push("🏆");
     }
   }

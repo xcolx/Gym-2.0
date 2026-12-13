@@ -111,7 +111,18 @@ describe("celebrationBadges", () => {
       6,
     );
     const yesterday = workout(16, [[bench, { reps: [1], weights: [20] }]], 10);
-    expect(celebrationBadges(ended, [...history, yesterday, ended])).toEqual(["⏳", "🏆", "🏆", "🌅", "🔥", "📏", "🏋️‍♂️", "📈"]);
+    // bench, squat and the longer run
+    expect(celebrationBadges(ended, [...history, yesterday, ended])).toEqual(["⏳", "🏆", "🏆", "🏆", "🌅", "🔥", "📏", "🏋️‍♂️", "📈"]);
+  });
+
+  it("gives a trophy for a longer plank and a higher estimated one-rep max", () => {
+    const plank = makeExercise({ name: "Plank", tracksReps: false, tracksWeights: true, tracksTime: true });
+    const before = [workout(1, [[plank, { reps: null, weights: [82.3], time: [60] }], [bench, { reps: [5], weights: [100] }]])];
+    expect(celebrationBadges(workout(22, [[plank, { reps: null, weights: [84], time: [59] }]]), before)).toEqual([]);
+    expect(celebrationBadges(workout(22, [[plank, { reps: null, weights: [82.3], time: [61] }]]), before)).toEqual(["🏆"]);
+    // 95 × 8 has a higher estimated one-rep max than 100 × 5
+    expect(celebrationBadges(workout(22, [[bench, { reps: [8], weights: [95] }]]), before)).toContain("🏆");
+    expect(celebrationBadges(workout(22, [[bench, { reps: [4], weights: [100] }]]), before)).toEqual([]);
   });
 
   it("gives no trophy for a failed attempt at a record", () => {

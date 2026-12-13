@@ -55,7 +55,18 @@ struct CelebrationBadgesTests {
             (run, Sets(distance: [6000])),
         ], duration: 80, hour: 6)
         let yesterday = Self.workout(store, 16, [(bench, Sets(reps: [1], weights: [20]))], duration: 10)
-        #expect(badges(ended, history + [yesterday, ended]) == ["⏳", "🏆", "🏆", "🌅", "🔥", "📏", "🏋️‍♂️", "📈"])
+        // bench, squat and the longer run
+        #expect(badges(ended, history + [yesterday, ended]) == ["⏳", "🏆", "🏆", "🏆", "🌅", "🔥", "📏", "🏋️‍♂️", "📈"])
+    }
+
+    @Test func givesATrophyForALongerPlankAndAHigherEstimatedOneRepMax() {
+        let plank = store.exercise("Plank", tracksReps: false, tracksWeights: true, tracksTime: true)
+        let before = [Self.workout(store, 1, [(plank, Sets(weights: [82.3], time: [60])), (bench, Sets(reps: [5], weights: [100]))])]
+        #expect(badges(Self.workout(store, 22, [(plank, Sets(weights: [84], time: [59]))]), before) == [])
+        #expect(badges(Self.workout(store, 22, [(plank, Sets(weights: [82.3], time: [61]))]), before) == ["🏆"])
+        // 95 × 8 has a higher estimated one-rep max than 100 × 5
+        #expect(badges(Self.workout(store, 22, [(bench, Sets(reps: [8], weights: [95]))]), before).contains("🏆"))
+        #expect(badges(Self.workout(store, 22, [(bench, Sets(reps: [4], weights: [100]))]), before) == [])
     }
 
     @Test func givesAWhaleWhenTheTotalVolumePassesAnother150Tons() {

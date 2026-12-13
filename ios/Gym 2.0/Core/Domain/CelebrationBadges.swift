@@ -25,7 +25,7 @@ enum CelebrationBadges {
     /// - 🚀 the first workout ever recorded
     /// - ⏳ among the 3 longest workouts (once there are at least 3 others to compare with)
     /// - 🐳 the total volume of all workouts passed another blue whale (see the "Heavy Lifter" interesting fact)
-    /// - 🏆 for every exercise whose personal record (the heaviest weight with the most reps) it beat
+    /// - 🏆 for every exercise whose personal record or estimated one-rep max it beat (see `PersonalRecords`)
     /// - 🌅 started before 8:00, 🌙 ended after 21:30 of the day it started, also past midnight (local time)
     /// - 🔥 a workout on at least 3 consecutive days up to the day of the workout
     /// - 📏 the longest total distance, 🏋️‍♂️ the highest volume, 📈 the most total reps of any workout
@@ -75,9 +75,9 @@ enum CelebrationBadges {
             func ofExercise(_ workout: Workout) -> [WorkoutExercise] {
                 workout.workoutExercises.filter { $0.exercise?.persistentModelID == exercise.persistentModelID }
             }
-            if let record = StatsCalculator.summary(of: ofExercise(workout)).personalRecord,
-               let before = StatsCalculator.summary(of: previous.flatMap(ofExercise)).personalRecord,
-               record.weight > before.weight || (record.weight == before.weight && record.reps > before.reps) {
+            let tracks = exercise.recordMetrics
+            let records = PersonalRecords(of: tracks, in: ofExercise(workout))
+            if records.beat(PersonalRecords(of: tracks, in: previous.flatMap(ofExercise)), tracks: tracks) {
                 badges.append("🏆")
             }
         }

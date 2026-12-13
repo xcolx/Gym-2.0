@@ -11,7 +11,7 @@ import { AppColorSegmentedPicker } from "@/components/ui/AppColorSegmentedPicker
 import { ContentUnavailable } from "@/components/ui/ContentUnavailable";
 import { Page, PageHeader } from "@/components/ui/Page";
 import { formatDate } from "@/lib/domain/format";
-import { formatRecord, summaryOfWorkoutExercises } from "@/lib/domain/stats";
+import { formatRecord, personalRecords, type RecordSet } from "@/lib/domain/personal-record";
 import {
   CHART_METRIC_TITLES,
   CHART_RANGES,
@@ -19,12 +19,11 @@ import {
   chartRangeStart,
   chartUnit,
   chartValue,
-  personalRecordSet,
   type ExerciseChartMetric,
   type ExerciseChartRange,
 } from "@/lib/domain/stats-overview";
 import { exerciseStatsLines, type HistoryEntry } from "@/lib/domain/stats-screens";
-import { distanceSymbol, weightSymbol } from "@/lib/domain/units";
+import { distanceSymbol, formatWeight, weightSymbol } from "@/lib/domain/units";
 import { useExerciseHistory } from "@/lib/repo";
 import { useExercise, useUserSettings, type UserSettingsValues } from "@/lib/repo/hooks";
 import type { Exercise } from "@/types/models";
@@ -42,9 +41,8 @@ export default function ExerciseStatsDetailPage() {
   if (exercise === undefined || history === undefined || settings === undefined) return null;
   if (exercise === null) notFound();
 
-  const summary = summaryOfWorkoutExercises(history);
-  const record = personalRecordSet(exercise, history, summary);
-  const recordEntry = record && history.find((entry) => entry.id === record.workoutExerciseId);
+  const records = personalRecords(exercise, history);
+  const entryOf = (set: RecordSet | null) => set && history.find((entry) => entry.id === set.workoutExerciseId);
 
   return (
     <Page className="bg-grouped">
@@ -62,28 +60,67 @@ export default function ExerciseStatsDetailPage() {
 
           {chartMetrics(exercise).length > 0 && <ProgressCard exercise={exercise} history={history} settings={settings} />}
 
-          {recordEntry && summary.personalRecord && (
-            <div className="card flex items-center gap-3.5 p-4">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-app/12 text-app" aria-hidden>
-                <Trophy size={22} className="fill-current" />
-              </span>
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-footnote text-secondary-label">Personal record</span>
-                <span className="font-rounded text-title3 font-bold">{formatRecord(summary.personalRecord, settings.weightUnit)}</span>
-                <span className="truncate text-subheadline text-secondary-label">
-                  {recordEntry.workout.name} · {formatDate(recordEntry.workout.date)}
-                </span>
-              </div>
+          {records.best && (
+            <div className="flex flex-col gap-3">
+            <RecordCard
+              title="Personal record"
+              value={records.best && formatRecord(records.best.values, settings)}
+              entry={entryOf(records.best)}
+            />
+            <RecordCard
+              title="Estimated one-rep max"
+              value={records.oneRepMax && formatWeight(records.oneRepMax.oneRepMax, settings.weightUnit)}
+              detail={records.oneRepMax && formatRecord(records.oneRepMax.values, settings)}
+              entry={entryOf(records.oneRepMax)}
+              silver
+            />
             </div>
           )}
 
           <section className="flex flex-col gap-2.5">
             <StatsSectionHeader title="History" />
-            <ExerciseHistoryCard history={history} record={record} units={settings} />
+            <ExerciseHistoryCard history={history} records={records} units={settings} />
           </section>
         </div>
       )}
     </Page>
+  );
+}
+
+/** A record with the set it was done in (recordCard), nothing if there is none */
+function RecordCard({
+  title,
+  value,
+  detail,
+  entry,
+  silver = false,
+}: {
+  title: string;
+  value: string | null;
+  /** The set, if the value isn't the set itself */
+  detail?: string | null;
+  entry: HistoryEntry | null | undefined;
+  /** The silver trophy of the estimated one-rep max, else the app color */
+  silver?: boolean;
+}) {
+  if (!value || !entry) return null;
+  return (
+    <div className="card flex items-center gap-3.5 p-4">
+      <span
+        className={`flex size-11 shrink-0 items-center justify-center rounded-full ${silver ? "bg-silver/12 text-silver" : "bg-app/12 text-app"}`}
+        aria-hidden
+      >
+        <Trophy size={22} className="fill-current" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-footnote text-secondary-label">{title}</span>
+        <span className="font-rounded text-title3 font-bold">{value}</span>
+        <span className="truncate text-subheadline text-secondary-label">
+          {detail ? `${detail} · ` : ""}
+          {entry.workout.name} · {formatDate(entry.workout.date)}
+        </span>
+      </div>
+    </div>
   );
 }
 

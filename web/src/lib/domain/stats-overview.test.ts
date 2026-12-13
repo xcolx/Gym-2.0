@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { makeExercise, makeWorkoutExercise, makeWorkoutWithExercises, muscles } from "@/test/fixtures";
 import { UnitSystem } from "@/types/models";
-import { summaryOfWorkoutExercises } from "./stats";
 import {
   activityLevel,
   activityWeeks,
@@ -13,7 +12,6 @@ import {
   exerciseStatsRows,
   minutesSince,
   monthStartIndices,
-  personalRecordSet,
   relativeDay,
   shownExerciseStatsRows,
   statsOverview,
@@ -178,31 +176,5 @@ describe("progress chart (ExerciseChartMetric)", () => {
     expect(chartRangeStart("3M", now)).toEqual(new Date(2026, 7, 5));
     expect(chartRangeStart("1Y", now)).toEqual(new Date(2025, 10, 5));
     expect(chartRangeStart("All", now)).toBeNull();
-  });
-});
-
-describe("personalRecordSet (ExerciseHistoryCard.recordSet)", () => {
-  it("finds the first time the record was done", () => {
-    const history = [
-      makeWorkoutExercise({ id: "newest", reps: [12], weights: [62.5] }),
-      makeWorkoutExercise({ id: "older", reps: [8, 12], weights: [60, 62.5] }),
-      makeWorkoutExercise({ id: "oldest", reps: [10], weights: [60] }),
-    ];
-    expect(personalRecordSet(bench, history, summaryOfWorkoutExercises(history))).toEqual({
-      workoutExerciseId: "older",
-      index: 1,
-    });
-    expect(personalRecordSet(bench, [], summaryOfWorkoutExercises([]))).toBeNull();
-  });
-
-  it("doesn't mark a failed attempt", () => {
-    // a set whose reps weren't entered has 0 reps in the record too
-    const history = [
-      makeWorkoutExercise({ id: "newer", reps: [null], weights: [100] }),
-      makeWorkoutExercise({ id: "older", reps: [0], weights: [100] }),
-    ];
-    expect(personalRecordSet(bench, history, summaryOfWorkoutExercises(history))).toEqual({ workoutExerciseId: "newer", index: 0 });
-    const failed = [makeWorkoutExercise({ reps: [0], weights: [100] })];
-    expect(personalRecordSet(bench, failed, summaryOfWorkoutExercises(failed))).toBeNull();
   });
 });

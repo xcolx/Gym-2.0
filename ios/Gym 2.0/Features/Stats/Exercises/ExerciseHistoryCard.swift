@@ -7,32 +7,18 @@
 
 import SwiftUI
 
-/// The past times an exercise was done as a card, the newest first: the date, the workout and every set, with the set
-/// of the personal record highlighted. In the exercise stats and while the exercise is done in a workout.
+/// The past times an exercise was done as a card, the newest first: the date, the workout and every set. The set of the
+/// personal record has a trophy in the app color, the set of the highest estimated one-rep max a silver one, unless
+/// it's the same set. In the exercise stats and while the exercise is done in a workout.
 struct ExerciseHistoryCard: View {
-
-    typealias RecordSet = (workoutExercise: WorkoutExercise, index: Int)
 
     /// The newest first
     let workoutExercises: [WorkoutExercise]
-    let record: RecordSet?
+    let records: PersonalRecords?
     /// In the workout in progress: the card takes the space it gets and its rows scroll inside it
     var scrolls = false
 
     @Environment(UserSettings.self) private var userSettings
-
-    /// The set of the personal record, the first time it was done
-    static func recordSet(of exercise: Exercise, in workoutExercises: [WorkoutExercise], summary: StatsSummary) -> RecordSet? {
-        guard exercise.tracksWeights, let record = summary.personalRecord else { return nil }
-        for workoutExercise in workoutExercises.reversed() {
-            guard let weights = workoutExercise.weights else { continue }
-            for index in weights.indices where weights[index] == record.weight && !workoutExercise.isFailedAttempt(at: index)
-                && Int(workoutExercise.value(of: .reps, at: index) ?? 0) == record.reps {
-                return (workoutExercise, index)
-            }
-        }
-        return nil
-    }
 
     var body: some View {
         Group {
@@ -60,15 +46,24 @@ struct ExerciseHistoryCard: View {
                     Spacer()
                     VStack(alignment: .trailing) {
                         ForEach(0..<workoutExercise.entryCount, id: \.self) { set in
-                            let isRecord = record?.workoutExercise == workoutExercise && record?.index == set
+                            let best = records?.best
+                            let oneRepMax = (best?.isSameSet(as: records?.oneRepMax) ?? false) ? nil : records?.oneRepMax
+                            let isRecord = best?.contains(workoutExercise, entry: set) ?? false
+                            let isOneRepMax = !isRecord && (oneRepMax?.contains(workoutExercise, entry: set) ?? false)
                             HStack(spacing: 4) {
-                                if isRecord {
+                                // The trophy on the first entry of the set, of a unilateral set the right side
+                                if isRecord && best?.index == set {
                                     Image(systemName: "trophy.fill")
                                         .font(.caption)
                                         .accessibilityLabel("Personal record")
+                                } else if isOneRepMax && oneRepMax?.index == set {
+                                    Image(systemName: "trophy.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(Color(.systemGray))
+                                        .accessibilityLabel("Highest estimated one-rep max")
                                 }
                                 Text(workoutExercise.entryDescription(at: set, weightUnit: userSettings.weightUnit, distanceUnit: userSettings.distanceUnit))
-                                    .fontWeight(isRecord ? .semibold : .regular)
+                                    .fontWeight(isRecord || isOneRepMax ? .semibold : .regular)
                             }
                             .foregroundStyle(isRecord ? userSettings.appColor : .primary)
                         }

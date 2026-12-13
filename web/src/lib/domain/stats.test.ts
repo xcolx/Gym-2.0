@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { makeExercise, makeWorkoutExercise, makeWorkoutWithExercises } from "@/test/fixtures";
-import { UnitSystem } from "@/types/models";
 import {
   formatDuration,
   formatIntensity,
-  formatRecord,
   formatSetTime,
   formatTime,
   metricAverage,
@@ -52,21 +50,6 @@ describe("summaryOfWorkouts", () => {
     expect(metricAverage(summary.reps)).toBe(5);
   });
 
-  it("finds the heaviest weight with the most reps as personal record", () => {
-    const summary = summaryOfWorkouts(workouts);
-    expect(summary.personalRecord).toEqual({ weight: 70, reps: 3 });
-  });
-
-  it("doesn't count a set with 0 reps as personal record", () => {
-    const record = (reps: (number | null)[] | null, weights: (number | null)[]) =>
-      summaryOfWorkoutExercises([makeWorkoutExercise({ reps, weights })]).personalRecord;
-    expect(record([5, 0], [100, 120])).toEqual({ weight: 100, reps: 5 });
-    expect(record([0], [120])).toBeNull();
-    // the weight counts if the reps weren't entered or aren't tracked
-    expect(record([5, null], [100, 120])).toEqual({ weight: 120, reps: 0 });
-    expect(record(null, [120])).toEqual({ weight: 120, reps: 0 });
-  });
-
   it("counts the workouts of single workout exercises", () => {
     const summary = summaryOfWorkoutExercises([
       makeWorkoutExercise({ workoutId: "a", reps: [1], weights: [10] }),
@@ -94,10 +77,8 @@ describe("formatting", () => {
     expect(formatSetTime(3600)).toBe("1:00:00");
   });
 
-  it("formats intensities and records", () => {
+  it("formats intensities", () => {
     expect(formatIntensity(5.5)).toBe("lvl 5.5");
     expect(formatIntensity(5)).toBe("lvl 5");
-    expect(formatRecord({ weight: 100, reps: 10 }, UnitSystem.metric)).toBe("10x 100.0 kg");
-    expect(formatRecord({ weight: 100, reps: 0 }, UnitSystem.metric)).toBe("100.0 kg");
   });
 });

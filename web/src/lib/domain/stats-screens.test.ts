@@ -146,6 +146,7 @@ describe("exercise stats (ExercisesStatsView, ExercisesStatsDetailView)", () => 
       { title: "Total distance", value: "3.5 km" },
       { title: "Avg distance per set", value: "1.75 km" },
       { title: "Longest set", value: "2 km" },
+      { title: "Personal record", value: "8:00, lvl 7.5, 2 km" },
     ]);
   });
 });

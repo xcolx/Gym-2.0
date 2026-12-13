@@ -5,7 +5,6 @@ import type { Exercise, Muscle, SetValues, UnitSystem, Workout, WorkoutExercise,
 import { appLocale, startOfWeek } from "./format";
 import { fuzzyFilter } from "./fuzzy-search";
 import { exerciseSearchNames } from "./exercise";
-import type { summaryOfWorkoutExercises } from "./stats";
 import { distanceFromMeters, weightFromKilograms } from "./units";
 import { isFailedAttempt, numberOfSets, totalReps, volume } from "./workout-exercise";
 
@@ -308,33 +307,4 @@ export function chartRangeStart(range: ExerciseChartRange, now: Date): Date | nu
     case "All":
       return null;
   }
-}
-
-// MARK: - Personal record
-
-/**
- * The set of the personal record, the first time it was done (ExerciseHistoryCard.recordSet). `history` is the newest
- * first.
- */
-export function personalRecordSet(
-  exercise: Exercise,
-  history: readonly WorkoutExercise[],
-  summary: ReturnType<typeof summaryOfWorkoutExercises>,
-): { workoutExerciseId: string; index: number } | null {
-  const record = summary.personalRecord;
-  if (!exercise.tracksWeights || !record) return null;
-  for (const workoutExercise of [...history].reverse()) {
-    const weights = workoutExercise.weights;
-    if (!weights) continue;
-    for (let index = 0; index < weights.length; index++) {
-      if (
-        weights[index] === record.weight &&
-        !isFailedAttempt(workoutExercise, index) &&
-        (workoutExercise.reps?.[index] ?? 0) === record.reps
-      ) {
-        return { workoutExerciseId: workoutExercise.id, index };
-      }
-    }
-  }
-  return null;
 }
