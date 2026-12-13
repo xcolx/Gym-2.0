@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
+import { PushNotifications } from "./PushNotifications";
 import { TabBar } from "./TabBar";
 import { UpdateNotice, UpdateRequired } from "./UpdateScreens";
 import { LegalUpdateScreen } from "@/components/legal/LegalUpdateScreen";
@@ -13,6 +14,7 @@ import { applyAppColor, DEFAULT_APP_COLOR } from "@/lib/app-color";
 import { AUTH_ROUTE, HOME_ROUTE, isOpenRoute, isPublicRoute, isSessionActive, startSession, useSession } from "@/lib/auth";
 import { useDbState } from "@/lib/db";
 import { listenForInstallPrompt } from "@/lib/pwa/install-prompt";
+import { resetPush } from "@/lib/pwa/push";
 import { registerServiceWorker } from "@/lib/pwa/service-worker";
 import { useUserSettings } from "@/lib/repo/hooks";
 import { SyncRunner } from "@/lib/sync/SyncRunner";
@@ -64,6 +66,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Signed out there are no settings: the login has the default color (AuthView.swift), not the last user's
   useEffect(() => {
     if (session.status === "signedOut") applyAppColor(DEFAULT_APP_COLOR);
+    // The logout removed the push registration on the server, the user's notifications go too
+    if (session.status === "signedOut") void resetPush();
   }, [session.status]);
 
   // Rendered on the server too, so the policy is readable without JavaScript and by crawlers
@@ -99,6 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <AppColor />
       <SyncRunner />
       <OpenWorkoutAtLaunch />
+      <PushNotifications />
       <TabBar />
       <UpdateNotice />
       <div className="pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] md:pb-0 md:pl-[var(--sidebar-w)]">

@@ -2,6 +2,7 @@
 
 import {
   ArrowUpRight,
+  Bell,
   ChevronRight,
   Code,
   Contrast,
@@ -19,15 +20,18 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-import { Alert } from "@/components/ui/Alert";
+import { Alert, MessageAlert } from "@/components/ui/Alert";
 import { AppColorSegmentedPicker } from "@/components/ui/AppColorSegmentedPicker";
 import { FormRow, FormSection, LinkRow, PressableRow, SettingsLabel } from "@/components/ui/Form";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
+import { Spinner, Switch } from "@/components/ui/controls";
+import { errorMessage } from "@/lib/api";
 import { formatNumber, kilogramsFromEnteredWeight, weightFromKilograms, weightSymbol } from "@/lib/domain/units";
 import { LICENSES_ROUTE, PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
 import { promptInstall, useInstallPrompt } from "@/lib/pwa/install-prompt";
+import { disablePush, enablePush, loadPushState, usePushState, type PushState } from "@/lib/pwa/push";
 import { setBodyweight, setDistanceUnit, setSchemeColor, setWeightUnit } from "@/lib/repo/user";
 import type { UserSettingsValues } from "@/lib/repo/hooks";
 import { APP_THEMES } from "@/lib/theme";
@@ -286,6 +290,65 @@ export function SyncStatusText({ withProblems = false }: { withProblems?: boolea
     case "failed":
       return <span className="text-[#ff3b30]">Failed</span>;
   }
+}
+
+// MARK: - Notifications
+
+const NOTIFICATIONS_FOOTER = "New messages, friend requests and groups you're added to. You can mute a chat in its info.";
+
+function notificationsFooter(state: PushState): string {
+  switch (state) {
+    case "unsupported":
+      return "This browser can't show notifications. On an iPhone, add Gym 2.0 to your home screen and open it from there.";
+    case "denied":
+      return "Notifications are blocked for this site. Allow them in the settings of your browser.";
+    default:
+      return NOTIFICATIONS_FOOTER;
+  }
+}
+
+/**
+ * notificationsSection of SettingsView.swift. The iOS app opens its notification settings in the Settings app, the web
+ * app can subscribe and unsubscribe itself, so it's a switch. A blocked permission can only be changed in the browser.
+ */
+export function NotificationsSection() {
+  const state = usePushState();
+  const [isChanging, setIsChanging] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void loadPushState();
+  }, []);
+
+  const change = async (on: boolean) => {
+    setIsChanging(true);
+    try {
+      await (on ? enablePush() : disablePush());
+    } catch (caught) {
+      setError(errorMessage(caught));
+      await loadPushState();
+    } finally {
+      setIsChanging(false);
+    }
+  };
+
+  return (
+    <FormSection footer={notificationsFooter(state)}>
+      <FormRow>
+        <span className="flex-1">
+          <SettingsLabel icon={Bell} title="Notifications" />
+        </span>
+        {isChanging && <Spinner />}
+        <Switch
+          label="Notifications"
+          checked={state === "on"}
+          disabled={isChanging || (state !== "on" && state !== "off")}
+          onChange={(on) => void change(on)}
+        />
+      </FormRow>
+      <MessageAlert title="Something went wrong" message={error} onClose={() => setError(null)} />
+    </FormSection>
+  );
 }
 
 // MARK: - Install (web only)

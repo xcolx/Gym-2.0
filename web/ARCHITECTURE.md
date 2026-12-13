@@ -112,7 +112,8 @@ web/
                             the start (WorkoutSchemeOrigin.swift), not synced: ending it asks to save changed exercises
       theme.ts, use-app-theme.ts   AppTheme: light/dark/system per device (<html data-theme>), APP_THEME_SCRIPT
       backend-proxy.ts      backendUrl(), backendTarget(), forwardToBackend() of src/proxy.ts
-      pwa/                  service-worker.ts (registration, waiting update, applyUpdate), install-prompt.ts
+      pwa/                  service-worker.ts (registration, waiting update, applyUpdate), install-prompt.ts,
+                            push.ts (Web Push, see "Push notifications")
       api/                  network layer (Core/Networking + the network methods of Core/Services)
         client.ts           send/sendVoid/sendForBlob/sendForEvents, Endpoint, formData, onUnauthorized, API_BASE_PATH (/api/v1)
         sse.ts              readServerSentEvents(): the events of a streamed response (the answers of the Gym-AI)
@@ -319,6 +320,38 @@ servers apart (cookies of `localhost` are shared across ports).
   `PORT=3106 BACKEND_URL=http://localhost:5000 node .next/standalone/server.js`. Service workers need a secure
   context: `localhost` and `*.localhost` count as one. The built-in browser of the Claude desktop app doesn't register
   service workers at all; verify the offline mode in Chrome.
+
+## Push notifications (`lib/pwa/push.ts`, PushService.swift)
+
+New messages, friend requests and groups the user was added to, sent by the backend's push worker through Web Push
+(VAPID, see backend ARCHITECTURE.md). The same payload as for APNs: `kind`, `title`, `body`, `badge` (the unread
+messages), `thread` (`chat-<id>` or `friends`) and `chat_id`, `message_id` or `user_id`.
+
+- Needs the service worker, so only production builds have them (`isPushSupported()`; `next dev` shows "can't show
+  notifications"). Safari on iOS only has the Push API in the app added to the home screen.
+- Turned on and off in the settings (`NotificationsSection`): browsers only ask for the permission after a click, so
+  unlike the iOS app nothing asks by itself. `enablePush()` asks (before anything else is awaited, Safari only asks
+  during the click), subscribes with the key of `GET /push/vapid-public-key` and registers the subscription
+  (`PUT /users/me/push-subscription`), `disablePush()` removes it on the server and unsubscribes. A blocked permission
+  can only be changed in the browser.
+- `components/shell/PushNotifications.tsx` (while signed in): `refreshPush()` registers the subscription again once
+  the session is confirmed, once per page load, since the backend removes the ones that didn't register for 60 days.
+  The registration belongs to the session: a logout removes it on the server, the AppShell then closes the user's
+  notifications and clears the badge (`resetPush()`). It also keeps the badge of the installed app at the unread
+  messages of all chats (`useUnreadMessageCount`, like the backend counts them) and opens the URL of a clicked
+  notification.
+- The service worker (`scripts/sw/worker.js`, tested by `lib/pwa/sw-push.test.ts`): `push` shows the notification with
+  the thread as its tag (a newer one of the same chat replaces the older one) and sets the badge. Every push has to show
+  a notification, browsers end the subscription otherwise, so one of the chat that is open in the focused window is
+  closed right away instead of not shown. `notificationclick` focuses a window of the app and sends it `OPEN_URL`
+  (`/chat/<id>`, `/chat/friends` or `/chat`), which navigates with the router, or opens a new window.
+- An open chat closes its notifications (`closeChatNotifications`, `use-chat-conversation.ts`).
+- Muting a chat (`MuteSection` of the chat info, `setChatMuted` of `lib/chat/actions.ts`): `PUT/DELETE
+  /chats/{id}/mute`, stored right away in `Chat.muted` and undone if the server refuses it. Every pull of the chats
+  replaces it with the server's `mutedChatIds` (`storeMutedChatsIn`). The chat list shows a muted chat with a crossed
+  out bell.
+- Not covered by tests: a real push service. To try them, run the production build locally (see "PWA") against a
+  backend and push worker with `VAPID_PRIVATE_KEY` (infra/README.md), in Chrome or Firefox.
 
 ## Security headers (`next.config.ts`)
 
@@ -693,7 +726,8 @@ login like on every other route and loses the search.
 All tabs are ported (home, chat incl. Gym-AI, workout, stats, settings) and were verified end to end against the local
 backend, also offline. What is still different from iOS or left to do:
 
-- No push updates: chats are polled (3 s list, 1 s open chat) while the page is visible, like the iOS app.
+- Push notifications only notify: the data still isn't pushed, chats are polled (3 s list, 1 s open chat) while the
+  page is visible, like the iOS app.
 - Photos of chats and the AI chat need a connection (as on iOS); the profile image upload too.
 - Exporting a file or sharing the image of a past workout opens the share sheet only where the browser can share
   files (Android Chrome), otherwise it's a download; importing uses the file picker. The Legacy Import button of the
@@ -720,6 +754,8 @@ backend, also offline. What is still different from iOS or left to do:
 | Core/Services/WorkoutSchemeService.swift | lib/api/services/workout-schemes.ts |
 | Core/Services/UserService.swift, FriendService.swift | lib/api/services/users.ts |
 | Core/Services/ChatService.swift | lib/api/services/chat.ts |
+| Core/Services/PushService.swift, App/AppDelegate.swift | lib/pwa/push.ts, lib/api/services/push.ts, components/shell/PushNotifications.tsx, scripts/sw/worker.js (push, notificationclick) |
+| Core/Storage/MutedChats.swift | `Chat.muted` (types/models.ts), lib/repo/chats.ts (`storeMutedChatsIn`, `setChatMutedLocally`) |
 | Core/Services/AIService.swift | lib/api/services/ai.ts |
 | Core/Services/AuthService.swift, Core/Storage/KeychainStore.swift | lib/auth/session.ts, lib/api/services/auth.ts |
 | Core/Services/ImageService.swift | lib/api/services/images.ts |

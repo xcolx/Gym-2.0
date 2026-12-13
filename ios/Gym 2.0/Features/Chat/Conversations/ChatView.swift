@@ -17,11 +17,15 @@ struct ChatView: View {
     let chat: Chat
 
     @Environment(SyncService.self) private var syncService
+    @Environment(PushService.self) private var pushService
     @Environment(\.chatService) private var chatService
     @Environment(\.modelContext) private var context
 
     var body: some View {
         ChatContentView(model: ChatViewModel(chat: chat, chatService: chatService, syncService: syncService, chats: ChatRepository(context: context)))
+            // Its notifications aren't shown while it's open
+            .onAppear { pushService.chatDidOpen(chat.serverId) }
+            .onDisappear { pushService.chatDidClose(chat.serverId) }
     }
 }
 

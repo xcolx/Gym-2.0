@@ -53,6 +53,13 @@ export const chatApi = {
   /** Deletes a chat for all members. Both members of a direct chat can do this, a group only its admins. */
   deleteChat: (id: number) => sendVoid({ method: "DELETE", path: `/chats/${id}` }),
 
+  /**
+   * Mutes or unmutes a chat for the current user: the backend sends no push notifications of its new messages while
+   * it's muted. Pulls of the chats list the muted chats (`mutedChatIds`).
+   */
+  setMuted: (muted: boolean, chatId: number) =>
+    sendVoid({ method: muted ? "PUT" : "DELETE", path: `/chats/${chatId}/mute` }),
+
   setPublic: (isPublic: boolean, chatId: number) =>
     send<ChatDTO>({ method: "PATCH", path: `/chats/${chatId}/visibility`, json: { public: isPublic } }),
 

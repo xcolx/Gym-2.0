@@ -69,6 +69,7 @@ protocol ChatServicing: AnyObject {
     func deleteChat(id: Int) async throws
     func deleteMessage(id: Int) async throws
     func setPublic(_ isPublic: Bool, chatId: Int) async throws -> ChatDTO
+    func setMuted(_ muted: Bool, chatId: Int) async throws
     func publicChats() async throws -> [ChatDTO]
     func join(chatId: Int) async throws -> ChatDTO
 }

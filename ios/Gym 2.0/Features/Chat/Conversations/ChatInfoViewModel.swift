@@ -107,6 +107,7 @@ final class ChatInfoViewModel {
     var confirmation: Confirmation?
     var showsAddMembers = false
     var isChangingPublic = false
+    var isChangingMuted = false
     var isLeaving = false
     var isDeleting = false
     var reportTarget: ReportTarget?
@@ -209,6 +210,21 @@ final class ChatInfoViewModel {
         do {
             await syncService.store(try await chatService.setPublic(isPublic, chatId: chat.serverId))
         } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Shown right away (MutedChats), undone if the server refuses it
+    func setMuted(_ muted: Bool) async {
+        guard let chatService, !isChangingMuted else { return }
+        let chatId = chat.serverId
+        MutedChats.set(chatId, muted: muted)
+        isChangingMuted = true
+        defer { isChangingMuted = false }
+        do {
+            try await chatService.setMuted(muted, chatId: chatId)
+        } catch {
+            MutedChats.set(chatId, muted: !muted)
             errorMessage = error.localizedDescription
         }
     }

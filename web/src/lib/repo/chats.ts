@@ -66,6 +66,25 @@ export async function queueChatLocation(chatId: number, latitude: number, longit
  * Stores a chat the server returned after creating, changing or joining it (`ChatSync.store`): updates the metadata
  * and members and adds the messages that aren't stored yet. The sync loads the profiles of new members.
  */
+/** Sets `muted` of the stored chats from the list of all muted chats (`mutedChatIds` of a pull) */
+export async function storeMutedChatsIn(db: GymDB, mutedChatIds: number[]): Promise<void> {
+  const muted = new Set(mutedChatIds);
+  const changed = (await db.chats.toArray()).filter((chat) => (chat.muted ?? false) !== muted.has(chat.serverId));
+  if (changed.length > 0) await db.chats.bulkPut(changed.map((chat) => ({ ...chat, muted: muted.has(chat.serverId) })));
+}
+
+/** Mutes or unmutes the stored chat, e.g. right away when the user changes it in the chat info */
+export async function setChatMutedLocally(chatId: number, muted: boolean): Promise<void> {
+  await write(
+    (db) => [db.chats],
+    async (db) => {
+      const chat = await db.chats.get(chatId);
+      if (chat && (chat.muted ?? false) !== muted) await db.chats.put({ ...chat, muted });
+    },
+    { sync: false },
+  );
+}
+
 export async function storeChat(dto: ChatDTO): Promise<Chat> {
   return write(chatTables, (db) => storeChatIn(db, dto), { sync: false });
 }

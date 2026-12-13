@@ -104,6 +104,12 @@ final class ChatService {
         try await api.send(.sendMessage(chatId: chatId, text: text, image: image, location: location, clientUuid: clientUuid))
     }
 
+    /// Mutes or unmutes a chat for the current user: the backend sends no push notifications of its new messages while
+    /// it's muted. Pulls of the chats list the muted chats (`mutedChatIds`).
+    func setMuted(_ muted: Bool, chatId: Int) async throws {
+        try await api.send(muted ? .muteChat(id: chatId) : .unmuteChat(id: chatId))
+    }
+
     /// Marks all messages up to the given one as read. The read state only moves forward.
     func markRead(chatId: Int, upTo messageId: Int) async throws {
         try await api.send(.markRead(chatId: chatId, MarkReadRequest(messageId: messageId)))
@@ -170,6 +176,14 @@ private extension Endpoint {
 
     static func updatePublic(chatId: Int, _ request: UpdatePublicRequest) -> Endpoint {
         Endpoint(method: .patch, path: "/chats/\(chatId)/visibility", body: .json(request))
+    }
+
+    static func muteChat(id: Int) -> Endpoint {
+        Endpoint(method: .put, path: "/chats/\(id)/mute")
+    }
+
+    static func unmuteChat(id: Int) -> Endpoint {
+        Endpoint(method: .delete, path: "/chats/\(id)/mute")
     }
 
     static func joinChat(id: Int) -> Endpoint {

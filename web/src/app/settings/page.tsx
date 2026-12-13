@@ -7,6 +7,7 @@ import {
   AccountCard,
   AppearanceSection,
   InstallSection,
+  NotificationsSection,
   PrivacySection,
   TrainingSection,
 } from "@/components/settings/SettingsSections";
@@ -27,6 +28,7 @@ export default function SettingsPage() {
       <fieldset disabled={!settings.isAvailable} className={`contents ${settings.isAvailable ? "" : "[&_section]:opacity-60"}`}>
         <TrainingSection settings={settings} />
       </fieldset>
+      <NotificationsSection />
       <AppearanceSection settings={settings} />
       <PrivacySection blockedUsersCount={blockedUsers.length} disabled={!settings.isAvailable} />
       <InstallSection />

@@ -17,6 +17,7 @@ import { ChatInfoHeader } from "./ChatInfoHeader";
 import { DirectChatActions } from "./DirectChatActions";
 import { GroupSection } from "./GroupSection";
 import { MembersSection } from "./MembersSection";
+import { MuteSection } from "./MuteSection";
 import { useChatInfo } from "./use-chat-info";
 import { useGroupSection } from "./use-group-section";
 
@@ -95,6 +96,8 @@ function ChatInfo({ chat, users }: { chat: ChatWithMembers; users: Map<number, U
           </FormSection>
         )
       )}
+
+      <MuteSection chat={chat} onError={info.setError} />
 
       <FormSection>
         {chat.groupChat && (

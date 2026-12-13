@@ -28,6 +28,7 @@ struct SettingsView: View {
                 // Can only be changed once the first sync loaded the current user
                 trainingSection
                     .disabled(!userSettings.isAvailable)
+                notificationsSection
                 appearanceSection
                 privacySection
                     .disabled(!userSettings.isAvailable)
@@ -76,6 +77,16 @@ struct SettingsView: View {
                 .frame(width: 120)
         } label: {
             SettingsLabel(title, systemImage: systemImage)
+        }
+    }
+
+    // MARK: - Notifications
+
+    private var notificationsSection: some View {
+        Section {
+            NotificationsRow()
+        } footer: {
+            Text("New messages, friend requests and groups you're added to. You can mute a chat in its info.")
         }
     }
 
@@ -404,6 +415,39 @@ private struct LinkRow: View {
             Image(systemName: "arrow.up.right")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.tertiary)
+        }
+    }
+}
+
+// MARK: - Notifications
+
+/// Asks for the permission the first time, then opens the notification settings of the app in the Settings app
+private struct NotificationsRow: View {
+
+    @Environment(PushService.self) private var pushService
+    @Environment(\.openURL) private var openURL
+
+    private var status: String {
+        switch pushService.authorization {
+        case .authorized, .provisional, .ephemeral: "On"
+        case .denied: "Off"
+        default: ""
+        }
+    }
+
+    var body: some View {
+        Button {
+            if pushService.authorization == .notDetermined {
+                Task { await pushService.requestAuthorizationIfNeeded() }
+            } else if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                openURL(url)
+            }
+        } label: {
+            LabeledContent {
+                Text(status)
+            } label: {
+                SettingsLabel("Notifications", systemImage: "bell")
+            }
         }
     }
 }

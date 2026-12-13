@@ -238,6 +238,13 @@ export interface Chat {
   pendingLatitude?: number | null;
   pendingLongitude?: number | null;
   pendingLocationUUID?: UUID | null;
+
+  /**
+   * Whether the user muted the chat: the backend sends no push notifications of its new messages. Set by every pull of
+   * the chats (`mutedChatIds`), and right away by a change in the chat info. Missing (undefined) in the chats stored
+   * before push notifications.
+   */
+  muted?: boolean;
 }
 
 /** Replaced completely on every sync (read_states). Primary key: [chatId, userId]. */

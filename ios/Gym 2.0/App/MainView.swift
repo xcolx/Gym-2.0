@@ -16,6 +16,7 @@ struct MainView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(SyncService.self) private var syncService
     @Environment(OpenedFriendLink.self) private var openedFriendLink
+    @Environment(PushService.self) private var pushService
     
     @Environment(UserSettings.self) var userSettings
     
@@ -143,6 +144,15 @@ struct MainView: View {
                 tabSelection = "Chats"
             }
         }
+        // and the chat or the friends of a tapped notification
+        .onChange(of: pushService.openedRoute, initial: true) { _, route in
+            if route != nil {
+                tabSelection = "Chats"
+            }
+        }
+        // Once the app is shown after the login, the user knows what it's about
+        .task { await pushService.requestAuthorizationIfNeeded() }
+        .background { AppBadge() }
         .onChange(of: tabSelection) {
             if tabSelection == "Workout" && !isShowingWorkout {
                 openWorkoutInProgress()
@@ -187,5 +197,22 @@ struct MainView: View {
         } message: {
             Text(syncService.rejectedChanges.joined(separator: "\n\n"))
         }
+    }
+}
+
+/// Keeps the badge of the app icon at the number of unread messages, over all chats like the backend counts them
+private struct AppBadge: View {
+
+    @Environment(PushService.self) private var pushService
+    @Environment(AuthService.self) private var authService
+
+    @Query private var chats: [Chat]
+    @Query(filter: #Predicate<User> { $0.isCurrentUser }) private var currentUsers: [User]
+
+    var body: some View {
+        let currentUserId = currentUsers.first?.serverId ?? authService.currentUser?.id
+        let unread = chats.reduce(0) { $0 + $1.unreadCount(currentUserId: currentUserId) }
+        Color.clear
+            .onChange(of: unread, initial: true) { pushService.setBadge(unread) }
     }
 }

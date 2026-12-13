@@ -313,6 +313,7 @@ final class FakeChatService: ChatServicing {
     var groupUpdates: [(id: Int, name: String?, hasImage: Bool)] = []
     var adminChanges: [(isAdmin: Bool, userId: Int)] = []
     var publicChanges: [Bool] = []
+    var muteChanges: [(muted: Bool, chatId: Int)] = []
     var addedMembers: [[Int]] = []
     /// What publicChats returns, `[chat]` if nil
     var publicGroups: [ChatDTO]?
@@ -375,6 +376,11 @@ final class FakeChatService: ChatServicing {
         publicChanges.append(isPublic)
         try check()
         return chat
+    }
+
+    func setMuted(_ muted: Bool, chatId: Int) async throws {
+        muteChanges.append((muted, chatId))
+        try check()
     }
 
     func publicChats() async throws -> [ChatDTO] {

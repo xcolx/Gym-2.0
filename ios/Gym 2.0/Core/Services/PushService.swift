@@ -1,0 +1,223 @@
+//
+//  PushService.swift
+//  Gym 2.0
+//
+//  Created by Colin Rüegg on 13.12.2026.
+//
+
+import Foundation
+import Observation
+import OSLog
+import UIKit
+import UserNotifications
+
+extension Logger {
+    static let push = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Gym 2.0", category: "Push")
+}
+
+/// The push notifications of new messages, friend requests and groups, which the backend sends through APNs.
+///
+/// - Asks for the permission once the app is shown after the login (MainView), the settings show it as well.
+/// - Registers the device token with the backend (PUT /users/me/push-subscription) after every launch and login and
+///   when the app comes to the foreground, since the backend removes the devices that didn't register for 60 days.
+///   The registration belongs to the session, a logout removes it on the server. Turned off in the Settings app, the
+///   registration is removed.
+/// - In the foreground, the notifications of the open chat aren't shown, the others are. Every notification syncs the
+///   chats, so the list shows the new message right away.
+/// - A tapped notification opens its chat or the friends (`openedRoute`, opened by MainView and ChatsView).
+/// - The badge of the app icon is the number of unread messages. The backend sends it with every notification, the
+///   app sets it whenever it changes locally (AppBadge).
+@MainActor
+@Observable
+final class PushService: NSObject {
+
+    /// Where a tapped notification leads
+    enum Route: Equatable {
+        case chat(id: Int)
+        case friends
+
+        /// From the `kind`, `chat_id` and `user_id` the backend adds to every notification
+        init?(userInfo: [AnyHashable: Any]) {
+            switch userInfo["kind"] as? String {
+            case "message", "group_added":
+                guard let id = userInfo["chat_id"] as? Int else { return nil }
+                self = .chat(id: id)
+            case "friend_request", "friend_accepted":
+                self = .friends
+            default:
+                return nil
+            }
+        }
+    }
+
+    /// The notification the user tapped, until the chat tab opened it. Kept while signed out, so it opens after the login.
+    var openedRoute: Route?
+    /// Whether the user allows notifications, nil until it's known
+    private(set) var authorization: UNAuthorizationStatus?
+
+    /// The chat that is shown (ChatView), its notifications aren't shown while the app is in the foreground
+    @ObservationIgnored private(set) var openChatId: Int?
+    /// Called for every notification that arrives while the app is in the foreground, AppEnvironment syncs the chats
+    @ObservationIgnored var onNotification: (@MainActor () async -> Void)?
+
+    @ObservationIgnored private let api: APIClient
+    @ObservationIgnored private let authService: AuthService
+    /// The token the backend has, since the launch or the last login
+    @ObservationIgnored private var registeredToken: String?
+    /// Whether the registration was removed since the launch or the last login, after notifications were turned off
+    @ObservationIgnored private var isUnregistered = false
+
+    init(api: APIClient, authService: AuthService) {
+        self.api = api
+        self.authService = authService
+    }
+
+    /// Builds from Xcode get their device tokens from the APNs sandbox, TestFlight and the App Store from production
+    static var usesSandbox: Bool {
+        #if DEBUG
+        true
+        #else
+        false
+        #endif
+    }
+
+    // MARK: - Registration
+
+    /// Asks for the permission once. Allowed, the device is registered.
+    func requestAuthorizationIfNeeded() async {
+        let center = UNUserNotificationCenter.current()
+        if await center.notificationSettings().authorizationStatus == .notDetermined {
+            do {
+                _ = try await center.requestAuthorization(options: [.alert, .badge, .sound])
+            } catch {
+                Logger.push.error("Asking for the permission failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        await refresh()
+    }
+
+    /// After the launch and the login and whenever the app comes to the foreground: registers the device if the user
+    /// allows notifications (also after allowing them in the Settings app) and removes the registration otherwise.
+    /// iOS hands the device token to `didRegister(deviceToken:)` (AppDelegate).
+    func refresh() async {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        authorization = status
+        switch status {
+        case .authorized, .provisional, .ephemeral:
+            UIApplication.shared.registerForRemoteNotifications()
+        case .denied:
+            await unregister()
+        default:
+            break
+        }
+    }
+
+    func didRegister(deviceToken: Data) async {
+        let token = deviceToken.map { String(format: "%02x", $0) }.joined()
+        // Not again after every foreground, and not while signed out (the backend needs the session)
+        guard token != registeredToken, authService.state != .signedOut else { return }
+        registeredToken = token
+        isUnregistered = false
+        do {
+            try await api.send(.registerPushSubscription(ApnsSubscriptionRequest(token: token, sandbox: Self.usesSandbox)))
+        } catch {
+            // Again the next time the app comes to the foreground
+            if registeredToken == token {
+                registeredToken = nil
+            }
+            Logger.push.error("Registering for push notifications failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private func unregister() async {
+        guard !isUnregistered, authService.state != .signedOut else { return }
+        isUnregistered = true
+        registeredToken = nil
+        do {
+            try await api.send(.removePushSubscription)
+        } catch {
+            isUnregistered = false
+            Logger.push.error("Removing the push registration failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// The logout removed the registration on the server. The notifications of the user are removed from the device.
+    func didSignOut() {
+        registeredToken = nil
+        isUnregistered = false
+        openChatId = nil
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications()
+        center.setBadgeCount(0)
+    }
+
+    // MARK: - Showing and opening
+
+    /// What to show of a notification that arrives in the foreground
+    func presentation(of route: Route?) -> UNNotificationPresentationOptions {
+        if let onNotification {
+            Task { await onNotification() }
+        }
+        if let openChatId, route == .chat(id: openChatId) {
+            return []
+        }
+        return [.banner, .list, .sound, .badge]
+    }
+
+    /// The chat is shown: its notifications are removed from the notification center and new ones aren't shown
+    func chatDidOpen(_ chatId: Int) {
+        openChatId = chatId
+        let center = UNUserNotificationCenter.current()
+        let thread = Self.thread(ofChat: chatId)
+        center.getDeliveredNotifications { notifications in
+            let ids = notifications.filter { $0.request.content.threadIdentifier == thread }.map(\.request.identifier)
+            if !ids.isEmpty {
+                center.removeDeliveredNotifications(withIdentifiers: ids)
+            }
+        }
+    }
+
+    func chatDidClose(_ chatId: Int) {
+        if openChatId == chatId {
+            openChatId = nil
+        }
+    }
+
+    /// The thread the backend gives the notifications of a chat
+    nonisolated static func thread(ofChat chatId: Int) -> String {
+        "chat-\(chatId)"
+    }
+
+    func setBadge(_ count: Int) {
+        UNUserNotificationCenter.current().setBadgeCount(count)
+    }
+}
+
+extension PushService: UNUserNotificationCenterDelegate {
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        let route = Route(userInfo: notification.request.content.userInfo)
+        return await presentation(of: route)
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let route = Route(userInfo: response.notification.request.content.userInfo)
+        else { return }
+        await MainActor.run { openedRoute = route }
+    }
+}
+
+struct ApnsSubscriptionRequest: Encodable {
+    var platform = "apns"
+    let token: String
+    let sandbox: Bool
+}
+
+private extension Endpoint {
+    static func registerPushSubscription(_ request: ApnsSubscriptionRequest) -> Endpoint {
+        Endpoint(method: .put, path: "/users/me/push-subscription", body: .json(request))
+    }
+
+    static let removePushSubscription = Endpoint(method: .delete, path: "/users/me/push-subscription")
+}

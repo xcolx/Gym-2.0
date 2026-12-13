@@ -1,3 +1,4 @@
+import { BellOff } from "lucide-react";
 import Link from "next/link";
 
 import { ChatImage } from "@/components/chat/images";
@@ -24,7 +25,9 @@ export function ChatRow({
       <ChatImage chat={chat} users={users} currentUserId={currentUserId} size={52} />
       <div className="pointer-events-none flex min-w-0 flex-1 flex-col gap-[3px]">
         <div className="flex items-baseline gap-2">
-          <span className={`flex-1 truncate ${hasUnread ? "font-bold" : "font-semibold"}`}>{title}</span>
+          <span className={`truncate ${hasUnread ? "font-bold" : "font-semibold"}`}>{title}</span>
+          {chat.muted && <BellOff size={12} strokeWidth={2.5} className="shrink-0 self-center text-secondary-label" aria-label="Muted" />}
+          <span className="flex-1" />
           <span className={`shrink-0 text-caption1 ${hasUnread ? "font-semibold text-app" : "text-secondary-label"}`}>
             {formatChatListDate(chatLastActivity(chat))}
           </span>

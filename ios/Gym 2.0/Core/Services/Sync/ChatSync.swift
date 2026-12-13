@@ -178,6 +178,9 @@ final class ChatSync {
             upsert(dto, local: &local, messageIds: &messageIds, complete: true)
         }
         removeChats(except: serverIds, from: local)
+        if let mutedChatIds = list.mutedChatIds {
+            MutedChats.replace(with: mutedChatIds)
+        }
         SyncTime.set(list.syncTime, for: .chats)
     }
 
@@ -199,6 +202,9 @@ final class ChatSync {
             chat.replaceMembers(with: readState.members)
         }
         removeChats(except: Set(delta.readStates.map(\.chatId)), from: local)
+        if let mutedChatIds = delta.mutedChatIds {
+            MutedChats.replace(with: mutedChatIds)
+        }
     }
 
     /// Updates the metadata and members, adds the messages that aren't stored yet and removes the deleted ones.

@@ -18,7 +18,7 @@ import { getSyncTime, setSyncTime, type GymDB } from "@/lib/db";
 import { MAX_PREVIEW_LENGTH, PHOTO_PREVIEW } from "@/lib/domain/chat-feature";
 import { LOCATION_PREVIEW } from "@/lib/domain/location";
 import { prefixCharacters } from "@/lib/domain/format";
-import { storeChatIn } from "@/lib/repo/chats";
+import { storeChatIn, storeMutedChatsIn } from "@/lib/repo/chats";
 import { newUUID } from "@/lib/uuid";
 import type { Chat } from "@/types/models";
 import type { SyncApi } from "./api";
@@ -257,6 +257,7 @@ export class ChatSync {
     await this.chatTransaction(async () => {
       for (const dto of list.chats) await storeChatIn(this.db, dto, { complete: true });
       await this.removeChats(new Set(list.chats.map((chat) => chat.id)));
+      if (list.mutedChatIds) await storeMutedChatsIn(this.db, list.mutedChatIds);
       await setSyncTime(this.db, "chats", list.syncTime);
     });
   }
@@ -285,6 +286,7 @@ export class ChatSync {
       if (put.length > 0) await this.db.chatMembers.bulkPut(put);
     }
     await this.removeChats(new Set(delta.readStates.map((readState) => readState.chatId)));
+    if (delta.mutedChatIds) await storeMutedChatsIn(this.db, delta.mutedChatIds);
     return complete;
   }
 
