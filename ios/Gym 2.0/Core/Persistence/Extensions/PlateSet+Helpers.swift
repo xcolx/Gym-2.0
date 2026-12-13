@@ -56,6 +56,14 @@ extension PlateSet {
         }
     }
 
+    /// The name of a duplicate, like a duplicated workout scheme: "Olympic Men's Barbell 2", shortened to the length
+    /// the server takes
+    static func duplicateName(of name: String) -> String {
+        let suffix = " 2"
+        let base = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(base.prefix(PlateSet.maxNameLength - suffix.count)).trimmingCharacters(in: .whitespaces) + suffix
+    }
+
     /// Rounded to grams like on the server, so that a weight entered in pounds converts back to the same value
     static func serverWeight(_ kilograms: Double) -> Double {
         (kilograms * 1000).rounded() / 1000

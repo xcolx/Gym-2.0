@@ -138,4 +138,11 @@ struct PlateCalculatorTests {
         #expect(loading.total < 99_999)
         #expect(!loading.isExact)
     }
+
+    @Test func aDuplicateIsNamedLikeADuplicatedScheme() {
+        #expect(PlateSet.duplicateName(of: "Olympic Men's Barbell") == "Olympic Men's Barbell 2")
+        // At most 25 characters like on the server
+        #expect(PlateSet.duplicateName(of: "Olympic Women's Barbell") == "Olympic Women's Barbell 2")
+        #expect(PlateSet.duplicateName(of: "A very long plate set nam") == "A very long plate set n 2")
+    }
 }

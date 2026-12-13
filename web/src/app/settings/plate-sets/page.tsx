@@ -18,8 +18,8 @@ import { useCurrentUser, usePlateSets, useUserSettings } from "@/lib/repo/hooks"
 import { UnitSystem, type PlateSet } from "@/types/models";
 
 /**
- * Port of PlateSetsView.swift: the bar and plates of the plate calculator. A tap selects a set, the "…" button copies a
- * standard set or edits and deletes an own one (the swipe actions on iOS).
+ * Port of PlateSetsView.swift: the bar and plates of the plate calculator. A tap selects a set, the "…" button
+ * duplicates it, and edits or deletes an own one (the swipe actions and the context menu on iOS).
  */
 /** All plates of the set, e.g. "20 plates" for the Olympic sets with 2 of each */
 function plateCountText(plateSet: PlateSet): string {
@@ -41,6 +41,8 @@ export default function PlateSetsPage() {
   const ownSets = plateSets.filter((plateSet) => !plateSet.isPublic);
   // The selection is a setting of the current user, which the first sync loads
   const canSelect = user !== null;
+  // The server takes at most MAX_OWN_PLATE_SETS own sets
+  const canAdd = canSelect && ownSets.length < MAX_OWN_PLATE_SETS;
 
   const row = (plateSet: PlateSet) => (
     <FormRow key={plateSet.id} className="gap-2 py-0">
@@ -81,7 +83,7 @@ export default function PlateSetsPage() {
         footer="Choose the bar and the plates you train with. When you enter the weight of a barbell exercise, the plates button above the keyboard shows which plates to put on each side."
       >
         {ownSets.map(row)}
-        {ownSets.length < MAX_OWN_PLATE_SETS && canSelect ? (
+        {canAdd ? (
           <Link href="/settings/plate-sets/new" className="block w-full pl-4 hover:bg-field/15 active:bg-field/40 [&:first-child>*]:border-t-0">
             <span className="flex min-h-11 items-center gap-3 border-t border-separator py-2.5 pr-4 text-app">
               <Plus size={20} className="w-6" aria-hidden />
@@ -101,12 +103,20 @@ export default function PlateSetsPage() {
         title={menuTarget?.name ?? ""}
         onClose={() => setMenuTarget(null)}
         buttons={
-          menuTarget?.isPublic
-            ? [{ label: "Copy", onSelect: () => router.push(`/settings/plate-sets/${menuTarget.id}/copy`) }]
-            : [
-                { label: "Edit", onSelect: () => menuTarget && router.push(`/settings/plate-sets/${menuTarget.id}`) },
-                { label: "Delete", destructive: true, onSelect: () => setDeleteTarget(menuTarget) },
+          menuTarget
+            ? [
+                ...(menuTarget.isPublic
+                  ? []
+                  : [{ label: "Edit", onSelect: () => router.push(`/settings/plate-sets/${menuTarget.id}`) }]),
+                // A new set filled in like this one, e.g. the Olympic set without the plates missing at home
+                ...(canAdd
+                  ? [{ label: "Duplicate", onSelect: () => router.push(`/settings/plate-sets/${menuTarget.id}/duplicate`) }]
+                  : []),
+                ...(menuTarget.isPublic
+                  ? []
+                  : [{ label: "Delete", destructive: true, onSelect: () => setDeleteTarget(menuTarget) }]),
               ]
+            : []
         }
       />
 

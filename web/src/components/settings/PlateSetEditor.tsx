@@ -36,14 +36,15 @@ export function PlateSetEditor({
   mode,
   onDelete,
 }: {
-  mode: { kind: "new"; source: PlateSet | null } | { kind: "edit"; plateSet: PlateSet };
+  /** `name`: of a new set, "My barbell" if not given */
+  mode: { kind: "new"; source: PlateSet | null; name?: string } | { kind: "edit"; plateSet: PlateSet };
   /** Called before the set is deleted */
   onDelete?: () => void;
 }) {
   const router = useRouter();
   const unit = useUserSettings()?.weightUnit ?? UnitSystem.metric;
   const source = mode.kind === "edit" ? mode.plateSet : mode.source;
-  const [name, setName] = useState(mode.kind === "edit" ? mode.plateSet.name : "My barbell");
+  const [name, setName] = useState(mode.kind === "edit" ? mode.plateSet.name : (mode.name ?? "My barbell"));
   const [deadweight, setDeadweight] = useState(() => draftWeight(source?.deadweight ?? DEFAULT_DEADWEIGHT, unit));
   const [plates, setPlates] = useState<PlateDraft[]>(() =>
     (source?.plates ?? DEFAULT_PLATES).map((plate) => ({

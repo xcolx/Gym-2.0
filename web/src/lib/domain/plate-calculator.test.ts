@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { UnitSystem, type Plate } from "@/types/models";
-import { checkPlateSetDraft, DEFAULT_DEADWEIGHT, DEFAULT_PLATES, draftWeight, loadPlateSet, loadPlates } from "./plate-calculator";
+import { checkPlateSetDraft, DEFAULT_DEADWEIGHT, DEFAULT_PLATES, draftWeight, duplicatePlateSetName, loadPlateSet, loadPlates } from "./plate-calculator";
 
 const weights = (plates: Plate[]) => plates.map((plate) => plate.weight);
 const plate = (weight: number, color = "#000000", count = 2): Plate => ({ color, weight, count });
@@ -130,5 +130,13 @@ describe("checkPlateSetDraft", () => {
   it("shows the stored weights in the user's unit", () => {
     expect(draftWeight(20.412, UnitSystem.imperial)).toBe("45");
     expect(draftWeight(1.5, UnitSystem.metric)).toBe("1.5");
+  });
+});
+
+describe("duplicatePlateSetName", () => {
+  it("adds 2 like a duplicated workout scheme, within the 25 characters of the server", () => {
+    expect(duplicatePlateSetName("Olympic Men's Barbell")).toBe("Olympic Men's Barbell 2");
+    expect(duplicatePlateSetName("Olympic Women's Barbell")).toBe("Olympic Women's Barbell 2");
+    expect(duplicatePlateSetName("A very long plate set nam")).toBe("A very long plate set n 2");
   });
 });

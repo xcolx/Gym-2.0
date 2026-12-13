@@ -638,7 +638,7 @@ with the plates for one side of the selected set (`useCurrentPlateSet()`) color 
 that can't be loaded a warning with "Use …", which enters the closest weight. The field keeps the focus, so the
 keyboard stays open. Whether it's shown is kept for the other fields (`plate-calculator-store.ts`) until "Hide plates"
 or its close button. The sets are chosen and edited under Settings → Barbell (`/settings/plate-sets`, the editor at
-`/settings/plate-sets/new`, `/[id]` and `/[id]/copy`); the repo functions are in `lib/repo/plate-sets.ts`, the
+`/settings/plate-sets/new`, `/[id]` and `/[id]/duplicate`, which opens a new set filled in like another one, named "… 2" like a duplicated scheme); the repo functions are in `lib/repo/plate-sets.ts`, the
 selection is `User.plateSetId` (a local id, pushed as the server id by the user sync).
 
 ## Chat

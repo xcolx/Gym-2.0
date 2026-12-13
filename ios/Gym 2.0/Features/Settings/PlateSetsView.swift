@@ -55,10 +55,11 @@ struct PlateSetsView: View {
                 ForEach(sorted.filter(\.isPublic)) { plateSet in
                     row(plateSet)
                         .swipeActions(edge: .trailing) {
-                            Button("Copy", systemImage: "plus.square.on.square") {
-                                editing = .new(from: plateSet)
-                            }
-                            .tint(userSettings.appColor)
+                            duplicateButton(plateSet)
+                                .tint(userSettings.appColor)
+                        }
+                        .contextMenu {
+                            duplicateButton(plateSet)
                         }
                 }
             } header: {
@@ -74,6 +75,17 @@ struct PlateSetsView: View {
                             }
                             Button("Edit", systemImage: "pencil") {
                                 editing = .edit(plateSet)
+                            }
+                            duplicateButton(plateSet)
+                                .tint(userSettings.appColor)
+                        }
+                        .contextMenu {
+                            Button("Edit", systemImage: "pencil") {
+                                editing = .edit(plateSet)
+                            }
+                            duplicateButton(plateSet)
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                delete(plateSet)
                             }
                         }
                 }
@@ -100,6 +112,14 @@ struct PlateSetsView: View {
     private func plateCountText(_ plateSet: PlateSet) -> String {
         let total = plateSet.plates.reduce(0) { $0 + $1.count }
         return total == 1 ? "1 plate" : "\(total) plates"
+    }
+
+    /// Opens the editor with a new set filled in like this one, e.g. the Olympic set without the plates missing at home
+    private func duplicateButton(_ plateSet: PlateSet) -> some View {
+        Button("Duplicate", systemImage: "plus.square.on.square") {
+            editing = .duplicate(plateSet)
+        }
+        .disabled(ownSets.count >= PlateSet.maxOwnSets)
     }
 
     private func row(_ plateSet: PlateSet) -> some View {
@@ -170,11 +190,14 @@ struct PlateSetEditor: View {
     enum Mode: Identifiable {
         /// A new set, filled in with the bar and plates of another one
         case new(from: PlateSet?)
+        /// A new set, filled in like another one with its name and " 2"
+        case duplicate(PlateSet)
         case edit(PlateSet)
 
         var id: String {
             switch self {
             case .new(let source): "new-\(source.map { "\($0.persistentModelID.hashValue)" } ?? "")"
+            case .duplicate(let source): "duplicate-\(source.persistentModelID.hashValue)"
             case .edit(let plateSet): "edit-\(plateSet.persistentModelID.hashValue)"
             }
         }
@@ -204,8 +227,8 @@ struct PlateSetEditor: View {
     }
 
     private var isNew: Bool {
-        if case .new = mode { return true }
-        return false
+        if case .edit = mode { return false }
+        return true
     }
 
     var body: some View {
@@ -345,6 +368,9 @@ struct PlateSetEditor: View {
         case .new(let from):
             source = from
             name = "My barbell"
+        case .duplicate(let plateSet):
+            source = plateSet
+            name = PlateSet.duplicateName(of: plateSet.name)
         case .edit(let plateSet):
             source = plateSet
             name = plateSet.name
@@ -360,7 +386,7 @@ struct PlateSetEditor: View {
         let newPlates = plates.compactMap { draft in plateKilograms(draft.weight).map { Plate(color: draft.color.hexString, weight: $0, count: draft.count) } }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         switch mode {
-        case .new:
+        case .new, .duplicate:
             let plateSet = PlateSet(name: trimmed, deadweight: deadweightKilograms)
             plateSet.plates = newPlates
             context.insert(plateSet)

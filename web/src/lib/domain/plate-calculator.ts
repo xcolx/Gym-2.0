@@ -260,6 +260,15 @@ export function checkPlateSetDraft(
   };
 }
 
+/**
+ * The name of a duplicate, like a duplicated workout scheme: "Olympic Men's Barbell 2", shortened to the length the
+ * server takes (`PlateSet.duplicateName(of:)`)
+ */
+export function duplicatePlateSetName(name: string): string {
+  const suffix = " 2";
+  return [...name.trim()].slice(0, MAX_PLATE_SET_NAME_LENGTH - suffix.length).join("").trimEnd() + suffix;
+}
+
 /** The weights of a set in the user's unit for the editor, e.g. "45" for a 45 lbs plate stored as 20.412 kg */
 export function draftWeight(kilograms: number, unit: UnitSystem): string {
   return formatNumber(weightFromKilograms(kilograms, unit), 2).replace(/'/g, "");
