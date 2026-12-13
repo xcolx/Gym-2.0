@@ -76,6 +76,7 @@ extension Exercise: ServerSynced {}
 extension Workout: ServerSynced {}
 extension WorkoutExercise: ServerSynced {}
 extension WorkoutScheme: ServerSynced {}
+extension PlateSet: ServerSynced {}
 
 extension Array where Element: ServerSynced {
     /// By server id first, by client UUID second (a create whose response got lost)

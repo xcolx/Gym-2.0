@@ -198,7 +198,7 @@ so a second account never mixes data and unpushed changes of a user stay until t
 `navigator.storage.persist()` is requested once per page load. If IndexedDB can't be opened (blocked storage, some
 private windows) `dbStore` is `"unavailable"` and the AppShell shows "Storage unavailable" instead of the app.
 Schema changes need a new `this.version(n)` in `schema.ts` (never edit a version after its release). Version 2 converts
-the 0 in the set arrays of version 1, which meant "not entered", to null.
+the 0 in the set arrays of version 1, which meant "not entered", to null. Version 3 adds the `plateSets` table.
 
 ## Auth and session (`lib/auth/session.ts`, `components/shell/AppShell.tsx`)
 
@@ -563,6 +563,7 @@ lib/sync/
   deletions.ts            pushDeletions(ctx, kinds): the pending deletions
   exercise-sync.ts        ExerciseSync: push (with the pending images, then the likes), pull
   scheme-sync.ts          WorkoutSchemeSync: push, pushPerformances, pull
+  plate-set-sync.ts       PlateSetSync (PlateSetSync.swift): push the own plate sets, pull all of them (no delta)
   workout-sync.ts         WorkoutSync: push (create, or one PATCH /workouts/{id} with the exercise changes), pull
   reference-data-sync.ts  pullReferenceData(ctx): muscles, muscle groups, equipment
   rejections.ts           didReject (rejected changes, rejectedCreates), deleteLocally (also used by the pulls)
@@ -589,9 +590,11 @@ running, stopping, lock).
   kept uploaded ones, again without them if the images are rejected) and their changed likes (`likePending`, one
   PUT or DELETE /exercises/{id}/like each); deletions of exercises; schemes; scheme performances; workouts (create, or
   one PATCH /workouts/{id} with the workout fields if they changed and the changed exercises as `exerciseChanges` in
-  local index order, none if nothing changed); settings (`profileUpdate`); queued chat messages (a sync, a poll and
+  local index order, none if nothing changed); plate sets (POST or PUT) and their deletions; settings (`profileUpdate`,
+  with the server id of the selected plate set once it has one); queued chat messages (a sync, a poll and
   `sendChatMessage` all send them through one coalesced run, so a tab never sends the same message twice at once). **Pull**: reference
-  data, exercises, schemes, workouts (the delta, everything for the first pull and after a rejection), chats, users
+  data, exercises, schemes, workouts (the delta, everything for the first pull and after a rejection), plate sets (all of
+  them, kept if the server has none, e.g. an older one), chats, users
   (current user, friends, blocked users, missing chat members). Rows with unpushed changes are never overwritten.
 - **Rejections**: a change the server refuses (4xx except 408/429) isn't sent again. An update or deletion is replaced
   by the server's version with the next pull, a create stays local and is listed as a sync problem.
@@ -626,6 +629,17 @@ running, stopping, lock).
 - **Registry** (`registry.ts`): `requestSync()` and `pushPendingChanges(): Promise<boolean>` (used by `logout`).
   Until an engine registered, `requestSync()` does nothing and `pushPendingChanges()` resolves to
   whether the open database has nothing to push. lib/repo and lib/auth only depend on this file.
+
+## Plate calculator (`components/workout/PlateCalculator.tsx`, PlateCalculatorPanel.swift)
+
+In the workout in progress, a focused weight field of a barbell exercise (`useUsesBarbell`: the equipment "Barbell")
+gets a "Plates" button in the keyboard accessory. It shows the panel above the buttons (`KeyboardAccessory`'s `above`),
+with the plates for one side of the selected set (`useCurrentPlateSet()`) color coded and labeled, and for a weight
+that can't be loaded a warning with "Use …", which enters the closest weight. The field keeps the focus, so the
+keyboard stays open. Whether it's shown is kept for the other fields (`plate-calculator-store.ts`) until "Hide plates"
+or its close button. The sets are chosen and edited under Settings → Barbell (`/settings/plate-sets`, the editor at
+`/settings/plate-sets/new`, `/[id]` and `/[id]/duplicate`, which opens a new set filled in like another one, named "… 2" like a duplicated scheme); the repo functions are in `lib/repo/plate-sets.ts`, the
+selection is `User.plateSetId` (a local id, pushed as the server id by the user sync).
 
 ## Chat
 
@@ -723,6 +737,12 @@ One implementation each, used by every tab. Overlays render into the body (`Port
 - `workout.ts` (Workout+Helpers): `musclesTrained` (3x secondary = primary only with `promoteSecondaryMuscles`, which the suggestion passes and Home doesn't), `musclesTrainedInWorkout`, `isInCurrentWeek`, `planFinishWorkout`, `MAX_WORKOUT_NAME_LENGTH`.
 - `exercise.ts` (Exercise+Helpers): reference lookups, `exerciseUsesBodyweight`, `toggledLike`, `exerciseCanEdit`, `exerciseCanChangeTrackedMetrics`, `EXERCISE_LIMITS`, `BODYWEIGHT_EQUIPMENT_NAMES`.
 - `set-metric.ts` (SetMetric): names, input ranges, server ranges.
+- `plate-calculator.ts` (PlateCalculator.swift): `loadPlateSet(weight, set, unit)` gives the plates for each side
+  (heaviest inside, the fewest plates, at most half of every plate's `count` per side, so with 2 of each plate the
+  Olympic set loads up to 185 kg), calculated in hundredths of the user's unit so
+  that a pounds set stored in kilograms adds up exactly; the closest weight if it can't be loaded (the lower one of two
+  equally close). `sortPlateSets`, `currentPlateSet` (the selected set, else the first public one),
+  `checkPlateSetDraft` (the editor's rules, like the backend's) and `DEFAULT_PLATES` until the sets were loaded.
 - `chat.ts` (Chat+Helpers): `chatTitle`, `isChatHidden`, `sendingBlockedReason`, `otherMemberId`, `chatLastActivity`, `sortMessages`.
 - `home.ts` (HomeView helpers): `timeWorkedOutShort`, `progressPercentage`, `notTrainedMuscles`. `suggest.ts`: `suggestExercises`.
 - `workout-setup.ts` (the workout setup and the exercise picker): `musclesWorked` ([Exercise].musclesWorked),

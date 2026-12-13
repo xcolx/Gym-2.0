@@ -17,6 +17,7 @@ import {
   type Message,
   type Muscle,
   type MuscleGroup,
+  type PlateSet,
   type UUID,
   type User,
   type Workout,
@@ -28,7 +29,7 @@ import {
 // MARK: - Sync bookkeeping (UserDefaults on iOS)
 
 /** The kinds of objects whose deletion is pushed (PendingDeletion.Kind in PendingDeletions.swift) */
-export type PendingDeletionKind = "exercise" | "workout" | "workoutExercise" | "workoutScheme";
+export type PendingDeletionKind = "exercise" | "workout" | "workoutExercise" | "workoutScheme" | "plateSet";
 
 /**
  * Server id of an object that was deleted locally and still has to be deleted on the server. The row itself is deleted
@@ -101,6 +102,7 @@ export class GymDB extends Dexie {
   workoutExercises!: Table<WorkoutExercise, LocalId>;
   workoutSchemes!: Table<WorkoutScheme, LocalId>;
   workoutSchemeExercises!: Table<WorkoutSchemeExercise, LocalId>;
+  plateSets!: Table<PlateSet, LocalId>;
 
   // Chats, by server id (members by [chatId, userId])
   chats!: Table<Chat, number>;
@@ -147,6 +149,10 @@ export class GymDB extends Dexie {
           }
         }),
     );
+    // The plate sets of the plate calculator (User.plateSetId is a local id of them, not indexed)
+    this.version(3).stores({
+      plateSets: "id, serverId, clientUUID, syncState",
+    });
   }
 
   /** The tables that hold the synced data, e.g. for a transaction over everything */
@@ -161,6 +167,7 @@ export class GymDB extends Dexie {
       this.workoutExercises,
       this.workoutSchemes,
       this.workoutSchemeExercises,
+      this.plateSets,
       this.chats,
       this.chatMembers,
       this.messages,

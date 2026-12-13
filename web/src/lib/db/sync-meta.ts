@@ -64,6 +64,7 @@ export const PENDING_DELETION_DISPLAY_NAMES: Record<PendingDeletionKind, string>
   workout: "workout",
   workoutExercise: "exercise of a workout",
   workoutScheme: "workout scheme",
+  plateSet: "plate set",
 };
 
 /** Records the deletion of a pushed object. Objects that were never pushed (no server id) are only deleted locally. */

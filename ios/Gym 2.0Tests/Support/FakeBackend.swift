@@ -69,6 +69,7 @@ final class FakeBackend: @unchecked Sendable {
         on("GET", "/exercises") { _ in .json(#"{"exercises": [\#(exercises.joined(separator: ","))], "sync_time": "t1"}"#) }
         on("GET", "/workout-schemes") { _ in .json(#"{"schemes": [], "sync_time": "t1"}"#) }
         on("GET", "/chats") { _ in .json(#"{"chats": [], "sync_time": "t1"}"#) }
+        on("GET", "/plate-sets") { _ in .json(#"{"plate_sets": []}"#) }
         serveWorkouts([])
     }
 

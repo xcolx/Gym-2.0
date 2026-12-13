@@ -14,7 +14,8 @@ import SwiftData
 ///
 /// The backend has no delta for users, so every pull loads the current user, the friends and the blocked users again.
 /// Other chat members are only loaded once, when they're first needed. Users that are none of these are removed.
-/// The settings of the current user (bodyweight, scheme color, units) can be changed offline and are pushed.
+/// The settings of the current user (bodyweight, scheme color, units, training cycle, plate set) can be changed offline
+/// and are pushed.
 @MainActor
 final class UserSync {
 
@@ -67,8 +68,15 @@ final class UserSync {
         }
 
         // Settings changed offline are kept until they are pushed
-        let current = upsert(me, into: &local, includingSettings: local[me.id]?.syncState != .updated)
+        let includingSettings = local[me.id]?.syncState != .updated
+        let current = upsert(me, into: &local, includingSettings: includingSettings)
         current.isCurrentUser = true
+        if includingSettings {
+            let plateSet = try me.plateSetId.flatMap { id in try context.fetchAll(PlateSet.self).first { $0.serverId == id } }
+            if current.plateSet != plateSet {
+                current.plateSet = plateSet
+            }
+        }
         for dto in friends {
             upsert(dto, into: &local).isFriend = true
         }

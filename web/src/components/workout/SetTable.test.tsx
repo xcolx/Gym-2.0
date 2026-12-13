@@ -6,9 +6,16 @@ import { makeWorkoutExercise } from "@/test/fixtures";
 import { UnitSystem } from "@/types/models";
 import type { SetActions } from "./set-actions";
 import { SetTable } from "./SetTable";
+import { setPlateCalculatorShown } from "./plate-calculator-store";
 
 const settings = vi.hoisted(() => ({ current: { weightUnit: 0, distanceUnit: 0 } }));
-vi.mock("@/lib/repo/hooks", () => ({ useUserSettings: () => settings.current }));
+const barbell = vi.hoisted(() => ({ current: false }));
+vi.mock("@/lib/repo/hooks", () => ({
+  useUserSettings: () => settings.current,
+  useUsesBarbell: () => barbell.current,
+  // the default set, the Olympic men's barbell
+  useCurrentPlateSet: () => null,
+}));
 
 function fakeActions(): SetActions {
   return { addSet: vi.fn(), removeLastSet: vi.fn(), setValue: vi.fn(), setUnilateral: vi.fn() };
@@ -18,6 +25,8 @@ let actions: SetActions;
 
 beforeEach(() => {
   settings.current = { weightUnit: UnitSystem.metric, distanceUnit: UnitSystem.metric };
+  barbell.current = false;
+  setPlateCalculatorShown(false);
   actions = fakeActions();
 });
 
@@ -105,5 +114,37 @@ describe("SetTable", () => {
     await user.click(screen.getByRole("button", { name: "Change the sign" }));
 
     expect(actions.setValue).toHaveBeenLastCalledWith(workoutExercise.id, "intensity", 0, -2.5);
+  });
+
+  it("shows the plates of a barbell weight on request and takes the closest weight", async () => {
+    barbell.current = true;
+    const workoutExercise = makeWorkoutExercise({ reps: [5], weights: [102.5] });
+    render(<SetTable workoutExercise={workoutExercise} actions={actions} stopwatchWorkoutId="workout" />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByLabelText("kg of set 1"));
+    expect(screen.queryByRole("region", { name: "Plate calculator" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Plates" }));
+
+    expect(screen.getByRole("img", { name: "On each side: 25 kg, 15 kg, 1 kg" })).toBeTruthy();
+    expect(screen.getByText("102.5 kg can't be loaded, the closest is 102 kg.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Use 102" }));
+    expect(actions.setValue).toHaveBeenLastCalledWith(workoutExercise.id, "weights", 0, 102);
+    expect(document.activeElement).toBe(screen.getByLabelText("kg of set 1"));
+
+    await user.click(screen.getByRole("button", { name: "Hide plates" }));
+    expect(screen.queryByRole("region", { name: "Plate calculator" })).toBeNull();
+  });
+
+  it("has no plate calculator for other equipment or outside of the workout in progress", async () => {
+    const workoutExercise = makeWorkoutExercise({ reps: [5], weights: [100] });
+    const { rerender } = render(<SetTable workoutExercise={workoutExercise} actions={actions} stopwatchWorkoutId="workout" />);
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText("kg of set 1"));
+    expect(screen.queryByRole("button", { name: "Plates" })).toBeNull();
+
+    barbell.current = true;
+    rerender(<SetTable workoutExercise={workoutExercise} actions={actions} />);
+    expect(screen.queryByRole("button", { name: "Plates" })).toBeNull();
   });
 });

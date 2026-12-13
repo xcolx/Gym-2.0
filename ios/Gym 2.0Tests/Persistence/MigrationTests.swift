@@ -28,8 +28,8 @@ struct SchemaTests {
     @Test func theMigrationPlanEndsWithTheCurrentSchema() {
         #expect(MyMigrationPlan.schemas.last.map(ObjectIdentifier.init) == ObjectIdentifier(CurrentVersionOfSchema.self))
         #expect(MyMigrationPlan.schemas.count == MyMigrationPlan.stages.count + 1)
-        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(5, 0, 0))
-        #expect(CurrentVersionOfSchema.models.count == 12)
+        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(6, 0, 0))
+        #expect(CurrentVersionOfSchema.models.count == 13)
     }
 }
 
@@ -108,6 +108,37 @@ extension GlobalStateTests {
             let exercise = try #require(try reopened.mainContext.fetchAll(Exercise.self).first)
             #expect(exercise.like == false)
             #expect(exercise.likePending)
+        }
+
+        @Test func migratesAV5StoreToV6AndAddsThePlateSets() throws {
+            defer { cleanUp() }
+            try create(VersionedSchemaV5.self) { context in
+                let user = VersionedSchemaV5.User(serverId: 1, username: "colin", profileImageUrl: "", profileIconUrl: "")
+                user.isCurrentUser = true
+                user.trainingCycleDays = 5
+                context.insert(user)
+            }
+
+            let container = try openCurrent()
+            let context = container.mainContext
+            let user = try #require(try context.fetchAll(User.self).first)
+            #expect(user.trainingCycleDays == 5)
+            // added in V6, the first sync loads the sets
+            #expect(user.plateSet == nil)
+            #expect(try context.fetchAll(PlateSet.self).isEmpty)
+
+            let plateSet = PlateSet(name: "Garage", deadweight: 15)
+            plateSet.plates = [Plate(color: "#FF0000", weight: 5), Plate(color: "#00FF00", weight: 10)]
+            context.insert(plateSet)
+            user.plateSet = plateSet
+            try context.save()
+            let stored = try #require(try context.fetchAll(User.self).first?.plateSet)
+            #expect(stored.plates == [Plate(color: "#00FF00", weight: 10), Plate(color: "#FF0000", weight: 5)])
+
+            // Deleting the selected set clears the selection
+            context.delete(stored)
+            try context.save()
+            #expect(try context.fetchAll(User.self).first?.plateSet == nil)
         }
 
         @Test func migratesAV4StoreToV5AndKeepsTheUsersAndTheirSettings() throws {

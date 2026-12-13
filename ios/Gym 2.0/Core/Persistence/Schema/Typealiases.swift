@@ -7,7 +7,7 @@
 
 import Foundation
 
-typealias CurrentVersionOfSchema = VersionedSchemaV5
+typealias CurrentVersionOfSchema = VersionedSchemaV6
 
 typealias SyncState = CurrentVersionOfSchema.SyncState
 typealias User = CurrentVersionOfSchema.User
@@ -19,6 +19,7 @@ typealias Workout = CurrentVersionOfSchema.Workout
 typealias WorkoutExercise = CurrentVersionOfSchema.WorkoutExercise
 typealias WorkoutScheme = CurrentVersionOfSchema.WorkoutScheme
 typealias WorkoutSchemeExercise = CurrentVersionOfSchema.WorkoutSchemeExercise
+typealias PlateSet = CurrentVersionOfSchema.PlateSet
 typealias Chat = CurrentVersionOfSchema.Chat
 typealias ChatMember = CurrentVersionOfSchema.ChatMember
 typealias Message = CurrentVersionOfSchema.Message

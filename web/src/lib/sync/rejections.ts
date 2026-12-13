@@ -1,6 +1,7 @@
 import { errorMessage, isApiError } from "@/lib/api";
 import { removeSyncTime, type SyncTimeType } from "@/lib/db";
-import type { Exercise, LocalId, Workout, WorkoutScheme } from "@/types/models";
+import { clearPlateSetSelection } from "@/lib/repo/plate-sets";
+import type { Exercise, LocalId, PlateSet, Workout, WorkoutScheme } from "@/types/models";
 import type { SyncContext } from "./context";
 import { logSync } from "./log";
 import type { SyncProblem } from "./state";
@@ -9,12 +10,15 @@ import type { SyncProblem } from "./state";
 export type RejectedRow =
   | { type: "exercise"; row: Exercise }
   | { type: "workoutScheme"; row: WorkoutScheme }
-  | { type: "workout"; row: Workout };
+  | { type: "workout"; row: Workout }
+  | { type: "plateSet"; row: PlateSet };
 
-const REJECTION_INFO: Record<RejectedRow["type"], { kind: string; notFound: string; syncTime: SyncTimeType }> = {
+/** `syncTime` is null for the types that load everything with every pull */
+const REJECTION_INFO: Record<RejectedRow["type"], { kind: string; notFound: string; syncTime: SyncTimeType | null }> = {
   exercise: { kind: "exercise", notFound: "ExerciseNotFoundError", syncTime: "exercises" },
   workoutScheme: { kind: "workout scheme", notFound: "WorkoutSchemeNotFoundError", syncTime: "workoutSchemes" },
   workout: { kind: "workout", notFound: "WorkoutNotFoundError", syncTime: "workouts" },
+  plateSet: { kind: "plate set", notFound: "PlateSetNotFoundError", syncTime: null },
 };
 
 /**
@@ -47,7 +51,7 @@ export async function didReject(ctx: SyncContext, target: RejectedRow, error: un
     ctx.report(`Your changes to the ${kind} “${row.name}” were undone, because they could not be saved: ${message}`);
     await ctx.transaction(async () => {
       await markSynced(ctx, target.type, row.id);
-      await removeSyncTime(ctx.db, syncTime);
+      if (syncTime) await removeSyncTime(ctx.db, syncTime);
     });
   }
 }
@@ -63,6 +67,11 @@ async function markSynced(ctx: SyncContext, type: RejectedRow["type"], id: Local
     case "workoutScheme": {
       const current = await db.workoutSchemes.get(id);
       if (current) await db.workoutSchemes.put({ ...current, syncState: "synced" });
+      return;
+    }
+    case "plateSet": {
+      const current = await db.plateSets.get(id);
+      if (current) await db.plateSets.put({ ...current, syncState: "synced" });
       return;
     }
     case "workout": {
@@ -98,6 +107,11 @@ export async function deleteLocally(ctx: SyncContext, type: RejectedRow["type"],
     case "workout":
       await db.workoutExercises.where("workoutId").equals(id).delete();
       await db.workouts.delete(id);
+      return;
+    case "plateSet":
+      // The users that selected it get the default set again (SwiftData nullifies User.plateSet)
+      await clearPlateSetSelection(ctx.db, id);
+      await db.plateSets.delete(id);
       return;
   }
 }

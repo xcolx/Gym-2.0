@@ -285,6 +285,48 @@ extension WorkoutScheme {
     }
 }
 
+// MARK: - Plate sets
+
+extension PlateSet {
+
+    convenience init(_ dto: PlateSetDTO) {
+        self.init(name: dto.name, deadweight: dto.deadweight)
+        apply(dto)
+    }
+
+    /// Creates it on the server with the client UUID, so that a create sent again returns the existing set
+    var newPlateSetRequest: PlateSetRequest {
+        PlateSetRequest(clientUuid: clientUUID, name: serverName(name, fallback: "Barbell"), deadweight: PlateSet.serverWeight(deadweight), plates: serverPlates)
+    }
+
+    /// Replaces the name, deadweight and plates
+    var updateRequest: PlateSetRequest {
+        PlateSetRequest(name: serverName(name, fallback: "Barbell"), deadweight: PlateSet.serverWeight(deadweight), plates: serverPlates)
+    }
+
+    /// Like the server: rounded to grams, each weight once, 2 to 100 of every plate
+    private var serverPlates: [PlateDTO] {
+        var seen = Set<Double>()
+        return plates.compactMap { plate in
+            let weight = PlateSet.serverWeight(plate.weight)
+            guard weight > 0, seen.insert(weight).inserted else { return nil }
+            let count = min(max(plate.count, Plate.countRange.lowerBound), Plate.countRange.upperBound)
+            return PlateDTO(color: plate.color, weight: weight, count: count)
+        }
+    }
+
+    /// Overwrites the set with the one of the server
+    func apply(_ dto: PlateSetDTO) {
+        serverId = dto.id
+        syncState = .synced
+        if name != dto.name { name = dto.name }
+        if deadweight != dto.deadweight { deadweight = dto.deadweight }
+        let newPlates = dto.plates.map { Plate(color: $0.color, weight: $0.weight, count: $0.count ?? Plate.defaultCount) }
+        if plates != newPlates { plates = newPlates }
+        if isPublic != dto.public { isPublic = dto.public }
+    }
+}
+
 // MARK: - Users
 
 extension User {
@@ -301,7 +343,9 @@ extension User {
             schemeColor: schemeColor,
             weightUnit: weightUnit.flatMap(UnitSystem.init(rawValue:)),
             distanceUnit: distanceUnit.flatMap(UnitSystem.init(rawValue:)),
-            trainingCycleDays: trainingCycleDays
+            trainingCycleDays: trainingCycleDays,
+            // A set that isn't pushed yet (or whose create was rejected) isn't sent, the server keeps the previous one
+            plateSetId: plateSet?.serverId
         )
     }
 

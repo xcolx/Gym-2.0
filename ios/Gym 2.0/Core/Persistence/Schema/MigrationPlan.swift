@@ -11,11 +11,11 @@ import SwiftData
 
 enum MyMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [VersionedSchemaV1.self, VersionedSchemaV2.self, VersionedSchemaV3.self, VersionedSchemaV4.self, VersionedSchemaV5.self]
+        [VersionedSchemaV1.self, VersionedSchemaV2.self, VersionedSchemaV3.self, VersionedSchemaV4.self, VersionedSchemaV5.self, VersionedSchemaV6.self]
     }
     
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6]
     }
     
     static let migrateV1toV2 = MigrationStage.custom(
@@ -84,5 +84,12 @@ enum MyMigrationPlan: SchemaMigrationPlan {
     static let migrateV4toV5 = MigrationStage.lightweight(
         fromVersion: VersionedSchemaV4.self,
         toVersion: VersionedSchemaV5.self
+    )
+
+    // Only the plate sets (a new model) and User.plateSet (optional) were added, so the store is migrated by SwiftData
+    // itself. The first sync loads the plate sets, the plate calculator uses the default set until then.
+    static let migrateV5toV6 = MigrationStage.lightweight(
+        fromVersion: VersionedSchemaV5.self,
+        toVersion: VersionedSchemaV6.self
     )
 }

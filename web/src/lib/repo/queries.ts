@@ -133,7 +133,7 @@ export async function hasUnpushedChanges(db: GymDB): Promise<boolean> {
  * waiting to be sent.
  */
 export async function countUnpushedChanges(db: GymDB): Promise<number> {
-  const [deletions, performances, exercises, schemes, workouts, workoutExercises, user, chats] = await Promise.all([
+  const [deletions, performances, exercises, schemes, workouts, workoutExercises, user, chats, plateSets] = await Promise.all([
     db.pendingDeletions.count(),
     db.pendingSchemePerformances.count(),
     db.exercises.filter((exercise) => exercise.syncState !== "synced" || exercise.likePending === true).count(),
@@ -142,8 +142,9 @@ export async function countUnpushedChanges(db: GymDB): Promise<number> {
     db.workoutExercises.where("syncState").notEqual("synced").toArray(),
     currentUser(db),
     db.chats.filter((chat) => chat.inputUUID !== null).count(),
+    db.plateSets.where("syncState").notEqual("synced").count(),
   ]);
   const changedWorkouts = new Set<string>([...workouts, ...workoutExercises.map((row) => row.workoutId)]);
   const settings = user && user.syncState !== "synced" ? 1 : 0;
-  return deletions + performances + exercises + schemes + changedWorkouts.size + settings + chats;
+  return deletions + performances + exercises + schemes + changedWorkouts.size + settings + chats + plateSets;
 }

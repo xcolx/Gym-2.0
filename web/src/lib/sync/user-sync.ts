@@ -1,13 +1,29 @@
 // Port of ios/Gym 2.0/Core/Services/Sync/UserSync.swift
 
-import { errorMessage, isRejection, profileUpdate, userFromDTO, type UserDTO } from "@/lib/api";
+import { errorMessage, isRejection, profileUpdate, userFromDTO, type ProfileUpdate, type UserDTO } from "@/lib/api";
 import type { GymDB } from "@/lib/db";
 import { currentUser } from "@/lib/repo/queries";
-import type { User } from "@/types/models";
+import type { LocalId, User } from "@/types/models";
 import type { SyncApi } from "./api";
 import { logSync } from "./log";
 
 const sameJSON = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The settings to push: `profileUpdate` with the server id of the selected plate set. A set that isn't pushed yet (or
+ * whose create was rejected) isn't sent, the server keeps the previous one.
+ */
+async function settingsUpdate(db: GymDB, user: User): Promise<ProfileUpdate> {
+  const update = profileUpdate(user);
+  const plateSet = user.plateSetId ? await db.plateSets.get(user.plateSetId) : undefined;
+  return plateSet && plateSet.serverId !== null ? { ...update, plateSetId: plateSet.serverId } : update;
+}
+
+/** The local id of the plate set the server selected, null for the default or an unknown set */
+async function localPlateSetId(db: GymDB, serverId: number | null | undefined): Promise<LocalId | null> {
+  if (serverId === null || serverId === undefined) return null;
+  return (await db.plateSets.where("serverId").equals(serverId).first())?.id ?? null;
+}
 
 export class UserSync {
   /** Chat members whose profile the server doesn't return (deleted, or they blocked the current user) */
@@ -27,12 +43,14 @@ export class UserSync {
   async pushSettings(): Promise<string | null> {
     const user = await currentUser(this.db);
     if (!user || user.syncState === "synced") return null;
-    const sent = profileUpdate(user);
+    const sent = await settingsUpdate(this.db, user);
     try {
       await this.api.users.updateProfile(sent);
-      await this.db.transaction("rw", this.db.users, async () => {
+      await this.db.transaction("rw", [this.db.users, this.db.plateSets], async () => {
         const current = await this.db.users.get(user.serverId);
-        if (current && sameJSON(profileUpdate(current), sent)) await this.db.users.put({ ...current, syncState: "synced" });
+        if (current && current.plateSetId === user.plateSetId && sameJSON(await settingsUpdate(this.db, current), sent)) {
+          await this.db.users.put({ ...current, syncState: "synced" });
+        }
       });
       return null;
     } catch (error) {
@@ -63,7 +81,7 @@ export class UserSync {
     const members = await this.fetchMissingMembers(known);
 
     // The requests are done, the rest is one transaction
-    await this.db.transaction("rw", [this.db.users, this.db.chatMembers], async () => {
+    await this.db.transaction("rw", [this.db.users, this.db.chatMembers, this.db.plateSets], async () => {
       const local = new Map((await this.db.users.toArray()).map((user) => [user.serverId, user]));
       const next = new Map<number, User>();
       for (const user of local.values()) {
@@ -76,7 +94,10 @@ export class UserSync {
       };
 
       // Settings changed offline are kept until they are pushed
-      upsert(me, local.get(me.id)?.syncState !== "updated").isCurrentUser = true;
+      const includingSettings = local.get(me.id)?.syncState !== "updated";
+      const current = upsert(me, includingSettings);
+      current.isCurrentUser = true;
+      if (includingSettings) current.plateSetId = await localPlateSetId(this.db, me.plateSetId);
       for (const dto of friends) upsert(dto).isFriend = true;
       for (const dto of blocked) upsert(dto).isBlocked = true;
       for (const dto of members) upsert(dto);
@@ -103,10 +124,12 @@ export class UserSync {
    */
   async pullCurrentUser(): Promise<void> {
     const me = await this.api.users.me();
-    await this.db.transaction("rw", this.db.users, async () => {
+    await this.db.transaction("rw", [this.db.users, this.db.plateSets], async () => {
       const local = await this.db.users.get(me.id);
-      const user = userFromDTO(me, local, local?.syncState !== "updated");
-      if (!sameJSON(local, { ...user, isCurrentUser: true })) await this.db.users.put({ ...user, isCurrentUser: true });
+      const includingSettings = local?.syncState !== "updated";
+      const user: User = { ...userFromDTO(me, local, includingSettings), isCurrentUser: true };
+      if (includingSettings || !local) user.plateSetId = await localPlateSetId(this.db, me.plateSetId);
+      if (!sameJSON(local, user)) await this.db.users.put(user);
     });
   }
 

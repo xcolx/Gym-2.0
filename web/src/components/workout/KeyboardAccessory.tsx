@@ -27,17 +27,19 @@ function keyboardInset(): number {
   return Math.max(0, Math.round(window.innerHeight - viewport.offsetTop - viewport.height));
 }
 
-export function KeyboardAccessory({ children }: { children: ReactNode }) {
+/** `above`: shown above the buttons, e.g. the plate calculator */
+export function KeyboardAccessory({ children, above }: { children: ReactNode; above?: ReactNode }) {
   const inset = useSyncExternalStore(subscribe, keyboardInset, () => 0);
   return (
     <Portal>
       <div
-        className="fixed inset-x-0 z-[140] flex min-h-11 items-center gap-2 border-t border-separator bg-bar px-3 py-1 backdrop-blur-xl"
+        className="fixed inset-x-0 z-[140] flex flex-col border-t border-separator bg-bar px-3 backdrop-blur-xl"
         style={{ bottom: inset }}
         // keeps the focus (and the keyboard) in the field
         onMouseDown={(event) => event.preventDefault()}
       >
-        {children}
+        {above && <div className="border-b border-separator">{above}</div>}
+        <div className="flex min-h-11 items-center gap-2 py-1">{children}</div>
       </div>
     </Portal>
   );

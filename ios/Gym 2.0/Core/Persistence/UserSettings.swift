@@ -11,7 +11,7 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// The settings of the current user: bodyweight, units, training cycle and app color.
+/// The settings of the current user: bodyweight, units, training cycle, plate set and app color.
 ///
 /// They are stored on the current `User` in SwiftData, so they can be changed offline and are pushed by `UserSync`.
 /// This class only mirrors them, so that views can observe them, and is reloaded after every save of the context.
@@ -35,6 +35,9 @@ final class UserSettings {
     private(set) var distanceUnit: UnitSystem = .metric
     private(set) var trainingCycleDays = defaultTrainingCycleDays
     private(set) var schemeColor: String = defaultColorHex
+    /// The plate set the user selected for the plate calculator, nil for the default (the first public set). Resolve
+    /// it with `PlateSet.current(in:selected:)`.
+    private(set) var plateSetSelection: PersistentIdentifier?
     /// False until the first sync loaded the current user. The settings can't be changed before.
     private(set) var isAvailable = false
 
@@ -86,6 +89,16 @@ final class UserSettings {
         update { $0.trainingCycleDays = days }
     }
 
+    /// Selects the set of the plate calculator, also one that isn't on the server yet. Always pushed: two sets that
+    /// aren't on the server look the same in the profile update.
+    func setPlateSet(_ plateSet: PlateSet) {
+        guard let user = currentUser(), user.plateSet != plateSet else { return }
+        user.plateSet = plateSet
+        user.syncState = .updated
+        try? context.save()
+        reload()
+    }
+
     func setColor(_ color: Color) {
         update { $0.schemeColor = color.hexString }
     }
@@ -110,6 +123,7 @@ final class UserSettings {
         assign(\.weightUnit, user?.weightUnit.flatMap(UnitSystem.init(rawValue:)) ?? .metric)
         assign(\.distanceUnit, user?.distanceUnit.flatMap(UnitSystem.init(rawValue:)) ?? .metric)
         assign(\.trainingCycleDays, user?.trainingCycleDays ?? Self.defaultTrainingCycleDays)
+        assign(\.plateSetSelection, user?.plateSet.flatMap { $0.isDeleted ? nil : $0.persistentModelID })
         assign(\.schemeColor, user?.schemeColor.flatMap { Color(hex: $0) == nil ? nil : $0 } ?? Self.defaultColorHex)
     }
 

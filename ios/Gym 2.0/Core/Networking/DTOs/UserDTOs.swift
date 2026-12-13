@@ -28,6 +28,8 @@ struct UserDTO: Decodable, Identifiable, Equatable {
     let distanceUnit: UnitSystem?
     /// The days in which the user trains every muscle once, shown on Home.
     let trainingCycleDays: Int?
+    /// The plate set of the plate calculator, nil for the default (the first public set).
+    let plateSetId: Int?
     /// ISO 639-1 code, e.g. "en".
     let language: String?
     let createdAt: Date?
@@ -84,6 +86,8 @@ struct ProfileUpdate: Encodable, Equatable {
     var distanceUnit: UnitSystem?
     /// Within UserSettings.trainingCycleRange.
     var trainingCycleDays: Int?
+    /// A public set or one of the user's. Never sent as null: the default is selected with the first public set.
+    var plateSetId: Int?
 }
 
 struct UsernameUpdate: Encodable {

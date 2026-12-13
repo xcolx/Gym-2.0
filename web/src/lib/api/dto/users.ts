@@ -24,6 +24,8 @@ export interface UserDTO {
   distanceUnit: UnitSystem | null;
   /** The days in which the user trains every muscle once, shown on Home. */
   trainingCycleDays: number | null;
+  /** The plate set of the plate calculator, null for the default (the first public set). Missing on older servers. */
+  plateSetId?: number | null;
   /** ISO 639-1 code, e.g. "en". */
   language: string | null;
   createdAt: ISODateString | null;
@@ -75,6 +77,8 @@ export interface ProfileUpdate {
   distanceUnit?: UnitSystem | null;
   /** Between MIN_TRAINING_CYCLE_DAYS and MAX_TRAINING_CYCLE_DAYS (lib/domain/workout.ts). */
   trainingCycleDays?: number | null;
+  /** A public set or one of the user's. Never sent as null: the default is selected with the first public set. */
+  plateSetId?: number;
   /** ISO 639-1 code, e.g. "en". */
   language?: string | null;
 }

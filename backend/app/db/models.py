@@ -220,6 +220,29 @@ class WorkoutScheme(Base):
         order_by="WorkoutSchemeExercise.index"
     )
 
+class PlateSet(Base):
+    """
+    A barbell of the plate calculator: the weight of the bar (deadweight, kg) and the plates that can be loaded onto it,
+    a JSON list of {"color": "#RRGGBB", "weight": kg, "count": both sides}. Public sets have no user and are shown to
+    everyone.
+    """
+    __tablename__ = "plate_sets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"))
+    client_uuid: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    name: Mapped[str] = mapped_column(String(25), nullable=False)
+    deadweight: Mapped[float] = mapped_column(Numeric(6, 3), nullable=False)
+    plates: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    public: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+class UserPlateSet(Base):
+    """The plate set a user selected for the plate calculator. No row for the default, the first public set."""
+    __tablename__ = "user_plate_set"
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    plate_set_id: Mapped[int] = mapped_column(ForeignKey("plate_sets.id", ondelete="CASCADE"), nullable=False, index=True)
+
 class WorkoutSchemeExercise(Base):
     __tablename__ = "workout_scheme_exercise"
     id: Mapped[int] = mapped_column(primary_key=True)

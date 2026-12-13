@@ -39,6 +39,7 @@ extension GlobalStateTests {
                 exerciseService: ExerciseService(api: api),
                 workoutService: WorkoutService(api: api),
                 workoutSchemeService: WorkoutSchemeService(api: api),
+                plateSetService: PlateSetService(api: api),
                 chatService: ChatService(api: api),
                 userService: userService,
                 friendService: FriendService(api: api),
@@ -610,7 +611,7 @@ extension GlobalStateTests {
             let userService = UserService(api: api)
             let authService = AuthService(api: api, userService: userService)
             #expect(authService.state == .signedOut)
-            let sync = SyncService(context: store.context, authService: authService, exerciseService: ExerciseService(api: api), workoutService: WorkoutService(api: api), workoutSchemeService: WorkoutSchemeService(api: api), chatService: ChatService(api: api), userService: userService, friendService: FriendService(api: api), imageService: ImageService(api: api))
+            let sync = SyncService(context: store.context, authService: authService, exerciseService: ExerciseService(api: api), workoutService: WorkoutService(api: api), workoutSchemeService: WorkoutSchemeService(api: api), plateSetService: PlateSetService(api: api), chatService: ChatService(api: api), userService: userService, friendService: FriendService(api: api), imageService: ImageService(api: api))
             _ = localWorkout()
 
             await sync.sync()

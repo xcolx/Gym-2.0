@@ -72,10 +72,11 @@ func userDTO(
     weightUnit: UnitSystem? = .imperial,
     distanceUnit: UnitSystem? = .metric,
     trainingCycleDays: Int? = 5,
+    plateSetId: Int? = nil,
     language: String? = "en",
     createdAt: Date? = isoDate("2024-07-28T10:00:00Z"),
     acceptedTos: Date? = nil,
     acceptedPrivacy: Date? = nil
 ) -> UserDTO {
-    UserDTO(id: id, username: username, email: email, profileImageUrl: "", profileIconUrl: "", bodyweight: bodyweight, schemeColor: schemeColor, weightUnit: weightUnit, distanceUnit: distanceUnit, trainingCycleDays: trainingCycleDays, language: language, createdAt: createdAt, acceptedTos: acceptedTos, acceptedPrivacy: acceptedPrivacy)
+    UserDTO(id: id, username: username, email: email, profileImageUrl: "", profileIconUrl: "", bodyweight: bodyweight, schemeColor: schemeColor, weightUnit: weightUnit, distanceUnit: distanceUnit, trainingCycleDays: trainingCycleDays, plateSetId: plateSetId, language: language, createdAt: createdAt, acceptedTos: acceptedTos, acceptedPrivacy: acceptedPrivacy)
 }

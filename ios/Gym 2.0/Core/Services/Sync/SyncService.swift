@@ -15,8 +15,8 @@ extension Logger {
 }
 
 /// Keeps the data in SwiftData in sync with the backend. Coordinates the handlers of the single types:
-/// `ReferenceDataSync`, `ExerciseSync`, `WorkoutSchemeSync`, `WorkoutSync`, `PendingDeletionSync`, `ChatSync` and
-/// `UserSync`. The changes the server rejected are collected in `SyncRejections`.
+/// `ReferenceDataSync`, `ExerciseSync`, `WorkoutSchemeSync`, `WorkoutSync`, `PlateSetSync`, `PendingDeletionSync`,
+/// `ChatSync` and `UserSync`. The changes the server rejected are collected in `SyncRejections`.
 ///
 /// A sync first pushes the local changes (syncState and `PendingDeletions`), then pulls what changed on the server
 /// since the last sync (the delta routes) and overwrites the local rows that have no unpushed changes. The first pull of
@@ -81,6 +81,7 @@ final class SyncService {
     @ObservationIgnored private let exerciseSync: ExerciseSync
     @ObservationIgnored private let workoutSchemeSync: WorkoutSchemeSync
     @ObservationIgnored private let workoutSync: WorkoutSync
+    @ObservationIgnored private let plateSetSync: PlateSetSync
     @ObservationIgnored private let deletionSync: PendingDeletionSync
     @ObservationIgnored private let chatSync: ChatSync
     @ObservationIgnored private let userSync: UserSync
@@ -102,7 +103,7 @@ final class SyncService {
     /// A sync started by a local change only pulls if the last pull is older than this
     private static let pullInterval: TimeInterval = 60
 
-    init(context: ModelContext, authService: AuthService, exerciseService: ExerciseService, workoutService: WorkoutService, workoutSchemeService: WorkoutSchemeService, chatService: ChatService, userService: UserService, friendService: FriendService, imageService: ImageService) {
+    init(context: ModelContext, authService: AuthService, exerciseService: ExerciseService, workoutService: WorkoutService, workoutSchemeService: WorkoutSchemeService, plateSetService: PlateSetService, chatService: ChatService, userService: UserService, friendService: FriendService, imageService: ImageService) {
         self.context = context
         self.imageService = imageService
         self.authService = authService
@@ -112,7 +113,8 @@ final class SyncService {
         exerciseSync = ExerciseSync(context: context, exerciseService: exerciseService, rejections: rejections)
         workoutSchemeSync = WorkoutSchemeSync(context: context, workoutSchemeService: workoutSchemeService, rejections: rejections)
         workoutSync = WorkoutSync(context: context, workoutService: workoutService, rejections: rejections)
-        deletionSync = PendingDeletionSync(exerciseService: exerciseService, workoutService: workoutService, workoutSchemeService: workoutSchemeService, rejections: rejections)
+        plateSetSync = PlateSetSync(context: context, plateSetService: plateSetService, rejections: rejections)
+        deletionSync = PendingDeletionSync(exerciseService: exerciseService, workoutService: workoutService, workoutSchemeService: workoutSchemeService, plateSetService: plateSetService, rejections: rejections)
         chatSync = ChatSync(context: context, chatService: chatService)
         userSync = UserSync(context: context, userService: userService, friendService: friendService)
 
@@ -147,6 +149,7 @@ final class SyncService {
         do {
             return try context.fetchAll(Exercise.self).contains { $0.syncState != .synced || $0.likePending }
                 || context.fetchAll(WorkoutScheme.self).contains { $0.syncState != .synced }
+                || context.fetchAll(PlateSet.self).contains { $0.syncState != .synced }
                 || context.fetchAll(Workout.self).contains { workout in
                     workout.syncState != .synced || workout.workoutExercises.contains { $0.syncState != .synced }
                 }
@@ -343,7 +346,7 @@ final class SyncService {
             // Deletions first, so that the indexes of the workout exercises on the server match the local ones.
             // Exercises are deleted after the workouts and the schemes were pushed, the server keeps exercises that
             // are part of a workout or a scheme, e.g. one that was removed from a scheme right before it was deleted.
-            try await deletionSync.push([.workoutExercise, .workout, .workoutScheme])
+            try await deletionSync.push([.workoutExercise, .workout, .workoutScheme, .plateSet])
             try await exerciseSync.push()
             save()
             try await workoutSchemeSync.push()
@@ -352,6 +355,9 @@ final class SyncService {
             try await workoutSchemeSync.pushPerformances()
             save()
             try await workoutSync.push()
+            save()
+            // Before the settings, so that a selected set that was created offline has a server id
+            try await plateSetSync.push()
             save()
             if let rejected = try await userSync.pushSettings() {
                 report(rejected)
@@ -370,6 +376,8 @@ final class SyncService {
                 try await exerciseSync.pull()
                 try await workoutSchemeSync.pull()
                 try await workoutSync.pull()
+                // Before the users, whose selected set refers to them
+                try await plateSetSync.pull()
                 // The users after the chats, the members of new chats are loaded with them
                 try await chatSync.pull()
                 try await userSync.pull()
@@ -428,6 +436,7 @@ final class SyncService {
     private func removeLocalData() throws {
         try context.fetchAll(Workout.self).forEach(context.delete)
         try context.fetchAll(WorkoutScheme.self).forEach(context.delete)
+        try context.fetchAll(PlateSet.self).forEach(context.delete)
         try context.fetchAll(Exercise.self).forEach(context.delete)
         try context.fetchAll(Chat.self).forEach(context.delete)
         try context.fetchAll(User.self).forEach(context.delete)

@@ -25,6 +25,8 @@ struct WhilstWorkoutView: View {
 
     // The stopwatches of the time fields keep running while the workout is open
     @State var stopwatchStore = StopwatchStore()
+    // The plate calculator above the keyboard, shown and hidden from the keyboard toolbar of a weight field
+    @State var plateCalculator = PlateCalculatorStore()
     
     @Environment(\.modelContext) var context
     @Environment(UserSettings.self) var userSettings
@@ -40,86 +42,93 @@ struct WhilstWorkoutView: View {
         }
         else{
             let exercises = workout.workoutExercises.sorted(by: {$0.index < $1.index})
-            TabView(selection: $page) {
-                ForEach(Array(exercises.enumerated()), id: \.element.persistentModelID) { index, exercise in
-                    PerformingExerciseView(workoutExercise: exercise, number: index + 1, exerciseCount: exercises.count, navigationStackPath: $navigationStackPath)
-                        .ignoresSafeArea(.keyboard)
-                        .tag(index)
-                }
+            // The pages ignore the keyboard, the plate calculator is shown above it
+            ZStack(alignment: .bottom) {
+                TabView(selection: $page) {
+                    ForEach(Array(exercises.enumerated()), id: \.element.persistentModelID) { index, exercise in
+                        PerformingExerciseView(workoutExercise: exercise, number: index + 1, exerciseCount: exercises.count, navigationStackPath: $navigationStackPath)
+                            .ignoresSafeArea(.keyboard)
+                            .tag(index)
+                    }
                 
-                EndWorkoutView(workout: workout, navigationStackPath: $navigationStackPath, showExercisesView: $showExercisesView)
-                    .tag(exercises.count)
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .background(Color(.systemGroupedBackground))
-            .safeAreaInset(edge: .top, spacing: 0) {
-                progressBars(exercises)
-            }
-            .environment(stopwatchStore)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        asksToDelete = true
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("Cancel workout")
-                    }
+                    EndWorkoutView(workout: workout, navigationStackPath: $navigationStackPath, showExercisesView: $showExercisesView)
+                        .tag(exercises.count)
                 }
-                ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {
-                        Text(workout.name)
-                            .font(.headline)
-                            .lineLimit(1)
-                        WorkoutClock(start: workout.date)
-                    }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .background(Color(.systemGroupedBackground))
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    progressBars(exercises)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showOverview = true
-                    } label: {
-                        Image(systemName: "list.bullet")
-                            .font(.body.weight(.semibold))
-                            .accessibilityLabel("Workout overview")
-                    }
-                }
-            }
-            .deleteWorkoutConfirmation(isPresented: $asksToDelete, onDelete: cancelWorkout)
-            .sheet(isPresented: $showOverview) {
-                EditPerformingWorkoutView(
-                    workout: workout,
-                    currentExercise: exercises.indices.contains(page) ? exercises[page] : nil,
-                    onSelect: { selected in
-                        let sorted = workout.workoutExercises.sorted(by: {$0.index < $1.index})
-                        if let index = sorted.firstIndex(of: selected) {
-                            page = index
+                .environment(stopwatchStore)
+                .environment(plateCalculator)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            asksToDelete = true
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("Cancel workout")
                         }
-                    },
-                    onDeleteWorkout: cancelWorkout
-                )
-            }
-            .sheet(isPresented: $showExercisesView, onDismiss: {
-                workout.addExercises(exercisesToAdd, bodyWeight: userSettings.bodyweight ?? 0)
-                exercisesToAdd = []
-            }, content: {
-                ExercisesView(showExercisesView: $showExercisesView, exerciseList: $exercisesToAdd)
-            })
-            .ignoresSafeArea(.keyboard)
-            .navigationBarBackButtonHidden(true)
-            // removed exercises: stay inside the pages
-            .onChange(of: exercises.count) {
-                page = min(page, exercises.count)
-            }
-            // finished on another device while it was open here, ending it here clears the path as well
-            .onChange(of: workout.inProgress) {
-                if !workout.inProgress {
-                    WorkoutLastChange.remove(workout.clientUUID)
-                    WorkoutSchemeOrigin.remove(workout.clientUUID)
-                    navigationStackPath = []
+                    }
+                    ToolbarItem(placement: .principal) {
+                        VStack(spacing: 0) {
+                            Text(workout.name)
+                                .font(.headline)
+                                .lineLimit(1)
+                            WorkoutClock(start: workout.date)
+                        }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            showOverview = true
+                        } label: {
+                            Image(systemName: "list.bullet")
+                                .font(.body.weight(.semibold))
+                                .accessibilityLabel("Workout overview")
+                        }
+                    }
                 }
+                .deleteWorkoutConfirmation(isPresented: $asksToDelete, onDelete: cancelWorkout)
+                .sheet(isPresented: $showOverview) {
+                    EditPerformingWorkoutView(
+                        workout: workout,
+                        currentExercise: exercises.indices.contains(page) ? exercises[page] : nil,
+                        onSelect: { selected in
+                            let sorted = workout.workoutExercises.sorted(by: {$0.index < $1.index})
+                            if let index = sorted.firstIndex(of: selected) {
+                                page = index
+                            }
+                        },
+                        onDeleteWorkout: cancelWorkout
+                    )
+                }
+                .sheet(isPresented: $showExercisesView, onDismiss: {
+                    workout.addExercises(exercisesToAdd, bodyWeight: userSettings.bodyweight ?? 0)
+                    exercisesToAdd = []
+                }, content: {
+                    ExercisesView(showExercisesView: $showExercisesView, exerciseList: $exercisesToAdd)
+                })
+                .ignoresSafeArea(.keyboard)
+                .navigationBarBackButtonHidden(true)
+                // removed exercises: stay inside the pages
+                .onChange(of: exercises.count) {
+                    page = min(page, exercises.count)
+                }
+                // finished on another device while it was open here, ending it here clears the path as well
+                .onChange(of: workout.inProgress) {
+                    if !workout.inProgress {
+                        WorkoutLastChange.remove(workout.clientUUID)
+                        WorkoutSchemeOrigin.remove(workout.clientUUID)
+                        navigationStackPath = []
+                    }
+                }
+
+                PlateCalculatorPanel(store: plateCalculator)
             }
+            .animation(.snappy(duration: 0.2), value: plateCalculator.target == nil)
         }
     }
 

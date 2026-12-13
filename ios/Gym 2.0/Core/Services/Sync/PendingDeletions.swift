@@ -14,7 +14,7 @@ import SwiftData
 /// and only their server ids are kept here until the server confirmed the deletion.
 struct PendingDeletion: Codable, Hashable {
     enum Kind: String, Codable {
-        case exercise, workout, workoutExercise, workoutScheme
+        case exercise, workout, workoutExercise, workoutScheme, plateSet
 
         /// For messages to the user
         var displayName: String {
@@ -23,6 +23,7 @@ struct PendingDeletion: Codable, Hashable {
             case .workout: "workout"
             case .workoutExercise: "exercise of a workout"
             case .workoutScheme: "workout scheme"
+            case .plateSet: "plate set"
             }
         }
     }
@@ -84,5 +85,11 @@ extension ModelContext {
     func deleteSynced(_ scheme: WorkoutScheme) {
         PendingDeletions.add(.workoutScheme, serverId: scheme.serverId)
         delete(scheme)
+    }
+
+    /// The users that selected it get the default set again, also on the server.
+    func deleteSynced(_ plateSet: PlateSet) {
+        PendingDeletions.add(.plateSet, serverId: plateSet.serverId)
+        delete(plateSet)
     }
 }

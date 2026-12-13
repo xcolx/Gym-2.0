@@ -3,6 +3,7 @@ export * from "./exercises";
 export * from "./workouts";
 export * from "./schemes";
 export * from "./user";
+export * from "./plate-sets";
 export * from "./chats";
 export * from "./queries";
 export * from "./hooks";
