@@ -1,7 +1,8 @@
 import io
+import os
 
 import pytest
-from conftest import image_file_exists, png_bytes
+from conftest import IMAGE_DIR, image_file_exists, png_bytes
 from PIL import Image
 from sqlalchemy import text
 
@@ -101,3 +102,18 @@ def test_get_image_path_validates_hash():
         image_service.get_image_path("../../etc/passwd")
     with pytest.raises(ImageNotFoundError):
         image_service.get_image_path("0" * 64)
+
+
+def test_get_image_path_stays_in_the_storage(tmp_path):
+    # A file of the storage that links outside of it (e.g. planted by a bug elsewhere) is never served
+    outside = tmp_path / "secret.txt"
+    outside.write_text("not an image")
+    link_hash = "ab" + "c" * 62
+    link = os.path.join(IMAGE_DIR, link_hash[:2], f"{link_hash[2:]}.jpg")
+    os.makedirs(os.path.dirname(link), exist_ok=True)
+    os.symlink(outside, link)
+    try:
+        with pytest.raises(ImageNotFoundError):
+            image_service.get_image_path(link_hash)
+    finally:
+        os.remove(link)
