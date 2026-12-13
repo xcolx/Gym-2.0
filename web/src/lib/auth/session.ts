@@ -7,7 +7,15 @@
 // is shared by all tabs and replaced by every login, so syncing while "restoring" could push the changes into the
 // account of another user.
 
-import { authApi, isApiError, onUnauthorized, userApi, type LegalAcceptance, type UserDTO } from "@/lib/api";
+import {
+  authApi,
+  isApiError,
+  onUnauthorized,
+  userApi,
+  type LegalAcceptance,
+  type UserDTO,
+  type VerifyEmailResponse,
+} from "@/lib/api";
 import { closeUserDb, deleteUserDb, openAccountDb, openUserDb, userDbName } from "@/lib/db";
 import { clearImageCache } from "@/lib/pwa/image-cache";
 import { createStore, useStore } from "@/lib/store";
@@ -180,7 +188,21 @@ export async function login(email: string, password: string): Promise<void> {
  * "EmailVerificationError" for an expired one (the server sent a new one if it could), `transport` if offline.
  */
 export async function verifyEmail(userId: number, token: string): Promise<{ message: string; loggedIn: boolean }> {
-  const { message, loggedIn } = await authApi.verifyEmail(userId, token);
+  return didVerifyEmail(await authApi.verifyEmail(userId, token));
+}
+
+/**
+ * Verifies the email of a new account with the 6-digit code of the verification email, from the hint to check the
+ * email. Logs in like `verifyEmail`. Throws an ApiError: 401 for a wrong code or one that stopped working after too
+ * many wrong ones, 403 with the code "EmailVerificationError" for an expired one (the server sent a new email if it
+ * could), `transport` if offline.
+ */
+export async function verifyEmailCode(email: string, code: string): Promise<{ message: string; loggedIn: boolean }> {
+  return didVerifyEmail(await authApi.verifyEmailCode(email, code));
+}
+
+/** Opens the database of the new account the server logged in, or reloads the profile of the signed-in user */
+async function didVerifyEmail({ message, loggedIn }: VerifyEmailResponse): Promise<{ message: string; loggedIn: boolean }> {
   if (loggedIn) {
     // The cookie is new: like after a login, the stored user must not be restored or synced anymore
     endSession();

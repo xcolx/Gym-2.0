@@ -198,6 +198,52 @@ import Testing
         #expect(!check.isLoading)
     }
 
+    // MARK: - Code of the verification email
+
+    @Test func keepsOnlyTheDigitsOfTheCodeAndSendsItOnceComplete() async {
+        let check = CheckEmailViewModel(auth: auth, email: "new@example.com", message: "", password: "secret")
+
+        #expect(!check.setCode("12 3"))
+        #expect(check.setCode("12 3-45a67"))
+        #expect(check.code == "123456")
+        // Already complete: not sent again by an edit that keeps all digits
+        #expect(!check.setCode("123456"))
+
+        await check.verifyCode()
+
+        #expect(auth.codeVerifications.map(\.email) == ["new@example.com"])
+        #expect(auth.codeVerifications.map(\.code) == ["123456"])
+        #expect(check.codeResult == .success("Email verified."))
+        #expect(!check.canVerifyCode)
+    }
+
+    @Test func showsAWrongCodeUntilItIsChanged() async {
+        let check = CheckEmailViewModel(auth: auth, email: "new@example.com", message: "", password: "secret")
+        auth.failure = APIError.unauthorized(message: "This code is invalid.")
+
+        check.setCode("111111")
+        await check.verifyCode()
+        #expect(check.codeResult == .error(APIError.unauthorized(message: "This code is invalid.").localizedDescription))
+
+        #expect(!check.setCode("11111"))
+        #expect(check.codeResult == nil)
+        auth.failure = nil
+        #expect(check.setCode("111112"))
+        await check.verifyCode()
+
+        #expect(auth.codeVerifications.map(\.code) == ["111111", "111112"])
+        #expect(check.codeResult == .success("Email verified."))
+    }
+
+    @Test func doesNotSendAnIncompleteCode() async {
+        let check = CheckEmailViewModel(auth: auth, email: "new@example.com", message: "", password: "secret")
+
+        check.setCode("12345")
+        await check.verifyCode()
+
+        #expect(auth.codeVerifications.isEmpty)
+    }
+
     // MARK: - Logging in once verified
 
     @Test func logsInByItselfOnceTheEmailIsVerified() async {

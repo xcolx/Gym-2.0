@@ -29,7 +29,11 @@ from app.schemas import (
     UserUpdateResponse,
 )
 from app.services import chat_service, image_service, plate_set_service, push_service, report_service
-from app.services.auth_service import get_or_issue_email_verification, issue_email_verification
+from app.services.auth_service import (
+    clear_email_verification,
+    get_or_issue_email_verification,
+    issue_email_verification,
+)
 from app.util.time import to_iso
 
 # The fields of UpdateUserRequest and UserResponse that are stored in notification_preferences and in
@@ -217,8 +221,7 @@ def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[
         if not user.email_change:
             return UserUpdateResponse(success=False, message="No changes were made."), None, False
         user.email_change = None
-        user.email_verify_token = None
-        user.email_verify_expire = None
+        clear_email_verification(user)
         db.flush()
         return UserUpdateResponse(success=True, message="The pending email change was cancelled."), None, False
 
@@ -226,10 +229,10 @@ def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[
         return _email_change_requested(payload.email), None, True
 
     if payload.email == user.email_change:
-        raw_token = get_or_issue_email_verification(user)
+        raw_token = get_or_issue_email_verification(user).token
     else:
         user.email_change = payload.email
-        raw_token = issue_email_verification(user)
+        raw_token = issue_email_verification(user).token
 
     # Committed before the email is sent, so the link never points to an uncommitted token
     db.commit()
@@ -244,7 +247,7 @@ def resend_email_change(db: Session, user: User) -> tuple[UserUpdateResponse, st
     if not user.email_change:
         raise InvalidUserActionError("There is no pending email change.")
 
-    raw_token = get_or_issue_email_verification(user)
+    raw_token = get_or_issue_email_verification(user).token
 
     # Committed before the email is sent, so the link never points to an uncommitted token
     db.commit()

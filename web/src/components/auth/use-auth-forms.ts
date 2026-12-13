@@ -12,6 +12,7 @@ import {
   sessionStore,
   signUp,
   verifyEmail,
+  verifyEmailCode,
 } from "@/lib/auth";
 import { trimmed } from "@/lib/auth/validation";
 import {
@@ -162,6 +163,57 @@ export function useResendVerification(email: string) {
   };
 
   return { isLoading, resendMessage, resend };
+}
+
+/** The digits of the code of the verification email (EMAIL_VERIFY_CODE_LENGTH in backend/app/core/security.py) */
+export const VERIFY_CODE_LENGTH = 6;
+
+/** The digits of a typed or pasted code, e.g. "123 456" or "123-456", at most VERIFY_CODE_LENGTH of them */
+export function verifyCodeDigits(text: string): string {
+  return text.replace(/\D/g, "").slice(0, VERIFY_CODE_LENGTH);
+}
+
+/**
+ * The 6-digit code of the verification email, which the hint to check the email takes instead of the link
+ * (CheckEmailViewModel.verifyCode on iOS). Sent once all digits are typed or pasted. A new account is logged in, which
+ * opens the app (AppShell), otherwise the message is shown.
+ */
+export function useVerifyEmailCode(email: string) {
+  const [code, setCodeText] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult] = useState<{ text: string; style: "error" | "success" } | null>(null);
+
+  const isVerified = result?.style === "success";
+  const canSubmit = code.length === VERIFY_CODE_LENGTH && !isLoading && !isVerified;
+
+  const verify = async (digits: string) => {
+    setIsLoading(true);
+    setResult(null);
+    try {
+      const { message, loggedIn } = await verifyEmailCode(email, digits);
+      if (!loggedIn) setResult({ text: message, style: "success" });
+    } catch (caught) {
+      setResult({ text: errorMessage(caught), style: "error" });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const setCode = (text: string) => {
+    const digits = verifyCodeDigits(text);
+    setCodeText(digits);
+    if (digits !== code && result?.style === "error") setResult(null);
+    if (digits.length === VERIFY_CODE_LENGTH && code.length < VERIFY_CODE_LENGTH && !isLoading && !isVerified) {
+      void verify(digits);
+    }
+  };
+
+  const submit = (event?: FormEvent) => {
+    event?.preventDefault();
+    if (canSubmit) void verify(code);
+  };
+
+  return { code, setCode, isLoading, result, canSubmit, submit };
 }
 
 /** How often the hint to verify the email tries to log in while it is visible */

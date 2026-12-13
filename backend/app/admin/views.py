@@ -353,8 +353,8 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
     ]
     column_labels = {"profile_icon_url": "Icon", "profile_image_url": "Profile image", "active": "Email verified", "email_change": "Pending new email", "accepted_tos": "Terms accepted", "accepted_privacy": "Privacy policy accepted"}
     column_formatters = {"profile_icon_url": image_preview(32)}
-    column_details_exclude_list = ["pw_hash", "pw_reset_token", "email_verify_token", "workouts"]
-    column_export_exclude_list = ["pw_hash", "pw_reset_token", "email_verify_token", "workouts"]
+    column_details_exclude_list = ["pw_hash", "pw_reset_token", "email_verify_token", "email_verify_code", "workouts"]
+    column_export_exclude_list = ["pw_hash", "pw_reset_token", "email_verify_token", "email_verify_code", "workouts"]
     column_formatters_detail = {
         "id": related_links(
             ("Workouts", "workout", "user_id"),
@@ -414,16 +414,16 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
 
     @action("send-verification", "Send verification email", "Send a new verification email to the selected unverified users or pending email changes?")
     async def send_verification_action(self, request: Request) -> RedirectResponse:
-        emails: list[tuple[str, int, str, datetime, mail_service.VerificationReason]] = []
+        emails: list[tuple[str, int, str, datetime, mail_service.VerificationReason, str | None]] = []
 
         def run(session: Session, user: User) -> None:
             if (user.active and not user.email_change) or not user.email or user.deleted_at is not None:
                 raise ValueError(f"User {user.id} has no unverified email.")
-            token = auth_service.issue_email_verification(user)
+            verification = auth_service.issue_email_verification(user)
             assert user.email_verify_expire is not None  # Set with the token
             emails.append((
-                auth_service.verification_address(user), user.id, token, user.email_verify_expire,
-                mail_service.verification_reason(user)
+                auth_service.verification_address(user), user.id, verification.token, user.email_verify_expire,
+                mail_service.verification_reason(user), verification.code
             ))
 
         def send() -> RedirectResponse | None:

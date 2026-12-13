@@ -101,3 +101,20 @@ def derive_email_verify_token(user_id: int, email: str, expires_at: datetime) ->
     """
     message = f"email-verify:{user_id}:{email}:{int(expires_at.timestamp())}"
     return hmac.new(settings.SECRET_KEY.encode("utf-8"), message.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+EMAIL_VERIFY_CODE_LENGTH = 6
+
+
+def generate_email_verify_code() -> str:
+    """Generates the random 6-digit code of a verification email, with leading zeros. Only its hash is stored."""
+    return f"{secrets.randbelow(10 ** EMAIL_VERIFY_CODE_LENGTH):0{EMAIL_VERIFY_CODE_LENGTH}d}"
+
+
+def hash_email_verify_code(user_id: int, code: str) -> str:
+    """
+    The hash of a verification code that is stored. Keyed with the SECRET_KEY, since a plain hash of the few possible
+    codes could be reversed by trying them all, and bound to the user, so the hash only matches the code of that user.
+    """
+    message = f"email-verify-code:{user_id}:{code}"
+    return hmac.new(settings.SECRET_KEY.encode("utf-8"), message.encode("utf-8"), hashlib.sha256).hexdigest()

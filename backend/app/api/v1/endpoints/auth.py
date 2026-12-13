@@ -1,3 +1,4 @@
+from typing import Literal
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response, status
@@ -19,6 +20,7 @@ from app.schemas import (
     OAuthAuthSignUpRequest,
     ResendVerificationRequest,
     ResetPasswordRequest,
+    VerifyEmailCodeRequest,
     VerifyEmailRequest,
     VerifyEmailResponse,
 )
@@ -52,10 +54,11 @@ def signup_with_email(
 
     # Sent after the response, so the response time doesn't reveal whether the email was already registered
     if result and result.outcome == "created":
-        user, raw_token = result.user, result.raw_token
-        assert raw_token is not None and user.email_verify_expire is not None  # Set with the token
+        user, verification = result.user, result.verification
+        assert verification is not None and user.email_verify_expire is not None  # Set with the token
         background_tasks.add_task(
-            mail_service.send_verification_email, user.email, user.id, raw_token, user.email_verify_expire
+            mail_service.send_verification_email, user.email, user.id, verification.token, user.email_verify_expire,
+            "signup", verification.code
         )
     elif result and result.outcome == "registered":
         user = result.user
@@ -82,17 +85,18 @@ def resend_verification_email(
     db: Session = DbSession
 ):
     """
-    Sends the verification email again, e.g. if it didn't arrive. The link stays the same until it expires.
+    Sends the verification email again, e.g. if it didn't arrive. The link stays the same until it expires, the code
+    is a new one (the one of the earlier email stops working).
     The response is the same whether or not an unverified account exists for the email.
     """
     result = auth_service.resend_verification_email(db, payload.email)
 
     if result:
-        user, raw_token = result
+        user, verification = result
         assert user.email_verify_expire is not None  # Set with the token
         background_tasks.add_task(
-            mail_service.send_verification_email, auth_service.verification_address(user), user.id, raw_token,
-            user.email_verify_expire, mail_service.verification_reason(user)
+            mail_service.send_verification_email, auth_service.verification_address(user), user.id, verification.token,
+            user.email_verify_expire, mail_service.verification_reason(user), verification.code
         )
 
     return {"success": True, "message": RESEND_MESSAGE}
@@ -124,13 +128,46 @@ def verify_email(
     on the device): the user is logged in right away, with an HTTP-only session cookie like the login sets.
     """
     verification = auth_service.verify_email(db, payload.user_id, payload.token)
+    return _log_in_verified_signup(request, response, db, verification, payload.client)
+
+
+@router.post("/verify-email/code", status_code=status.HTTP_200_OK, response_model=VerifyEmailResponse)
+@limiter.limit("5/minute")
+def verify_email_code(
+    request: Request,
+    payload: VerifyEmailCodeRequest,
+    response: Response,
+    db: Session = DbSession
+):
+    """
+    Sent by the apps for the 6-digit code of the verification email of a signup, which the hint to check the email
+    takes instead of the link. Marks the email as verified and logs the new account in like the link does
+    (POST /verify-email). 401 for a wrong code, the same for an email without an unverified signup. After 5 wrong codes
+    the code stops working: the link still does, and a new email (POST /verify-email/resend) brings a new code.
+    An expired code sends a new email automatically (403).
+    """
+    verification = auth_service.verify_email_code(db, payload.email, payload.code)
+    return _log_in_verified_signup(request, response, db, verification, payload.client)
+
+
+def _log_in_verified_signup(
+    request: Request,
+    response: Response,
+    db: Session,
+    verification: auth_service.EmailVerification,
+    client: Literal["mobile", "web"]
+) -> dict[str, bool | str]:
+    """
+    Logs in the new account whose email was just verified, with an HTTP-only session cookie like the login sets, unless
+    the request has a valid session (e.g. of another account logged in on the device).
+    """
     user = verification.signup_user
 
     if user is None or user.deleted_at is not None or _has_valid_session(request, db):
         return {"success": True, "message": verification.message, "logged_in": False}
 
     raw_token, max_age_seconds = auth_service.start_session(
-        db, user, payload.client, request.client.host if request.client else None
+        db, user, client, request.client.host if request.client else None
     )
     set_session_cookie(response, raw_token, max_age_seconds)
 

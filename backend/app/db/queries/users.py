@@ -51,14 +51,16 @@ def get_user_by_id(db: Session, user_id: int) -> User | None:
     ).first()
 
 
-def get_user_by_email(db: Session, email: str, include_deleted: bool = False) -> User | None:
+def get_user_by_email(db: Session, email: str, include_deleted: bool = False, for_update: bool = False) -> User | None:
     """
     With include_deleted soft-deleted users are matched too, which the uniqueness checks need since the unique
-    constraint also covers deleted rows.
+    constraint also covers deleted rows. for_update locks the user's row until the transaction ends.
     """
     statement = select(User).where(User.email == email)
     if not include_deleted:
         statement = statement.where(User.deleted_at.is_(None))
+    if for_update:
+        statement = statement.with_for_update()
     return db.scalars(statement).first()
 
 

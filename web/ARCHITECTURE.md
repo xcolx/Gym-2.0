@@ -239,7 +239,9 @@ the 0 in the set arrays of version 1, which meant "not entered", to null. Versio
   once the email is verified (`useLoginWhenVerified`: when the page is shown again and every 30 seconds, stops after
   a wrong password). The emailed link opens `/verify-email?user_id=...&token=...` (`VerifyEmailView`): a button sends
   it, since email link scanners open links too. A new account is logged in by the server and opens `/home`, other
-  tabs follow through the stored session.
+  tabs follow through the stored session. The "Check your email" screen also takes the 6-digit code of the email
+  (`useVerifyEmailCode`, POST /auth/verify-email/code), sent as soon as all digits are typed or pasted; it logs in
+  like the link.
 - Password reset: the "Forgot password?" screen of /auth calls `forgotPassword(email)` (POST /auth/forgot-password),
   which always answers with the same message. The emailed link opens `/reset-password?token=...`
   (`ResetPasswordView`): the new password ends every session of the account, a signed-in user whose session ended is

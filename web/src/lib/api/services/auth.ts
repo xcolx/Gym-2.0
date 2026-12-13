@@ -35,6 +35,18 @@ export const authApi = {
     }),
 
   /**
+   * Verifies the email of a new account with the 6-digit code of the verification email, which the hint to check the
+   * email takes instead of the link. Logs the account in like `verifyEmail`. Fails with 401 for a wrong code (after 5
+   * the code stops working, a new email brings a new one), 403 for an expired one (the server sends a new email then).
+   */
+  verifyEmailCode: (email: string, code: string) =>
+    send<VerifyEmailResponse>({
+      method: "POST",
+      path: "/auth/verify-email/code",
+      json: { client: AUTH_CLIENT, email, code },
+    }),
+
+  /**
    * Sends the email with the link to the password reset page (/reset-password). The response is the same whether or not
    * an account exists for the email.
    */

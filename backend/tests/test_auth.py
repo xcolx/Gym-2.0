@@ -1,3 +1,4 @@
+import hashlib
 from datetime import timedelta
 
 from conftest import DEFAULT_PASSWORD, TEST_EMAIL_DOMAIN, login, new_client, run_sql, signup
@@ -333,6 +334,140 @@ def test_resend_verification_for_unknown_or_verified_account_sends_nothing(clien
     assert unknown.status_code == verified.status_code == 200
     assert unknown.json() == verified.json()
     assert len(outbox.mails) == sent
+
+
+def verify_code(client, email, code, platform="web"):
+    return client.post("/v1/auth/verify-email/code", json={"client": platform, "email": email, "code": code})
+
+
+def wrong_code(code: str) -> str:
+    return f"{(int(code) + 1) % 1_000_000:06d}"
+
+
+def test_signup_email_carries_a_code_stored_only_as_keyed_hash(client, outbox):
+    signup(client, "alice", email_of("alice"))
+    mail = outbox.last("verification")
+
+    assert mail.code is not None and len(mail.code) == 6 and mail.code.isdigit()
+    stored = run_sql('SELECT email_verify_code FROM "user" WHERE id = :id', id=mail.user_id)[0][0]
+    assert stored and mail.code not in stored
+    # Not a plain hash, which could be reversed by hashing all 6-digit codes
+    assert stored != hashlib.sha256(mail.code.encode()).hexdigest()
+
+
+def test_verify_email_code_activates_and_logs_in_the_new_account(client, outbox):
+    signup(client, "alice", email_of("alice"), platform="mobile")
+    mail = outbox.last("verification")
+
+    response = verify_code(client, " Alice@" + TEST_EMAIL_DOMAIN.upper(), mail.code, platform="mobile")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["logged_in"] is True
+    assert client.get("/v1/users/me").json()["id"] == mail.user_id
+    row = run_sql(
+        'SELECT active, email_verify_token, email_verify_code, email_verify_expire FROM "user" WHERE id = :id',
+        id=mail.user_id
+    )[0]
+    assert row == (True, None, None, None)
+    # The link of the same email has nothing left to verify
+    assert "already verified" in verify(new_client(), mail).json()["message"]
+
+
+def test_verify_email_link_invalidates_the_code(client, outbox):
+    signup(client, "alice", email_of("alice"))
+    mail = outbox.last("verification")
+    verify(new_client(), mail)
+
+    response = verify_code(client, email_of("alice"), mail.code)
+
+    assert response.status_code == 401
+
+
+def test_verify_email_code_wrong_code_is_rejected_and_counted(client, outbox):
+    signup(client, "alice", email_of("alice"))
+    mail = outbox.last("verification")
+
+    response = verify_code(client, email_of("alice"), wrong_code(mail.code))
+
+    assert response.status_code == 401
+    assert "invalid" in response.json()["detail"]
+    row = run_sql('SELECT active, email_verify_code_attempts FROM "user" WHERE id = :id', id=mail.user_id)[0]
+    assert row == (False, 1)
+    assert verify_code(client, email_of("alice"), mail.code).status_code == 200
+
+
+def test_verify_email_code_stops_working_after_too_many_wrong_codes(client, outbox):
+    signup(client, "alice", email_of("alice"))
+    mail = outbox.last("verification")
+
+    responses = [verify_code(client, email_of("alice"), wrong_code(mail.code)) for _ in range(5)]
+
+    assert [r.status_code for r in responses] == [401] * 5
+    assert "Too many wrong codes" in responses[-1].json()["detail"]
+    # Not even the right code works anymore, the link still does
+    locked = verify_code(client, email_of("alice"), mail.code)
+    assert locked.status_code == 401
+    assert "Too many wrong codes" in locked.json()["detail"]
+    assert verify(client, mail).status_code == 200
+
+
+def test_resent_email_brings_a_new_code_with_new_tries(client, outbox):
+    signup(client, "alice", email_of("alice"))
+    first = outbox.last("verification")
+    for _ in range(5):
+        verify_code(client, email_of("alice"), wrong_code(first.code))
+
+    client.post("/v1/auth/verify-email/resend", json={"email": email_of("alice")})
+    again = outbox.last("verification")
+
+    assert again.token == first.token
+    assert run_sql('SELECT email_verify_code_attempts FROM "user" WHERE id = :id', id=first.user_id)[0][0] == 0
+    if again.code != first.code:
+        assert verify_code(client, email_of("alice"), first.code).status_code == 401
+    assert verify_code(client, email_of("alice"), again.code).status_code == 200
+
+
+def test_verify_email_code_of_unknown_or_verified_email_gives_the_same_error(client, make_user):
+    user = make_user()
+
+    unknown = verify_code(client, email_of("nobody"), "123456")
+    verified = verify_code(client, user.email, "123456")
+
+    assert unknown.status_code == verified.status_code == 401
+    assert unknown.json() == verified.json()
+
+
+def test_verify_email_code_must_be_six_digits(client, outbox):
+    signup(client, "alice", email_of("alice"))
+
+    for code in ("12345", "1234567", "12a456", "123 456"):
+        assert verify_code(client, email_of("alice"), code).status_code == 422
+    assert run_sql('SELECT email_verify_code_attempts FROM "user" WHERE email = :email', email=email_of("alice"))[0][0] == 0
+
+
+def test_expired_verification_code_sends_new_email(client, outbox):
+    signup(client, "alice", email_of("alice"))
+    mail = outbox.last("verification")
+    run_sql('UPDATE "user" SET email_verify_expire = now() - interval \'1 minute\' WHERE id = :id', id=mail.user_id)
+
+    response = verify_code(client, email_of("alice"), mail.code)
+
+    assert response.status_code == 403
+    assert "code has expired. A new one has been sent" in response.json()["detail"]
+    new_mail = outbox.last("verification")
+    assert new_mail.code is not None
+    assert verify_code(client, email_of("alice"), new_mail.code).status_code == 200
+
+
+def test_email_change_has_no_code(make_user, outbox):
+    user = make_user()
+    new_email = email_of("renamed")
+    user.client.patch("/v1/users/me/email", json={"email": new_email, "password": DEFAULT_PASSWORD})
+
+    mail = outbox.last("verification", new_email)
+
+    assert (mail.reason, mail.code) == ("email_change", None)
+    assert run_sql('SELECT email_verify_code FROM "user" WHERE id = :id', id=user.id)[0][0] is None
 
 
 def test_login_sets_http_only_session_cookie(make_user):

@@ -34,11 +34,13 @@ def send_verification_email(
     user_id: int,
     raw_token: str,
     expires_at: datetime,
-    reason: VerificationReason = "signup"
+    reason: VerificationReason = "signup",
+    code: str | None = None
 ) -> bool:
     """
     Asks the internal mailserver to send the email verification link. The reason picks the text: a new account
-    ("signup") or the confirmation of a changed email ("email_change").
+    ("signup") or the confirmation of a changed email ("email_change"). A signup's email also shows the 6-digit code,
+    which the apps take instead of the link.
     Returns True if the mailserver accepted the email, False otherwise. Failures are logged, not raised,
     because the user can always request the email again.
     """
@@ -50,7 +52,8 @@ def send_verification_email(
                 "user_id": user_id,
                 "token": raw_token,
                 "expires_in_minutes": _minutes_until(expires_at),
-                "reason": reason
+                "reason": reason,
+                **({"code": code} if code else {})
             },
             timeout=MAILSERVER_TIMEOUT_SECONDS
         )
