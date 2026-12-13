@@ -1,8 +1,8 @@
 // Port of ios/Gym 2.0/Core/Domain/StatsCalculator.swift
 
-import type { SetValues, UnitSystem, Workout, WorkoutExercise } from "@/types/models";
-import { formatNumber, formatWeight } from "./units";
-import { isFailedAttempt, numberOfSets, volume as volumeOf } from "./workout-exercise";
+import type { SetValues, Workout, WorkoutExercise } from "@/types/models";
+import { formatNumber } from "./units";
+import { numberOfSets, volume as volumeOf } from "./workout-exercise";
 
 export interface StatsMetric {
   /** Whether any of the exercises tracks it */
@@ -11,12 +11,6 @@ export interface StatsMetric {
   /** Entries with an entered value, also 0 */
   count: number;
   max: number;
-}
-
-interface PersonalRecord {
-  weight: number;
-  /** 0 if they weren't entered or the exercise doesn't track reps */
-  reps: number;
 }
 
 interface StatsSummary {
@@ -30,8 +24,6 @@ interface StatsSummary {
   /** Sum of reps x weight, only of exercises that track both */
   volume: number;
   weights: StatsMetric;
-  /** The heaviest weight, with the most reps done with it. A failed attempt (0 reps entered) is no record. */
-  personalRecord: PersonalRecord | null;
   /** In seconds */
   time: StatsMetric;
   intensity: StatsMetric;
@@ -51,7 +43,6 @@ function emptySummary(): StatsSummary {
     reps: emptyMetric(),
     volume: 0,
     weights: emptyMetric(),
-    personalRecord: null,
     time: emptyMetric(),
     intensity: emptyMetric(),
     distance: emptyMetric(),
@@ -90,14 +81,6 @@ export function summaryOfWorkoutExercises(workoutExercises: readonly WorkoutExer
     addValues(summary.intensity, workoutExercise.intensity);
     addValues(summary.distance, workoutExercise.distance);
     summary.volume += volumeOf(workoutExercise);
-
-    workoutExercise.weights?.forEach((weight, index) => {
-      if (weight === null || weight <= 0 || isFailedAttempt(workoutExercise, index)) return;
-      const reps = workoutExercise.reps?.[index] ?? 0;
-      const record = summary.personalRecord;
-      if (record && (weight < record.weight || (weight === record.weight && reps <= record.reps))) return;
-      summary.personalRecord = { weight, reps };
-    });
   }
   return summary;
 }
@@ -143,10 +126,4 @@ export function formatSetTime(seconds: number): string {
 /** e.g. "lvl 5.5" */
 export function formatIntensity(intensity: number): string {
   return `lvl ${formatNumber(intensity, 1)}`;
-}
-
-/** e.g. "10x 100.0 kg", or only the weight without reps */
-export function formatRecord(record: PersonalRecord, unit: UnitSystem): string {
-  const weight = formatWeight(record.weight, unit);
-  return record.reps > 0 ? `${record.reps}x ${weight}` : weight;
 }

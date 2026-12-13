@@ -7,8 +7,7 @@ import { Info } from "lucide-react";
 import { ExerciseHistoryCard } from "@/components/stats/ExerciseHistoryCard";
 import { ExerciseName } from "@/components/ui/ExerciseName";
 import { EditWorkoutExercise } from "@/components/workout/EditWorkoutExercise";
-import { summaryOfWorkoutExercises } from "@/lib/domain/stats";
-import { personalRecordSet } from "@/lib/domain/stats-overview";
+import { personalRecords } from "@/lib/domain/personal-record";
 import { useUserSettings } from "@/lib/repo/hooks";
 import { useExerciseHistory } from "@/lib/repo";
 import { UnitSystem, type LocalId, type WorkoutExerciseWithExercise } from "@/types/models";
@@ -35,7 +34,7 @@ export function PerformingExercise({
   const history = useExerciseHistory(workoutExercise.exerciseId);
   const settings = useUserSettings();
   const units = { weightUnit: settings?.weightUnit ?? UnitSystem.metric, distanceUnit: settings?.distanceUnit ?? UnitSystem.metric };
-  const record = exercise && history ? personalRecordSet(exercise, history, summaryOfWorkoutExercises(history)) : null;
+  const records = exercise && history ? personalRecords(exercise, history) : null;
 
   return (
     <div className="flex h-full flex-col gap-3 px-4 pb-2">
@@ -82,7 +81,7 @@ export function PerformingExercise({
             You have never done this exercise. You will see your past workouts with this exercise here.
           </p>
         )}
-        {history && history.length > 0 && <ExerciseHistoryCard history={history} record={record} units={units} scrolls />}
+        {history && history.length > 0 && <ExerciseHistoryCard history={history} records={records} units={units} scrolls />}
       </div>
     </div>
   );

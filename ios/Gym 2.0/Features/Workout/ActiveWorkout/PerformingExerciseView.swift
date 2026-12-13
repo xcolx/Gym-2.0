@@ -20,7 +20,7 @@ struct PerformingExerciseView: View {
     @Environment(UserSettings.self) var userSettings
 
     @State var filteredPastWorkoutExercises: [WorkoutExercise] = []
-    @State private var record: ExerciseHistoryCard.RecordSet?
+    @State private var records: PersonalRecords?
 
     // Sorted in onAppear: a SortDescriptor through the optional relationship (\WorkoutExercise.workout?.date)
     // crashes in release builds, SwiftData can't find the optimized key path
@@ -52,7 +52,7 @@ struct PerformingExerciseView: View {
                     .filter { $0.exercise == workoutExercise.exercise }
                     .sorted { ($0.workout?.date ?? .distantPast) > ($1.workout?.date ?? .distantPast) }
                 if let exercise = workoutExercise.exercise {
-                    record = ExerciseHistoryCard.recordSet(of: exercise, in: filteredPastWorkoutExercises, summary: StatsCalculator.summary(of: filteredPastWorkoutExercises))
+                    records = PersonalRecords(of: exercise.recordMetrics, in: filteredPastWorkoutExercises)
                 }
             }
         }
@@ -111,7 +111,7 @@ struct PerformingExerciseView: View {
                     .cardBackground()
                 Spacer(minLength: 0)
             } else {
-                ExerciseHistoryCard(workoutExercises: filteredPastWorkoutExercises, record: record, scrolls: true)
+                ExerciseHistoryCard(workoutExercises: filteredPastWorkoutExercises, records: records, scrolls: true)
                     .scrollDismissesKeyboard(.interactively)
             }
         }

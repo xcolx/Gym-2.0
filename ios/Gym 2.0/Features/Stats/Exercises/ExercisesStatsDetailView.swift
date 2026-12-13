@@ -27,24 +27,35 @@ struct ExercisesStatsDetailView: View {
 
     var body: some View {
         let summary = StatsCalculator.summary(of: filteredPastWorkoutExercises)
-        let record = recordSet(summary)
+        let records = PersonalRecords(of: exercise.recordMetrics, in: filteredPastWorkoutExercises)
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if filteredPastWorkoutExercises.isEmpty {
                     ContentUnavailableView("Not done yet", systemImage: "dumbbell", description: Text("You have never done this exercise. You will see your past workouts with this exercise here."))
                         .padding(.top, 40)
                 } else {
-                    statTiles(summary)
+                    statTiles(summary, records: records)
 
                     if !ExerciseChartMetric.metrics(for: exercise).isEmpty {
                         chartCard
                     }
 
-                    if let record, let personalRecord = summary.personalRecord {
-                        recordCard(personalRecord, workoutExercise: record.workoutExercise)
+                    if let best = records.best {
+                        VStack(spacing: 12) {
+                            recordCard("Personal record", value: format(best.values), set: best)
+                            if let oneRepMax = records.oneRepMax, let value = records.oneRepMaxValue {
+                                recordCard(
+                                    "Estimated one-rep max",
+                                    value: userSettings.weightUnit.formatWeight(kilograms: value),
+                                    detail: format(oneRepMax.values),
+                                    set: oneRepMax,
+                                    color: Color(.systemGray)
+                                )
+                            }
+                        }
                     }
 
-                    history(record: record)
+                    history(records: records)
                 }
             }
             .padding()
@@ -73,9 +84,10 @@ struct ExercisesStatsDetailView: View {
     // MARK: - Totals
 
     // Only the values the exercise tracks
-    private func statTiles(_ summary: StatsSummary) -> some View {
+    private func statTiles(_ summary: StatsSummary, records: PersonalRecords) -> some View {
         let weightUnit = userSettings.weightUnit
         let distanceUnit = userSettings.distanceUnit
+        let recordTile = ("Personal record", records.best.map { format($0.values) } ?? "–")
         var tiles: [(title: String, value: String)] = [
             ("Workouts", "\(summary.workouts)"),
             ("Sets", "\(summary.sets)"),
@@ -88,7 +100,7 @@ struct ExercisesStatsDetailView: View {
             if exercise.tracksReps {
                 tiles.append(("Volume", weightUnit.formatVolume(kilograms: summary.volume)))
             }
-            tiles.append(("Personal record", summary.personalRecord.map { StatsSummary.formatRecord($0, unit: weightUnit) } ?? "–"))
+            tiles.append(recordTile)
         }
         if exercise.tracksTime {
             tiles.append(("Total time", StatsSummary.formatTime(seconds: summary.time.total)))
@@ -103,6 +115,10 @@ struct ExercisesStatsDetailView: View {
             tiles.append(("Total distance", distanceUnit.formatDistance(meters: summary.distance.total)))
             tiles.append(("Avg distance per set", average(summary.distance) { distanceUnit.formatDistance(meters: $0) }))
             tiles.append(("Longest set", maximum(summary.distance) { distanceUnit.formatDistance(meters: $0) }))
+        }
+        // With the weight tiles if the exercise tracks weights, else last
+        if !exercise.tracksWeights {
+            tiles.append(recordTile)
         }
 
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
@@ -192,27 +208,28 @@ struct ExercisesStatsDetailView: View {
 
     // MARK: - Personal record
 
-    /// The set of the personal record, the first time it was done
-    private func recordSet(_ summary: StatsSummary) -> ExerciseHistoryCard.RecordSet? {
-        ExerciseHistoryCard.recordSet(of: exercise, in: filteredPastWorkoutExercises, summary: summary)
+    private func format(_ values: SetRecordValues) -> String {
+        PersonalRecords.format(values, weightUnit: userSettings.weightUnit, distanceUnit: userSettings.distanceUnit)
     }
 
-    private func recordCard(_ record: (weight: Double, reps: Int), workoutExercise: WorkoutExercise) -> some View {
-        HStack(spacing: 14) {
+    /// A record with the set it was done in. `detail` is the set, if the value isn't the set itself.
+    private func recordCard(_ title: String, value: String, detail: String? = nil, set: RecordSet, color: Color? = nil) -> some View {
+        let color = color ?? userSettings.appColor
+        return HStack(spacing: 14) {
             Image(systemName: "trophy.fill")
                 .font(.title2)
-                .foregroundStyle(userSettings.appColor)
+                .foregroundStyle(color)
                 .frame(width: 44, height: 44)
-                .background(userSettings.appColor.opacity(0.12), in: Circle())
+                .background(color.opacity(0.12), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text("Personal record")
+                Text(title)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Text(StatsSummary.formatRecord(record, unit: userSettings.weightUnit))
+                Text(value)
                     .font(.title3.bold())
                     .fontDesign(.rounded)
-                if let workout = workoutExercise.workout {
-                    Text("\(workout.name) · \(formatDate(date: workout.date))")
+                if let workout = set.workoutExercise.workout {
+                    Text([detail, workout.name, formatDate(date: workout.date)].compactMap { $0 }.joined(separator: " · "))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -226,13 +243,13 @@ struct ExercisesStatsDetailView: View {
 
     // MARK: - History
 
-    private func history(record: ExerciseHistoryCard.RecordSet?) -> some View {
+    private func history(records: PersonalRecords) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("History")
                 .font(.title3.bold())
                 .padding(.horizontal, 4)
 
-            ExerciseHistoryCard(workoutExercises: filteredPastWorkoutExercises, record: record)
+            ExerciseHistoryCard(workoutExercises: filteredPastWorkoutExercises, records: records)
         }
     }
 }

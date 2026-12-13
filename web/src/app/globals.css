@@ -80,6 +80,8 @@
   --color-tab-inactive: var(--tab-inactive);
   --color-grouped: var(--grouped-bg);
   --color-cell: var(--cell-bg);
+  /* The trophy of the estimated one-rep max, a "second" record next to the app color one (Color(.systemGray)) */
+  --color-silver: #8e8e93;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Helvetica Neue",
     Helvetica, Arial, sans-serif;
 

@@ -701,14 +701,15 @@ One implementation each, used by every tab. Overlays render into the body (`Port
 
 ## Domain logic (`lib/domain`, pure, unit tested)
 
-- `stats.ts` (StatsCalculator): `summaryOfWorkouts`, `summaryOfWorkoutExercises`, `metricAverage`, `formatDuration`, `formatTime`, `formatSetTime`, `formatIntensity`, `formatRecord`.
+- `stats.ts` (StatsCalculator): `summaryOfWorkouts`, `summaryOfWorkoutExercises`, `metricAverage`, `formatDuration`, `formatTime`, `formatSetTime`, `formatIntensity`.
+- `personal-record.ts` (PersonalRecords.swift): `personalRecords(exercise, history)` gives the best set and the set with the highest estimated one-rep max (Epley, reps capped at 12; only with reps and weight). Sets are compared in `recordOrder`: the time first if it's the effort (tracked without reps and distance, e.g. a plank), else weight, reps, distance, then the time as the cost (shorter wins), the intensity last. Both sides of a unilateral set are averaged, the first of equal sets holds the record. `beatsRecords` (🏆), `formatRecord`.
 - `fuzzy-search.ts` (FuzzySearch): `fuzzyScore`, `fuzzyFilter(items, query, names)`; use `exerciseSearchNames` to include aliases.
 - `units.ts` (Units): conversions, `formatWeight`, `formatDistance`, `formatVolume`, `formatNumber`, `unitOrMetric`.
 - `password-policy.ts`: `passwordProblem(password)`.
 - `stats-overview.ts` (StatsOverview.swift and the helpers of the stats screens): `statsOverview` (minutes per day,
   sets per muscle, exercise count), `topMuscles`, the activity board (`activityWeeks`, `activityLevel`,
   `monthStartIndices`), `workoutsByMonth`, `exerciseStatsRows` / `shownExerciseStatsRows`, the progress chart
-  (`chartMetrics`, `chartValue`, `chartRangeStart`) and `personalRecordSet`.
+  (`chartMetrics`, `chartValue`, `chartRangeStart`).
 - `interesting-facts.ts`: `interestingFacts({ workouts, equipment, muscleGroups, memberSince, weightUnit, distanceUnit, now?, weekStartsOn?, locale? })`, `formatCount`.
 - `format.ts` (DateFormatting.swift): `formatDate` (dd.MM.yy), `formatMonthYear`, `timeFromDate` (HH:mm), `startOfWeek`, `firstWeekday`, `roundHalfAwayFromZero`,
   `appLocale()` (English with the browser's region), `characterCount` (unicode scalars like the server's limits), `prefixCharacters` (grapheme clusters like Swift's `prefix`).

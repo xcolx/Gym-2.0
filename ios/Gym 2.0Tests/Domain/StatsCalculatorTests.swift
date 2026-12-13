@@ -62,36 +62,6 @@ struct StatsCalculatorTests {
         #expect(StatsCalculator.summary(of: [attempts]).reps.average == 2)
     }
 
-    @Test func aFailedAttemptIsNoPersonalRecord() throws {
-        let bench = store.exercise()
-        let workout = store.workout(exercises: [(bench, Sets(reps: [5, 0, 0], weights: [100, 110, 100]))])
-        let summary = StatsCalculator.summary(of: workout.workoutExercises)
-        let record = try #require(summary.personalRecord)
-        #expect(record.weight == 100)
-        #expect(record.reps == 5)
-
-        let failed = store.workout(exercises: [(bench, Sets(reps: [0], weights: [120]))])
-        #expect(StatsCalculator.summary(of: failed.workoutExercises).personalRecord == nil)
-    }
-
-    @Test func theWeightIsARecordWithoutEnteredReps() throws {
-        let bench = store.exercise()
-        let workout = store.workout(exercises: [(bench, Sets(reps: [0, nil], weights: [100, 100]))])
-        let summary = StatsCalculator.summary(of: workout.workoutExercises)
-        let record = try #require(summary.personalRecord)
-        #expect(record.weight == 100)
-        #expect(record.reps == 0)
-        // the trophy is at the set without reps, not at the failed attempt
-        let set = try #require(ExerciseHistoryCard.recordSet(of: bench, in: workout.workoutExercises, summary: summary))
-        #expect(set.index == 1)
-    }
-
-    @Test func findsTheHeaviestWeightWithTheMostRepsAsPersonalRecord() throws {
-        let record = try #require(StatsCalculator.summary(of: workouts).personalRecord)
-        #expect(record.weight == 70)
-        #expect(record.reps == 3)
-    }
-
     @Test func countsTheWorkoutsOfSingleWorkoutExercises() {
         let exercise = store.exercise()
         let a = store.workout(exercises: [(exercise, Sets(reps: [1], weights: [10])), (exercise, Sets(reps: [2], weights: [20]))])
@@ -106,7 +76,6 @@ struct StatsCalculatorTests {
         let summary = StatsCalculator.summary(of: [Workout]())
         #expect(summary.workouts == 0)
         #expect(summary.sets == 0)
-        #expect(summary.personalRecord == nil)
         #expect(summary.reps.average == nil)
     }
 
@@ -130,7 +99,5 @@ struct StatsCalculatorTests {
     @Test func formatsIntensitiesAndRecords() {
         #expect(StatsSummary.formatIntensity(5.5) == "lvl 5.5")
         #expect(StatsSummary.formatIntensity(5) == "lvl 5")
-        #expect(StatsSummary.formatRecord((weight: 100, reps: 10), unit: .metric) == "10x 100.0 kg")
-        #expect(StatsSummary.formatRecord((weight: 100, reps: 0), unit: .metric) == "100.0 kg")
     }
 }

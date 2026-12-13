@@ -24,9 +24,6 @@ struct StatsSummary: Sendable {
     /// Sum of reps x weight, only of exercises that track both
     var volume = 0.0
     var weights = Metric()
-    /// The heaviest weight, with the most reps done with it (0 if they weren't entered or the exercise doesn't track
-    /// them). A failed attempt (0 reps entered) is no record.
-    var personalRecord: (weight: Double, reps: Int)?
     /// In seconds
     var time = Metric()
     var intensity = Metric()
@@ -85,16 +82,6 @@ enum StatsCalculator {
             summary.intensity.add(workoutExercise.intensity)
             summary.distance.add(workoutExercise.distance)
             summary.volume += workoutExercise.volume
-
-            if let weights = workoutExercise.weights {
-                for case let (index, weight?) in weights.enumerated() where weight > 0 && !workoutExercise.isFailedAttempt(at: index) {
-                    let reps = (workoutExercise.reps?[safe: index] ?? nil) ?? 0
-                    if let record = summary.personalRecord, weight < record.weight || (weight == record.weight && reps <= record.reps) {
-                        continue
-                    }
-                    summary.personalRecord = (weight, reps)
-                }
-            }
         }
         return summary
     }
@@ -145,11 +132,5 @@ extension StatsSummary {
     /// e.g. "lvl 5.5"
     static func formatIntensity(_ intensity: Double) -> String {
         "lvl " + UnitSystem.number(intensity, maxDecimals: 1)
-    }
-
-    /// e.g. "10x 100.0 kg", or only the weight without reps
-    static func formatRecord(_ record: (weight: Double, reps: Int), unit: UnitSystem) -> String {
-        let weight = unit.formatWeight(kilograms: record.weight)
-        return record.reps > 0 ? "\(record.reps)x \(weight)" : weight
     }
 }

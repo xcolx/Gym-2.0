@@ -3,13 +3,13 @@ import { formatDate } from "./format";
 import {
   formatDuration,
   formatIntensity,
-  formatRecord,
   formatTime,
   metricAverage,
   summaryOfWorkoutExercises,
   summaryOfWorkouts,
   type StatsMetric,
 } from "./stats";
+import { formatRecord, personalRecords } from "./personal-record";
 import { formatDistance, formatNumber, formatVolume } from "./units";
 import { entryCount, entryDescription } from "./workout-exercise";
 
@@ -81,6 +81,8 @@ export function exerciseStatsLines(
   };
   const maximum = (metric: StatsMetric, format: (value: number) => string) =>
     metric.count > 0 ? format(metric.max) : "–";
+  const record = personalRecords(exercise, history).best;
+  const recordLine = { title: "Personal record", value: record ? formatRecord(record.values, units) : "–" };
 
   const lines: StatLine[] = [
     { title: "Workouts", value: String(summary.workouts) },
@@ -92,10 +94,7 @@ export function exerciseStatsLines(
   }
   if (exercise.tracksWeights) {
     if (exercise.tracksReps) lines.push({ title: "Volume", value: formatVolume(summary.volume, weightUnit) });
-    lines.push({
-      title: "Personal record",
-      value: summary.personalRecord ? formatRecord(summary.personalRecord, weightUnit) : "–",
-    });
+    lines.push(recordLine);
   }
   if (exercise.tracksTime) {
     lines.push({ title: "Total time", value: formatTime(summary.time.total) });
@@ -112,5 +111,7 @@ export function exerciseStatsLines(
     lines.push({ title: "Avg distance per set", value: average(summary.distance, distance) });
     lines.push({ title: "Longest set", value: maximum(summary.distance, distance) });
   }
+  // With the weight tiles if the exercise tracks weights, else last
+  if (!exercise.tracksWeights) lines.push(recordLine);
   return lines;
 }
