@@ -6,7 +6,8 @@ import { ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/ui/Page";
 import { useBackToClose } from "@/components/ui/overlay";
 import { ExerciseDetail } from "@/components/workout/ExerciseDetail";
-import { CreateExerciseButton, ExerciseBrowser, ExerciseRowSeparator } from "@/components/workout/ExercisesSheet";
+import { ExerciseRowSeparator } from "@/components/workout/ExerciseCatalog";
+import { CreateExerciseButton, ExerciseBrowser } from "@/components/workout/ExercisesSheet";
 import { useExercises } from "@/lib/repo/hooks";
 import type { LocalId } from "@/types/models";
 

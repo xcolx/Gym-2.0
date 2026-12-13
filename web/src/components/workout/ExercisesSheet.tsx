@@ -1,23 +1,16 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { Check, ChevronDown, CircleMinus, Info, Plus, Search, X } from "lucide-react";
+import { useCallback, useState, type ReactNode } from "react";
+import { Check, CircleMinus, Info, Plus } from "lucide-react";
 
 import { CreateExercise } from "@/components/workout/CreateExercise";
+import { ExerciseCatalog, ExerciseRowSeparator } from "@/components/workout/ExerciseCatalog";
 import { ExerciseDetail } from "@/components/workout/ExerciseDetail";
-import { ContentUnavailable } from "@/components/ui/ContentUnavailable";
-import { ExerciseName } from "@/components/ui/ExerciseName";
-import { HighlightedBody } from "@/components/ui/HighlightedBody";
-import { Menu } from "@/components/ui/Menu";
 import { BottomActionBar, PrimaryButton } from "@/components/ui/PrimaryButton";
-import { SearchField } from "@/components/ui/SearchField";
 import { Sheet, SheetButton, useBackToClose } from "@/components/ui/overlay";
-import { exerciseSearchNames } from "@/lib/domain/exercise";
-import { exercisesByLetter } from "@/lib/domain/exercise-form";
-import { fuzzyFilter } from "@/lib/domain/fuzzy-search";
-import { exerciseCountText, exerciseDetailsText, musclesWorked, pickedPositions, withoutLastPick } from "@/lib/domain/workout-setup";
+import { pickedPositions, withoutLastPick } from "@/lib/domain/workout-setup";
 import { useEquipment, useExercises, useMuscleGroups, useMuscles, useReferenceData } from "@/lib/repo/hooks";
-import type { Exercise, LocalId, Muscle, ReferenceData } from "@/types/models";
+import type { Exercise, LocalId } from "@/types/models";
 
 /**
  * Port of ExercisesView.swift, presented as a sheet: all exercises to pick from, filtered and searched. Tapping an
@@ -157,10 +150,10 @@ export function CreateExerciseButton({ onClick }: { onClick: () => void }) {
 }
 
 /**
- * ExerciseBrowser of ExercisesView.swift: the list of all exercises of the exercise picker and the exercise library,
- * searched, filtered by the chips above it and split by first letter, with "Create exercise". `header` is the bar
- * above it with the "+" that calls `create`, `row` makes the row of an exercise from its label (the picker one picks
- * it, the library one opens its details), `bottomBar` is below it.
+ * ExerciseBrowser of ExercisesView.swift: the list of all exercises of the exercise picker and the exercise library
+ * (ExerciseCatalog) with the reference data of the local database and "Create exercise". `header` is the bar above it
+ * with the "+" that calls `create`, `row` makes the row of an exercise from its label (the picker one picks it, the
+ * library one opens its details), `bottomBar` is below it.
  */
 export function ExerciseBrowser({
   exercises,
@@ -173,123 +166,32 @@ export function ExerciseBrowser({
   row: (exercise: Exercise, label: ReactNode) => ReactNode;
   bottomBar?: ReactNode;
 }) {
-  const [query, setQuery] = useState("");
-  const [muscleGroup, setMuscleGroup] = useState<number | null>(null);
-  const [primaryMuscle, setPrimaryMuscle] = useState<number | null>(null);
-  const [equipment, setEquipment] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const muscleGroups = useMuscleGroups();
   const muscles = useMuscles();
-  const equipmentList = useEquipment();
+  const equipment = useEquipment();
   const reference = useReferenceData();
-  const hasFilter = muscleGroup !== null || primaryMuscle !== null || equipment !== null;
-
-  // Sorted by name, or by how well they match the search (incl. the other names)
-  const filtered = useMemo(() => {
-    const matching = (exercises ?? []).filter(
-      (e) =>
-        (muscleGroup === null || e.muscleGroupId === muscleGroup) &&
-        (equipment === null || e.equipmentId === equipment) &&
-        (primaryMuscle === null || e.primaryMuscleIds.includes(primaryMuscle)),
-    );
-    return query ? fuzzyFilter(matching, query, exerciseSearchNames) : matching;
-  }, [exercises, query, muscleGroup, primaryMuscle, equipment]);
-
-  const rows = (list: Exercise[]) => (
-    <ul className="overflow-hidden rounded-[20px] bg-cell">
-      {list.map((exercise) => row(exercise, <ExerciseRowLabel exercise={exercise} muscles={muscles ?? []} reference={reference} />))}
-    </ul>
-  );
-  const sectionHeader = (text: string) => <h3 className="px-4 pb-1.5 text-footnote font-semibold text-secondary-label">{text}</h3>;
 
   return (
     <>
-      {header(() => setCreating(true))}
-
-      <SearchField value={query} onChange={setQuery} label="Search exercises" className="mx-4 mt-1" />
-
-      {/* the filters as chips with a menu of their options, filled in the app color while one is set */}
-      <div className="flex shrink-0 gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none]">
-        {hasFilter && (
-          <button
-            type="button"
-            className={chipClass(false)}
-            onClick={() => {
-              setMuscleGroup(null);
-              setPrimaryMuscle(null);
-              setEquipment(null);
-            }}
-          >
-            Clear
-            <X size={13} strokeWidth={3} aria-hidden />
+      <ExerciseCatalog
+        exercises={exercises}
+        muscleGroups={muscleGroups ?? []}
+        muscles={muscles ?? []}
+        equipment={equipment ?? []}
+        reference={reference}
+        header={header(() => setCreating(true))}
+        row={row}
+        bottomBar={bottomBar}
+        emptyAction={
+          <button type="button" className="font-medium text-app active:opacity-50" onClick={() => setCreating(true)}>
+            Create exercise
           </button>
-        )}
-        <FilterChip title="Muscle group" value={muscleGroup} options={muscleGroups ?? []} onChange={setMuscleGroup} />
-        <FilterChip title="Muscle" value={primaryMuscle} options={muscles ?? []} onChange={setPrimaryMuscle} />
-        <FilterChip title="Equipment" value={equipment} options={equipmentList ?? []} onChange={setEquipment} />
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
-        {exercises && filtered.length === 0 ? (
-          <ContentUnavailable
-            icon={Search}
-            title="No exercises found"
-            description={hasFilter ? "Try other filters or another search." : "Try another search, or create the exercise."}
-          >
-            <button type="button" className="font-medium text-app active:opacity-50" onClick={() => setCreating(true)}>
-              Create exercise
-            </button>
-          </ContentUnavailable>
-        ) : query === "" ? (
-          <div className="flex flex-col gap-4">
-            {exercisesByLetter(filtered).map((group, index) => (
-              <section key={group.letter}>
-                {sectionHeader(index === 0 ? `${exerciseCountText(filtered.length)} · ${group.letter}` : group.letter)}
-                {rows(group.exercises)}
-              </section>
-            ))}
-          </div>
-        ) : (
-          // Ranked by how well they match, so not split by letter
-          <section>
-            {sectionHeader(exerciseCountText(filtered.length))}
-            {rows(filtered)}
-          </section>
-        )}
-      </div>
-
-      {bottomBar}
-
+        }
+      />
       <CreateExercise open={creating} exercise={null} onClose={() => setCreating(false)} />
     </>
   );
-}
-
-/** ExerciseRowLabel of ExercisesView.swift: the muscles worked on a body, the name and "Chest · Barbell" */
-function ExerciseRowLabel({
-  exercise,
-  muscles,
-  reference,
-}: {
-  exercise: Exercise;
-  muscles: Muscle[];
-  reference: ReferenceData | undefined;
-}) {
-  const worked = musclesWorked([exercise], muscles);
-  return (
-    <>
-      <HighlightedBody className="h-12 w-10 shrink-0" primaryMuscles={worked.primary} secondaryMuscles={worked.secondary} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <ExerciseName name={exercise.name} verified={exercise.verified} className="break-words font-medium" />
-        {reference && <span className="truncate text-caption1 text-secondary-label">{exerciseDetailsText(exercise, reference)}</span>}
-      </span>
-    </>
-  );
-}
-
-/** The separator below a row of the exercise list, from the name on */
-export function ExerciseRowSeparator() {
-  return <span className="absolute bottom-0 left-[68px] right-0 h-px bg-separator group-last/row:hidden" aria-hidden />;
 }
 
 /** exerciseRow of ExercisesView: a tap picks it, the minus removes the last pick, the info button opens the detail */
@@ -352,40 +254,5 @@ function ExerciseRow({
       </button>
       <ExerciseRowSeparator />
     </li>
-  );
-}
-
-function chipClass(active: boolean) {
-  return `flex shrink-0 items-center gap-1 rounded-full px-3 py-[7px] text-subheadline font-medium transition-colors ${
-    active ? "bg-app text-app-foreground" : "bg-cell text-foreground"
-  }`;
-}
-
-/** FilterChip of ExercisesView: a filter by the server id of reference data with a menu of its options, null for all */
-function FilterChip({
-  title,
-  value,
-  options,
-  onChange,
-}: {
-  title: string;
-  value: number | null;
-  options: readonly { serverId: number; name: string }[];
-  onChange: (value: number | null) => void;
-}) {
-  const selected = options.find((option) => option.serverId === value);
-  return (
-    <Menu
-      label={title}
-      items={[
-        { label: "All", checked: value === null, onSelect: () => onChange(null) },
-        ...options.map((option) => ({ label: option.name, checked: option.serverId === value, onSelect: () => onChange(option.serverId) })),
-      ]}
-    >
-      <span className={chipClass(selected !== undefined)}>
-        <span className="max-w-[160px] truncate">{selected?.name ?? title}</span>
-        <ChevronDown size={13} strokeWidth={3} aria-hidden />
-      </span>
-    </Menu>
   );
 }

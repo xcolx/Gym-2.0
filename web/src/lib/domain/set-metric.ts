@@ -40,7 +40,9 @@ export function isInRange(value: number, range: ValueRange): boolean {
 }
 
 /** Whether the exercise tracks the metric (Exercise.tracks(_:)) */
-function exerciseTracks(exercise: Exercise, metric: SetMetric): boolean {
+type ExerciseMetrics = Pick<Exercise, "tracksReps" | "tracksWeights" | "tracksTime" | "tracksIntensity" | "tracksDistance">;
+
+function exerciseTracks(exercise: ExerciseMetrics, metric: SetMetric): boolean {
   switch (metric) {
     case "reps":
       return exercise.tracksReps;
@@ -56,6 +58,6 @@ function exerciseTracks(exercise: Exercise, metric: SetMetric): boolean {
 }
 
 /** The metrics tracked per set by the exercise, in the order they are shown (Exercise.trackedMetrics) */
-export function exerciseTrackedMetrics(exercise: Exercise): SetMetric[] {
+export function exerciseTrackedMetrics(exercise: ExerciseMetrics): SetMetric[] {
   return SET_METRICS.filter((metric) => exerciseTracks(exercise, metric));
 }

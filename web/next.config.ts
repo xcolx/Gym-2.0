@@ -77,11 +77,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Everything except the pages for search engines (INDEXED_ROUTES of lib/site.ts), robots.txt, the sitemap,
+        // Everything except the pages for search engines (INDEXED_ROUTES of lib/site.ts and the pages of the public
+        // exercises below /exercises), robots.txt, the sitemap,
         // llms.txt, the Open Graph image and the icons (the image of the structured data): the pages of the app need an
         // account and are empty for a crawler (the AppShell renders nothing before it redirects to /auth). robots.txt
         // allows them, so crawlers see this header.
-        source: "/((?!$|privacy$|tos$|api(?:/|$)|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|opengraph-image|icons/).*)",
+        source: "/((?!$|privacy$|tos$|exercises(?:/|$)|api(?:/|$)|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|opengraph-image|icons/).*)",
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
       {

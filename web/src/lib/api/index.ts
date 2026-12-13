@@ -14,4 +14,4 @@ export { aiApi } from "./services/ai";
 export { authApi } from "./services/auth";
 export { legalApi } from "./services/legal";
 export { pushApi, type WebPushSubscriptionRequest } from "./services/push";
-export { imageApi, imageUrl, detectImageUpload } from "./services/images";
+export { imageApi, imageUrl, publicImageUrl, detectImageUpload } from "./services/images";

@@ -30,6 +30,7 @@
 
 ## Links
 
+- [Exercise library](https://gym2.app/exercises): every exercise with instructions, images and the muscles it trains
 - [Privacy Policy](https://gym2.app/privacy)
 - [Terms of Use](https://gym2.app/tos)
 - [Source code](https://github.com/xcolx/Gym-2.0)

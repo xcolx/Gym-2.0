@@ -9,5 +9,8 @@ export const APP_STORE_ID = "6695759065";
 
 export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
-/** The pages for search engines: everything else needs an account and is sent with X-Robots-Tag: noindex */
-export const INDEXED_ROUTES = ["/", "/privacy", "/tos"] as const;
+/**
+ * The pages for search engines, with the page of every public exercise below /exercises (app/sitemap.ts): everything
+ * else needs an account and is sent with X-Robots-Tag: noindex
+ */
+export const INDEXED_ROUTES = ["/", "/exercises", "/privacy", "/tos"] as const;

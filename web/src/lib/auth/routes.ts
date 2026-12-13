@@ -15,6 +15,9 @@ export const TERMS_ROUTE = "/tos";
 /** The licences of the open source packages in the web app, linked from its settings and the landing page (web only) */
 export const LICENSES_ROUTE = "/licenses";
 
+/** The public exercise library with a page per verified exercise (/exercises/<id>-<name>), for everyone and Google */
+export const PUBLIC_EXERCISES_ROUTE = "/exercises";
+
 /**
  * The page the link of the verification email opens (VERIFY_URL of the mailserver, ?user_id=...&token=...). The iOS
  * app opens it instead if it is installed (Universal Link, see app/.well-known/apple-app-site-association).
@@ -34,7 +37,7 @@ export function isPublicRoute(pathname: string): boolean {
 
 /**
  * Routes everyone can open, signed in or not, without redirects, the tab bar or the database (the landing page, the
- * legal pages, the licences and the pages of the emailed links)
+ * legal pages, the licences, the public exercise library and the pages of the emailed links)
  */
 export function isOpenRoute(pathname: string): boolean {
   return (
@@ -42,6 +45,8 @@ export function isOpenRoute(pathname: string): boolean {
     pathname === PRIVACY_ROUTE ||
     pathname === TERMS_ROUTE ||
     pathname === LICENSES_ROUTE ||
+    pathname === PUBLIC_EXERCISES_ROUTE ||
+    pathname.startsWith(`${PUBLIC_EXERCISES_ROUTE}/`) ||
     pathname === VERIFY_EMAIL_ROUTE ||
     pathname === RESET_PASSWORD_ROUTE
   );

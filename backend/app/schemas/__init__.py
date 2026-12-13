@@ -41,10 +41,13 @@ from app.schemas.exercises import (
     ExerciseResponse,
     MuscleGroupResponse,
     MuscleResponse,
+    PublicExerciseLibraryResponse,
+    PublicExerciseResponse,
+    PublicMuscleResponse,
     SingleExerciseDeltaResponse,
     UpdateExerciseLikeRequest,
 )
-from app.schemas.images import ImageResponse
+from app.schemas.images import ImageResponse, PublicImageResponse
 from app.schemas.legal import LegalAcceptanceRequest, LegalDocumentsResponse
 from app.schemas.plate_sets import (
     CreatePlateSetRequest,
@@ -109,6 +112,9 @@ __all__ = [
     "EquipmentResponse",
     "MuscleGroupResponse",
     "MuscleResponse",
+    "PublicExerciseLibraryResponse",
+    "PublicExerciseResponse",
+    "PublicMuscleResponse",
     "ExerciseResponse",
     "CreateExerciseRequest",
     "SingleExerciseDeltaResponse",
@@ -177,6 +183,7 @@ __all__ = [
     "SendAIMessageResponse",
 
     "ImageResponse",
+    "PublicImageResponse",
 
     "LegalAcceptanceRequest",
     "LegalDocumentsResponse",

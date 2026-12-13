@@ -65,10 +65,13 @@ const metadataRoutes = appPaths
 
 const pageRoutes = appPaths.filter(([appPath]) => appPath.endsWith("/page")).map(([, route]) => route);
 const INTERNAL_PAGES = new Set(["/_not-found", "/_global-error"]);
+// The public exercise library is rendered from the backend per request (lib/public-exercises.ts): precaching it would
+// make the install of the worker depend on the backend, and it's for visitors without the app, not offline use
+const ONLINE_ONLY_PAGES = new Set(["/exercises", "/exercises/[slug]"]);
 
 const pages = [];
 for (const route of pageRoutes) {
-  if (INTERNAL_PAGES.has(route)) continue;
+  if (INTERNAL_PAGES.has(route) || ONLINE_ONLY_PAGES.has(route)) continue;
   const concrete = Object.entries(prerendered)
     .filter(([path, info]) => info.srcRoute === route && path !== route)
     .map(([path]) => path);

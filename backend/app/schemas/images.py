@@ -10,3 +10,14 @@ class ImageResponse(FileResponse):
 
     def __init__(self, path, **kwargs):
         super().__init__(path, headers={"Cache-Control": "private, max-age=31536000, immutable"}, **kwargs)
+
+
+class PublicImageResponse(FileResponse):
+    """
+    An image of a verified exercise, served without login. Cached publicly for a day only, since the exercise could
+    stop being public (deleted or unverified).
+    """
+    media_type = "image/jpeg"
+
+    def __init__(self, path, **kwargs):
+        super().__init__(path, headers={"Cache-Control": "public, max-age=86400"}, **kwargs)

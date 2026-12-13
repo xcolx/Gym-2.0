@@ -43,13 +43,15 @@ function ExerciseImage({
   pendingImage,
   hash,
   placeholder,
+  imageSrc,
 }: {
   pendingImage: Blob | null | undefined;
   hash: string | null | undefined;
   placeholder: ReactNode;
+  imageSrc: (hash: string | null | undefined) => string | null;
 }) {
   const image = useRef<HTMLImageElement>(null);
-  const src = pendingImage ? null : imageUrl(hash);
+  const src = pendingImage ? null : imageSrc(hash);
   // what failed to load, e.g. offline or a HEIC the browser can't show
   const [failed, setFailed] = useState<Blob | string | null>(null);
   const source = pendingImage ?? src;
@@ -71,7 +73,7 @@ function ExerciseImage({
 }
 
 /** One image of `ExerciseImages`: an uploaded one (hash) or a pending one */
-type ExerciseImageItem = { key: string; hash: string; pendingImage?: undefined } | { key: string; pendingImage: Blob; hash?: undefined };
+export type ExerciseImageItem = { key: string; hash: string; pendingImage?: undefined } | { key: string; pendingImage: Blob; hash?: undefined };
 
 const pendingImageKeys = new WeakMap<Blob, string>();
 let nextPendingImageKey = 0;
@@ -99,7 +101,8 @@ const SWIPE_DISTANCE = 30;
  * per page at the bottom while there is more than one. A swipe switches to the next page instantly, without scrolling,
  * so that swiping through the keyframes plays the movement like a flip book. The pages loop: after the last one comes
  * the first again. `trailing` is an additional last page (e.g. the button that adds an image), `onRemove` adds a
- * button to every image that removes it. Without pages the placeholder is shown.
+ * button to every image that removes it. Without pages the placeholder is shown. `imageSrc` is the URL of an uploaded
+ * image, by default the one that needs a login (the public exercise pages use the public one).
  *
  * All pages are stacked and only the shown one is visible, so the images are loaded before they are swiped to.
  */
@@ -108,11 +111,13 @@ export function ExerciseImages({
   placeholder,
   trailing,
   onRemove,
+  imageSrc = imageUrl,
 }: {
   images: readonly ExerciseImageItem[];
   placeholder: ReactNode;
   trailing?: { label: string; content: ReactNode };
   onRemove?: (index: number) => void;
+  imageSrc?: (hash: string | null | undefined) => string | null;
 }) {
   const swipeStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   // a swipe that started on a button (e.g. the one that removes an image) doesn't click it
@@ -176,7 +181,7 @@ export function ExerciseImages({
         aria-hidden={!shown}
         inert={!shown}
       >
-        <ExerciseImage pendingImage={image.pendingImage} hash={image.hash} placeholder={placeholder} />
+        <ExerciseImage pendingImage={image.pendingImage} hash={image.hash} placeholder={placeholder} imageSrc={imageSrc} />
         {onRemove && (
           <button
             type="button"

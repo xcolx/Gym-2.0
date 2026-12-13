@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { HOME_ROUTE } from "@/lib/auth/routes";
+import { HOME_ROUTE, PUBLIC_EXERCISES_ROUTE } from "@/lib/auth/routes";
 
 import { SOURCE_CODE_URL } from "./brand";
 
@@ -13,6 +13,12 @@ export function LandingHeader() {
         <span className="text-headline font-bold">Gym 2.0</span>
       </Link>
       <nav className="flex items-center gap-1 text-[15px] sm:gap-3">
+        <Link
+          href={PUBLIC_EXERCISES_ROUTE}
+          className="rounded-full px-3 py-1.5 text-secondary-label transition-colors hover:text-foreground"
+        >
+          Exercises
+        </Link>
         <a
           href={SOURCE_CODE_URL}
           target="_blank"
