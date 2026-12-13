@@ -135,14 +135,15 @@ class GymAdmin(ImageAwareAdmin):
                 ],
                 "Maintenance": [
                     Stat(
-                        f"Rows deleted more than {retention_days} days ago, accounts unverified for {unverified_days} days "
-                        "and expired sessions",
+                        f"Rows deleted more than {retention_days} days ago, accounts unverified for {unverified_days} days, "
+                        "expired sessions and old push data",
                         maintenance_service.count_old_data(session),
                         action=Action(
                             "remove_old_data", "Remove old data now",
                             f"Permanently delete all rows that were deleted more than {retention_days} days ago and the "
                             f"accounts that weren't verified within {unverified_days} days, with their dependent rows and "
-                            f"images, the request stats older than {stats_days} days and the expired sessions? This also "
+                            f"images, the request stats older than {stats_days} days, the expired sessions and the push "
+                            "subscriptions and notifications that are too old? This also "
                             "runs every day at 01:00 UTC. This can't be undone.",
                         ),
                     ),

@@ -9,6 +9,8 @@ from app.db.models import (
     Chat,
     Exercise,
     Message,
+    PushOutbox,
+    PushSubscription,
     Report,
     RequestStat,
     User,
@@ -21,6 +23,7 @@ from app.db.models import Session as UserSession
 from app.db.queries.session import is_session_expired
 from app.db.queries.sync import DELTA_MAX_AGE
 from app.services import image_service
+from app.services.push_service import MAX_AGE as PUSH_MAX_AGE
 
 # Soft deleted rows are removed permanently by remove_old_data once they have been deleted for this long
 RETENTION = timedelta(days=30)
@@ -28,6 +31,10 @@ RETENTION = timedelta(days=30)
 UNVERIFIED_RETENTION = timedelta(days=3)
 # The hourly request counts of the admin's traffic page are kept this long
 REQUEST_STATS_RETENTION = timedelta(days=90)
+# Push subscriptions whose device didn't register again for this long are removed. The apps register on every start, and
+# a device that isn't used is logged out long before (its session expires, which removes the subscription with it), so
+# this only catches devices whose app stopped registering, e.g. after the user turned off its notifications.
+PUSH_SUBSCRIPTION_RETENTION = timedelta(days=60)
 
 # Clients that synced longer ago than RETENTION would miss the deletions of the removed rows, the delta endpoints
 # reject their sync time and they load everything instead
@@ -61,6 +68,15 @@ def _is_stale_unverified() -> Any:
     )
 
 
+def _is_stale_push_subscription() -> Any:
+    return PushSubscription.last_seen_at < func.now() - PUSH_SUBSCRIPTION_RETENTION
+
+
+def _is_old_push_notification() -> Any:
+    """Notifications that the push worker would only drop by now, left over e.g. while it wasn't running."""
+    return PushOutbox.created_at < func.now() - PUSH_MAX_AGE
+
+
 def count_old_data(session: Session) -> int:
     """Number of rows that remove_old_data would remove (not counting the dependent rows)."""
     soft_deleted = sum(
@@ -71,6 +87,10 @@ def count_old_data(session: Session) -> int:
         soft_deleted
         + session.execute(select(func.count()).select_from(User).where(_is_stale_unverified())).scalar_one()
         + session.execute(select(func.count()).select_from(UserSession).where(is_session_expired())).scalar_one()
+        + session.execute(
+            select(func.count()).select_from(PushSubscription).where(_is_stale_push_subscription())
+        ).scalar_one()
+        + session.execute(select(func.count()).select_from(PushOutbox).where(_is_old_push_notification())).scalar_one()
     )
 
 
@@ -79,7 +99,8 @@ def remove_old_data(session: Session) -> tuple[dict[str, int], int]:
     Permanently deletes the rows that were soft deleted longer than RETENTION ago and the accounts that weren't verified
     within UNVERIFIED_RETENTION, together with their dependent rows (ON DELETE rules) and the images they reference.
     The workouts, schemes and unverified exercises of the removed users go with them, exercises that workouts or schemes
-    still use are kept. Also removes the old request stats and the expired login sessions.
+    still use are kept. Also removes the old request stats, the expired login sessions (with their push subscriptions), the
+    push subscriptions of devices that stopped registering and the push notifications too old to be sent.
     Returns the number of removed rows per table and the number of kept exercises.
     """
     removed: dict[str, int] = {}
@@ -125,8 +146,10 @@ def remove_old_data(session: Session) -> tuple[dict[str, int], int]:
     remove("users", User, _is_old(User))
     remove("unverified accounts", User, _is_stale_unverified())
 
-    # check_session_token already rejects them, they are only kept until here
+    # check_session_token already rejects them, they are only kept until here. Their push subscriptions go with them.
     remove("expired sessions", UserSession, is_session_expired())
+    remove("stale push subscriptions", PushSubscription, _is_stale_push_subscription())
+    remove("old push notifications", PushOutbox, _is_old_push_notification())
     remove("hourly request stats", RequestStat, RequestStat.hour < func.now() - REQUEST_STATS_RETENTION)
 
     return removed, kept_exercises

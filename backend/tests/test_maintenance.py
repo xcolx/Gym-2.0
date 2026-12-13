@@ -55,3 +55,31 @@ def test_prune_removes_old_deleted_messages_and_expired_sessions(make_user, db):
 
     assert run_sql("SELECT count(*) FROM message")[0][0] == 0
     assert run_sql("SELECT user_id FROM session") == [(alice.id,)]
+
+
+def register_iphone(user, token: str) -> None:
+    response = user.client.put("/v1/users/me/push-subscription", json={"platform": "apns", "token": token, "sandbox": False})
+    assert response.status_code == 204, response.text
+
+
+def test_prune_removes_old_push_data(make_user, db):
+    alice, bob, carol = make_user(), make_user(), make_user()
+    register_iphone(alice, "a" * 64)
+    register_iphone(bob, "b" * 64)
+    register_iphone(carol, "c" * 64)
+    # Bob's device stopped registering, Carol's session expired
+    run_sql("UPDATE push_subscription SET last_seen_at = now() - interval '61 days' WHERE user_id = :id", id=bob.id)
+    run_sql("UPDATE session SET created_at = now() - interval '800 days' WHERE user_id = :id", id=carol.id)
+    run_sql("INSERT INTO push_outbox (subscription_id, payload, created_at)"
+            " SELECT id, '{}', now() - interval '25 hours' FROM push_subscription WHERE user_id = :id", id=alice.id)
+    run_sql("INSERT INTO push_outbox (subscription_id, payload, created_at)"
+            " SELECT id, '{}', now() - interval '23 hours' FROM push_subscription WHERE user_id = :id", id=alice.id)
+    assert maintenance_service.count_old_data(db) == 3  # Carol's session, Bob's subscription, the old notification
+
+    removed = prune(db)
+
+    assert removed["stale push subscriptions"] == 1
+    assert removed["old push notifications"] == 1
+    assert run_sql("SELECT user_id FROM push_subscription") == [(alice.id,)]
+    assert run_sql("SELECT created_at > now() - interval '24 hours' FROM push_outbox") == [(True,)]
+    assert maintenance_service.count_old_data(db) == 0

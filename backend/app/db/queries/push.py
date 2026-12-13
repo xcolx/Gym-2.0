@@ -6,6 +6,8 @@ from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.orm import Session
 
 from app.db.models import Chat, ChatUser, Message, PushOutbox, PushSubscription
+from app.db.models import Session as UserSession
+from app.db.queries.session import is_session_expired
 
 # The channel the push worker listens on for new rows of push_outbox
 OUTBOX_CHANNEL = "push_outbox"
@@ -61,13 +63,14 @@ def delete_subscriptions_of_session(db: Session, session_id: int, keep_id: int |
 
 def enqueue(db: Session, user_id: int, payload: dict[str, Any], platforms: list[str]) -> int:
     """
-    Queues the notification for every subscription of the user on the platforms. Returns how many were queued.
+    Queues the notification for every subscription of the user on the platforms, not for those of expired sessions (a
+    device that is logged out by now, whose session the nightly prune hasn't removed yet). Returns how many were queued.
     """
     statement = insert(PushOutbox).from_select(
         ["subscription_id", "payload"],
-        select(PushSubscription.id, literal(payload, JSONB)).where(
-            PushSubscription.user_id == user_id, PushSubscription.platform.in_(platforms)
-        )
+        select(PushSubscription.id, literal(payload, JSONB))
+        .join(UserSession, UserSession.id == PushSubscription.session_id)
+        .where(PushSubscription.user_id == user_id, PushSubscription.platform.in_(platforms), ~is_session_expired())
     )
     return cast(CursorResult, db.execute(statement)).rowcount
 

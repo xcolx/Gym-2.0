@@ -370,6 +370,16 @@ def test_old_notifications_are_not_retried(queued, apple, push_service_of_browse
     assert outbox() == []
 
 
+def test_notifications_queued_too_long_ago_are_not_sent(queued, apple, push_service_of_browser):
+    run_sql("UPDATE push_outbox SET created_at = now() - interval '25 hours'")
+
+    assert deliver(apple, push_service_of_browser) == 2
+
+    assert outbox() == []
+    assert apple.requests == [] and push_service_of_browser.requests == []
+    assert platforms() == ["apns", "web"]
+
+
 def test_refused_notifications_are_dropped(queued, apple, push_service_of_browser):
     apple.answer(400, {"reason": "PayloadTooLarge"})
     push_service_of_browser.answer(413)

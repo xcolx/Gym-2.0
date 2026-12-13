@@ -160,6 +160,11 @@ def send(senders: Senders, subscription: PushSubscription, payload: dict[str, An
     return Outcome.FAILED
 
 
+def is_too_old(notification: PushOutbox) -> bool:
+    """Whether APNs and the push services wouldn't keep it anymore, so it is dropped instead of sent or retried."""
+    return notification.created_at < datetime.now(UTC) - MAX_AGE
+
+
 def record_outcome(db: Session, notification: PushOutbox, outcome: Outcome) -> None:
     """
     Delivered or refused for good: the notification is done. Gone: the token or subscription is removed with its other
@@ -168,8 +173,7 @@ def record_outcome(db: Session, notification: PushOutbox, outcome: Outcome) -> N
     if outcome is Outcome.GONE:
         crud.delete_subscription(db, notification.subscription_id)
     elif outcome is Outcome.RETRY:
-        too_old = notification.created_at < datetime.now(UTC) - MAX_AGE
-        if notification.attempts >= MAX_ATTEMPTS or too_old:
+        if notification.attempts >= MAX_ATTEMPTS or is_too_old(notification):
             logger.warning("Gave up a push notification after %d attempts", notification.attempts)
             crud.delete_outbox_row(db, notification.id)
         else:
@@ -196,7 +200,8 @@ def deliver_due(db: Session, senders: Senders, limit: int = 50, stop: Callable[[
     for notification, subscription in claimed:
         if stop is not None and stop():
             break
-        outcome = send(senders, subscription, notification.payload)
+        # E.g. queued while the worker wasn't running: a day late it would only confuse
+        outcome = Outcome.FAILED if is_too_old(notification) else send(senders, subscription, notification.payload)
         record_outcome(db, notification, outcome)
         db.commit()
     return len(claimed)

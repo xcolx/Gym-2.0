@@ -124,6 +124,10 @@ see `infra/README.md`, Push notifications).
   (e.g. too large) removes the row, a token or subscription that is gone (APNs 410 or 400 `BadDeviceToken`, Web Push
   404 or 410) removes the subscription with its rows, a temporary error (429, 5xx, network) is retried after 30 s,
   doubled up to 1 h, at most 10 attempts and never after 24 h (how long APNs and the push services keep it).
+- Cleanup: devices of expired sessions get nothing queued, and the nightly prune removes the expired sessions with their
+  subscriptions. It also removes the subscriptions whose device didn't register for 60 days (the apps stopped
+  registering) and the notifications older than 24 h (e.g. queued while the worker wasn't running, which it drops
+  without sending as well).
 - `chat_user.muted`: a muted chat sends the member no notifications of its messages (`PUT` and
   `DELETE /v1/chats/{id}/mute`). `GET /v1/chats` and `GET /v1/chats/delta` return `muted_chat_ids`, the complete list,
   like the likes of exercises. Only the member sees it, `members` doesn't include it.

@@ -211,6 +211,18 @@ def test_only_platforms_with_a_key_are_queued(friends, monkeypatch, apns_key, va
     assert platforms_queued(bob) == expected
 
 
+def test_devices_of_expired_sessions_get_nothing(friends):
+    alice, bob, _ = friends
+    chat = create_direct(alice, bob)
+    # Bob hasn't used the app for long, so he is logged out, but the nightly prune hasn't removed his session yet
+    run_sql("UPDATE session SET created_at = now() - interval '800 days' WHERE user_id = :id", id=bob.id)
+
+    send(alice, chat["id"])
+
+    assert queued(bob) == []
+    assert run_sql("SELECT count(*) FROM push_subscription WHERE user_id = :id", id=bob.id)[0][0] == 1
+
+
 def test_users_without_devices_get_nothing(make_user):
     alice, bob = make_user("alice"), make_user("bob")
     make_friends(alice, bob)
