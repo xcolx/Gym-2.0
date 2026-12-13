@@ -21,17 +21,25 @@ from app.services import image_service
 from app.util.time import to_iso
 
 
-def _copy_of(db: Session, target: User | Chat | Message) -> dict[str, Any]:
+def _reported_user_and_copy_of(db: Session, target: User | Chat | Message) -> dict[str, Any]:
     """
-    The copy of the reported content the report keeps, so that it can still be reviewed after the reported user,
-    chat or message was changed or deleted. The images are copied, the report owns the copies.
+    The reported user and the copy of the reported content the report keeps, so that it can still be reviewed after
+    the reported user, chat or message was changed or deleted. The images are copied, the report owns the copies.
+    The reported user of a message is its sender: the copied username only shows what the message showed, its user can
+    change it afterwards and someone else can take it. A group has no reported user, its name and image can be set by
+    different members.
     """
     if isinstance(target, User):
-        return {"user_name": target.user_name, "profile_image": image_service.copy_image(db, target.profile_image_url)}
+        return {
+            "reported_user_id": target.id,
+            "user_name": target.user_name,
+            "profile_image": image_service.copy_image(db, target.profile_image_url),
+        }
     if isinstance(target, Chat):
         return {"chat_name": target.name, "chat_image": image_service.copy_image(db, target.image_url)}
     sender = user_crud.get_user_by_id(db, target.sender_id) if target.sender_id is not None else None
     return {
+        "reported_user_id": target.sender_id,
         "user_name": sender.user_name if sender else None,
         "message_text": target.content,
         "message_image": image_service.copy_image(db, target.image_url),
@@ -43,7 +51,8 @@ def create_report(db: Session, user: User, payload: CreateReportRequest) -> Repo
     Reports a user, a group chat or a message for the admin to review. Only what the user can see can be reported:
     other users, group chats the user is a member of or that are public, and messages of others in the user's chats.
     The same user, chat or message can only be reported once until the report is handled.
-    The report keeps a copy of the reported name, text and images (see _copy_of).
+    The report keeps the reported user and a copy of the reported name, text and images (see
+    _reported_user_and_copy_of). The response names what was reported, like the request.
     """
     target: User | Chat | Message
     if payload.reported_user_id is not None:
@@ -84,19 +93,18 @@ def create_report(db: Session, user: User, payload: CreateReportRequest) -> Repo
         db,
         reporter_id=user.id,
         reason=payload.reason,
-        reported_user_id=payload.reported_user_id,
         reported_chat_id=payload.reported_chat_id,
         reported_message_id=payload.reported_message_id,
-        **_copy_of(db, target),
+        **_reported_user_and_copy_of(db, target),
     )
     db.flush()
     db.refresh(report)
 
     return ReportResponse(
         id=report.id,
-        reported_user_id=report.reported_user_id,
-        reported_chat_id=report.reported_chat_id,
-        reported_message_id=report.reported_message_id,
+        reported_user_id=payload.reported_user_id,
+        reported_chat_id=payload.reported_chat_id,
+        reported_message_id=payload.reported_message_id,
         reason=report.reason,
         created_at=to_iso(report.created_at),
     )
@@ -111,7 +119,6 @@ def report_nudity(
     image_column: Literal["profile_image", "chat_image", "message_image"],
     quality: int,
     max_dimension: int,
-    reported_user_id: int | None = None,
     reported_chat_id: int | None = None,
     reported_message_id: int | None = None,
     **copy: str | None,
@@ -120,7 +127,8 @@ def report_nudity(
     Reports an upload that NudeNet flagged (core.nudity_filter) for the admin to review, in the same category as a
     report of a user would be: the user, group chat or message the image was uploaded for, with the copied name or
     text (copy) and its own copy of the image (image_column, stored with the quality and size of the upload).
-    The report has no reporter, but the uploader. Does nothing if the verdict didn't flag the image.
+    The report has no reporter, the uploader is the reported user, also of a group image. Does nothing if the verdict
+    didn't flag the image.
 
     A flagged upload's report is part of its transaction. A blocked upload is rejected: its transaction is rolled back
     (which also releases the rows the request locked), the report is committed on its own and ObjectionableContentError
@@ -136,9 +144,8 @@ def report_nudity(
     crud.create_report(
         db,
         reporter_id=None,
-        uploader_id=uploader_id,
         reason=verdict.report_reason,
-        reported_user_id=reported_user_id,
+        reported_user_id=uploader_id,
         reported_chat_id=reported_chat_id,
         reported_message_id=reported_message_id,
         **{image_column: image_service.store_image(db, image, quality=quality, max_dimension=max_dimension)},
@@ -154,8 +161,8 @@ def report_nudity(
 def report_rejected_message(db: Session, sender: User, chat_id: int, content: str) -> None:
     """
     Reports a chat message that the word filter rejected (core.content_filter.check_message) for the admin to review,
-    like report_nudity reports a blocked photo: no reporter, the sender as uploader, a copy of the text and the sender's
-    username, and the chat it was sent to in the reason. The message was never created, so nothing is referenced.
+    like report_nudity reports a blocked photo: no reporter, the sender as reported user, a copy of the text and the sender's
+    username, and the chat it was sent to in the reason. The message was never created, so no message is referenced.
 
     The request's transaction is rolled back and the report is committed on its own. The caller raises the filter's
     error afterwards, so the response stays the same as without the report.
@@ -165,7 +172,7 @@ def report_rejected_message(db: Session, sender: User, chat_id: int, content: st
     crud.create_report(
         db,
         reporter_id=None,
-        uploader_id=sender_id,
+        reported_user_id=sender_id,
         reason=f"{content_filter.REJECTED_MESSAGE_REASON} to chat {chat_id}",
         user_name=user_name,
         message_text=content,

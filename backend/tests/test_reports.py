@@ -67,7 +67,7 @@ def test_report_of_user_copies_username_and_profile_image(alice_and_bob):
 
     assert response.status_code == 201, response.text
     row = report_row(response.json()["id"])
-    assert row["user_name"] == "bob"
+    assert (row["reported_user_id"], row["user_name"]) == (bob.id, "bob")
     assert row["profile_image"] not in (None, profile_image)
     assert image_file_exists(row["profile_image"])
     assert row["chat_name"] is row["message_text"] is row["message_image"] is None
@@ -84,6 +84,8 @@ def test_report_of_group_copies_name_and_image(alice_and_bob):
     row = report_row(report(alice, reported_chat_id=group["id"]).json()["id"])
 
     assert row["chat_name"] == "Gym Crew"
+    # The name and the image can be set by different members, the group has no reported user
+    assert row["reported_user_id"] is None
     assert row["chat_image"] not in (None, group["image_url"])
     assert image_file_exists(row["chat_image"])
 
@@ -96,10 +98,60 @@ def test_report_of_message_keeps_its_copy_after_the_sender_deletes_it(alice_and_
     assert bob.client.delete(f"/v1/chats/messages/{message['id']}").status_code == 204
 
     row = report_row(report_id)
-    assert (row["message_text"], row["user_name"]) == ("Harassing text", "bob")
+    assert (row["message_text"], row["reported_user_id"], row["user_name"]) == ("Harassing text", bob.id, "bob")
     assert row["message_image"] != message["image_url"]
     assert image_file_exists(row["message_image"])
     assert not image_file_exists(message["image_url"])
+
+
+def test_report_of_message_has_the_sender_as_reported_user_and_answers_like_the_request(alice_and_bob):
+    alice, bob = alice_and_bob
+    message = send_photo(bob, direct_chat(alice, bob))
+
+    response = report(alice, reported_message_id=message["id"])
+
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert (body["reported_user_id"], body["reported_message_id"]) == (None, message["id"])
+    row = report_row(body["id"])
+    assert (row["reporter_id"], row["reported_user_id"], row["reported_message_id"]) == (alice.id, bob.id, message["id"])
+
+
+def test_reporting_a_message_and_then_its_sender_are_two_reports(alice_and_bob):
+    alice, bob = alice_and_bob
+    message = send_photo(bob, direct_chat(alice, bob))
+    assert report(alice, reported_message_id=message["id"]).status_code == 201
+
+    assert report(alice, reported_user_id=bob.id).status_code == 201
+    again = report(alice, reported_user_id=bob.id)
+    assert again.status_code == 400 and again.json()["detail"] == "You already reported this user."
+    assert report(alice, reported_message_id=message["id"]).json()["detail"] == "You already reported this message."
+
+    # A reported message that was removed for good is still no report of its sender
+    bob.client.delete(f"/v1/chats/messages/{message['id']}")
+    make_deleted_long_ago("message", message["id"])
+    prune()
+    # The admin handles the report of the user, the one of the message keeps its copy
+    run_sql("DELETE FROM report WHERE message_image IS NULL")
+    assert report(alice, reported_user_id=bob.id).status_code == 201
+
+
+def test_report_of_message_identifies_the_sender_after_they_change_their_username(alice_and_bob, make_user):
+    alice, bob = alice_and_bob
+    message = send_photo(bob, direct_chat(alice, bob), content="Harassing text")
+    report_id = report(alice, reported_message_id=message["id"]).json()["id"]
+    bob.client.delete(f"/v1/chats/messages/{message['id']}")
+    make_deleted_long_ago("message", message["id"])
+    prune()
+
+    # The sender renames themselves and someone else takes the old username: the copy now names another account
+    assert bob.client.patch("/v1/users/me/username", json={"username": "robert"}).status_code == 200
+    carol = make_user("carol")
+    assert carol.client.patch("/v1/users/me/username", json={"username": "bob"}).status_code == 200
+
+    row = report_row(report_id)
+    assert (row["reported_message_id"], row["user_name"]) == (None, "bob")
+    assert row["reported_user_id"] == bob.id
 
 
 def test_report_without_profile_image_has_no_image_copy(alice_and_bob):

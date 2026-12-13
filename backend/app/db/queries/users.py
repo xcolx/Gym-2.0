@@ -5,7 +5,15 @@ from sqlalchemy import CursorResult, and_, case, delete, func, or_, select, upda
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.db.models import BlockedUser, Friend, FriendRequest, NotificationPreferences, PrivacyPreferences, User
+from app.db.models import (
+    BannedEmail,
+    BlockedUser,
+    Friend,
+    FriendRequest,
+    NotificationPreferences,
+    PrivacyPreferences,
+    User,
+)
 
 
 def create_user_with_email(
@@ -62,6 +70,17 @@ def get_user_by_email(db: Session, email: str, include_deleted: bool = False, fo
     if for_update:
         statement = statement.with_for_update()
     return db.scalars(statement).first()
+
+
+def is_email_banned(db: Session, email: str) -> bool:
+    """Whether the email is on the list of banned emails. Both are lowercase, see NormalizedEmail."""
+    return db.scalar(select(BannedEmail.id).where(BannedEmail.email == email.strip().lower())) is not None
+
+
+def ban_email(db: Session, email: str, reason: str | None = None) -> None:
+    """Adds the email to the list of banned emails, an email already on it keeps its reason."""
+    statement = insert(BannedEmail).values(email=email.strip().lower(), reason=reason)
+    db.execute(statement.on_conflict_do_nothing(index_elements=[BannedEmail.email]))
 
 
 def get_user_by_username(db: Session, username: str) -> User | None:

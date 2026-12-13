@@ -124,12 +124,17 @@ class Report(Base):
     """
     A report of exactly one user, chat or message, with a copy of the reported content (the images are copies owned by
     the report). The reference is set to NULL once the reported row is removed for good, the copy stays.
+    reported_user_id identifies the reported user also for a report of a message (V13__report_the_reported_user_and_
+    ban_emails.sql): the copied username is only what the content showed, its user can change it and someone else can
+    take it. A report of a user references no chat or message.
     """
     __tablename__ = "report"
     id: Mapped[int] = mapped_column(primary_key=True)
-    # None for the automatic reports of NudeNet (core.nudity_filter), which have the uploader instead
+    # The user who sent the report. None only for the automatic reports of NudeNet (core.nudity_filter) and the word
+    # filter (core.content_filter).
     reporter_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"))
-    uploader_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"))
+    # The reported user, the sender of a reported message or the uploader of an automatic report. None only for the
+    # reports of group chats by users, and once the user is removed for good.
     reported_user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"))
     reported_chat_id: Mapped[int | None] = mapped_column(ForeignKey("chat.id", ondelete="SET NULL"))
     reported_message_id: Mapped[int | None] = mapped_column(BIGINT, ForeignKey("message.id", ondelete="SET NULL"))
@@ -141,6 +146,14 @@ class Report(Base):
     chat_image: Mapped[str | None] = mapped_column(String(64))
     message_text: Mapped[str | None] = mapped_column(Text)
     message_image: Mapped[str | None] = mapped_column(String(64))
+
+class BannedEmail(Base):
+    """An email that can't be used for an account, see auth_service.check_email_not_banned. Lowercase like User.email."""
+    __tablename__ = "banned_email"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 class Equipment(Base):
     __tablename__ = "equipment"
