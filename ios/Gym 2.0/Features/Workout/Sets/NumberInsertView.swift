@@ -14,6 +14,7 @@ struct NumberInsertView: View {
     var limitsRows = true
     @Environment(UserSettings.self) var userSettings
     @Environment(StopwatchStore.self) var stopwatchStore: StopwatchStore?
+    @Environment(PlateCalculatorStore.self) var plateCalculator: PlateCalculatorStore?
 
     // The text of every field per tracked metric, in the unit the user picked
     @State var strings: [SetMetric: [String]] = [:]
@@ -100,6 +101,13 @@ struct NumberInsertView: View {
                     }
                 }
                 // Only in the performing workout, there the store is in the environment
+                if let focusedField, focusedField.metric == .weights, let plateCalculator, workoutExercise.usesBarbell {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        plateCalculatorButton(plateCalculator)
+                        Spacer()
+                    }
+                }
+                // Only in the performing workout, there the store is in the environment
                 if let focusedField, focusedField.metric == .time, let stopwatchStore {
                     ToolbarItemGroup(placement: .keyboard) {
                         stopwatch(focusedField, store: stopwatchStore)
@@ -126,6 +134,22 @@ struct NumberInsertView: View {
                 if let oldField {
                     showStoredValue(oldField)
                 }
+            }
+            // The plate calculator follows the focused weight field, also while the user types
+            .onChange(of: plateCalculatorTarget, initial: true) { _, target in
+                guard let plateCalculator else { return }
+                if let target {
+                    plateCalculator.focus(target)
+                } else {
+                    plateCalculator.unfocus(exercise: workoutExercise.persistentModelID)
+                }
+            }
+            .onChange(of: plateCalculator?.applied) { _, applied in
+                guard let applied, applied.target.exercise == workoutExercise.persistentModelID,
+                      focusedField == Field(metric: .weights, set: applied.target.set),
+                      workoutExercise.tracks(.weights), applied.target.set < workoutExercise.entryCount else { return }
+                workoutExercise.setValue(applied.kilograms, of: .weights, at: applied.target.set)
+                showStoredValue(Field(metric: .weights, set: applied.target.set))
             }
             // The stopwatch is started right before the set, without looking at the phone any longer
             .sensoryFeedback(trigger: stopwatchEvent) { _, event in
@@ -384,6 +408,28 @@ struct NumberInsertView: View {
         guard secondsText.count <= 2 else { return nil }
         let seconds = (Int(secondsText) ?? 0) * (secondsText.count == 1 ? 10 : 1)
         return first * 60 + seconds
+    }
+
+    /// The focused weight field of a barbell exercise, for the plate calculator
+    private var plateCalculatorTarget: PlateCalculatorStore.Target? {
+        guard plateCalculator != nil, let focusedField, focusedField.metric == .weights, !workoutExercise.isGone,
+              focusedField.set < workoutExercise.entryCount, workoutExercise.usesBarbell else { return nil }
+        return PlateCalculatorStore.Target(
+            exercise: workoutExercise.persistentModelID,
+            set: focusedField.set,
+            kilograms: workoutExercise.value(of: .weights, at: focusedField.set)
+        )
+    }
+
+    /// Shows and hides the plate calculator above the keyboard
+    func plateCalculatorButton(_ store: PlateCalculatorStore) -> some View {
+        Button {
+            withAnimation(.snappy(duration: 0.2)) { store.isShown.toggle() }
+        } label: {
+            Label(store.isShown ? "Hide plates" : "Plates", systemImage: store.isShown ? "chevron.down.circle" : "circle.grid.cross")
+                .labelStyle(.titleAndIcon)
+        }
+        .accessibilityLabel(store.isShown ? "Hide plate calculator" : "Show plate calculator")
     }
 
     // Start at 0, pause and stop while running, resume and stop while paused.

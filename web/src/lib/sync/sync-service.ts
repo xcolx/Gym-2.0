@@ -18,6 +18,7 @@ import { ExerciseSync } from "./exercise-sync";
 import { pruneImages } from "./images";
 import { inTabLock, type SyncLock } from "./lock";
 import { logSync } from "./log";
+import { PlateSetSync } from "./plate-set-sync";
 import { pullReferenceData } from "./reference-data-sync";
 import { WorkoutSchemeSync } from "./scheme-sync";
 import { initialSyncStatus, type SyncStatus } from "./state";
@@ -57,6 +58,7 @@ export class SyncService {
   private readonly exerciseSync: ExerciseSync;
   private readonly schemeSync: WorkoutSchemeSync;
   private readonly workoutSync: WorkoutSync;
+  private readonly plateSetSync: PlateSetSync;
 
   private runningSync: Promise<void> | null = null;
   private syncAgain = false;
@@ -102,6 +104,7 @@ export class SyncService {
     this.exerciseSync = new ExerciseSync(this.context);
     this.schemeSync = new WorkoutSchemeSync(this.context);
     this.workoutSync = new WorkoutSync(this.context);
+    this.plateSetSync = new PlateSetSync(this.context);
   }
 
   /** Reads the dates of the last sync of this database */
@@ -396,14 +399,16 @@ export class SyncService {
       // Deletions first, so that the indexes of the workout exercises on the server match the local ones.
       // Exercises are deleted after the workouts and the schemes were pushed, the server keeps exercises that are part
       // of a workout or a scheme, e.g. one that was removed from a scheme right before it was deleted.
-      await pushDeletions(this.context, ["workoutExercise", "workout", "workoutScheme"]);
+      await pushDeletions(this.context, ["workoutExercise", "workout", "workoutScheme", "plateSet"]);
       await this.exerciseSync.push();
       await this.schemeSync.push();
       await pushDeletions(this.context, ["exercise"]);
       await this.schemeSync.pushPerformances();
       await this.workoutSync.push();
       // The ones recorded because they were deleted while they were being created
-      await pushDeletions(this.context, ["workoutExercise", "workout", "workoutScheme", "exercise"]);
+      // Before the settings, so that a selected set that was created offline has a server id
+      await this.plateSetSync.push();
+      await pushDeletions(this.context, ["workoutExercise", "workout", "workoutScheme", "exercise", "plateSet"]);
       this.ensureRunning();
       const rejectedSettings = await this.userSync.pushSettings();
       if (rejectedSettings) this.report(rejectedSettings);
@@ -424,6 +429,9 @@ export class SyncService {
         await this.schemeSync.pull();
         this.ensureRunning();
         await this.workoutSync.pull();
+        this.ensureRunning();
+        // Before the users, whose selected set refers to them
+        await this.plateSetSync.pull();
         this.ensureRunning();
         // The users after the chats, the members of new chats are loaded with them
         await this.chatSync.pull();
@@ -476,6 +484,7 @@ export class SyncService {
       (await this.db.exercises.toArray()).forEach(add);
       (await this.db.workoutSchemes.toArray()).forEach(add);
       (await this.db.workouts.toArray()).forEach(add);
+      (await this.db.plateSets.toArray()).forEach(add);
       this.setStatus((status) => {
         const kept = Object.entries(status.rejectedCreates).filter(([uuid]) => unsaved.has(uuid));
         if (kept.length === Object.keys(status.rejectedCreates).length) return status;

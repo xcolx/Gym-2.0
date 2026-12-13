@@ -11,6 +11,8 @@ import type {
   Message,
   Muscle,
   MuscleGroup,
+  Plate,
+  PlateSet,
   User,
   Workout,
   WorkoutExercise,
@@ -30,6 +32,8 @@ import type {
   MuscleGroupDTO,
   NewWorkout,
   NewWorkoutScheme,
+  PlateSetDTO,
+  PlateSetRequest,
   ProfileUpdate,
   UserDTO,
   WorkoutDTO,
@@ -482,6 +486,64 @@ export function profileUpdate(user: User): ProfileUpdate {
     distanceUnit: user.distanceUnit,
     // Missing in the rows stored before it was added
     trainingCycleDays: user.trainingCycleDays ?? null,
+  };
+}
+
+// MARK: - Plate sets
+
+/** Rounded to grams like on the server, so that a weight entered in pounds converts back to the same value */
+export function serverPlateWeight(kilograms: number): number {
+  return Math.round(kilograms * 1000) / 1000;
+}
+
+/** How many of every plate the server takes, one for each side at least (backend/app/schemas/plate_sets.py) */
+export const MIN_PLATE_COUNT = 2;
+export const MAX_PLATE_COUNT = 100;
+export const DEFAULT_PLATE_COUNT = 2;
+
+/** Heaviest first, each weight once (the first color wins), like the server stores them */
+export function sortedPlates(plates: readonly Plate[]): Plate[] {
+  const seen = new Set<number>();
+  return [...plates]
+    .sort((a, b) => b.weight - a.weight)
+    .filter((plate) => {
+      if (seen.has(plate.weight)) return false;
+      seen.add(plate.weight);
+      return true;
+    });
+}
+
+/** The set as the server sent it, keeping the local id of an existing row (`PlateSet(dto)` and `apply(_:)`) */
+export function plateSetFromDTO(dto: PlateSetDTO, existing?: PlateSet | null): PlateSet {
+  return {
+    id: existing?.id ?? newUUID(),
+    serverId: dto.id,
+    syncState: "synced",
+    clientUUID: existing?.clientUUID ?? lowercaseUUID(dto.clientUuid) ?? newUUID(),
+    name: dto.name,
+    deadweight: dto.deadweight,
+    plates: sortedPlates(
+      dto.plates.map((plate) => ({ color: plate.color, weight: plate.weight, count: plate.count ?? DEFAULT_PLATE_COUNT })),
+    ),
+    isPublic: dto.public,
+    createdAt: existing?.createdAt ?? new Date(),
+  };
+}
+
+/** Creates it with the client UUID (`newPlateSetRequest`) or replaces it (`updateRequest`) */
+export function plateSetRequest(plateSet: PlateSet, create: boolean): PlateSetRequest {
+  const plates = sortedPlates(
+    plateSet.plates.map((plate) => ({
+      color: plate.color.toUpperCase(),
+      weight: serverPlateWeight(plate.weight),
+      count: Math.min(Math.max(Math.round(plate.count ?? DEFAULT_PLATE_COUNT), MIN_PLATE_COUNT), MAX_PLATE_COUNT),
+    })),
+  ).filter((plate) => plate.weight > 0);
+  return {
+    ...(create ? { clientUuid: plateSet.clientUUID } : {}),
+    name: serverName(plateSet.name, "Barbell"),
+    deadweight: serverPlateWeight(plateSet.deadweight),
+    plates,
   };
 }
 

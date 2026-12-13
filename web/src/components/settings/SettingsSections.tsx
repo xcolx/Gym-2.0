@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Bell,
   CalendarSync,
+  CircleDot,
   ChevronRight,
   Code,
   Contrast,
@@ -37,7 +38,8 @@ import { DEFAULT_TRAINING_CYCLE_DAYS, MAX_TRAINING_CYCLE_DAYS, MIN_TRAINING_CYCL
 import { promptInstall, useInstallPrompt } from "@/lib/pwa/install-prompt";
 import { disablePush, enablePush, loadPushState, usePushState, type PushState } from "@/lib/pwa/push";
 import { setBodyweight, setDistanceUnit, setSchemeColor, setTrainingCycleDays, setWeightUnit } from "@/lib/repo/user";
-import { useUnpushedChangeCount, type UserSettingsValues } from "@/lib/repo/hooks";
+import { useCurrentPlateSet, useUnpushedChangeCount, type UserSettingsValues } from "@/lib/repo/hooks";
+import { DEFAULT_PLATE_SET_NAME } from "@/lib/domain/plate-calculator";
 import { APP_THEMES } from "@/lib/theme";
 import { useSyncProblems, useSyncState } from "@/lib/sync";
 import { useAppTheme } from "@/lib/use-app-theme";
@@ -46,6 +48,7 @@ import { UnitSystem, type User } from "@/types/models";
 
 export const ACCOUNT_ROUTE = "/settings/account";
 export const SYNC_ROUTE = "/settings/sync";
+export const PLATE_SETS_ROUTE = "/settings/plate-sets";
 const BLOCKED_USERS_ROUTE = "/settings/blocked-users";
 
 // MARK: - Account
@@ -74,7 +77,10 @@ export function AccountCard({ user }: { user: User }) {
 /** The training section of SettingsView.swift: the bodyweight and the units */
 export function TrainingSection({ settings }: { settings: UserSettingsValues }) {
   return (
-    <FormSection header="Training" footer="Your bodyweight is used as the weight of bodyweight exercises.">
+    <FormSection
+      header="Training"
+      footer="Your bodyweight is used as the weight of bodyweight exercises. The barbell is the bar and the plates the plate calculator loads."
+    >
       <BodyweightRow settings={settings} />
       <UnitRow
         title="Weight"
@@ -84,6 +90,7 @@ export function TrainingSection({ settings }: { settings: UserSettingsValues }) 
         value={settings.weightUnit}
         onChange={(unit) => void setWeightUnit(unit)}
       />
+      <PlateSetRow />
       <UnitRow
         title="Distance"
         icon={Ruler}
@@ -93,6 +100,18 @@ export function TrainingSection({ settings }: { settings: UserSettingsValues }) 
         onChange={(unit) => void setDistanceUnit(unit)}
       />
     </FormSection>
+  );
+}
+
+/** PlateSetLink of PlateSetsView.swift: the bar and plates of the plate calculator */
+function PlateSetRow() {
+  const plateSet = useCurrentPlateSet();
+  return (
+    <LinkRow
+      href={PLATE_SETS_ROUTE}
+      label={<SettingsLabel icon={CircleDot} title="Barbell" />}
+      value={plateSet === undefined ? "" : (plateSet?.name ?? DEFAULT_PLATE_SET_NAME)}
+    />
   );
 }
 

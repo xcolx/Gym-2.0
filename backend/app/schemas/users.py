@@ -46,6 +46,12 @@ class UpdateUserRequest(BaseModel):
         f"{DEFAULT_TRAINING_CYCLE_DAYS} for new users.",
         examples=[3]
     )
+    plate_set_id: int | None = Field(
+        None,
+        description="The plate set of the plate calculator (GET /v1/plate-sets): a public set or one of the user's. "
+        "null for the default, the first public set.",
+        examples=[1]
+    )
     language: str | None = Field(
         None,
         pattern=r"^[a-z]{2}$",
@@ -208,6 +214,11 @@ class UserResponse(BaseModel):
         description="The number of days in which the user trains every muscle once. The apps show the muscles "
         f"trained in these days on Home. Between {MIN_TRAINING_CYCLE_DAYS} and {MAX_TRAINING_CYCLE_DAYS}.",
         examples=[3]
+    )
+    plate_set_id: int | None = Field( # only if requested user is current user
+        None,
+        description="The plate set of the plate calculator, null for the default (the first public set).",
+        examples=[1]
     )
     language: str | None = Field( # only if requested user is friend of / or current user
         None,

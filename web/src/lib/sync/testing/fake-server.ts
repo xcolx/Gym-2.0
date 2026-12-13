@@ -11,6 +11,8 @@ import type {
   MessageDTO,
   NewWorkout,
   NewWorkoutScheme,
+  PlateSetDTO,
+  PlateSetRequest,
   ProfileUpdate,
   UserDTO,
   WorkoutDTO,
@@ -44,6 +46,8 @@ export class FakeServer {
   /** The likes (true) and dislikes (false) of the user by exercise id */
   likes = new Map<number, boolean>();
   schemes = new Map<number, WorkoutSchemeDTO>();
+  /** Empty like on a server from before the plate sets, see `addPublicPlateSet()` */
+  plateSets = new Map<number, PlateSetDTO>();
   chats = new Map<number, ChatDTO>();
   /** Sent with every pull of the chats if set, like the servers since push notifications */
   mutedChatIds: number[] | undefined;
@@ -72,6 +76,24 @@ export class FakeServer {
   friends: UserDTO[] = [];
   blocked: UserDTO[] = [];
   otherUsers = new Map<number, UserDTO>();
+
+  /** A public plate set, like the ones of the migration V10__add_plate_sets.sql */
+  addPublicPlateSet(name = "Olympic Men's Barbell", deadweight = 20): PlateSetDTO {
+    const dto: PlateSetDTO = {
+      id: this.id(),
+      clientUuid: null,
+      name,
+      deadweight,
+      plates: [
+        { color: "#E31B23", weight: 25, count: 2 },
+        { color: "#0066CC", weight: 20, count: 2 },
+        { color: "#FFFFFF", weight: 5, count: 2 },
+      ],
+      public: true,
+    };
+    this.plateSets.set(dto.id, dto);
+    return dto;
+  }
 
   constructor() {
     this.addExercise({ name: "Bench Press", verified: true });
@@ -432,6 +454,39 @@ export class FakeServer {
       }),
     },
 
+    plateSets: {
+      all: vi.fn(async () => ({
+        plateSets: clone([...this.plateSets.values()].sort((a, b) => Number(b.public) - Number(a.public) || a.id - b.id)),
+      })),
+      create: vi.fn(async (request: PlateSetRequest) => {
+        const existing = [...this.plateSets.values()].find((entry) => entry.clientUuid === request.clientUuid);
+        if (existing) return clone(existing);
+        const dto: PlateSetDTO = {
+          id: this.id(),
+          clientUuid: request.clientUuid ?? null,
+          name: request.name,
+          deadweight: request.deadweight,
+          plates: clone(request.plates),
+          public: false,
+        };
+        this.plateSets.set(dto.id, dto);
+        return clone(dto);
+      }),
+      update: vi.fn(async (id: number, request: PlateSetRequest) => {
+        const plateSet = this.plateSets.get(id);
+        if (!plateSet || plateSet.public) throw notFound("PlateSetNotFoundError");
+        Object.assign(plateSet, { name: request.name, deadweight: request.deadweight, plates: clone(request.plates) });
+        return clone(plateSet);
+      }),
+      delete: vi.fn(async (id: number) => {
+        const plateSet = this.plateSets.get(id);
+        if (!plateSet || plateSet.public) throw notFound("PlateSetNotFoundError");
+        this.plateSets.delete(id);
+        // Like the foreign key of the backend (ON DELETE SET NULL)
+        if (this.me.plateSetId === id) this.me = { ...this.me, plateSetId: null };
+      }),
+    },
+
     users: {
       me: vi.fn(async () => clone(this.me)),
       user: vi.fn(async (id: number) => {
@@ -440,6 +495,7 @@ export class FakeServer {
         return clone(user);
       }),
       updateProfile: vi.fn(async (update: ProfileUpdate) => {
+        if (update.plateSetId !== undefined && !this.plateSets.has(update.plateSetId)) throw notFound("PlateSetNotFoundError");
         this.me = { ...this.me, ...Object.fromEntries(Object.entries(update).filter(([, value]) => value !== null)) };
         return { success: true, message: "Updated" };
       }),

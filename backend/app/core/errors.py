@@ -35,6 +35,10 @@ class WorkoutSchemeNotFoundError(AppException):
     pass
 
 
+class PlateSetNotFoundError(AppException):
+    pass
+
+
 class UserAlreadyExistsError(AppException):
     """Raised during registration if the email is already taken."""
     pass

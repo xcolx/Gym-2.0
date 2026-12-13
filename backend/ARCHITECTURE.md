@@ -94,6 +94,18 @@ and `GET /v1/exercises/delta` both return `likes`, the complete list of the user
 short. So the table needs no timestamps or soft deletes for the delta, and the clients treat every exercise that isn't
 in the list as neutral.
 
+## Plate sets
+
+`plate_sets` holds the bars and plates of the plate calculator: `name`, `deadweight` (the empty bar) and `plates`, a
+JSONB array of `{color, weight, count}` (hex color, kilograms, how many there are for both sides together: 2 to 100,
+2 if a request leaves it out), heaviest first and each weight once. The apps put at most half of every plate on each
+side. A public set has no `user_id` (`plate_sets_owner_check`), the migration V10 adds "Olympic Men's Barbell" (20 kg
+bar) and "Olympic Women's Barbell" (15 kg), with 2 of every plate. Users can't create public sets, only up to 20 own ones (`POST /v1/plate-sets`, idempotent by
+`client_uuid`), which they replace with `PUT` and delete with `DELETE /v1/plate-sets/{id}`. `GET /v1/plate-sets` returns
+the public sets first, then the user's own, always all of them: there is no delta, the list is short. The selected set
+is `user.plate_set_id`, set with `PATCH /v1/users/me` (a public set or an own one, null for the default, the first public
+set) and set to NULL when the set is deleted. It's only returned for the current user, and included in the takeout.
+
 ## Push notifications
 
 Sent to the iOS app through APNs and to browsers through Web Push. The keys are in the settings (`APNS_*`, `VAPID_*`,

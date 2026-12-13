@@ -15,7 +15,7 @@ import {
 } from "@/lib/domain/set-input";
 import { formatStopwatch, isStopwatchRunning, stopwatchElapsed } from "@/lib/domain/stopwatch";
 import { entryCount, trackedMetrics, valueOf } from "@/lib/domain/workout-exercise";
-import { useUserSettings } from "@/lib/repo/hooks";
+import { useUserSettings, useUsesBarbell } from "@/lib/repo/hooks";
 import { UnitSystem, type LocalId, type SetMetric, type WorkoutExercise } from "@/types/models";
 import { storedSetActions, type SetActions } from "@/components/workout/set-actions";
 import { useNow } from "@/lib/use-now";
@@ -27,6 +27,8 @@ import {
   useStopwatch,
   type StopwatchKey,
 } from "@/components/workout/stopwatch-store";
+import { PlateCalculatorPanel } from "@/components/workout/PlateCalculator";
+import { setPlateCalculatorShown, usePlateCalculatorShown } from "@/components/workout/plate-calculator-store";
 
 interface Field {
   metric: SetMetric;
@@ -78,6 +80,9 @@ export function SetTable({
     distanceUnit: settings?.distanceUnit ?? UnitSystem.metric,
   };
   const [draft, setDraft] = useState<Draft | null>(null);
+  // The plate calculator, only in the workout in progress like the stopwatch
+  const usesBarbell = useUsesBarbell(stopwatchWorkoutId ? workoutExercise.exerciseId : null);
+  const platesShown = usePlateCalculatorShown();
 
   const count = entryCount(workoutExercise);
   const metrics = trackedMetrics(workoutExercise);
@@ -200,6 +205,27 @@ export function SetTable({
         <KeyboardAccessory>
           <AccessoryButton aria-label="Change the sign" className="text-title2" onClick={() => textChanged(active, toggleSign(active.text))}>
             ±
+          </AccessoryButton>
+        </KeyboardAccessory>
+      )}
+      {active?.metric === "weights" && stopwatchWorkoutId && usesBarbell && (
+        <KeyboardAccessory
+          above={
+            platesShown && (
+              <PlateCalculatorPanel
+                kilograms={stored(active)}
+                unit={units.weightUnit}
+                onUse={(kilograms) => {
+                  actions.setValue(workoutExercise.id, "weights", active.entryIndex, kilograms);
+                  setDraft({ ...active, text: displaySetInput(kilograms, "weights", units) });
+                }}
+              />
+            )
+          }
+        >
+          <span className="flex-1" />
+          <AccessoryButton aria-expanded={platesShown} onClick={() => setPlateCalculatorShown(!platesShown)}>
+            {platesShown ? "Hide plates" : "Plates"}
           </AccessoryButton>
         </KeyboardAccessory>
       )}

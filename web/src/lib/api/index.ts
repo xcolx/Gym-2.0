@@ -6,6 +6,7 @@ export * from "./mapping";
 export { exerciseApi } from "./services/exercises";
 export { workoutApi } from "./services/workouts";
 export { workoutSchemeApi } from "./services/workout-schemes";
+export { plateSetApi } from "./services/plate-sets";
 export { userApi, friendApi } from "./services/users";
 export { chatApi } from "./services/chat";
 export { reportApi } from "./services/reports";

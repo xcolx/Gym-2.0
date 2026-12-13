@@ -69,6 +69,11 @@ export interface User {
    * stored before it was added, `useUserSettings()` uses DEFAULT_TRAINING_CYCLE_DAYS until the next pull sets it.
    */
   trainingCycleDays?: number | null;
+  /**
+   * Local id of the plate set of the plate calculator, null (or missing in the rows stored before it was added) for the
+   * default, the first public set. Can be changed offline, also to a set that isn't pushed yet.
+   */
+  plateSetId?: LocalId | null;
 
   isCurrentUser: boolean;
   isFriend: boolean;
@@ -199,6 +204,38 @@ export interface WorkoutScheme {
   name: string;
   /** When a workout based on this scheme was last started. */
   lastPerformed: Date | null;
+}
+
+// MARK: - Plate sets, primary key: id
+
+/** One plate of a plate set */
+export interface Plate {
+  /** Hex code like "#E31B23" */
+  color: string;
+  /** In kilograms */
+  weight: number;
+  /** How many there are for both sides of the bar together, 2 to 100. Each side gets at most half of them. */
+  count: number;
+}
+
+/**
+ * A barbell of the plate calculator with the plates that can be loaded onto it. The public sets come from the server
+ * and can't be changed, the user's own can be created, updated and deleted offline.
+ */
+export interface PlateSet {
+  id: LocalId;
+  serverId: number | null;
+  syncState: SyncState;
+  clientUUID: UUID;
+
+  name: string;
+  /** The weight of the empty bar, in kilograms */
+  deadweight: number;
+  /** Heaviest first */
+  plates: Plate[];
+  isPublic: boolean;
+  /** The own sets are listed in the order they were created */
+  createdAt: Date;
 }
 
 /** An exercise of a scheme. Has no sync state of its own: the complete list is pushed with the scheme. */

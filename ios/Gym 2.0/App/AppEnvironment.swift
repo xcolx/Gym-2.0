@@ -19,6 +19,7 @@ final class AppEnvironment {
     let exerciseService: ExerciseService
     let workoutService: WorkoutService
     let workoutSchemeService: WorkoutSchemeService
+    let plateSetService: PlateSetService
     let friendService: FriendService
     let chatService: ChatService
     let reportService: ReportService
@@ -38,12 +39,13 @@ final class AppEnvironment {
         exerciseService = ExerciseService(api: api)
         workoutService = WorkoutService(api: api)
         workoutSchemeService = WorkoutSchemeService(api: api)
+        plateSetService = PlateSetService(api: api)
         chatService = ChatService(api: api)
         reportService = ReportService(api: api)
         aiService = AIService(api: api)
         imageService = ImageService(api: api)
         legacyImportService = LegacyImportService(exerciseService: exerciseService, workoutService: workoutService, workoutSchemeService: workoutSchemeService)
-        syncService = SyncService(context: context, authService: authService, exerciseService: exerciseService, workoutService: workoutService, workoutSchemeService: workoutSchemeService, chatService: chatService, userService: userService, friendService: friendService, imageService: imageService)
+        syncService = SyncService(context: context, authService: authService, exerciseService: exerciseService, workoutService: workoutService, workoutSchemeService: workoutSchemeService, plateSetService: plateSetService, chatService: chatService, userService: userService, friendService: friendService, imageService: imageService)
         pushService = PushService(api: api, authService: authService)
         pushService.onNotification = { [syncService] in await syncService.syncChats() }
     }

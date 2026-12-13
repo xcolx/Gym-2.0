@@ -8,9 +8,11 @@ import { useMemo } from "react";
 import { getMeta, useDb, type GymDB } from "@/lib/db";
 import { unitOrMetric } from "@/lib/domain/units";
 import { DEFAULT_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
+import { currentPlateSet, sortPlateSets } from "@/lib/domain/plate-calculator";
 import { sortMessages } from "@/lib/domain/chat";
 import type {
   ChatWithMembers,
+  PlateSet,
   Equipment,
   Exercise,
   LocalId,
@@ -185,6 +187,37 @@ export function useUserSettings(): UserSettingsValues | undefined {
       isAvailable: user !== null,
     };
   }, [user]);
+}
+
+// MARK: - Plate sets
+
+/** Whether the exercise is done with a barbell, which the plate calculator is for (`WorkoutExercise.usesBarbell`) */
+export function useUsesBarbell(exerciseId: LocalId | null | undefined): boolean {
+  return (
+    useDbQuery(
+      async (db) => {
+        const exercise = exerciseId ? await db.exercises.get(exerciseId) : undefined;
+        const equipment = exercise ? await db.equipment.get(exercise.equipmentId) : undefined;
+        return equipment?.name === "Barbell";
+      },
+      [exerciseId],
+    ) ?? false
+  );
+}
+
+/** The public plate sets first, then the own ones in the order they were created */
+export function usePlateSets(): PlateSet[] | undefined {
+  return useDbQuery(async (db) => sortPlateSets(await db.plateSets.toArray()));
+}
+
+/** The plate set of the plate calculator: the selected one or the default, null before the first sync loaded them */
+export function useCurrentPlateSet(): PlateSet | null | undefined {
+  const plateSets = usePlateSets();
+  const user = useCurrentUser();
+  return useMemo(() => {
+    if (plateSets === undefined || user === undefined) return undefined;
+    return currentPlateSet(plateSets, user?.plateSetId);
+  }, [plateSets, user]);
 }
 
 /** All users the app knows (current user, friends, blocked users, chat members) by server id */

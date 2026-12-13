@@ -65,11 +65,12 @@ struct SettingsView: View {
         Section {
             BodyweightRow()
             unitPicker("Weight", systemImage: "scalemass", metric: "kg", imperial: "lbs", selection: Binding(get: { userSettings.weightUnit }, set: { userSettings.setWeightUnit($0) }))
+            PlateSetLink()
             unitPicker("Distance", systemImage: "ruler", metric: "m", imperial: "ft", selection: Binding(get: { userSettings.distanceUnit }, set: { userSettings.setDistanceUnit($0) }))
         } header: {
             Text("Training")
         } footer: {
-            Text("Your bodyweight is used as the weight of bodyweight exercises.")
+            Text("Your bodyweight is used as the weight of bodyweight exercises. The barbell is the bar and the plates the plate calculator loads.")
         }
     }
 

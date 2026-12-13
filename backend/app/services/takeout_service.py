@@ -6,10 +6,12 @@ from typing import IO, Any
 
 from sqlalchemy.orm import Session
 
+import app.db.queries.plate_sets as plate_set_crud
 import app.db.queries.takeout as crud
 from app.core import nudity_filter
 from app.core.errors import ImageNotFoundError
 from app.db.models import User
+from app.schemas.plate_sets import DEFAULT_PLATE_COUNT
 from app.services import image_service
 from app.util.time import to_iso
 
@@ -46,6 +48,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
     likes = crud.get_exercise_likes(db, user.id)
     workouts = crud.get_workouts(db, user.id)
     schemes = crud.get_workout_schemes(db, user.id)
+    plate_sets = plate_set_crud.get_plate_sets_of_user(db, user.id)
     memberships = crud.get_chat_memberships(db, user.id)
     members = crud.get_chat_members(db, [chat.id for _, chat in memberships])
     conversations = crud.get_ai_conversations(db, user.id)
@@ -98,6 +101,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             "weight_unit": user.weight_unit,
             "distance_unit": user.distance_unit,
             "training_cycle_days": user.training_cycle_days,
+            "plate_set_id": user.plate_set_id,
             "language": user.language,
             "uses_ios": user.uses_ios,
             "uses_web": user.uses_web,
@@ -266,6 +270,24 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 ],
             }
             for workout in workouts
+        ],
+        "plate_sets": [
+            {
+                "id": plate_set.id,
+                "name": plate_set.name,
+                "deadweight": float(plate_set.deadweight),
+                "plates": [
+                    {
+                        "color": plate["color"],
+                        "weight": float(plate["weight"]),
+                        "count": int(plate.get("count", DEFAULT_PLATE_COUNT)),
+                    }
+                    for plate in plate_set.plates
+                ],
+                "created_at": _iso(plate_set.created_at),
+                "updated_at": _iso(plate_set.updated_at),
+            }
+            for plate_set in plate_sets
         ],
         "workout_schemes": [
             {
