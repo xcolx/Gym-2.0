@@ -51,6 +51,9 @@ services:
       ENVIRONMENT: development
       MAILSERVER_URL: http://mailserver:5003
       IMAGE_STORAGE_PATH: /data/images
+      # Empty: no push notifications are queued (see infra/README.md, Push notifications to try them locally)
+      APNS_PRIVATE_KEY: ${APNS_PRIVATE_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
     networks:
       - default
       - mail
@@ -74,6 +77,20 @@ services:
       IMAGE_STORAGE_PATH: /data/images
     volumes:
       - images:/data/images
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+
+  # Sends the push notifications, idles without keys
+  push-worker:
+    build:
+      dockerfile: infra/backend.Dockerfile
+    command: ["python", "-m", "app.jobs.push"]
+    environment:
+      DATABASE_URL: postgresql://admin:dev_password@db:5432/gym2_db
+      ENVIRONMENT: development
+      APNS_PRIVATE_KEY: ${APNS_PRIVATE_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
     depends_on:
       flyway:
         condition: service_completed_successfully

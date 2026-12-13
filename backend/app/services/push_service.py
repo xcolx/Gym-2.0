@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
@@ -178,11 +179,12 @@ def record_outcome(db: Session, notification: PushOutbox, outcome: Outcome) -> N
     db.flush()
 
 
-def deliver_due(db: Session, senders: Senders, limit: int = 50) -> int:
+def deliver_due(db: Session, senders: Senders, limit: int = 50, stop: Callable[[], bool] | None = None) -> int:
     """
     Sends up to limit notifications that are due and records what came of each. Commits the claim before sending, so the
     rows aren't locked while the requests run (a logout deletes the subscription meanwhile), and every outcome on its
-    own. Returns how many were taken, so the worker knows whether more may be waiting.
+    own. Once stop() is true no more are sent, the rest are due again when their lease is over. Returns how many were
+    taken, so the worker knows whether more may be waiting.
     """
     claimed = crud.claim_due(db, limit, CLAIM_LEASE)
     # Detached, so the commits don't expire them: a row deleted meanwhile couldn't be loaded again
@@ -192,6 +194,8 @@ def deliver_due(db: Session, senders: Senders, limit: int = 50) -> int:
             db.expunge(subscription)
     db.commit()
     for notification, subscription in claimed:
+        if stop is not None and stop():
+            break
         outcome = send(senders, subscription, notification.payload)
         record_outcome(db, notification, outcome)
         db.commit()

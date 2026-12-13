@@ -26,6 +26,7 @@ The production stack consists of these services:
 | `db` | PostgreSQL, data in `/data/postgres` |
 | `flyway` | Applies the migrations of [backend/db/migrations](../backend/db/migrations) before the backend starts |
 | `maintenance` | Removes old data every day at 01:00 UTC (`python -m app.jobs.prune`) |
+| `push-worker` | Sends the queued push notifications to APNs and the browsers' push services (`python -m app.jobs.push`) |
 | `mailserver` | Sends the emails, reachable only from the backend's internal network |
 | `backup` | Dumps the database and sends it and the images offsite every night at 03:00 UTC |
 
@@ -82,6 +83,10 @@ key, which never goes into the repository:
   # private key, VAPID_PRIVATE_KEY
   openssl ec -in vapid_private.pem -outform DER | tail -c +8 | head -c 32 | base64 | tr '/+' '_-' | tr -d '=\n'
   ```
+
+The backend queues the notifications and `push-worker` sends them; both need the keys, a platform without its key
+gets no notifications. To try them locally, put both keys into a `.env` next to `docker-compose.yml`: the iOS app run
+from Xcode registers for the APNs sandbox, which the same key works for.
 
 ## Releases
 

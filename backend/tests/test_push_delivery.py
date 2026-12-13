@@ -1,15 +1,12 @@
-import base64
 import json
 import time
-from collections.abc import Callable
 from datetime import timedelta
 
 import http_ece
 import httpx
 import jwt
 import pytest
-from conftest import login, make_friends, new_client, run_sql
-from cryptography.hazmat.primitives import serialization
+from conftest import FakeService, b64url, login, make_friends, new_client, p8_body, public_point, run_sql
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
 from app.core.config import settings
@@ -22,64 +19,6 @@ APNS_TOKEN = "ab" * 32
 ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc:def"
 PAYLOAD = {"kind": "message", "title": "alice", "body": "Training at 6?", "badge": 2, "thread": "chat-5",
            "chat_id": 5, "message_id": 17, "user_id": 3}
-
-
-def b64url(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
-
-
-def p8_body(key) -> str:
-    """The key like APNS_PRIVATE_KEY: the lines of the .p8 file without BEGIN and END, joined."""
-    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-    return "".join(line for line in pem.decode().splitlines() if "-----" not in line)
-
-
-def public_point(key) -> bytes:
-    return key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
-
-
-@pytest.fixture
-def apns_key(monkeypatch):
-    key = ec.generate_private_key(ec.SECP256R1())
-    monkeypatch.setattr(settings, "APNS_PRIVATE_KEY", p8_body(key))
-    return key
-
-
-@pytest.fixture
-def vapid_key(monkeypatch):
-    key = ec.generate_private_key(ec.SECP256R1())
-    monkeypatch.setattr(settings, "VAPID_PRIVATE_KEY", b64url(key.private_numbers().private_value.to_bytes(32, "big")))
-    monkeypatch.setattr(settings, "VAPID_PUBLIC_KEY", b64url(public_point(key)))
-    return key
-
-
-@pytest.fixture
-def browser():
-    """The keys of a browser's subscription: its private key decrypts what is sent to it."""
-    key = ec.generate_private_key(ec.SECP256R1())
-    auth = b"0123456789abcdef"
-    return key, b64url(public_point(key)), b64url(auth), auth
-
-
-class FakeService:
-    """An HTTP transport that records the requests and answers with respond(request)."""
-
-    def __init__(self):
-        self.requests: list[httpx.Request] = []
-        self.respond: Callable[[httpx.Request], httpx.Response] = lambda request: httpx.Response(200)
-
-    def answer(self, status: int, body: dict | str | None = None) -> None:
-        def respond(request):
-            if isinstance(body, dict):
-                return httpx.Response(status, json=body)
-            return httpx.Response(status, text=body or "")
-        self.respond = respond
-
-    def client(self) -> httpx.Client:
-        def handler(request: httpx.Request) -> httpx.Response:
-            self.requests.append(request)
-            return self.respond(request)
-        return httpx.Client(transport=httpx.MockTransport(handler))
 
 
 class Clock:

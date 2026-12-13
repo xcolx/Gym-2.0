@@ -178,6 +178,30 @@ services:
         condition: service_completed_successfully
     logging: *default-logging
 
+  # Sends the push notifications the backend queues (backend/app/jobs/push.py) to APNs and the browsers' push services,
+  # right after they are committed (NOTIFY push_outbox). Same image as the backend, no published port. Needs the way out
+  # to the internet of the default network. The backend needs the keys too: it only queues for platforms with a key.
+  push-worker:
+    build:
+      context: .
+      dockerfile: infra/backend.Dockerfile
+    command: ["python", "-m", "app.jobs.push"]
+    restart: unless-stopped
+    # Lets it finish the notification being sent, a request takes at most 10 s
+    stop_grace_period: 15s
+    environment:
+      ENVIRONMENT: production
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in .env}
+      DATABASE_URL: postgresql://gym2:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@db:5432/gym2_db
+      APNS_PRIVATE_KEY: ${APNS_PRIVATE_KEY:?APNS_PRIVATE_KEY must be set in .env}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY must be set in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+      flyway:
+        condition: service_completed_successfully
+    logging: *default-logging
+
   # Only reachable by the backend (network mail), no published port
   mailserver:
     build:

@@ -142,3 +142,11 @@ def delete_subscription(db: Session, subscription_id: int) -> None:
 
 def reschedule(db: Session, outbox_id: int, delay: timedelta) -> None:
     db.execute(update(PushOutbox).where(PushOutbox.id == outbox_id).values(next_attempt_at=func.now() + delay))
+
+
+def seconds_until_next_due(db: Session) -> float | None:
+    """How long until the next notification is due (0 or less if one is due now), None if none is waiting."""
+    seconds = db.execute(
+        select(func.extract("epoch", func.min(PushOutbox.next_attempt_at) - func.now()))
+    ).scalar_one_or_none()
+    return float(seconds) if seconds is not None else None
