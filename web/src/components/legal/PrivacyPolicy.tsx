@@ -68,7 +68,8 @@ export function PrivacyPolicy() {
             and the new email address until you confirm it.
           </li>
           <li>
-            Your profile image, bodyweight, app color, weight and distance units and language, if you set them.
+            Your profile image, bodyweight, app color, weight and distance units and language, if you set them, and
+            which push notifications you want and whether your friends are told when you work out (Settings).
           </li>
           <li>
             Technical account data: when the account was created, the last login, the number of failed logins (to
@@ -125,7 +126,8 @@ export function PrivacyPolicy() {
         <H3>Push notifications</H3>
         <p>
           Only if you allow notifications on a device: we notify you of new chat messages, friend requests, accepted
-          friend requests and groups you are added to. For this we store, for each device:
+          friend requests, groups you are added to and friends who are working out, unless you turn a kind off in
+          Settings → Notifications. For this we store, for each device:
         </p>
         <List>
           <li>
@@ -134,6 +136,9 @@ export function PrivacyPolicy() {
             keys that encrypt the notifications for it.
           </li>
           <li>Which login session it belongs to, when it was registered and when the app last registered it again.</li>
+          <li>
+            The time zone of the device (e.g. Europe/Zurich), stored with your account, so we know when your day starts.
+          </li>
         </List>
         <p>
           A notification contains the name of the sender or the group, the beginning of the message (up to 200
@@ -141,6 +146,14 @@ export function PrivacyPolicy() {
           messages. It is stored on our server until it is delivered, for 24 hours at most. We also store which chats
           you muted, whose messages send no notifications, and when a friend request last notified its receiver, so the
           same person&apos;s requests notify you at most once an hour.
+        </p>
+        <p>
+          <b>Friends who are working out</b>: when a workout of yours has been in progress for 5 minutes, your friends
+          get a notification with your username that you are working out, nothing about the workout itself. You can
+          turn this off in Settings → Privacy and data. A friend only gets it if they haven&apos;t turned it off, if
+          they haven&apos;t started a workout that day themselves (we check this on our server, you don&apos;t learn
+          it), at most once a day for each friend and of at most 3 friends a day. For these limits we store which
+          friend&apos;s workout notified whom on which day. Users you blocked or who blocked you aren&apos;t notified.
         </p>
 
         <H3>Gym-AI conversations</H3>
@@ -218,7 +231,8 @@ export function PrivacyPolicy() {
             image and app color.
           </li>
           <li>
-            <b>Your friends</b> additionally see your language.
+            <b>Your friends</b> additionally see your language and, unless you turn it off, get a notification when
+            you have been working out for 5 minutes (see section 2, Push notifications).
           </li>
           <li>
             <b>Members of a chat</b> see the messages, photos and positions sent in it and who is a member. <b>Public groups</b>{" "}
@@ -375,7 +389,7 @@ export function PrivacyPolicy() {
             turn notifications off for it, when the push service reports that it no longer exists, and when the app
             hasn&apos;t registered it again for 60 days. A notification is deleted once it is delivered, and after 24
             hours if it couldn&apos;t be. When a friend request last notified someone is deleted the night after the
-            hour is over.
+            hour is over, which friend&apos;s workout notified whom after 2 days.
           </li>
           <li>
             <b>Server logs</b>: deleted automatically after 15 days at the latest.

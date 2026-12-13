@@ -110,7 +110,7 @@ extension GlobalStateTests {
             #expect(exercise.likePending)
         }
 
-        @Test func migratesAV5StoreToV6AndAddsThePlateSets() throws {
+        @Test func migratesAV5StoreToV6AndAddsThePlateSetsAndNotificationPreferences() throws {
             defer { cleanUp() }
             try create(VersionedSchemaV5.self) { context in
                 let user = VersionedSchemaV5.User(serverId: 1, username: "colin", profileImageUrl: "", profileIconUrl: "")
@@ -123,9 +123,13 @@ extension GlobalStateTests {
             let context = container.mainContext
             let user = try #require(try context.fetchAll(User.self).first)
             #expect(user.trainingCycleDays == 5)
-            // added in V6, the first sync loads the sets
+            // added in V6, the first sync loads the sets and the preferences (shown as on until then)
             #expect(user.plateSet == nil)
             #expect(try context.fetchAll(PlateSet.self).isEmpty)
+            #expect(user.notifyFriendRequests == nil)
+            #expect(user.notifyMessages == nil)
+            #expect(user.notifyFriendWorkouts == nil)
+            #expect(user.shareWorkouts == nil)
 
             let plateSet = PlateSet(name: "Garage", deadweight: 15)
             plateSet.plates = [Plate(color: "#FF0000", weight: 5), Plate(color: "#00FF00", weight: 10)]

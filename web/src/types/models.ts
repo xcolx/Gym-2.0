@@ -74,6 +74,15 @@ export interface User {
    * default, the first public set. Can be changed offline, also to a set that isn't pushed yet.
    */
   plateSetId?: LocalId | null;
+  /**
+   * Which push notifications the user gets (friend requests and their acceptance; chat messages and being added to a
+   * group; friends who are working out) and whether the friends are told when the user works out. Can be changed
+   * offline. Null (or missing in the rows stored before they were added) until the server sent them, on then.
+   */
+  notifyFriendRequests?: boolean | null;
+  notifyMessages?: boolean | null;
+  notifyFriendWorkouts?: boolean | null;
+  shareWorkouts?: boolean | null;
 
   isCurrentUser: boolean;
   isFriend: boolean;

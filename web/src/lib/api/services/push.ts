@@ -8,6 +8,8 @@ export interface WebPushSubscriptionRequest {
   endpoint: string;
   /** The keys of `PushSubscription.toJSON()`, base64url */
   keys: { p256dh: string; auth: string };
+  /** The IANA time zone of the browser, e.g. "Europe/Zurich": the user's "today" for the notifications of friends' workouts */
+  timezone?: string;
 }
 
 export const pushApi = {

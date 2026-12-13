@@ -1,8 +1,9 @@
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy.orm import Session
 
@@ -23,8 +24,11 @@ def register_subscription(db: Session, user: User, session: UserSession, payload
     Registers the device (APNs token) or browser (Web Push subscription) of the session for the push notifications of
     the user. The apps register on every start, which updates last_seen_at. A session is one device, so its other
     subscriptions are removed (e.g. an outdated token). A token or endpoint registered by another user before (a shared
-    device) moves to this user, without the notifications still waiting for the other user.
+    device) moves to this user, without the notifications still waiting for the other user. The time zone of the device
+    becomes the user's, for the user's "today" (see announce_workouts).
     """
+    if payload.timezone is not None:
+        user_crud.set_timezone(db, user.id, payload.timezone)
     if isinstance(payload, ApnsSubscriptionRequest):
         crud.delete_subscription_of_other_user(db, user.id, apns_token=payload.token, web_endpoint=None)
         subscription_id = crud.upsert_apns_subscription(db, user.id, session.id, payload.token, payload.sandbox)
@@ -47,7 +51,16 @@ def remove_subscriptions(db: Session, session: UserSession) -> None:
 # (Web Push, after the encryption), and the systems only show a few lines anyway.
 MAX_BODY_LENGTH = 200
 
-NotificationKind = Literal["message", "friend_request", "friend_accepted", "group_added"]
+NotificationKind = Literal["message", "friend_request", "friend_accepted", "group_added", "friend_workout"]
+
+# The preference (a column of NotificationPreferences) that turns a kind of notification off
+PREFERENCE_OF_KIND: dict[NotificationKind, str] = {
+    "message": "messages",
+    "group_added": "messages",
+    "friend_request": "friend_requests",
+    "friend_accepted": "friend_requests",
+    "friend_workout": "friend_workouts",
+}
 
 
 def _enabled_platforms() -> list[str]:
@@ -69,10 +82,15 @@ def _queue(db: Session, user_ids: list[int], kind: NotificationKind, title: str,
     Queues a notification for every device of the users, sent by the push worker once the transaction is committed.
     The payload is the same for APNs and Web Push, the sender turns it into theirs: kind, title and body to show, badge
     (the user's unread messages), thread (notifications of the same thread are grouped and a newer one replaces an older
-    one on the web) and data for the app to open the right screen (chat_id, user_id).
+    one on the web) and data for the app to open the right screen (chat_id, user_id). Not for the users who turned the
+    kind off (PREFERENCE_OF_KIND).
     """
     platforms = _enabled_platforms()
     if not platforms or not user_ids:
+        return
+    turned_off = user_crud.get_user_ids_with_preference_off(db, user_ids, PREFERENCE_OF_KIND[kind])
+    user_ids = [user_id for user_id in user_ids if user_id not in turned_off]
+    if not user_ids:
         return
 
     badges = crud.get_unread_counts(db, user_ids)
@@ -127,6 +145,79 @@ def notify_added_to_group(db: Session, adder: User, chat: Chat, member_ids: list
     """Tells the users that the adder added them to the group chat."""
     _queue(db, member_ids, "group_added", chat.name or "Group", f"{adder.user_name} added you to the group.",
            chat_id=chat.id, user_id=adder.id)
+
+
+# A workout tells the friends once it is in progress this long, so one that is started and cancelled right away doesn't
+FRIEND_WORKOUT_DELAY = timedelta(minutes=5)
+# Workouts that started longer ago aren't announced anymore: one that is continued later, or synced only hours later
+FRIEND_WORKOUT_MAX_AGE = timedelta(hours=3)
+# A recipient gets at most this many of the notifications a day (in the recipient's time zone), one per friend
+MAX_FRIEND_WORKOUT_NOTICES_PER_DAY = 3
+FRIEND_WORKOUT_BODY = "Perfect timing to get your own workout in today. Let's go!"
+# The time zone of the users whose apps didn't send one yet, like the default of user.timezone
+DEFAULT_TIMEZONE = "Europe/Zurich"
+
+
+def local_day(now: datetime, timezone: str) -> tuple[date, datetime]:
+    """The day in the time zone at the time now, and when it started. An unknown time zone counts as DEFAULT_TIMEZONE."""
+    try:
+        zone = ZoneInfo(timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        zone = ZoneInfo(DEFAULT_TIMEZONE)
+    local = now.astimezone(zone)
+    return local.date(), local.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def announce_workouts(db: Session, limit: int = 50) -> int:
+    """
+    Tells the friends of users who are working out (the push worker calls it): every workout that is in progress for
+    FRIEND_WORKOUT_DELAY is announced once, unless it was finished or deleted before. Returns how many workouts were
+    taken, so the worker knows whether more may be waiting, 0 while another worker announces.
+    """
+    if not crud.lock_announcements(db):
+        return 0
+    workouts = crud.claim_unannounced_workouts(db, FRIEND_WORKOUT_DELAY, limit)
+    now = datetime.now(UTC)
+    for _workout_id, user_id, started_at in workouts:
+        if started_at >= now - FRIEND_WORKOUT_MAX_AGE:
+            notify_friend_workout(db, user_id, now)
+    db.flush()
+    return len(workouts)
+
+
+def notify_friend_workout(db: Session, user_id: int, now: datetime) -> None:
+    """
+    Tells the user's friends that the user is working out, if the user shares it (share_workouts): those who want to
+    know (friend_workouts), have a device, haven't started a workout today themselves (in their time zone, also one in
+    progress) and haven't been told of this friend today nor of MAX_FRIEND_WORKOUT_NOTICES_PER_DAY friends. Not those who
+    block the user or are blocked by them.
+    """
+    platforms = _enabled_platforms()
+    user = user_crud.get_user_by_id(db, user_id)
+    if not platforms or user is None:
+        return
+    privacy = user_crud.get_privacy_preferences(db, user.id)
+    if privacy is not None and not privacy.share_workouts:
+        return
+
+    friends = user_crud.get_friends_list(db, user.id)
+    friend_ids = [friend.id for friend in friends]
+    excluded = user_crud.get_block_partner_ids(db, user.id, friend_ids)
+    excluded |= user_crud.get_user_ids_with_preference_off(db, friend_ids, "friend_workouts")
+    reachable = crud.get_user_ids_with_subscriptions(db, friend_ids, platforms)
+    candidates = [friend for friend in friends if friend.id in reachable and friend.id not in excluded]
+
+    days = {friend.id: local_day(now, friend.timezone) for friend in candidates}
+    trained_today = crud.get_user_ids_with_workout_since(db, {i: start for i, (_, start) in days.items()})
+    recipient_ids = [
+        friend.id for friend in sorted(candidates, key=lambda friend: friend.id)
+        if friend.id not in trained_today
+        and crud.claim_friend_workout_notice(
+            db, friend.id, days[friend.id][0], user.id, MAX_FRIEND_WORKOUT_NOTICES_PER_DAY
+        )
+    ]
+    _queue(db, recipient_ids, "friend_workout", f"{user.user_name} is working out", FRIEND_WORKOUT_BODY,
+           user_id=user.id)
 
 
 # Delivery (the push worker): a notification that failed for a temporary reason is tried again after RETRY_DELAY,

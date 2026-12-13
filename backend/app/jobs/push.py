@@ -5,7 +5,8 @@ docker-compose.prod.yml:
     python -m app.jobs.push
 
 It listens on the channel the API notifies when it queues notifications (push_outbox), so they go out right after the
-commit, and otherwise wakes up when the next retry is due, at the latest after POLL_SECONDS (also covers a notification
+commit, and otherwise wakes up when the next retry is due or the next workout has been in progress long enough to be
+announced to the friends (push_service.announce_workouts), at the latest after POLL_SECONDS (also covers a notification
 missed while it reconnected). SIGTERM (docker stop) lets it finish the notification it is sending and exit; the others
 it claimed are sent once their lease is over.
 """
@@ -17,9 +18,9 @@ import signal
 from types import FrameType
 from typing import Any
 
-from app.db.queries.push import OUTBOX_CHANNEL, seconds_until_next_due
+from app.db.queries.push import OUTBOX_CHANNEL, seconds_until_next_announcement, seconds_until_next_due
 from app.db.session import SessionLocal, engine
-from app.services.push_service import Senders, deliver_due
+from app.services.push_service import FRIEND_WORKOUT_DELAY, Senders, announce_workouts, deliver_due
 
 logger = logging.getLogger("app.jobs.push")
 
@@ -64,6 +65,15 @@ class PushWorker:
             self._pooled.invalidate()  # Not returned to the pool, which doesn't expect autocommit
         self._pooled = self._listener = None
 
+    def announce(self) -> None:
+        """Announces the workouts that are due, in batches, each committed on its own."""
+        with SessionLocal() as db:
+            while not self._stopping:
+                announced = announce_workouts(db, BATCH_SIZE)
+                db.commit()
+                if announced < BATCH_SIZE:
+                    break
+
     def drain(self) -> None:
         """Sends batches until fewer than a whole batch were due."""
         with SessionLocal() as db:
@@ -72,10 +82,14 @@ class PushWorker:
                     break
 
     def wait(self) -> None:
-        """Until a notification is queued, the next retry is due, POLL_SECONDS passed or the worker is stopped."""
+        """
+        Until a notification is queued, the next retry or announcement is due, POLL_SECONDS passed or the worker is
+        stopped.
+        """
         with SessionLocal() as db:
-            until_due = seconds_until_next_due(db)
-        timeout = POLL_SECONDS if until_due is None else min(max(until_due, 0), POLL_SECONDS)
+            waits = [seconds_until_next_due(db), seconds_until_next_announcement(db, FRIEND_WORKOUT_DELAY)]
+        due = [max(wait, 0) for wait in waits if wait is not None]
+        timeout = min([*due, POLL_SECONDS])
         self._sleep(timeout, listen=True)
 
     def _sleep(self, timeout: float, listen: bool) -> None:
@@ -95,6 +109,7 @@ class PushWorker:
                 if self._listener is None:
                     # Before draining, so nothing queued in between is missed
                     self.listen()
+                self.announce()
                 self.drain()
                 if not self._stopping:
                     self.wait()

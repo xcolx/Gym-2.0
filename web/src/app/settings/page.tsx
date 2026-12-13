@@ -30,9 +30,9 @@ export default function SettingsPage() {
         <TrainingSection settings={settings} />
         <TrainingCycleSection settings={settings} />
       </fieldset>
-      <NotificationsSection />
+      <NotificationsSection settings={settings} />
       <AppearanceSection settings={settings} />
-      <PrivacySection blockedUsersCount={blockedUsers.length} disabled={!settings.isAvailable} />
+      <PrivacySection blockedUsersCount={blockedUsers.length} settings={settings} />
       <InstallSection />
       <AboutSection />
       {user && <LogoutSection />}

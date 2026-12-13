@@ -474,6 +474,10 @@ export function userFromDTO(dto: UserDTO, existing?: User | null, includingSetti
     weightUnit: dto.weightUnit,
     distanceUnit: dto.distanceUnit,
     trainingCycleDays: dto.trainingCycleDays,
+    notifyFriendRequests: dto.notifyFriendRequests ?? null,
+    notifyMessages: dto.notifyMessages ?? null,
+    notifyFriendWorkouts: dto.notifyFriendWorkouts ?? null,
+    shareWorkouts: dto.shareWorkouts ?? null,
   };
 }
 
@@ -486,7 +490,18 @@ export function profileUpdate(user: User): ProfileUpdate {
     distanceUnit: user.distanceUnit,
     // Missing in the rows stored before it was added
     trainingCycleDays: user.trainingCycleDays ?? null,
+    // Not sent while unknown (null or missing), the server keeps its value
+    ...definedPreference("notifyFriendRequests", user.notifyFriendRequests),
+    ...definedPreference("notifyMessages", user.notifyMessages),
+    ...definedPreference("notifyFriendWorkouts", user.notifyFriendWorkouts),
+    ...definedPreference("shareWorkouts", user.shareWorkouts),
   };
+}
+
+type NotificationPreference = "notifyFriendRequests" | "notifyMessages" | "notifyFriendWorkouts" | "shareWorkouts";
+
+function definedPreference(key: NotificationPreference, value: boolean | null | undefined): Partial<ProfileUpdate> {
+  return typeof value === "boolean" ? { [key]: value } : {};
 }
 
 // MARK: - Plate sets

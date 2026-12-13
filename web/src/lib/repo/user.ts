@@ -1,4 +1,4 @@
-// The settings (bodyweight, units, training cycle, app color) are stored on the current user, so they can be changed offline and are
+// The settings (bodyweight, units, training cycle, app color, notification preferences) are stored on the current user, so they can be changed offline and are
 // pushed by the sync. The database always stores kilograms and meters: convert with lib/domain/units.
 
 import { userFromDTO, profileUpdate, type UserDTO } from "@/lib/api";
@@ -27,7 +27,8 @@ async function updateSettings(change: (user: User) => Partial<User>): Promise<vo
       const updated = { ...user, ...change(user) };
       const before = profileUpdate(user);
       const after = profileUpdate(updated);
-      const unchanged = (Object.keys(after) as (keyof typeof after)[]).every((key) => before[key] === after[key]);
+      const keys = new Set([...Object.keys(before), ...Object.keys(after)]) as Set<keyof typeof after>;
+      const unchanged = [...keys].every((key) => before[key] === after[key]);
       if (unchanged) return;
       await db.users.put({ ...updated, syncState: changedState(user.syncState) });
     },
@@ -52,6 +53,26 @@ export function setTrainingCycleDays(days: number): Promise<void> {
   if (!Number.isInteger(days)) return Promise.reject(new Error(`Invalid training cycle: ${days}`));
   const clamped = Math.min(Math.max(days, MIN_TRAINING_CYCLE_DAYS), MAX_TRAINING_CYCLE_DAYS);
   return updateSettings(() => ({ trainingCycleDays: clamped }));
+}
+
+/** Push notifications of friend requests and their acceptance */
+export function setNotifyFriendRequests(isOn: boolean): Promise<void> {
+  return updateSettings(() => ({ notifyFriendRequests: isOn }));
+}
+
+/** Push notifications of chat messages and of being added to a group */
+export function setNotifyMessages(isOn: boolean): Promise<void> {
+  return updateSettings(() => ({ notifyMessages: isOn }));
+}
+
+/** Push notifications of friends who are working out */
+export function setNotifyFriendWorkouts(isOn: boolean): Promise<void> {
+  return updateSettings(() => ({ notifyFriendWorkouts: isOn }));
+}
+
+/** Whether the friends are told when the user works out (a privacy setting) */
+export function setShareWorkouts(isOn: boolean): Promise<void> {
+  return updateSettings(() => ({ shareWorkouts: isOn }));
 }
 
 /** The app color as hex code, e.g. "#FF0000" (uppercase, as the server stores it) */

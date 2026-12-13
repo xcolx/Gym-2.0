@@ -1,11 +1,20 @@
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, delete, func, literal, select, text, update
+from sqlalchemy import CursorResult, and_, delete, func, literal, or_, select, text, update
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.orm import Session
 
-from app.db.models import Chat, ChatUser, Message, PushFriendRequestNotice, PushOutbox, PushSubscription
+from app.db.models import (
+    Chat,
+    ChatUser,
+    Message,
+    PushFriendRequestNotice,
+    PushFriendWorkoutNotice,
+    PushOutbox,
+    PushSubscription,
+    Workout,
+)
 from app.db.models import Session as UserSession
 from app.db.queries.session import is_session_expired
 
@@ -171,3 +180,99 @@ def seconds_until_next_due(db: Session) -> float | None:
         select(func.extract("epoch", func.min(PushOutbox.next_attempt_at) - func.now()))
     ).scalar_one_or_none()
     return float(seconds) if seconds is not None else None
+
+
+# The key of the advisory lock that lets only one push worker at a time announce workouts, see lock_announcements
+ANNOUNCEMENT_LOCK_KEY = 7_265_301
+
+
+def _is_unannounced_workout() -> Any:
+    """Workouts in progress that the friends weren't told about yet (the index workout_unannounced_idx)."""
+    return and_(Workout.in_progress.is_(True), Workout.announced.is_(False), Workout.deleted_at.is_(None))
+
+
+def lock_announcements(db: Session) -> bool:
+    """
+    Whether this transaction may announce workouts: false while another one does (until it ends). Like this two workers
+    don't both notify a recipient, beyond the limit of the day.
+    """
+    return bool(db.execute(select(func.pg_try_advisory_xact_lock(ANNOUNCEMENT_LOCK_KEY))).scalar_one())
+
+
+def claim_unannounced_workouts(db: Session, delay: timedelta, limit: int) -> list[tuple[int, int, datetime]]:
+    """
+    Marks up to limit workouts as announced that are in progress since delay or longer (not deleted, oldest first).
+    Returns their (id, user_id, date). Rows another transaction has locked (e.g. the workout being saved) are skipped.
+    """
+    due = (
+        select(Workout.id)
+        .where(_is_unannounced_workout(), Workout.date <= func.now() - delay)
+        .order_by(Workout.date, Workout.id)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    rows = db.execute(
+        update(Workout)
+        .where(Workout.id.in_(due.scalar_subquery()))
+        .values(announced=True)
+        .returning(Workout.id, Workout.user_id, Workout.date)
+    ).all()
+    return sorted(((row.id, row.user_id, row.date) for row in rows), key=lambda row: (row[2], row[0]))
+
+
+def seconds_until_next_announcement(db: Session, delay: timedelta) -> float | None:
+    """How long until the next workout is in progress since delay (0 or less if one is now), None if none is waiting."""
+    seconds = db.execute(
+        select(func.extract("epoch", func.min(Workout.date) + delay - func.now())).where(_is_unannounced_workout())
+    ).scalar_one_or_none()
+    return float(seconds) if seconds is not None else None
+
+
+def get_user_ids_with_subscriptions(db: Session, user_ids: list[int], platforms: list[str]) -> set[int]:
+    """The users of user_ids that have a device on the platforms whose session isn't expired, see enqueue."""
+    if not user_ids:
+        return set()
+    return set(db.scalars(
+        select(PushSubscription.user_id)
+        .join(UserSession, UserSession.id == PushSubscription.session_id)
+        .where(PushSubscription.user_id.in_(user_ids), PushSubscription.platform.in_(platforms), ~is_session_expired())
+        .distinct()
+    ).all())
+
+
+def get_user_ids_with_workout_since(db: Session, since: dict[int, datetime]) -> set[int]:
+    """The users (keys of since) that have a workout that isn't deleted and started at their time or later."""
+    if not since:
+        return set()
+    return set(db.scalars(
+        select(Workout.user_id)
+        .where(
+            Workout.deleted_at.is_(None),
+            or_(*(and_(Workout.user_id == user_id, Workout.date >= start) for user_id, start in since.items())),
+        )
+        .distinct()
+    ).all())
+
+
+def claim_friend_workout_notice(db: Session, recipient_id: int, day: date, friend_id: int, max_per_day: int) -> bool:
+    """
+    Whether the friend's workout may notify the recipient on the day: not if one of the friend's did already, or if
+    max_per_day of any friends did. If it may, it is recorded. Not safe against a concurrent claim of the same
+    recipient, lock_announcements prevents those.
+    """
+    notified_that_day = (
+        select(func.count())
+        .select_from(PushFriendWorkoutNotice)
+        .where(PushFriendWorkoutNotice.recipient_id == recipient_id, PushFriendWorkoutNotice.day == day)
+        .scalar_subquery()
+    )
+    statement = (
+        insert(PushFriendWorkoutNotice)
+        .from_select(
+            ["recipient_id", "day", "friend_id"],
+            select(literal(recipient_id), literal(day), literal(friend_id)).where(notified_that_day < max_per_day),
+        )
+        .on_conflict_do_nothing()
+        .returning(PushFriendWorkoutNotice.recipient_id)
+    )
+    return db.execute(statement).first() is not None

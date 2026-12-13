@@ -2,8 +2,9 @@ import base64
 import binascii
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 # The hosts of the browsers' push services: Chrome, Edge (Chromium), Opera, Brave and Samsung Internet use FCM, Firefox
 # Mozilla's autopush, Safari Apple's and the legacy Edge WNS (e.g. wns2-par02p.notify.windows.com). The push worker sends
@@ -36,6 +37,28 @@ def is_push_service_url(url: str) -> bool:
     )
 
 
+def _check_timezone(name: str | None) -> str | None:
+    if name is None:
+        return None
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError) as error:
+        raise ValueError("must be an IANA time zone, e.g. Europe/Zurich") from error
+    return name
+
+
+Timezone = Annotated[
+    str | None,
+    Field(
+        max_length=64,
+        description="The time zone of the device (IANA), for the user's \"today\" of the notifications that a friend "
+                    "is working out. Left out by older apps, the stored one (first Europe/Zurich) stays.",
+        examples=["Europe/Zurich"]
+    ),
+    AfterValidator(_check_timezone),
+]
+
+
 class ApnsSubscriptionRequest(BaseModel):
     platform: Literal["apns"] = Field(..., description="The iOS app, its notifications go through APNs")
     token: str = Field(
@@ -49,6 +72,7 @@ class ApnsSubscriptionRequest(BaseModel):
         description="Whether the app is a development build (run from Xcode), whose tokens only the APNs sandbox accepts",
         examples=[False]
     )
+    timezone: Timezone = None
 
     @field_validator("token")
     @classmethod
@@ -97,6 +121,7 @@ class WebPushSubscriptionRequest(BaseModel):
         examples=["https://fcm.googleapis.com/fcm/send/dpH5lCsTSSM:APA91bHqjZxM0VImWWqDRN7U0a3AycjUf4O-byuxb_wJsKRaKvV_iKw"]
     )
     keys: WebPushKeys
+    timezone: Timezone = None
 
     @field_validator("endpoint")
     @classmethod

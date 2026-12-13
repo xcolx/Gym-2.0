@@ -26,6 +26,14 @@ export interface UserDTO {
   trainingCycleDays: number | null;
   /** The plate set of the plate calculator, null for the default (the first public set). Missing on older servers. */
   plateSetId?: number | null;
+  /**
+   * Which push notifications the user gets and whether the friends are told when the user works out. Missing on older
+   * servers, on then.
+   */
+  notifyFriendRequests?: boolean | null;
+  notifyMessages?: boolean | null;
+  notifyFriendWorkouts?: boolean | null;
+  shareWorkouts?: boolean | null;
   /** ISO 639-1 code, e.g. "en". */
   language: string | null;
   createdAt: ISODateString | null;
@@ -79,6 +87,14 @@ export interface ProfileUpdate {
   trainingCycleDays?: number | null;
   /** A public set or one of the user's. Never sent as null: the default is selected with the first public set. */
   plateSetId?: number;
+  /** Friend requests and their acceptance. Never sent as null. */
+  notifyFriendRequests?: boolean;
+  /** Chat messages and being added to a group. Never sent as null. */
+  notifyMessages?: boolean;
+  /** A friend is working out. Never sent as null. */
+  notifyFriendWorkouts?: boolean;
+  /** The friends are told when the user works out. Never sent as null. */
+  shareWorkouts?: boolean;
   /** ISO 639-1 code, e.g. "en". */
   language?: string | null;
 }

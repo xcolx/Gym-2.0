@@ -169,6 +169,12 @@ export interface UserSettingsValues {
   trainingCycleDays: number;
   /** Hex code like "#FF0000", the default red until the user picked one */
   schemeColor: string;
+  /** Which push notifications the user gets, on until turned off */
+  notifyFriendRequests: boolean;
+  notifyMessages: boolean;
+  notifyFriendWorkouts: boolean;
+  /** Whether the friends are told when the user works out, on until turned off */
+  shareWorkouts: boolean;
   /** False until the first sync loaded the current user. The settings can't be changed before. */
   isAvailable: boolean;
 }
@@ -184,6 +190,10 @@ export function useUserSettings(): UserSettingsValues | undefined {
       distanceUnit: unitOrMetric(user?.distanceUnit),
       trainingCycleDays: user?.trainingCycleDays ?? DEFAULT_TRAINING_CYCLE_DAYS,
       schemeColor: user && isHexColor(user.schemeColor) ? user.schemeColor : DEFAULT_SCHEME_COLOR,
+      notifyFriendRequests: user?.notifyFriendRequests ?? true,
+      notifyMessages: user?.notifyMessages ?? true,
+      notifyFriendWorkouts: user?.notifyFriendWorkouts ?? true,
+      shareWorkouts: user?.shareWorkouts ?? true,
       isAvailable: user !== null,
     };
   }, [user]);

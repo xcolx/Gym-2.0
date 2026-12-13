@@ -52,6 +52,29 @@ class UpdateUserRequest(BaseModel):
         "null for the default, the first public set.",
         examples=[1]
     )
+    notify_friend_requests: bool | None = Field(
+        None,
+        description="Whether the user gets push notifications of friend requests and accepted friend requests. "
+        "true for new users.",
+        examples=[True]
+    )
+    notify_messages: bool | None = Field(
+        None,
+        description="Whether the user gets push notifications of chat messages and of being added to a group (muted "
+        "chats never notify). true for new users.",
+        examples=[True]
+    )
+    notify_friend_workouts: bool | None = Field(
+        None,
+        description="Whether the user gets a push notification when a friend is working out and the user hasn't "
+        "started a workout that day. true for new users.",
+        examples=[True]
+    )
+    share_workouts: bool | None = Field(
+        None,
+        description="Whether the user's friends are notified when the user is working out. true for new users.",
+        examples=[True]
+    )
     language: str | None = Field(
         None,
         pattern=r"^[a-z]{2}$",
@@ -219,6 +242,26 @@ class UserResponse(BaseModel):
         None,
         description="The plate set of the plate calculator, null for the default (the first public set).",
         examples=[1]
+    )
+    notify_friend_requests: bool | None = Field( # only if requested user is current user
+        None,
+        description="Whether the user gets push notifications of friend requests and accepted friend requests.",
+        examples=[True]
+    )
+    notify_messages: bool | None = Field( # only if requested user is current user
+        None,
+        description="Whether the user gets push notifications of chat messages and of being added to a group.",
+        examples=[True]
+    )
+    notify_friend_workouts: bool | None = Field( # only if requested user is current user
+        None,
+        description="Whether the user gets a push notification when a friend is working out.",
+        examples=[True]
+    )
+    share_workouts: bool | None = Field( # only if requested user is current user
+        None,
+        description="Whether the user's friends are notified when the user is working out.",
+        examples=[True]
     )
     language: str | None = Field( # only if requested user is friend of / or current user
         None,

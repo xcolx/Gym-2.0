@@ -299,7 +299,12 @@ struct DTOMappingTests {
         #expect(user.syncState == .synced)
         #expect(user.weightUnit == UnitSystem.imperial.rawValue)
         #expect(user.trainingCycleDays == 5)
-        #expect(user.profileUpdate == ProfileUpdate(bodyweight: 80, schemeColor: "#00FF00", weightUnit: .imperial, distanceUnit: .metric, trainingCycleDays: 5))
+        #expect(user.profileUpdate == ProfileUpdate(bodyweight: 80, schemeColor: "#00FF00", weightUnit: .imperial, distanceUnit: .metric, trainingCycleDays: 5, notifyFriendRequests: true, notifyMessages: true, notifyFriendWorkouts: true, shareWorkouts: true))
+
+        // Older servers don't send the notification preferences, which are on then
+        user.apply(userDTO(notifyMessages: nil, shareWorkouts: false))
+        #expect(user.notifyMessages == nil)
+        #expect(user.shareWorkouts == false)
     }
 
     func chatDTO(name: String? = "Gym", isPublic: Bool = true) -> ChatDTO {

@@ -1,8 +1,21 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import BIGINT, Boolean, DateTime, Double, ForeignKey, Integer, Numeric, SmallInteger, String, Text, func
+from sqlalchemy import (
+    BIGINT,
+    Boolean,
+    Date,
+    DateTime,
+    Double,
+    ForeignKey,
+    Integer,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, INET, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -73,6 +86,8 @@ class User(Base):
     # The days in which the user trains every muscle once, which Home shows (V9__add_training_cycle_days.sql)
     training_cycle_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="3")
     language: Mapped[str | None] = mapped_column(String(2))
+    # The IANA time zone of the user's device, for the user's "today" (V11__add_friend_workout_notifications.sql)
+    timezone: Mapped[str] = mapped_column(String(64), nullable=False, server_default="Europe/Zurich")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False)
     email_verify_token: Mapped[str | None] = mapped_column(String(255))
     email_verify_expire: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -174,6 +189,8 @@ class Workout(Base):
     date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     duration: Mapped[int] = mapped_column(Integer, nullable=False)
     in_progress: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Whether the push worker told the friends about it (or decided not to), see push_service.announce_workouts
+    announced: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -354,6 +371,38 @@ class PushFriendRequestNotice(Base):
     __tablename__ = "push_friend_request_notice"
     sender_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
     receiver_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    notified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class NotificationPreferences(Base):
+    """Which push notifications the user gets. No row while the user didn't change any of them: everything is on."""
+    __tablename__ = "notification_preferences"
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    # Friend requests and their acceptance
+    friend_requests: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    # Chat messages and being added to a group
+    messages: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    # A friend is working out
+    friend_workouts: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+
+
+class PrivacyPreferences(Base):
+    """What the user shares with others. No row while the user didn't change any of them: the defaults apply."""
+    __tablename__ = "privacy_preferences"
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    # The friends are told when the user works out
+    share_workouts: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+
+
+class PushFriendWorkoutNotice(Base):
+    """
+    A notification to the recipient that the friend is working out, on the day in the recipient's time zone. Limits them
+    to one per friend and three in all a day, see push_service.announce_workouts.
+    """
+    __tablename__ = "push_friend_workout_notice"
+    recipient_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    friend_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True, index=True)
     notified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 

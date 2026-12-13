@@ -16,8 +16,9 @@ import SwiftData
 // References to server-only data (users, muscles, equipment, muscle groups) are stored as fix server ids,
 // so a complete resync never breaks relationships.
 
-// V6: the plate sets of the plate calculator (PlateSet) and the one the current user selected (User.plateSet), both
-// new and optional. Everything else is the same as in V5. See MyMigrationPlan.migrateV5toV6.
+// V6: the plate sets of the plate calculator (PlateSet) and the one the current user selected (User.plateSet), and the
+// notification preferences of the current user (User.notifyFriendRequests, notifyMessages, notifyFriendWorkouts and
+// shareWorkouts), all new and optional. Everything else is the same as in V5. See MyMigrationPlan.migrateV5toV6.
 
 enum VersionedSchemaV6: VersionedSchema {
 
@@ -66,6 +67,13 @@ extension VersionedSchemaV6 {
         // the plate set of the plate calculator, nil for the default (the first public set). Can be changed offline,
         // also to a set that isn't pushed yet.
         var plateSet: PlateSet?
+        // which push notifications the user gets (friend requests and their acceptance; chat messages and being added
+        // to a group; a friend who is working out) and whether the friends are told when the user works out. Can be
+        // changed offline. Nil until the server sent them, they are on then.
+        var notifyFriendRequests: Bool?
+        var notifyMessages: Bool?
+        var notifyFriendWorkouts: Bool?
+        var shareWorkouts: Bool?
 
         var isCurrentUser: Bool = false
         var isFriend: Bool = false

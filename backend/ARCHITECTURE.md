@@ -141,11 +141,31 @@ see `infra/README.md`, Push notifications).
 - Cleanup: devices of expired sessions get nothing queued, and the nightly prune removes the expired sessions with their
   subscriptions. It also removes the subscriptions whose device didn't register for 60 days (the apps stopped
   registering) and the notifications older than 24 h (e.g. queued while the worker wasn't running, which it drops
-  without sending as well), and the friend request notification times older than an hour.
+  without sending as well), the friend request notification times older than an hour and the friend workout notices
+  of days that are over in every time zone (older than 2 days).
 - `push_friend_request_notice`: when a sender's friend request last notified the receiver. Cancelling and sending again
   (or sending a declined request again) creates a new request every time, so a sender notifies the same receiver at
   most once an hour (`FRIEND_REQUEST_NOTICE_INTERVAL`). One upsert claims the hour, so two requests at once don't both
   notify. Acceptances aren't limited, they need the other user each time.
+- `notification_preferences` and `privacy_preferences`: one row per user and table once one of its preferences was
+  changed (no row: the column defaults, everything on). Notifications: `notify_friend_requests`, `notify_messages` and
+  `notify_friend_workouts`; privacy (more will follow): `share_workouts`. Set with these fields of `PATCH /v1/users/me`
+  (400 for null) and returned by `GET /v1/users/me` for the current user only, flat like the other settings. `_queue` leaves out the users who turned
+  the kind off (`PREFERENCE_OF_KIND`): friend requests also cover their acceptance, messages also being added to a group.
+- Friends working out (`push_service.announce_workouts`, run by the push worker before it sends): a workout that is in
+  progress for 5 minutes (`FRIEND_WORKOUT_DELAY`, by its `date`) and not deleted notifies the user's friends once
+  (`kind` `friend_workout`, title "<username> is working out", the apps open Home). `workout.announced` marks the
+  workouts that were handled, also those that notified nobody; the migration V11 set it on the existing ones, so only
+  new workouts are announced. A workout that started more than 3 hours ago (continued later, or synced late) is marked
+  without notifying. Not if the user turned `share_workouts` off; only to friends who didn't turn `friend_workouts` off,
+  have a device, don't block the user and aren't blocked, and have no workout today (from the start of the day in their
+  `user.timezone`, also one in progress). `push_friend_workout_notice` limits a recipient to one per friend and 3
+  (`MAX_FRIEND_WORKOUT_NOTICES_PER_DAY`) a day, by the day in the recipient's time zone; recipients without a device
+  don't use up the limit. A transaction-level advisory lock (`lock_announcements`) lets one worker at a time announce,
+  so the limit holds with several workers. The worker also wakes up when the next workout becomes due.
+- `user.timezone`: the IANA time zone of the user's device, `Europe/Zurich` until an app sent one. The apps send it with
+  `timezone` of `PUT /v1/users/me/push-subscription` (422 for an unknown zone; older apps leave it out). Days are
+  computed in Python (`push_service.local_day`), an unknown stored zone counts as `Europe/Zurich`.
 - `chat_user.muted`: a muted chat sends the member no notifications of its messages (`PUT` and
   `DELETE /v1/chats/{id}/mute`). `GET /v1/chats` and `GET /v1/chats/delta` return `muted_chat_ids`, the complete list,
   like the likes of exercises. Only the member sees it, `members` doesn't include it.

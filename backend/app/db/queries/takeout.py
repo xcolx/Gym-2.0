@@ -17,6 +17,7 @@ from app.db.models import (
     FriendRequest,
     Message,
     PushFriendRequestNotice,
+    PushFriendWorkoutNotice,
     PushOutbox,
     PushSubscription,
     Report,
@@ -55,6 +56,15 @@ def get_friend_request_notices(db: Session, user_id: int) -> list[PushFriendRequ
         select(PushFriendRequestNotice)
         .where(or_(PushFriendRequestNotice.sender_id == user_id, PushFriendRequestNotice.receiver_id == user_id))
         .order_by(PushFriendRequestNotice.notified_at)
+    ).all())
+
+
+def get_friend_workout_notices(db: Session, user_id: int) -> list[PushFriendWorkoutNotice]:
+    """When the user's workouts notified friends, and those of friends the user (kept for two days)."""
+    return list(db.scalars(
+        select(PushFriendWorkoutNotice)
+        .where(or_(PushFriendWorkoutNotice.friend_id == user_id, PushFriendWorkoutNotice.recipient_id == user_id))
+        .order_by(PushFriendWorkoutNotice.notified_at)
     ).all())
 
 

@@ -30,6 +30,12 @@ struct UserDTO: Decodable, Identifiable, Equatable {
     let trainingCycleDays: Int?
     /// The plate set of the plate calculator, nil for the default (the first public set).
     let plateSetId: Int?
+    /// Which push notifications the user gets and whether the friends are told when the user works out. Nil from older
+    /// servers, on then.
+    let notifyFriendRequests: Bool?
+    let notifyMessages: Bool?
+    let notifyFriendWorkouts: Bool?
+    let shareWorkouts: Bool?
     /// ISO 639-1 code, e.g. "en".
     let language: String?
     let createdAt: Date?
@@ -88,6 +94,14 @@ struct ProfileUpdate: Encodable, Equatable {
     var trainingCycleDays: Int?
     /// A public set or one of the user's. Never sent as null: the default is selected with the first public set.
     var plateSetId: Int?
+    /// Friend requests and their acceptance
+    var notifyFriendRequests: Bool?
+    /// Chat messages and being added to a group
+    var notifyMessages: Bool?
+    /// A friend is working out
+    var notifyFriendWorkouts: Bool?
+    /// The friends are told when the user works out
+    var shareWorkouts: Bool?
 }
 
 struct UsernameUpdate: Encodable {
