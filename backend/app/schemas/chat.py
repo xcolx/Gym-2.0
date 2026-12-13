@@ -196,6 +196,12 @@ class ChatListResponse(BaseModel):
         ...,
         description="All chats of the current user including their members and all messages"
     )
+    muted_chat_ids: list[int] = Field(
+        ...,
+        description="The IDs of all chats the current user muted (no push notifications of their messages). The complete "
+                    "list, every chat that isn't in it is unmuted.",
+        examples=[[3, 7]]
+    )
     sync_time: str = Field(
         ...,
         description="Database timestamp of this response in ISO 8601 format. Pass it as last_sync_time to /chats/delta for the next sync.",
@@ -210,7 +216,7 @@ class ChatDeltaResponse(BaseModel):
     deleted since the last sync. A deleted message has deleted_at set and no content. Chats the user was added to
     contain all of their messages. Clients should treat every chat as an upsert and ignore messages they already have,
     because a change can be delivered more than once. Also contains the members and read state of every chat of the
-    user, since read state changes are not tracked with timestamps.
+    user, since read state changes are not tracked with timestamps, and the muted chats of the user for the same reason.
     """
     chats: list[ChatResponse] = Field(
         ...,
@@ -219,6 +225,12 @@ class ChatDeltaResponse(BaseModel):
     read_states: list[ChatReadStateResponse] = Field(
         ...,
         description="Members and their last read message ID for every chat of the user"
+    )
+    muted_chat_ids: list[int] = Field(
+        ...,
+        description="The IDs of all chats the current user muted (no push notifications of their messages). The complete "
+                    "list, every chat that isn't in it is unmuted.",
+        examples=[[3, 7]]
     )
     sync_time: str = Field(
         ...,

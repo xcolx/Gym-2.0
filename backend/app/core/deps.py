@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.cookies import SESSION_COOKIE_NAME, clear_session_cookie_headers
 from app.core.errors import EmailVerificationError, UserNotFoundError
+from app.db.models import Session as UserSession
 from app.db.models import User
 from app.db.queries.session import check_session_token
 from app.db.queries.users import get_user_by_id
@@ -15,8 +16,8 @@ from app.db.session import get_db
 DbSession = Depends(get_db, scope="function")
 
 
-def get_current_user_id(request: Request, db: Session = DbSession) -> int:
-    """Returns the user ID of the session in the cookie, or raises a 401."""
+def get_current_session(request: Request, db: Session = DbSession) -> UserSession:
+    """Returns the session of the cookie, or raises a 401. Shared by the dependencies of a request, so checked once."""
     token = request.cookies.get(SESSION_COOKIE_NAME)
 
     if not token:
@@ -34,6 +35,11 @@ def get_current_user_id(request: Request, db: Session = DbSession) -> int:
             headers=clear_session_cookie_headers(),
         )
 
+    return active_session
+
+
+def get_current_user_id(active_session: UserSession = Depends(get_current_session)) -> int:
+    """Returns the user ID of the session in the cookie, or raises a 401."""
     return active_session.user_id
 
 

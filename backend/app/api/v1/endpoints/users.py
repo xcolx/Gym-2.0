@@ -8,14 +8,16 @@ from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
 from app.core.cookies import SESSION_COOKIE_NAME, clear_session_cookie
-from app.core.deps import DbSession, get_current_user
+from app.core.deps import DbSession, get_current_session, get_current_user
 from app.core.rate_limit import limiter
+from app.db.models import Session as UserSession
 from app.schemas import (
     DeleteAccountRequest,
     FriendRequestPatchResponse,
     FriendRequestResponse,
     FriendRequestUpdateRequest,
     LegalAcceptanceRequest,
+    PushSubscriptionRequest,
     SentFriendRequestResponse,
     UpdateEmailRequest,
     UpdatePasswordRequest,
@@ -26,7 +28,7 @@ from app.schemas import (
     UserUpdateResponse,
 )
 from app.schemas.fields import Username
-from app.services import image_service, mail_service, takeout_service, user_service
+from app.services import image_service, mail_service, push_service, takeout_service, user_service
 
 router = APIRouter()
 
@@ -227,6 +229,38 @@ def get_data_takeout(
         },
         background=BackgroundTask(archive.close),
     )
+
+
+@router.put("/me/push-subscription", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("30/minute")
+def register_push_subscription(
+    request: Request,
+    payload: PushSubscriptionRequest,
+    db: Session = DbSession,
+    user = Depends(get_current_user),
+    session: UserSession = Depends(get_current_session)
+):
+    """
+    Registers this device for the push notifications of the current user: the APNs device token of the iOS app
+    ("platform": "apns") or the PushSubscription of a browser ("platform": "web", its toJSON() with the platform added).
+    The apps send it on every start, also when it didn't change. One subscription per session: it replaces the previous
+    one of the session, and logging out removes it.
+    """
+    push_service.register_subscription(db, user, session, payload)
+
+
+@router.delete("/me/push-subscription", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("30/minute")
+def remove_push_subscription(
+    request: Request,
+    db: Session = DbSession,
+    user = Depends(get_current_user),
+    session: UserSession = Depends(get_current_session)
+):
+    """
+    Stops the push notifications to this device (the subscription of the session). Also succeeds if there is none.
+    """
+    push_service.remove_subscriptions(db, session)
 
 
 @router.get("/me/friend-requests", status_code=status.HTTP_200_OK, response_model=list[FriendRequestResponse])

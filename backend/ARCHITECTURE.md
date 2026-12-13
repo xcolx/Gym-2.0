@@ -92,6 +92,24 @@ and `GET /v1/exercises/delta` both return `likes`, the complete list of the user
 short. So the table needs no timestamps or soft deletes for the delta, and the clients treat every exercise that isn't
 in the list as neutral.
 
+## Push notifications
+
+Sent to the iOS app through APNs and to browsers through Web Push. The keys are in the settings (`APNS_*`, `VAPID_*`,
+see `infra/README.md`, Push notifications).
+
+- `push_subscription` has one row per device: the APNs token (`platform` `apns`, with `apns_sandbox` for development
+  builds) or the browser's Web Push subscription (`web`). The apps register with `PUT /v1/users/me/push-subscription`
+  on every start, which updates `last_seen_at`. A row belongs to the session that registered it: one per session (a new
+  one replaces it), removed with `DELETE /v1/users/me/push-subscription`, logout, a password reset or the deletion of
+  the account. A token or endpoint is unique, so registering it again moves it to the current session, and to another
+  user without the notifications still waiting for the previous one.
+- Web Push endpoints must be https URLs of the browsers' push services (`PUSH_SERVICE_HOSTS` in `schemas/push.py`),
+  since the backend sends requests to them: never to the internal network. `GET /v1/push/vapid-public-key` is the key
+  the web app subscribes with.
+- `chat_user.muted`: a muted chat sends the member no notifications of its messages (`PUT` and
+  `DELETE /v1/chats/{id}/mute`). `GET /v1/chats` and `GET /v1/chats/delta` return `muted_chat_ids`, the complete list,
+  like the likes of exercises. Only the member sees it, `members` doesn't include it.
+
 ## Terms of use and privacy policy
 
 `user.accepted_tos` and `user.accepted_privacy` are the times a user last accepted the documents, NULL if it isn't

@@ -192,6 +192,7 @@ def get_all_chats(db: Session, user: User) -> ChatListResponse:
 
     return ChatListResponse(
         chats=_build_chat_responses(db, chats, messages),
+        muted_chat_ids=crud.get_muted_chat_ids(db, user.id),
         sync_time=to_iso(sync_time)
     )
 
@@ -229,6 +230,7 @@ def get_chat_delta(db: Session, user: User, last_sync_time: datetime) -> ChatDel
             ChatReadStateResponse(chat_id=chat_id, members=members_by_chat[chat_id])
             for chat_id in sorted(all_chat_ids)
         ],
+        muted_chat_ids=crud.get_muted_chat_ids(db, user.id),
         sync_time=to_iso(current_sync_time)
     )
 
@@ -485,6 +487,20 @@ def join_public_chat(db: Session, user: User, chat_id: int) -> tuple[ChatRespons
 
     messages = crud.get_messages_for_chats(db, [chat_id])
     return _build_chat_responses(db, [db_chat], messages)[0], joined
+
+
+def set_muted(db: Session, user: User, chat_id: int, muted: bool) -> None:
+    """
+    Mutes or unmutes a chat for the user: a muted chat sends the user no push notifications of its messages. Only the
+    user's own membership changes, the other members don't learn about it.
+    """
+    if not crud.get_chat_by_id(db, chat_id):
+        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.")
+    if not crud.get_membership(db, chat_id, user.id):
+        raise PermissionDeniedError("You are not a member of this chat.")
+
+    crud.set_muted(db, chat_id, user.id, muted)
+    db.flush()
 
 
 def mark_read(db: Session, user: User, chat_id: int, payload: MarkReadRequest) -> None:

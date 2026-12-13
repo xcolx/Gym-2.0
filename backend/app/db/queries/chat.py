@@ -282,6 +282,22 @@ def ensure_admin(db: Session, chat_id: int) -> None:
     )
 
 
+def set_muted(db: Session, chat_id: int, user_id: int, muted: bool) -> None:
+    db.execute(
+        update(ChatUser).where(ChatUser.chat_id == chat_id, ChatUser.user_id == user_id).values(muted=muted)
+    )
+
+
+def get_muted_chat_ids(db: Session, user_id: int) -> list[int]:
+    """The chats of the user that the user muted, deleted chats left out."""
+    return list(db.scalars(
+        select(ChatUser.chat_id)
+        .join(Chat, Chat.id == ChatUser.chat_id)
+        .where(ChatUser.user_id == user_id, ChatUser.muted.is_(True), Chat.deleted_at.is_(None))
+        .order_by(ChatUser.chat_id)
+    ).all())
+
+
 def set_last_read(db: Session, chat_id: int, user_id: int, message_id: int) -> None:
     """
     Never moves it backwards.

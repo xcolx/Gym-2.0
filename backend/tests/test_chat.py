@@ -852,3 +852,70 @@ def test_account_deletion_deletes_sent_messages(friends):
     assert not image_file_exists(photo["image_url"])
     deleted = [m for m in chat_in(delta(bob, since), group["id"])["messages"] if m["deleted_at"]]
     assert len(deleted) == 2 and all(m["content"] is None for m in deleted)
+
+
+def mute(user, chat_id):
+    return user.client.put(f"/v1/chats/{chat_id}/mute")
+
+
+def unmute(user, chat_id):
+    return user.client.delete(f"/v1/chats/{chat_id}/mute")
+
+
+def test_mute_and_unmute_a_chat(friends):
+    alice, bob, carol = friends
+    direct = create_direct(alice, bob)
+    group = create_group(alice, [bob, carol])
+    since = sync_time(alice)
+
+    assert mute(alice, group["id"]).status_code == 204
+    assert mute(alice, group["id"]).status_code == 204
+    assert mute(alice, direct["id"]).status_code == 204
+
+    assert alice.client.get("/v1/chats").json()["muted_chat_ids"] == sorted([direct["id"], group["id"]])
+    # Not tracked with timestamps, the delta always has the complete list
+    assert delta(alice, since)["muted_chat_ids"] == sorted([direct["id"], group["id"]])
+
+    assert unmute(alice, direct["id"]).status_code == 204
+    assert unmute(alice, direct["id"]).status_code == 204
+    assert delta(alice, since)["muted_chat_ids"] == [group["id"]]
+
+
+def test_muting_is_private_to_the_member(friends):
+    alice, bob, carol = friends
+    group = create_group(alice, [bob, carol])
+
+    assert mute(bob, group["id"]).status_code == 204
+
+    assert alice.client.get("/v1/chats").json()["muted_chat_ids"] == []
+    assert "muted" not in str(chat_in(alice.client.get("/v1/chats").json(), group["id"])["members"])
+
+
+def test_mute_needs_membership(friends):
+    alice, bob, carol = friends
+    direct = create_direct(alice, bob)
+
+    assert mute(carol, direct["id"]).status_code == 403
+    assert unmute(carol, direct["id"]).status_code == 403
+    assert mute(alice, 999999).status_code == 404
+
+
+def test_rejoining_a_group_starts_unmuted(friends):
+    alice, bob, carol = friends
+    group = create_group(alice, [bob, carol])
+    assert mute(bob, group["id"]).status_code == 204
+
+    assert alice.client.delete(f"/v1/chats/{group['id']}/members/{bob.id}").status_code == 204
+    assert alice.client.post(f"/v1/chats/{group['id']}/members", json={"user_ids": [bob.id]}).status_code == 200
+
+    assert bob.client.get("/v1/chats").json()["muted_chat_ids"] == []
+
+
+def test_deleted_chats_are_not_muted(friends):
+    alice, bob, _ = friends
+    direct = create_direct(alice, bob)
+    assert mute(alice, direct["id"]).status_code == 204
+
+    delete_account(bob)
+
+    assert alice.client.get("/v1/chats").json()["muted_chat_ids"] == []
