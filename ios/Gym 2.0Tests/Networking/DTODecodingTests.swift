@@ -106,6 +106,7 @@ struct DTODecodingTests {
         let full = try await decode(UserDTO.self, """
             {"id": 1, "username": "colin", "email": "c@example.com", "profile_image_url": "", "profile_icon_url": "",
              "bodyweight": 80, "scheme_color": "#00FF00", "weight_unit": 1, "distance_unit": 0, "training_cycle_days": 5,
+             "notify_friend_requests": true, "notify_messages": true, "notify_friend_workouts": true, "share_workouts": true,
              "language": "en", "created_at": "2024-07-28T10:00:00+00:00"}
             """)
         #expect(full == userDTO())
@@ -114,6 +115,7 @@ struct DTODecodingTests {
         #expect(other.email == nil)
         #expect(other.weightUnit == nil)
         #expect(other.trainingCycleDays == nil)
+        #expect(other.shareWorkouts == nil)
         #expect(other.createdAt == nil)
     }
 

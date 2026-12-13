@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 import app.db.queries.plate_sets as plate_set_crud
 import app.db.queries.takeout as crud
+import app.db.queries.users as user_crud
 from app.core import nudity_filter
 from app.core.errors import ImageNotFoundError
 from app.db.models import User
@@ -40,6 +41,9 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
     friends = crud.get_friends(db, user.id)
     friend_requests = crud.get_friend_requests(db, user.id)
     friend_request_notices = crud.get_friend_request_notices(db, user.id)
+    friend_workout_notices = crud.get_friend_workout_notices(db, user.id)
+    preferences = user_crud.get_notification_preferences(db, user.id)
+    privacy = user_crud.get_privacy_preferences(db, user.id)
     blocks = crud.get_blocks(db, user.id)
     reports = crud.get_reports(db, user.id)
     nudenet_reports = crud.get_nudenet_reports(db, user.id)
@@ -58,6 +62,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
         db,
         {r.sender_id for r in friend_requests} | {r.receiver_id for r in friend_requests} | {b.blocked_id for b in blocks}
         | {n.sender_id for n in friend_request_notices} | {n.receiver_id for n in friend_request_notices}
+        | {n.friend_id for n in friend_workout_notices} | {n.recipient_id for n in friend_workout_notices}
         | {r.reported_user_id for r in reports if r.reported_user_id is not None},
     )
     exercise_names = crud.get_exercise_names(
@@ -103,6 +108,15 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             "training_cycle_days": user.training_cycle_days,
             "plate_set_id": plate_set_crud.get_selected_plate_set_id(db, user.id),
             "language": user.language,
+            "timezone": user.timezone,
+            "notification_preferences": {
+                "friend_requests": preferences.friend_requests if preferences else True,
+                "chat_messages": preferences.messages if preferences else True,
+                "friend_workouts": preferences.friend_workouts if preferences else True,
+            },
+            "privacy_preferences": {
+                "share_workouts_with_friends": privacy.share_workouts if privacy else True,
+            },
             "uses_ios": user.uses_ios,
             "uses_web": user.uses_web,
             "created_at": _iso(user.created_at),
@@ -169,6 +183,18 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             }
             for notice in friend_request_notices
             for other_id in [notice.receiver_id if notice.sender_id == user.id else notice.sender_id]
+        ],
+        # Kept for two days, so a recipient is told of at most 3 friends' workouts a day, and of each friend once
+        "friend_workout_notifications": [
+            {
+                "direction": "sent" if notice.friend_id == user.id else "received",
+                "user_id": other_id,
+                "username": usernames.get(other_id),
+                "day": notice.day.isoformat(),
+                "notified_at": _iso(notice.notified_at),
+            }
+            for notice in friend_workout_notices
+            for other_id in [notice.recipient_id if notice.friend_id == user.id else notice.friend_id]
         ],
         "blocked_users": [
             {

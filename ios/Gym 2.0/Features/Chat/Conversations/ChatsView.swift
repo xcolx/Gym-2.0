@@ -85,6 +85,8 @@ struct ChatsView: View {
         switch route {
         case .friends:
             path = NavigationPath([ChatRoute.friends])
+        case .home:
+            break
         case .chat(let id):
             // e.g. a group the user was just added to
             if storedChat(id) == nil {
@@ -152,7 +154,8 @@ struct ChatsView: View {
             }
             // A tapped notification: its chat or the friends, in place of what was open
             .onChange(of: pushService.openedRoute, initial: true) { _, route in
-                guard let route else { return }
+                // Home is opened by MainView, which clears it
+                guard let route, route != .home else { return }
                 pushService.openedRoute = nil
                 Task { await open(route) }
             }

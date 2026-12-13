@@ -1,7 +1,8 @@
 from datetime import timedelta
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, delete, exists, false, func, or_, select
+from sqlalchemy import CursorResult, Date, delete, exists, false, func, or_, select
+from sqlalchemy import cast as sql_cast
 from sqlalchemy.orm import Session
 
 from app.db.models import (
@@ -10,6 +11,7 @@ from app.db.models import (
     Exercise,
     Message,
     PushFriendRequestNotice,
+    PushFriendWorkoutNotice,
     PushOutbox,
     PushSubscription,
     Report,
@@ -37,6 +39,9 @@ REQUEST_STATS_RETENTION = timedelta(days=90)
 # a device that isn't used is logged out long before (its session expires, which removes the subscription with it), so
 # this only catches devices whose app stopped registering, e.g. after the user turned off its notifications.
 PUSH_SUBSCRIPTION_RETENTION = timedelta(days=60)
+# The notifications that a friend is working out are limited per day in the recipient's time zone, which is up to 14
+# hours off UTC. The days that ended everywhere are removed.
+FRIEND_WORKOUT_NOTICE_RETENTION = timedelta(days=2)
 
 # Clients that synced longer ago than RETENTION would miss the deletions of the removed rows, the delta endpoints
 # reject their sync time and they load everything instead
@@ -84,6 +89,11 @@ def _is_old_friend_request_notice() -> Any:
     return PushFriendRequestNotice.notified_at < func.now() - FRIEND_REQUEST_NOTICE_INTERVAL
 
 
+def _is_old_friend_workout_notice() -> Any:
+    """Notices of days that are over in every time zone, which don't limit the notifications anymore."""
+    return PushFriendWorkoutNotice.day < sql_cast(func.now() - FRIEND_WORKOUT_NOTICE_RETENTION, Date)
+
+
 def count_old_data(session: Session) -> int:
     """Number of rows that remove_old_data would remove (not counting the dependent rows)."""
     soft_deleted = sum(
@@ -101,6 +111,9 @@ def count_old_data(session: Session) -> int:
         + session.execute(
             select(func.count()).select_from(PushFriendRequestNotice).where(_is_old_friend_request_notice())
         ).scalar_one()
+        + session.execute(
+            select(func.count()).select_from(PushFriendWorkoutNotice).where(_is_old_friend_workout_notice())
+        ).scalar_one()
     )
 
 
@@ -111,7 +124,7 @@ def remove_old_data(session: Session) -> tuple[dict[str, int], int]:
     The workouts, schemes and unverified exercises of the removed users go with them, exercises that workouts or schemes
     still use are kept. Also removes the old request stats, the expired login sessions (with their push subscriptions), the
     push subscriptions of devices that stopped registering, the push notifications too old to be sent and the times of
-    friend request notifications that no longer hold back another.
+    friend request and friend workout notifications that no longer hold back another.
     Returns the number of removed rows per table and the number of kept exercises.
     """
     removed: dict[str, int] = {}
@@ -162,6 +175,7 @@ def remove_old_data(session: Session) -> tuple[dict[str, int], int]:
     remove("stale push subscriptions", PushSubscription, _is_stale_push_subscription())
     remove("old push notifications", PushOutbox, _is_old_push_notification())
     remove("friend request notification times", PushFriendRequestNotice, _is_old_friend_request_notice())
+    remove("friend workout notification times", PushFriendWorkoutNotice, _is_old_friend_workout_notice())
     remove("hourly request stats", RequestStat, RequestStat.hour < func.now() - REQUEST_STATS_RETENTION)
 
     return removed, kept_exercises

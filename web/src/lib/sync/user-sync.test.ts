@@ -210,8 +210,22 @@ describe("pushSettings", () => {
       weightUnit: 0,
       distanceUnit: 0,
       trainingCycleDays: 3,
+      notifyFriendRequests: true,
+      notifyMessages: true,
+      notifyFriendWorkouts: true,
+      shareWorkouts: true,
     });
     expect((await db.users.get(USER_ID))?.syncState).toBe("synced");
+  });
+
+  it("sends a changed notification preference and leaves out the unknown ones", async () => {
+    await db.users.update(USER_ID, { shareWorkouts: false, notifyMessages: null, syncState: "updated" });
+
+    expect(await userSync.pushSettings()).toBeNull();
+
+    const sent = vi.mocked(server.api.users.updateProfile).mock.calls[0][0];
+    expect(sent.shareWorkouts).toBe(false);
+    expect("notifyMessages" in sent).toBe(false);
   });
 
   it("stays updated if the settings changed again while they were pushed", async () => {

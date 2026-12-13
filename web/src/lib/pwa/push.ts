@@ -1,12 +1,13 @@
-// Web Push, the web counterpart of PushService.swift: the push notifications of new messages, friend requests and
-// groups for this browser. The service worker shows them and opens their chat when one is clicked
+// Web Push, the web counterpart of PushService.swift: the push notifications of new messages, friend requests, groups
+// and friends who are working out for this browser. The service worker shows them and opens their chat when one is clicked
 // (scripts/sw/worker.js), so they need the worker of a production build. Safari on iOS only has them in the app added
 // to the home screen.
 //
 // - The browser only asks for the permission after a click, so they are turned on in the settings (NotificationsSection).
 // - The subscription is registered with the backend after every start and login (`refreshPush()` from the AppShell),
 //   since the backend removes the ones that didn't register for 60 days. It belongs to the session, a logout removes
-//   it on the server.
+//   it on the server. It carries the browser's time zone, the user's "today" for the notifications of friends who are
+//   working out, so it is registered again when the time zone changed.
 
 import { pushApi } from "@/lib/api";
 import { createStore, useStore } from "@/lib/store";
@@ -23,8 +24,18 @@ export function usePushState(): PushState {
   return useStore(pushStore);
 }
 
-/** The endpoint the backend has, since the page loaded or the last login */
+/** The endpoint and time zone the backend has, since the page loaded or the last login */
 let registeredEndpoint: string | null = null;
+let registeredTimeZone: string | null = null;
+
+/** The IANA time zone of the browser, undefined if it doesn't know it */
+export function browserTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export function isPushSupported(): boolean {
   return (
@@ -69,9 +80,12 @@ export async function refreshPush(): Promise<void> {
 
 async function register(subscription: PushSubscription): Promise<void> {
   const { endpoint, keys } = subscription.toJSON();
-  if (!endpoint || !keys?.p256dh || !keys.auth || endpoint === registeredEndpoint) return;
-  await pushApi.register({ platform: "web", endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } });
+  const timezone = browserTimeZone();
+  if (!endpoint || !keys?.p256dh || !keys.auth) return;
+  if (endpoint === registeredEndpoint && (timezone ?? null) === registeredTimeZone) return;
+  await pushApi.register({ platform: "web", endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, timezone });
   registeredEndpoint = endpoint;
+  registeredTimeZone = timezone ?? null;
 }
 
 /**

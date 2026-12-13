@@ -46,10 +46,12 @@ the `CurrentVersionOfSchema` typealias pointing to it.
 
 ## Push notifications
 
-New messages, friend requests and groups the user was added to come as push notifications through APNs
-([PushService.swift](Gym%202.0/Core/Services/PushService.swift)). The app asks for the permission once it's shown after
-the login and registers its device token with the backend after every launch and login. The target has the Push
-Notifications capability (`aps-environment` in `Gym_2_0.entitlements`).
+New messages, friend requests, groups the user was added to and friends who are working out come as push
+notifications through APNs ([PushService.swift](Gym%202.0/Core/Services/PushService.swift)). The app asks for the
+permission once it's shown after the login and registers its device token, with the device's time zone, with the
+backend after every launch and login (and again when the time zone changed). The target has the Push Notifications
+capability (`aps-environment` in `Gym_2_0.entitlements`). Which kinds the user gets, and whether the friends are told
+when the user works out, are settings of the current user (`UserSettings`), stored on the server for all devices.
 
 The app tells the backend whether its token is from the APNs sandbox, read from the `aps-environment` of its embedded
 provisioning profile: builds from Xcode (Debug or Release) and the simulator register for the sandbox, TestFlight and

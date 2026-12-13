@@ -108,6 +108,7 @@ describe("turning them on and off", () => {
       platform: "web",
       endpoint: "https://fcm.googleapis.com/fcm/send/new",
       keys: { p256dh: "BKey", auth: "auth" },
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   });
 
@@ -170,6 +171,18 @@ describe("refreshPush", () => {
     await resetPush();
     await refreshPush();
     expect(pushApi.register).toHaveBeenCalledTimes(2);
+  });
+
+  it("registers again when the time zone changed", async () => {
+    const zone = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions");
+    await enablePush();
+    zone.mockReturnValue({ ...new Intl.DateTimeFormat().resolvedOptions(), timeZone: "Pacific/Auckland" });
+
+    await refreshPush();
+
+    expect(pushApi.register).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(pushApi.register).mock.calls[1][0].timezone).toBe("Pacific/Auckland");
+    zone.mockRestore();
   });
 
   it("registers nothing without a permission or a subscription", async () => {

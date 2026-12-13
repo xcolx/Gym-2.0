@@ -86,8 +86,9 @@ enum MyMigrationPlan: SchemaMigrationPlan {
         toVersion: VersionedSchemaV5.self
     )
 
-    // Only the plate sets (a new model) and User.plateSet (optional) were added, so the store is migrated by SwiftData
-    // itself. The first sync loads the plate sets, the plate calculator uses the default set until then.
+    // Only the plate sets (a new model), User.plateSet and the notification preferences of User (all optional) were added,
+    // so the store is migrated by SwiftData itself. The first sync loads the plate sets and the preferences, the plate
+    // calculator uses the default set and the settings show the preferences as on until then.
     static let migrateV5toV6 = MigrationStage.lightweight(
         fromVersion: VersionedSchemaV5.self,
         toVersion: VersionedSchemaV6.self

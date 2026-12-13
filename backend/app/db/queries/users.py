@@ -2,9 +2,10 @@ from datetime import UTC, datetime
 from typing import Any, cast
 
 from sqlalchemy import CursorResult, and_, case, delete, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.db.models import BlockedUser, Friend, FriendRequest, User
+from app.db.models import BlockedUser, Friend, FriendRequest, NotificationPreferences, PrivacyPreferences, User
 
 
 def create_user_with_email(
@@ -327,3 +328,47 @@ def delete_block(db: Session, user_id: int, blocked_id: int) -> bool:
         delete(BlockedUser).where(BlockedUser.user_id == user_id, BlockedUser.blocked_id == blocked_id)
     )
     return cast(CursorResult[Any], result).rowcount > 0
+
+
+def get_notification_preferences(db: Session, user_id: int) -> NotificationPreferences | None:
+    """None while the user didn't change any of them, everything is on then."""
+    return db.get(NotificationPreferences, user_id)
+
+
+def upsert_notification_preferences(db: Session, user_id: int, values: dict[str, bool]) -> None:
+    """Sets the given preferences, the others keep their value (on for a new row)."""
+    db.execute(
+        insert(NotificationPreferences)
+        .values(user_id=user_id, **values)
+        .on_conflict_do_update(index_elements=[NotificationPreferences.user_id], set_=values)
+    )
+
+
+def get_privacy_preferences(db: Session, user_id: int) -> PrivacyPreferences | None:
+    """None while the user didn't change any of them, the defaults apply then."""
+    return db.get(PrivacyPreferences, user_id)
+
+
+def upsert_privacy_preferences(db: Session, user_id: int, values: dict[str, bool]) -> None:
+    """Sets the given preferences, the others keep their value (the default for a new row)."""
+    db.execute(
+        insert(PrivacyPreferences)
+        .values(user_id=user_id, **values)
+        .on_conflict_do_update(index_elements=[PrivacyPreferences.user_id], set_=values)
+    )
+
+
+def get_user_ids_with_preference_off(db: Session, user_ids: list[int], preference: str) -> set[int]:
+    """The users of user_ids who turned the preference (a column of NotificationPreferences) off."""
+    if not user_ids:
+        return set()
+    column = getattr(NotificationPreferences, preference)
+    return set(db.scalars(
+        select(NotificationPreferences.user_id).where(
+            NotificationPreferences.user_id.in_(user_ids), column.is_(False)
+        )
+    ).all())
+
+
+def set_timezone(db: Session, user_id: int, timezone: str) -> None:
+    db.execute(update(User).where(User.id == user_id, User.timezone != timezone).values(timezone=timezone))

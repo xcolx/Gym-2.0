@@ -32,6 +32,17 @@ from app.services import chat_service, image_service, plate_set_service, push_se
 from app.services.auth_service import get_or_issue_email_verification, issue_email_verification
 from app.util.time import to_iso
 
+# The fields of UpdateUserRequest and UserResponse that are stored in notification_preferences and in
+# privacy_preferences, with their columns
+NOTIFICATION_PREFERENCE_FIELDS = {
+    "notify_friend_requests": "friend_requests",
+    "notify_messages": "messages",
+    "notify_friend_workouts": "friend_workouts",
+}
+PRIVACY_PREFERENCE_FIELDS = {
+    "share_workouts": "share_workouts",
+}
+
 PROFILE_IMAGE_QUALITY = 85
 PROFILE_IMAGE_MAX_DIMENSION = 1024
 PROFILE_ICON_QUALITY = 80
@@ -50,6 +61,21 @@ def update_user_profile(db: Session, user: User, payload: UpdateUserRequest) -> 
         raise InvalidUserActionError("Distance unit cannot be empty.")
     if "training_cycle_days" in update_data and update_data["training_cycle_days"] is None:
         raise InvalidUserActionError("Training cycle cannot be empty.")
+
+    notification_preferences = {
+        column: update_data.pop(field) for field, column in NOTIFICATION_PREFERENCE_FIELDS.items() if field in update_data
+    }
+    privacy_preferences = {
+        column: update_data.pop(field) for field, column in PRIVACY_PREFERENCE_FIELDS.items() if field in update_data
+    }
+    if any(value is None for value in notification_preferences.values()):
+        raise InvalidUserActionError("Notification preferences cannot be empty.")
+    if any(value is None for value in privacy_preferences.values()):
+        raise InvalidUserActionError("Privacy preferences cannot be empty.")
+    if notification_preferences:
+        crud.upsert_notification_preferences(db, user.id, notification_preferences)
+    if privacy_preferences:
+        crud.upsert_privacy_preferences(db, user.id, privacy_preferences)
 
     if "plate_set_id" in update_data:
         plate_set_id = update_data.pop("plate_set_id")
@@ -235,6 +261,8 @@ def get_user_profile(db: Session, current_user: User, target_id: int) -> UserRes
         raise UserNotFoundError("User not found.")
 
     if current_user.id == target_user.id:
+        preferences = crud.get_notification_preferences(db, target_user.id)
+        privacy = crud.get_privacy_preferences(db, target_user.id)
         return UserResponse(
             id=target_user.id,
             username=target_user.user_name,
@@ -247,6 +275,10 @@ def get_user_profile(db: Session, current_user: User, target_id: int) -> UserRes
             distance_unit=target_user.distance_unit,
             training_cycle_days=target_user.training_cycle_days,
             plate_set_id=plate_set_service.get_selected_plate_set_id(db, target_user.id),
+            notify_friend_requests=preferences.friend_requests if preferences else True,
+            notify_messages=preferences.messages if preferences else True,
+            notify_friend_workouts=preferences.friend_workouts if preferences else True,
+            share_workouts=privacy.share_workouts if privacy else True,
             language=target_user.language,
             created_at=to_iso(target_user.created_at),
             accepted_tos=to_iso(target_user.accepted_tos) if target_user.accepted_tos else None,

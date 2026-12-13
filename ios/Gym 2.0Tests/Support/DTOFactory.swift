@@ -73,10 +73,14 @@ func userDTO(
     distanceUnit: UnitSystem? = .metric,
     trainingCycleDays: Int? = 5,
     plateSetId: Int? = nil,
+    notifyFriendRequests: Bool? = true,
+    notifyMessages: Bool? = true,
+    notifyFriendWorkouts: Bool? = true,
+    shareWorkouts: Bool? = true,
     language: String? = "en",
     createdAt: Date? = isoDate("2024-07-28T10:00:00Z"),
     acceptedTos: Date? = nil,
     acceptedPrivacy: Date? = nil
 ) -> UserDTO {
-    UserDTO(id: id, username: username, email: email, profileImageUrl: "", profileIconUrl: "", bodyweight: bodyweight, schemeColor: schemeColor, weightUnit: weightUnit, distanceUnit: distanceUnit, trainingCycleDays: trainingCycleDays, plateSetId: plateSetId, language: language, createdAt: createdAt, acceptedTos: acceptedTos, acceptedPrivacy: acceptedPrivacy)
+    UserDTO(id: id, username: username, email: email, profileImageUrl: "", profileIconUrl: "", bodyweight: bodyweight, schemeColor: schemeColor, weightUnit: weightUnit, distanceUnit: distanceUnit, trainingCycleDays: trainingCycleDays, plateSetId: plateSetId, notifyFriendRequests: notifyFriendRequests, notifyMessages: notifyMessages, notifyFriendWorkouts: notifyFriendWorkouts, shareWorkouts: shareWorkouts, language: language, createdAt: createdAt, acceptedTos: acceptedTos, acceptedPrivacy: acceptedPrivacy)
 }

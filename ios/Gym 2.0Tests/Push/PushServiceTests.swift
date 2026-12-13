@@ -47,6 +47,10 @@ import Testing
         #expect(PushService.Route(userInfo: ["kind": "friend_accepted", "user_id": 2]) == .friends)
     }
 
+    @Test func aFriendWorkingOutOpensHome() {
+        #expect(PushService.Route(userInfo: ["kind": "friend_workout", "user_id": 2]) == .home)
+    }
+
     @Test func unknownNotificationsOpenNothing() {
         #expect(PushService.Route(userInfo: ["kind": "something new", "chat_id": 4]) == nil)
         #expect(PushService.Route(userInfo: ["kind": "message"]) == nil)
@@ -102,6 +106,7 @@ import Testing
         #expect(json["token"] as? String == "0aff0042")
         // The simulator gets its tokens from the sandbox
         #expect(json["sandbox"] as? Bool == true)
+        #expect(json["timezone"] as? String == TimeZone.current.identifier)
     }
 
     // MARK: - APNs environment

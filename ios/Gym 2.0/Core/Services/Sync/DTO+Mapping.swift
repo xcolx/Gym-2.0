@@ -345,7 +345,11 @@ extension User {
             distanceUnit: distanceUnit.flatMap(UnitSystem.init(rawValue:)),
             trainingCycleDays: trainingCycleDays,
             // A set that isn't pushed yet (or whose create was rejected) isn't sent, the server keeps the previous one
-            plateSetId: plateSet?.serverId
+            plateSetId: plateSet?.serverId,
+            notifyFriendRequests: notifyFriendRequests,
+            notifyMessages: notifyMessages,
+            notifyFriendWorkouts: notifyFriendWorkouts,
+            shareWorkouts: shareWorkouts
         )
     }
 
@@ -364,6 +368,10 @@ extension User {
         weightUnit = dto.weightUnit?.rawValue
         distanceUnit = dto.distanceUnit?.rawValue
         trainingCycleDays = dto.trainingCycleDays
+        notifyFriendRequests = dto.notifyFriendRequests
+        notifyMessages = dto.notifyMessages
+        notifyFriendWorkouts = dto.notifyFriendWorkouts
+        shareWorkouts = dto.shareWorkouts
     }
 }
 

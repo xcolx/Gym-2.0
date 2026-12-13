@@ -144,10 +144,16 @@ struct MainView: View {
                 tabSelection = "Chats"
             }
         }
-        // and the chat or the friends of a tapped notification
+        // and the chat or the friends of a tapped notification. That a friend is working out opens Home.
         .onChange(of: pushService.openedRoute, initial: true) { _, route in
-            if route != nil {
+            switch route {
+            case .home:
+                pushService.openedRoute = nil
+                tabSelection = "Home"
+            case .chat, .friends:
                 tabSelection = "Chats"
+            case nil:
+                break
             }
         }
         // Once the app is shown after the login, the user knows what it's about

@@ -9,15 +9,19 @@ import {
   Code,
   Contrast,
   Download,
+  Dumbbell,
   FileText,
   Hand,
   Mail,
+  MessageCircle,
   Palette,
   PersonStanding,
   RefreshCw,
   Ruler,
   ScrollText,
   ShieldCheck,
+  UserPlus,
+  UsersRound,
   Weight,
   type LucideIcon,
 } from "lucide-react";
@@ -37,7 +41,17 @@ import { syncStatusLabel } from "@/lib/domain/sync-status";
 import { DEFAULT_TRAINING_CYCLE_DAYS, MAX_TRAINING_CYCLE_DAYS, MIN_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
 import { promptInstall, useInstallPrompt } from "@/lib/pwa/install-prompt";
 import { disablePush, enablePush, loadPushState, usePushState, type PushState } from "@/lib/pwa/push";
-import { setBodyweight, setDistanceUnit, setSchemeColor, setTrainingCycleDays, setWeightUnit } from "@/lib/repo/user";
+import {
+  setBodyweight,
+  setDistanceUnit,
+  setNotifyFriendRequests,
+  setNotifyFriendWorkouts,
+  setNotifyMessages,
+  setSchemeColor,
+  setShareWorkouts,
+  setTrainingCycleDays,
+  setWeightUnit,
+} from "@/lib/repo/user";
 import { useCurrentPlateSet, useUnpushedChangeCount, type UserSettingsValues } from "@/lib/repo/hooks";
 import { DEFAULT_PLATE_SET_NAME } from "@/lib/domain/plate-calculator";
 import { APP_THEMES } from "@/lib/theme";
@@ -307,10 +321,23 @@ function AppColorSwatches({ color }: { color: string }) {
 
 // MARK: - Privacy and data
 
-/** The privacy section of SettingsView.swift: the blocked users and the state of the sync */
-export function PrivacySection({ blockedUsersCount, disabled }: { blockedUsersCount: number; disabled: boolean }) {
+/**
+ * The privacy section of SettingsView.swift: the blocked users, whether the friends are told when the user works out and
+ * the state of the sync
+ */
+export function PrivacySection({
+  blockedUsersCount,
+  settings,
+}: {
+  blockedUsersCount: number;
+  settings: UserSettingsValues;
+}) {
+  const disabled = !settings.isAvailable;
   return (
-    <FormSection header="Privacy and data">
+    <FormSection
+      header="Privacy and data"
+      footer="Your friends get a notification once you've been training for 5 minutes, unless they turned it off."
+    >
       {disabled ? (
         <FormRow className="opacity-40">
           <span className="flex-1">
@@ -325,6 +352,13 @@ export function PrivacySection({ blockedUsersCount, disabled }: { blockedUsersCo
           value={String(blockedUsersCount)}
         />
       )}
+      <PreferenceRow
+        icon={UsersRound}
+        title="Tell friends when I work out"
+        checked={settings.shareWorkouts}
+        disabled={disabled}
+        onChange={setShareWorkouts}
+      />
       <LinkRow href={SYNC_ROUTE} label={<SettingsLabel icon={RefreshCw} title="Sync" />} value={<SyncStatusText withProblems />} />
     </FormSection>
   );
@@ -355,7 +389,8 @@ export function SyncStatusText({ withProblems = false, countsChanges = true }: {
 
 // MARK: - Notifications
 
-const NOTIFICATIONS_FOOTER = "New messages, friend requests and groups you're added to. You can mute a chat in its info.";
+const NOTIFICATIONS_FOOTER =
+  "Friend requests include accepted ones, chat messages the groups you're added to. You can also mute a single chat in its info. Friends working out: when a friend has been training for 5 minutes and you haven't started a workout that day, at most 3 a day.";
 
 function notificationsFooter(state: PushState): string {
   switch (state) {
@@ -368,11 +403,36 @@ function notificationsFooter(state: PushState): string {
   }
 }
 
+/** A switch of a setting stored on the current user, which can only be changed once the first sync loaded it */
+function PreferenceRow({
+  icon,
+  title,
+  checked,
+  disabled,
+  onChange,
+}: {
+  icon: LucideIcon;
+  title: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => Promise<void>;
+}) {
+  return (
+    <FormRow className={disabled ? "opacity-40" : undefined}>
+      <span className="flex-1">
+        <SettingsLabel icon={icon} title={title} />
+      </span>
+      <Switch label={title} checked={checked} disabled={disabled} onChange={(on) => void onChange(on)} />
+    </FormRow>
+  );
+}
+
 /**
  * notificationsSection of SettingsView.swift. The iOS app opens its notification settings in the Settings app, the web
  * app can subscribe and unsubscribe itself, so it's a switch. A blocked permission can only be changed in the browser.
+ * Below it, which notifications the user gets, on all devices.
  */
-export function NotificationsSection() {
+export function NotificationsSection({ settings }: { settings: UserSettingsValues }) {
   const state = usePushState();
   const [isChanging, setIsChanging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -407,6 +467,27 @@ export function NotificationsSection() {
           onChange={(on) => void change(on)}
         />
       </FormRow>
+      <PreferenceRow
+        icon={UserPlus}
+        title="Friend requests"
+        checked={settings.notifyFriendRequests}
+        disabled={!settings.isAvailable}
+        onChange={setNotifyFriendRequests}
+      />
+      <PreferenceRow
+        icon={MessageCircle}
+        title="Chat messages"
+        checked={settings.notifyMessages}
+        disabled={!settings.isAvailable}
+        onChange={setNotifyMessages}
+      />
+      <PreferenceRow
+        icon={Dumbbell}
+        title="Friends working out"
+        checked={settings.notifyFriendWorkouts}
+        disabled={!settings.isAvailable}
+        onChange={setNotifyFriendWorkouts}
+      />
       <MessageAlert title="Something went wrong" message={error} onClose={() => setError(null)} />
     </FormSection>
   );

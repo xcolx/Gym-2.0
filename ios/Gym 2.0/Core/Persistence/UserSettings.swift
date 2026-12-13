@@ -11,7 +11,7 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// The settings of the current user: bodyweight, units, training cycle, plate set and app color.
+/// The settings of the current user: bodyweight, units, training cycle, plate set, app color and notification preferences.
 ///
 /// They are stored on the current `User` in SwiftData, so they can be changed offline and are pushed by `UserSync`.
 /// This class only mirrors them, so that views can observe them, and is reloaded after every save of the context.
@@ -38,6 +38,13 @@ final class UserSettings {
     /// The plate set the user selected for the plate calculator, nil for the default (the first public set). Resolve
     /// it with `PlateSet.current(in:selected:)`.
     private(set) var plateSetSelection: PersistentIdentifier?
+    /// Which push notifications the user gets: friend requests and their acceptance, chat messages and being added to a
+    /// group, and friends who are working out. On until the user turns them off.
+    private(set) var notifyFriendRequests = true
+    private(set) var notifyMessages = true
+    private(set) var notifyFriendWorkouts = true
+    /// Whether the friends are told when the user works out (a privacy setting). On until the user turns it off.
+    private(set) var shareWorkouts = true
     /// False until the first sync loaded the current user. The settings can't be changed before.
     private(set) var isAvailable = false
 
@@ -99,6 +106,22 @@ final class UserSettings {
         reload()
     }
 
+    func setNotifyFriendRequests(_ isOn: Bool) {
+        update { $0.notifyFriendRequests = isOn }
+    }
+
+    func setNotifyMessages(_ isOn: Bool) {
+        update { $0.notifyMessages = isOn }
+    }
+
+    func setNotifyFriendWorkouts(_ isOn: Bool) {
+        update { $0.notifyFriendWorkouts = isOn }
+    }
+
+    func setShareWorkouts(_ isOn: Bool) {
+        update { $0.shareWorkouts = isOn }
+    }
+
     func setColor(_ color: Color) {
         update { $0.schemeColor = color.hexString }
     }
@@ -124,6 +147,10 @@ final class UserSettings {
         assign(\.distanceUnit, user?.distanceUnit.flatMap(UnitSystem.init(rawValue:)) ?? .metric)
         assign(\.trainingCycleDays, user?.trainingCycleDays ?? Self.defaultTrainingCycleDays)
         assign(\.plateSetSelection, user?.plateSet.flatMap { $0.isDeleted ? nil : $0.persistentModelID })
+        assign(\.notifyFriendRequests, user?.notifyFriendRequests ?? true)
+        assign(\.notifyMessages, user?.notifyMessages ?? true)
+        assign(\.notifyFriendWorkouts, user?.notifyFriendWorkouts ?? true)
+        assign(\.shareWorkouts, user?.shareWorkouts ?? true)
         assign(\.schemeColor, user?.schemeColor.flatMap { Color(hex: $0) == nil ? nil : $0 } ?? Self.defaultColorHex)
     }
 

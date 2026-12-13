@@ -104,8 +104,21 @@ struct SettingsView: View {
     private var notificationsSection: some View {
         Section {
             NotificationsRow()
+            // Stored on the server, can only be changed once the first sync loaded the current user
+            Group {
+                Toggle(isOn: Binding(get: { userSettings.notifyFriendRequests }, set: { userSettings.setNotifyFriendRequests($0) })) {
+                    SettingsLabel("Friend requests", systemImage: "person.badge.plus")
+                }
+                Toggle(isOn: Binding(get: { userSettings.notifyMessages }, set: { userSettings.setNotifyMessages($0) })) {
+                    SettingsLabel("Chat messages", systemImage: "bubble.left")
+                }
+                Toggle(isOn: Binding(get: { userSettings.notifyFriendWorkouts }, set: { userSettings.setNotifyFriendWorkouts($0) })) {
+                    SettingsLabel("Friends working out", systemImage: "figure.strengthtraining.traditional")
+                }
+            }
+            .disabled(!userSettings.isAvailable)
         } footer: {
-            Text("New messages, friend requests and groups you're added to. You can mute a chat in its info.")
+            Text("Friend requests include accepted ones, chat messages the groups you're added to. You can also mute a single chat in its info. Friends working out: when a friend has been training for 5 minutes and you haven't started a workout that day, at most 3 a day.")
         }
     }
 
@@ -145,9 +158,14 @@ struct SettingsView: View {
                     SettingsLabel("Blocked users", systemImage: "hand.raised")
                 }
             }
+            Toggle(isOn: Binding(get: { userSettings.shareWorkouts }, set: { userSettings.setShareWorkouts($0) })) {
+                SettingsLabel("Tell friends when I work out", systemImage: "figure.wave")
+            }
             SyncLink()
         } header: {
             Text("Privacy and data")
+        } footer: {
+            Text("Your friends get a notification once you've been training for 5 minutes, unless they turned it off.")
         }
     }
 }

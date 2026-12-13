@@ -65,6 +65,12 @@ describe("push", () => {
     expect((scope.navigator as { setAppBadge: unknown }).setAppBadge).toHaveBeenCalledWith(3);
   });
 
+  it("opens Home for a friend who is working out", async () => {
+    await push({ kind: "friend_workout", title: "anna is working out", body: "Let's go!", thread: "friends", user_id: 2 });
+
+    expect(shown.map((notification) => notification.options.data.url)).toEqual(["/home"]);
+  });
+
   it("opens the friends for friend requests and the chats for anything else", async () => {
     await push({ kind: "friend_request", title: "New friend request", body: "anna wants to be your friend.", thread: "friends", user_id: 2 });
     await push({ kind: "something new" });

@@ -357,7 +357,7 @@ Firefox wait for the next start as before).
 
 ## Push notifications (`lib/pwa/push.ts`, PushService.swift)
 
-New messages, friend requests and groups the user was added to, sent by the backend's push worker through Web Push
+New messages, friend requests, groups the user was added to and friends who are working out, sent by the backend's push worker through Web Push
 (VAPID, see backend ARCHITECTURE.md). The same payload as for APNs: `kind`, `title`, `body`, `badge` (the unread
 messages), `thread` (`chat-<id>` or `friends`) and `chat_id`, `message_id` or `user_id`.
 
@@ -366,10 +366,17 @@ messages), `thread` (`chat-<id>` or `friends`) and `chat_id`, `message_id` or `u
 - Turned on and off in the settings (`NotificationsSection`): browsers only ask for the permission after a click, so
   unlike the iOS app nothing asks by itself. `enablePush()` asks (before anything else is awaited, Safari only asks
   during the click), subscribes with the key of `GET /push/vapid-public-key` and registers the subscription
-  (`PUT /users/me/push-subscription`), `disablePush()` removes it on the server and unsubscribes. A blocked permission
-  can only be changed in the browser.
+  (`PUT /users/me/push-subscription`, with the browser's IANA time zone, the user's "today" for the notifications of
+  friends' workouts), `disablePush()` removes it on the server and unsubscribes. A blocked permission can only be
+  changed in the browser.
+- Which notifications the user gets (friend requests, chat messages, friends working out) are switches below it, and
+  whether the friends are told when the user works out is one in `PrivacySection`. They are settings of the current
+  user (`notifyFriendRequests`, `notifyMessages`, `notifyFriendWorkouts`, `shareWorkouts` of `User`, set with
+  `lib/repo/user.ts`, pushed with the other settings, for all devices). Null until the server sent them, on then, and
+  not sent while unknown.
 - `components/shell/PushNotifications.tsx` (while signed in): `refreshPush()` registers the subscription again once
-  the session is confirmed, once per page load, since the backend removes the ones that didn't register for 60 days.
+  the session is confirmed, once per page load (again if the time zone changed), since the backend removes the ones
+  that didn't register for 60 days.
   The registration belongs to the session: a logout removes it on the server, the AppShell then closes the user's
   notifications and clears the badge (`resetPush()`). It also keeps the badge of the installed app at the unread
   messages of all chats (`useUnreadMessageCount`, like the backend counts them) and opens the URL of a clicked
@@ -378,7 +385,8 @@ messages), `thread` (`chat-<id>` or `friends`) and `chat_id`, `message_id` or `u
   the thread as its tag (a newer one of the same chat replaces the older one) and sets the badge. Every push has to show
   a notification, browsers end the subscription otherwise, so one of the chat that is open in the focused window is
   closed right away instead of not shown. `notificationclick` focuses a window of the app and sends it `OPEN_URL`
-  (`/chat/<id>`, `/chat/friends` or `/chat`), which navigates with the router, or opens a new window.
+  (`/chat/<id>`, `/chat/friends`, `/home` for a friend working out or `/chat`), which navigates with the router, or
+  opens a new window.
 - An open chat closes its notifications (`closeChatNotifications`, `use-chat-conversation.ts`).
 - Muting a chat (`MuteSection` of the chat info, `setChatMuted` of `lib/chat/actions.ts`): `PUT/DELETE
   /chats/{id}/mute`, stored right away in `Chat.muted` and undone if the server refuses it. Every pull of the chats
@@ -541,7 +549,7 @@ They re-render on every change of the data they read (also from the sync or anot
 - Workouts: `useFinishedWorkouts()` (with exercises, for stats), `useWorkoutsThisWeek()`,
   `useWorkoutsInProgress()`, `useWorkout(id)` (`WorkoutWithExercises`: sorted `workoutExercises`, each with `exercise`).
 - Schemes: `useSchemes()` (by name, with ordered `exercises`), `useScheme(id)`.
-- Users: `useCurrentUser()` (null before the first sync), `useUserSettings()` (`bodyweight, weightUnit, distanceUnit, trainingCycleDays, schemeColor, isAvailable`),
+- Users: `useCurrentUser()` (null before the first sync), `useUserSettings()` (`bodyweight, weightUnit, distanceUnit, trainingCycleDays, schemeColor, notifyFriendRequests, notifyMessages, notifyFriendWorkouts, shareWorkouts, isAvailable`),
   `useUsersById()`, `useFriends()`, `useBlockedUsers()`.
 - Chats: `useChat(id)`, `useChatMessages(id)`,
   `useChatList(currentUserId)` (visible chats with unread counts), `useChatIds()`, `useCurrentUserId()` (stored user, else the session's).
