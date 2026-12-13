@@ -52,14 +52,19 @@ export function isInCurrentWeek(workout: Workout, now: Date = new Date(), weekSt
   return !workout.inProgress && workout.date > startOfWeek(now, weekStartsOn);
 }
 
-/** The days shown on Home ("Muscles worked out the last 3 days"), today included */
-export const RECENT_DAYS = 3;
+/**
+ * The days in which the user trains every muscle once (`trainingCycleDays` of the settings, UserSettings.swift). Home
+ * shows the muscles trained in these days, today included ("Muscles · last 3 days"). The server takes 1 to 14.
+ */
+export const DEFAULT_TRAINING_CYCLE_DAYS = 3;
+export const MIN_TRAINING_CYCLE_DAYS = 1;
+export const MAX_TRAINING_CYCLE_DAYS = 14;
 
 /**
  * Finished workouts started today or on the `days - 1` days before (Workout.isRecent), regardless of the week, so the
  * Home screen doesn't start empty on the first day of the week.
  */
-export function isRecent(workout: Workout, now: Date = new Date(), days: number = RECENT_DAYS): boolean {
+export function isRecent(workout: Workout, now: Date = new Date(), days: number = DEFAULT_TRAINING_CYCLE_DAYS): boolean {
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - (days - 1));

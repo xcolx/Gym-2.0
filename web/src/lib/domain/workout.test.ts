@@ -141,6 +141,16 @@ describe("recent days", () => {
     expect(isRecent(makeWorkout({ date: new Date(2026, 9, 9, 23, 59) }), now)).toBe(false);
     expect(isRecent(makeWorkout({ date: new Date(2026, 9, 12, 7, 0), inProgress: true }), now)).toBe(false);
   });
+
+  it("counts the days of the training cycle", () => {
+    const now = new Date(2026, 9, 12, 8, 0);
+    // 5 days: today and the 4 days before
+    expect(isRecent(makeWorkout({ date: new Date(2026, 9, 8, 0, 0) }), now, 5)).toBe(true);
+    expect(isRecent(makeWorkout({ date: new Date(2026, 9, 7, 23, 59) }), now, 5)).toBe(false);
+    // 1 day: only today
+    expect(isRecent(makeWorkout({ date: new Date(2026, 9, 12, 0, 0) }), now, 1)).toBe(true);
+    expect(isRecent(makeWorkout({ date: new Date(2026, 9, 11, 23, 59) }), now, 1)).toBe(false);
+  });
 });
 
 describe("general functions", () => {

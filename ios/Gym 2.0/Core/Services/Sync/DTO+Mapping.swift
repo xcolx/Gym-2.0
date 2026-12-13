@@ -300,7 +300,8 @@ extension User {
             bodyweight: bodyweight,
             schemeColor: schemeColor,
             weightUnit: weightUnit.flatMap(UnitSystem.init(rawValue:)),
-            distanceUnit: distanceUnit.flatMap(UnitSystem.init(rawValue:))
+            distanceUnit: distanceUnit.flatMap(UnitSystem.init(rawValue:)),
+            trainingCycleDays: trainingCycleDays
         )
     }
 
@@ -318,6 +319,7 @@ extension User {
         schemeColor = dto.schemeColor
         weightUnit = dto.weightUnit?.rawValue
         distanceUnit = dto.distanceUnit?.rawValue
+        trainingCycleDays = dto.trainingCycleDays
     }
 }
 

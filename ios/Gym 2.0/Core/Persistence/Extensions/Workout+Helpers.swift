@@ -24,19 +24,16 @@ extension Workout {
         }
     }
     
-    // The days shown on Home ("Muscles worked out the last 3 days"), today included
-    static let recentDays = 3
-
-    // Finished and started today or on the recentDays - 1 days before, regardless of the week, so that Home doesn't
-    // start empty on the first day of the week
-    func isRecent(now: Date = .now, calendar: Calendar = .current) -> Bool {
-        guard let start = Self.recentStart(now: now, calendar: calendar) else { return false }
+    // Finished and started today or on the days - 1 days before, regardless of the week, so that Home doesn't start
+    // empty on the first day of the week. Home uses the training cycle of the user (UserSettings.trainingCycleDays).
+    func isRecent(days: Int = UserSettings.defaultTrainingCycleDays, now: Date = .now, calendar: Calendar = .current) -> Bool {
+        guard let start = Self.recentStart(days: days, now: now, calendar: calendar) else { return false }
         return !inProgress && date >= start
     }
 
     // The start of the first of the recent days
-    static func recentStart(now: Date = .now, calendar: Calendar = .current) -> Date? {
-        calendar.date(byAdding: .day, value: -(recentDays - 1), to: calendar.startOfDay(for: now))
+    static func recentStart(days: Int = UserSettings.defaultTrainingCycleDays, now: Date = .now, calendar: Calendar = .current) -> Date? {
+        calendar.date(byAdding: .day, value: -(days - 1), to: calendar.startOfDay(for: now))
     }
 
     // The workouts isRecent is true for, fetched by the store instead of filtered from all workouts

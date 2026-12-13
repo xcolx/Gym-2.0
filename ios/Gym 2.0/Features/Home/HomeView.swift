@@ -11,6 +11,7 @@ import SwiftData
 struct HomeView: View {
 
     @Environment(WorkoutTotals.self) private var workoutTotals
+    @Environment(UserSettings.self) private var userSettings
 
     // Moved on every minute while Home is shown, so the recent days follow the date
     @State private var now = Date.now
@@ -37,8 +38,8 @@ struct HomeView: View {
                 .padding(.horizontal)
                 .padding(.top, -36)
 
-                if let start = Workout.recentStart(now: now) {
-                    RecentMusclesView(since: start, selectedMuscle: $selectedMuscle)
+                if let start = Workout.recentStart(days: userSettings.trainingCycleDays, now: now) {
+                    RecentMusclesView(since: start, days: userSettings.trainingCycleDays, selectedMuscle: $selectedMuscle)
                         .padding()
                 }
             }
@@ -89,19 +90,22 @@ private struct TotalView: View {
     }
 }
 
-// The muscles of the recent workouts. Only those are fetched, with the start of the recent days in the predicate, so
-// the query is created again when the day changes.
+// The muscles of the workouts in the training cycle of the user. Only those are fetched, with the start of the recent
+// days in the predicate, so the query is created again when the day or the training cycle changes.
 private struct RecentMusclesView: View {
 
     @Query var recentWorkouts: [Workout]
     @Query(sort: \Muscle.name) var muscles: [Muscle]
 
     @Binding var selectedMuscle: Muscle?
+    // the training cycle, the days since start
+    let days: Int
 
     @Environment(UserSettings.self) var userSettings
 
-    init(since start: Date, selectedMuscle: Binding<Muscle?>) {
+    init(since start: Date, days: Int, selectedMuscle: Binding<Muscle?>) {
         _recentWorkouts = Query(filter: Workout.recent(since: start))
+        self.days = days
         _selectedMuscle = selectedMuscle
     }
 
@@ -115,7 +119,7 @@ private struct RecentMusclesView: View {
             + slightlyTrainedMuscles
 
         VStack(alignment: .leading, spacing: 12) {
-            Text("Muscles · last \(Workout.recentDays) days")
+            Text(days == 1 ? "Muscles · today" : "Muscles · last \(days) days")
                 .font(.headline)
 
             MuscleCoverageGaugeView(percentage: percentage) {

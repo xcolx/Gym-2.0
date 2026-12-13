@@ -22,6 +22,8 @@ export interface UserDTO {
   schemeColor: string | null;
   weightUnit: UnitSystem | null;
   distanceUnit: UnitSystem | null;
+  /** The days in which the user trains every muscle once, shown on Home. */
+  trainingCycleDays: number | null;
   /** ISO 639-1 code, e.g. "en". */
   language: string | null;
   createdAt: ISODateString | null;
@@ -71,6 +73,8 @@ export interface ProfileUpdate {
   schemeColor?: string | null;
   weightUnit?: UnitSystem | null;
   distanceUnit?: UnitSystem | null;
+  /** Between MIN_TRAINING_CYCLE_DAYS and MAX_TRAINING_CYCLE_DAYS (lib/domain/workout.ts). */
+  trainingCycleDays?: number | null;
   /** ISO 639-1 code, e.g. "en". */
   language?: string | null;
 }

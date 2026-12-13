@@ -446,6 +446,7 @@ export function userFromDTO(dto: UserDTO, existing?: User | null, includingSetti
     schemeColor: null,
     weightUnit: null,
     distanceUnit: null,
+    trainingCycleDays: null,
     isCurrentUser: false,
     isFriend: false,
     isBlocked: false,
@@ -468,6 +469,7 @@ export function userFromDTO(dto: UserDTO, existing?: User | null, includingSetti
     schemeColor: dto.schemeColor,
     weightUnit: dto.weightUnit,
     distanceUnit: dto.distanceUnit,
+    trainingCycleDays: dto.trainingCycleDays,
   };
 }
 
@@ -478,6 +480,8 @@ export function profileUpdate(user: User): ProfileUpdate {
     schemeColor: user.schemeColor,
     weightUnit: user.weightUnit,
     distanceUnit: user.distanceUnit,
+    // Missing in the rows stored before it was added
+    trainingCycleDays: user.trainingCycleDays ?? null,
   };
 }
 

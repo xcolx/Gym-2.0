@@ -70,6 +70,8 @@ class User(Base):
     uses_web: Mapped[bool] = mapped_column(Boolean, nullable=False)
     weight_unit: Mapped[int] = mapped_column(Integer, nullable=False)
     distance_unit: Mapped[int] = mapped_column(Integer, nullable=False)
+    # The days in which the user trains every muscle once, which Home shows (V9__add_training_cycle_days.sql)
+    training_cycle_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="3")
     language: Mapped[str | None] = mapped_column(String(2))
     active: Mapped[bool] = mapped_column(Boolean, nullable=False)
     email_verify_token: Mapped[str | None] = mapped_column(String(255))

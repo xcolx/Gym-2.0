@@ -7,6 +7,7 @@ import { useMemo } from "react";
 
 import { getMeta, useDb, type GymDB } from "@/lib/db";
 import { unitOrMetric } from "@/lib/domain/units";
+import { DEFAULT_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
 import { sortMessages } from "@/lib/domain/chat";
 import type {
   ChatWithMembers,
@@ -162,6 +163,8 @@ export interface UserSettingsValues {
   bodyweight: number | null;
   weightUnit: UnitSystem;
   distanceUnit: UnitSystem;
+  /** The days in which the user trains every muscle once, shown on Home. DEFAULT_TRAINING_CYCLE_DAYS until changed. */
+  trainingCycleDays: number;
   /** Hex code like "#FF0000", the default red until the user picked one */
   schemeColor: string;
   /** False until the first sync loaded the current user. The settings can't be changed before. */
@@ -177,6 +180,7 @@ export function useUserSettings(): UserSettingsValues | undefined {
       bodyweight: user?.bodyweight ?? null,
       weightUnit: unitOrMetric(user?.weightUnit),
       distanceUnit: unitOrMetric(user?.distanceUnit),
+      trainingCycleDays: user?.trainingCycleDays ?? DEFAULT_TRAINING_CYCLE_DAYS,
       schemeColor: user && isHexColor(user.schemeColor) ? user.schemeColor : DEFAULT_SCHEME_COLOR,
       isAvailable: user !== null,
     };

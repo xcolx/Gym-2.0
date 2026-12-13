@@ -298,7 +298,8 @@ struct DTOMappingTests {
         #expect(user.bodyweight == 80)
         #expect(user.syncState == .synced)
         #expect(user.weightUnit == UnitSystem.imperial.rawValue)
-        #expect(user.profileUpdate == ProfileUpdate(bodyweight: 80, schemeColor: "#00FF00", weightUnit: .imperial, distanceUnit: .metric))
+        #expect(user.trainingCycleDays == 5)
+        #expect(user.profileUpdate == ProfileUpdate(bodyweight: 80, schemeColor: "#00FF00", weightUnit: .imperial, distanceUnit: .metric, trainingCycleDays: 5))
     }
 
     func chatDTO(name: String? = "Gym", isPublic: Bool = true) -> ChatDTO {

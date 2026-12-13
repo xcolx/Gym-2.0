@@ -204,7 +204,13 @@ describe("pushSettings", () => {
   it("sends the settings and marks them as synced", async () => {
     await db.users.update(USER_ID, { bodyweight: 72.5, schemeColor: "#00FF00", syncState: "updated" });
     expect(await userSync.pushSettings()).toBeNull();
-    expect(server.api.users.updateProfile).toHaveBeenCalledWith({ bodyweight: 72.5, schemeColor: "#00FF00", weightUnit: 0, distanceUnit: 0 });
+    expect(server.api.users.updateProfile).toHaveBeenCalledWith({
+      bodyweight: 72.5,
+      schemeColor: "#00FF00",
+      weightUnit: 0,
+      distanceUnit: 0,
+      trainingCycleDays: 3,
+    });
     expect((await db.users.get(USER_ID))?.syncState).toBe("synced");
   });
 

@@ -9,6 +9,7 @@ import {
   InstallSection,
   NotificationsSection,
   PrivacySection,
+  TrainingCycleSection,
   TrainingSection,
 } from "@/components/settings/SettingsSections";
 import { useBlockedUsers, useCurrentUser, useUserSettings } from "@/lib/repo/hooks";
@@ -27,6 +28,7 @@ export default function SettingsPage() {
       {/* Can only be changed once the first sync loaded the current user */}
       <fieldset disabled={!settings.isAvailable} className={`contents ${settings.isAvailable ? "" : "[&_section]:opacity-60"}`}>
         <TrainingSection settings={settings} />
+        <TrainingCycleSection settings={settings} />
       </fieldset>
       <NotificationsSection />
       <AppearanceSection settings={settings} />

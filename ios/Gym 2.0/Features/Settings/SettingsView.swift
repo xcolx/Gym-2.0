@@ -28,6 +28,8 @@ struct SettingsView: View {
                 // Can only be changed once the first sync loaded the current user
                 trainingSection
                     .disabled(!userSettings.isAvailable)
+                trainingCycleSection
+                    .disabled(!userSettings.isAvailable)
                 notificationsSection
                 appearanceSection
                 privacySection
@@ -68,6 +70,22 @@ struct SettingsView: View {
             Text("Training")
         } footer: {
             Text("Your bodyweight is used as the weight of bodyweight exercises.")
+        }
+    }
+
+    // Below the training section, with the explanation as its footer
+    private var trainingCycleSection: some View {
+        Section {
+            Stepper(value: Binding(get: { userSettings.trainingCycleDays }, set: { userSettings.setTrainingCycleDays($0) }), in: UserSettings.trainingCycleRange) {
+                LabeledContent {
+                    Text(userSettings.trainingCycleDays == 1 ? "1 day" : "\(userSettings.trainingCycleDays) days")
+                        .monospacedDigit()
+                } label: {
+                    SettingsLabel("Training cycle", systemImage: "calendar.badge.clock")
+                }
+            }
+        } footer: {
+            Text("The days in which you train all your muscles once. Home shows the muscles you trained in this time, so the body fills up again with every workout of your cycle. The default is \(UserSettings.defaultTrainingCycleDays) days.")
         }
     }
 

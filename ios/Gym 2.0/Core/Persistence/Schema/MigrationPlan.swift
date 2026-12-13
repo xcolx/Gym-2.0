@@ -11,11 +11,11 @@ import SwiftData
 
 enum MyMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [VersionedSchemaV1.self, VersionedSchemaV2.self, VersionedSchemaV3.self, VersionedSchemaV4.self]
+        [VersionedSchemaV1.self, VersionedSchemaV2.self, VersionedSchemaV3.self, VersionedSchemaV4.self, VersionedSchemaV5.self]
     }
     
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3, migrateV3toV4]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5]
     }
     
     static let migrateV1toV2 = MigrationStage.custom(
@@ -77,5 +77,12 @@ enum MyMigrationPlan: SchemaMigrationPlan {
             }
             try context.save()
         }
+    )
+
+    // Only User.trainingCycleDays was added, optional, so the store is migrated by SwiftData itself. The users of V4 have
+    // none until the next pull, the settings show the default until then.
+    static let migrateV4toV5 = MigrationStage.lightweight(
+        fromVersion: VersionedSchemaV4.self,
+        toVersion: VersionedSchemaV5.self
     )
 }

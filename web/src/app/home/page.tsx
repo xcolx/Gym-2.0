@@ -31,7 +31,7 @@ export default function HomePage() {
 
   if (user === undefined || !settings || !workouts || !muscles || !reference) return null;
 
-  const recentWorkouts = workouts.filter((workout) => isRecent(workout, new Date(now)));
+  const recentWorkouts = workouts.filter((workout) => isRecent(workout, new Date(now), settings.trainingCycleDays));
 
   return (
     <main className="screen bg-grouped" onClick={() => setSelectedMuscle(null)}>
@@ -47,6 +47,7 @@ export default function HomePage() {
         <RecentMuscles
           trained={musclesTrained(recentWorkouts, reference)}
           muscles={muscles}
+          days={settings.trainingCycleDays}
           appColor={settings.schemeColor}
           selectedMuscle={selectedMuscle}
           onSelectMuscle={setSelectedMuscle}

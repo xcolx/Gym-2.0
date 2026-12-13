@@ -4,6 +4,11 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from app.core.security import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 from app.schemas.fields import NormalizedEmail, StrongPassword, Username
 
+# The days in which the user trains every muscle once (user.training_cycle_days, a CHECK constraint in the database)
+MIN_TRAINING_CYCLE_DAYS = 1
+MAX_TRAINING_CYCLE_DAYS = 14
+DEFAULT_TRAINING_CYCLE_DAYS = 3
+
 
 class UpdateUserRequest(BaseModel):
     bodyweight: float | None = Field(
@@ -31,6 +36,15 @@ class UpdateUserRequest(BaseModel):
         le=1,
         description="User's preferred distance unit. 0 for metric, 1 for imperial.",
         examples=[0]
+    )
+    training_cycle_days: int | None = Field(
+        None,
+        ge=MIN_TRAINING_CYCLE_DAYS,
+        le=MAX_TRAINING_CYCLE_DAYS,
+        description="The number of days in which the user trains every muscle once. The apps show the muscles trained "
+        f"in these days on Home. Between {MIN_TRAINING_CYCLE_DAYS} and {MAX_TRAINING_CYCLE_DAYS}, "
+        f"{DEFAULT_TRAINING_CYCLE_DAYS} for new users.",
+        examples=[3]
     )
     language: str | None = Field(
         None,
@@ -188,6 +202,12 @@ class UserResponse(BaseModel):
         None,
         description="User's preferred distance unit. 0 for metric, 1 for imperial.",
         examples=[0]
+    )
+    training_cycle_days: int | None = Field( # only if requested user is current user
+        None,
+        description="The number of days in which the user trains every muscle once. The apps show the muscles "
+        f"trained in these days on Home. Between {MIN_TRAINING_CYCLE_DAYS} and {MAX_TRAINING_CYCLE_DAYS}.",
+        examples=[3]
     )
     language: str | None = Field( # only if requested user is friend of / or current user
         None,

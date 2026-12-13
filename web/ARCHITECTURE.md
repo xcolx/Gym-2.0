@@ -511,7 +511,7 @@ Schemes (`schemes.ts`):
   `markSchemePerformedIn(db, id)` (inside a transaction: lastPerformed now + pending scheme performance; not a `syncState` change).
 
 User (`user.ts`, UserSettings.swift):
-- `setBodyweight(kg)` (two decimals), `setWeightUnit(unit)`, `setDistanceUnit(unit)`, `setSchemeColor(hex)` — only if changed; no-op before the first sync loaded the current user.
+- `setBodyweight(kg)` (two decimals), `setWeightUnit(unit)`, `setDistanceUnit(unit)`, `setTrainingCycleDays(days)` (clamped to 1–14), `setSchemeColor(hex)` — only if changed; no-op before the first sync loaded the current user.
 - After online actions (no sync request): `storeUser(dto, flags?)`, `updateStoredUser(serverId, changes)`.
 - `DEFAULT_SCHEME_COLOR`, `isHexColor`, `currentUserIn(db)`.
 
@@ -541,7 +541,7 @@ They re-render on every change of the data they read (also from the sync or anot
 - Workouts: `useFinishedWorkouts()` (with exercises, for stats), `useWorkoutsThisWeek()`,
   `useWorkoutsInProgress()`, `useWorkout(id)` (`WorkoutWithExercises`: sorted `workoutExercises`, each with `exercise`).
 - Schemes: `useSchemes()` (by name, with ordered `exercises`), `useScheme(id)`.
-- Users: `useCurrentUser()` (null before the first sync), `useUserSettings()` (`bodyweight, weightUnit, distanceUnit, schemeColor, isAvailable`),
+- Users: `useCurrentUser()` (null before the first sync), `useUserSettings()` (`bodyweight, weightUnit, distanceUnit, trainingCycleDays, schemeColor, isAvailable`),
   `useUsersById()`, `useFriends()`, `useBlockedUsers()`.
 - Chats: `useChat(id)`, `useChatMessages(id)`,
   `useChatList(currentUserId)` (visible chats with unread counts), `useChatIds()`, `useCurrentUserId()` (stored user, else the session's).

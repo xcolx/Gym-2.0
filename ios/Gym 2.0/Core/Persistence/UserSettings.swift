@@ -11,7 +11,7 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// The settings of the current user: bodyweight, units and app color.
+/// The settings of the current user: bodyweight, units, training cycle and app color.
 ///
 /// They are stored on the current `User` in SwiftData, so they can be changed offline and are pushed by `UserSync`.
 /// This class only mirrors them, so that views can observe them, and is reloaded after every save of the context.
@@ -24,10 +24,16 @@ final class UserSettings {
 
     static let defaultColorHex = "#FF0000"
 
+    /// The days in which the user trains every muscle once. Home shows the muscles trained in these days, today included.
+    /// The server takes 1 to 14 days.
+    nonisolated static let defaultTrainingCycleDays = 3
+    nonisolated static let trainingCycleRange = 1...14
+
     /// In kilograms. Nil until the user set it.
     private(set) var bodyweight: Double?
     private(set) var weightUnit: UnitSystem = .metric
     private(set) var distanceUnit: UnitSystem = .metric
+    private(set) var trainingCycleDays = defaultTrainingCycleDays
     private(set) var schemeColor: String = defaultColorHex
     /// False until the first sync loaded the current user. The settings can't be changed before.
     private(set) var isAvailable = false
@@ -74,6 +80,12 @@ final class UserSettings {
         update { $0.distanceUnit = unit.rawValue }
     }
 
+    /// Clamped to trainingCycleRange
+    func setTrainingCycleDays(_ days: Int) {
+        let days = min(max(days, Self.trainingCycleRange.lowerBound), Self.trainingCycleRange.upperBound)
+        update { $0.trainingCycleDays = days }
+    }
+
     func setColor(_ color: Color) {
         update { $0.schemeColor = color.hexString }
     }
@@ -97,6 +109,7 @@ final class UserSettings {
         assign(\.bodyweight, user?.bodyweight)
         assign(\.weightUnit, user?.weightUnit.flatMap(UnitSystem.init(rawValue:)) ?? .metric)
         assign(\.distanceUnit, user?.distanceUnit.flatMap(UnitSystem.init(rawValue:)) ?? .metric)
+        assign(\.trainingCycleDays, user?.trainingCycleDays ?? Self.defaultTrainingCycleDays)
         assign(\.schemeColor, user?.schemeColor.flatMap { Color(hex: $0) == nil ? nil : $0 } ?? Self.defaultColorHex)
     }
 
