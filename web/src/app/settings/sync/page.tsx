@@ -7,6 +7,9 @@ import { SETTINGS_BACK } from "@/components/settings/SaveButton";
 import { SyncStatusText } from "@/components/settings/SettingsSections";
 import { ButtonRow, FormPage, FormRow, FormSection, LabeledRow, LinkRow } from "@/components/ui/Form";
 import { formatRelativeNamed } from "@/lib/domain/relative-date";
+import { changeCountText, unpushedChangesFooter } from "@/lib/domain/sync-status";
+import { isBackgroundPushSupported } from "@/lib/pwa/background-sync";
+import { useStoredLastSyncDate, useUnpushedChangeCount } from "@/lib/repo/hooks";
 import { resync, syncStore, useSyncProblems, useSyncState } from "@/lib/sync";
 import { useNow } from "@/lib/use-now";
 
@@ -14,6 +17,10 @@ import { useNow } from "@/lib/use-now";
 export default function SyncPage() {
   const status = useSyncState();
   const problems = useSyncProblems();
+  const unpushedChanges = useUnpushedChangeCount() ?? 0;
+  // The engine only knows the date while it runs, e.g. not after the app was opened offline
+  const storedLastSyncDate = useStoredLastSyncDate();
+  const lastSyncDate = status.lastSyncDate ?? storedLastSyncDate ?? null;
   // The time since the last sync moves on while the page is open
   const now = useNow(30_000);
   const [isResyncing, setIsResyncing] = useState(false);
@@ -33,9 +40,10 @@ export default function SyncPage() {
 
   return (
     <FormPage title="Sync" inline back={SETTINGS_BACK}>
-      <FormSection>
-        <LabeledRow label="Status" value={<SyncStatusText />} />
-        {status.lastSyncDate && <LabeledRow label="Last synced" value={formatRelativeNamed(status.lastSyncDate, new Date(now))} />}
+      <FormSection footer={unpushedChanges > 0 ? unpushedChangesFooter(unpushedChanges, isBackgroundPushSupported()) : undefined}>
+        <LabeledRow label="Status" value={<SyncStatusText countsChanges={false} />} />
+        {lastSyncDate && <LabeledRow label="Last synced" value={formatRelativeNamed(lastSyncDate, new Date(now))} />}
+        {unpushedChanges > 0 && <LabeledRow label="Not uploaded" value={changeCountText(unpushedChanges)} />}
         {status.state === "failed" && status.failureMessage && (
           <FormRow>
             <span className="text-footnote text-[#ff3b30]">{status.failureMessage}</span>

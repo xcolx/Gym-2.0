@@ -4,10 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { closeUserDb, deleteUserDb, getPendingDeletions, getPendingSchemePerformances, openUserDb, type GymDB } from "@/lib/db";
 import { registerSyncHandlers } from "@/lib/sync/registry";
-import { equipment, makeExercise } from "@/test/fixtures";
+import { equipment, makeExercise, makeWorkout, makeWorkoutExercise } from "@/test/fixtures";
 import type { User } from "@/types/models";
 import { createExercise, deleteExercise, updateExercise, type ExerciseInput } from "./exercises";
-import { finishedWorkouts, hasUnpushedChanges, schemesWithExercises, workoutWithExercises } from "./queries";
+import {
+  countUnpushedChanges,
+  finishedWorkouts,
+  hasUnpushedChanges,
+  schemesWithExercises,
+  workoutWithExercises,
+} from "./queries";
 import { createScheme, deleteScheme, updateScheme } from "./schemes";
 import { storeChat } from "./chats";
 import { setBodyweight, setSchemeColor } from "./user";
@@ -382,6 +388,24 @@ describe("unpushed changes", () => {
     expect(await hasUnpushedChanges(db)).toBe(false);
     await deleteScheme(scheme.id);
     expect(await hasUnpushedChanges(db)).toBe(true);
+  });
+
+  it("counts a workout once, however many of its exercises changed", async () => {
+    expect(await countUnpushedChanges(db)).toBe(0);
+    const scheme = await createScheme("Legs", []);
+    expect(await countUnpushedChanges(db)).toBe(1);
+    await db.workouts.bulkAdd([
+      makeWorkout({ id: "w1", syncState: "updated" }),
+      makeWorkout({ id: "w2", syncState: "synced" }),
+    ]);
+    await db.workoutExercises.bulkAdd([
+      makeWorkoutExercise({ id: "we1", workoutId: "w1", syncState: "updated" }),
+      makeWorkoutExercise({ id: "we2", workoutId: "w2", syncState: "created" }),
+      makeWorkoutExercise({ id: "we3", workoutId: "w2", syncState: "updated" }),
+    ]);
+    expect(await countUnpushedChanges(db)).toBe(3);
+    await deleteScheme(scheme.id);
+    expect(await countUnpushedChanges(db)).toBe(2);
   });
 });
 

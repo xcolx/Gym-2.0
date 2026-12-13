@@ -30,13 +30,16 @@ import { Spinner, Switch } from "@/components/ui/controls";
 import { errorMessage } from "@/lib/api";
 import { formatNumber, kilogramsFromEnteredWeight, weightFromKilograms, weightSymbol } from "@/lib/domain/units";
 import { LICENSES_ROUTE, PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
+import { useSession } from "@/lib/auth/session";
+import { syncStatusLabel } from "@/lib/domain/sync-status";
 import { promptInstall, useInstallPrompt } from "@/lib/pwa/install-prompt";
 import { disablePush, enablePush, loadPushState, usePushState, type PushState } from "@/lib/pwa/push";
 import { setBodyweight, setDistanceUnit, setSchemeColor, setWeightUnit } from "@/lib/repo/user";
-import type { UserSettingsValues } from "@/lib/repo/hooks";
+import { useUnpushedChangeCount, type UserSettingsValues } from "@/lib/repo/hooks";
 import { APP_THEMES } from "@/lib/theme";
 import { useSyncProblems, useSyncState } from "@/lib/sync";
 import { useAppTheme } from "@/lib/use-app-theme";
+import { useOnline } from "@/lib/use-online";
 import { UnitSystem, type User } from "@/types/models";
 
 export const ACCOUNT_ROUTE = "/settings/account";
@@ -275,21 +278,27 @@ export function PrivacySection({ blockedUsersCount, disabled }: { blockedUsersCo
   );
 }
 
-/** The state of the sync, the failure and (`withProblems`) the number of problems in red */
-export function SyncStatusText({ withProblems = false }: { withProblems?: boolean }) {
+/**
+ * The state of the sync (see `syncStatusLabel`), the failure and (`withProblems`) the number of problems in red.
+ * `countsChanges`: "3 not uploaded" instead of "Up to date" while changes aren't on the server (false where a row
+ * shows the number already).
+ */
+export function SyncStatusText({ withProblems = false, countsChanges = true }: { withProblems?: boolean; countsChanges?: boolean }) {
   const { state } = useSyncState();
   const problems = useSyncProblems();
+  const online = useOnline();
+  const session = useSession();
+  const unpushedChanges = useUnpushedChangeCount();
   if (withProblems && problems.length > 0) {
     return <span className="text-[#ff3b30]">{problems.length === 1 ? "1 problem" : `${problems.length} problems`}</span>;
   }
-  switch (state) {
-    case "idle":
-      return <>Up to date</>;
-    case "syncing":
-      return <>Syncing…</>;
-    case "failed":
-      return <span className="text-[#ff3b30]">Failed</span>;
-  }
+  const label = syncStatusLabel({
+    state,
+    online,
+    sessionConfirmed: session.status === "signedIn",
+    unpushedChanges: countsChanges ? unpushedChanges : 0,
+  });
+  return label.isError ? <span className="text-[#ff3b30]">{label.text}</span> : <>{label.text}</>;
 }
 
 // MARK: - Notifications

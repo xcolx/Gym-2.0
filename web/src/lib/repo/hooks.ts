@@ -5,7 +5,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 
-import { useDb, type GymDB } from "@/lib/db";
+import { getMeta, useDb, type GymDB } from "@/lib/db";
 import { unitOrMetric } from "@/lib/domain/units";
 import { sortMessages } from "@/lib/domain/chat";
 import type {
@@ -25,6 +25,7 @@ import type {
 } from "@/types/models";
 import {
   compareNames,
+  countUnpushedChanges,
   currentUser,
   exercisesById,
   finishedWorkouts,
@@ -132,6 +133,21 @@ export function useScheme(id: LocalId | null | undefined): WorkoutSchemeWithExer
     },
     [id],
   );
+}
+
+// MARK: - Sync
+
+/** How many local changes aren't on the server yet (`countUnpushedChanges`) */
+export function useUnpushedChangeCount(): number | undefined {
+  return useDbQuery(countUnpushedChanges);
+}
+
+/**
+ * When the last sync of this database finished, null if there was none. Also while the sync engine doesn't run
+ * (`useSyncState().lastSyncDate` is null then), e.g. after the app was opened offline.
+ */
+export function useStoredLastSyncDate(): Date | null | undefined {
+  return useDbQuery(async (db) => (await getMeta(db, "lastSyncDate")) ?? null);
 }
 
 // MARK: - Users
