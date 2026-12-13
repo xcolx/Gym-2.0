@@ -31,7 +31,8 @@ def _numbers(values: list | None) -> list | None:
 def build_takeout(db: Session, user: User) -> dict[str, Any]:
     """
     Collects all data stored about the user (GDPR data access), including soft deleted rows that are still stored.
-    Secrets (password hash, session and email tokens) are left out. Images are listed by their hash, build_archive
+    Secrets (password hash, session and email tokens) are left out, and so are the push tokens and endpoints, which
+    address the user's devices. Images are listed by their hash, build_archive
     adds their files.
     """
     friends = crud.get_friends(db, user.id)
@@ -115,6 +116,26 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 "last_active_at": _iso(session.last_active_at),
             }
             for session in crud.get_sessions(db, user.id)
+        ],
+        "push_devices": [
+            {
+                "id": subscription.id,
+                "platform": subscription.platform,
+                "apns_sandbox": subscription.apns_sandbox,
+                "push_service": crud.push_service_host(subscription),
+                "created_at": _iso(subscription.created_at),
+                "last_registered_at": _iso(subscription.last_seen_at),
+            }
+            for subscription in crud.get_push_subscriptions(db, user.id)
+        ],
+        "queued_push_notifications": [
+            {
+                "device_id": notification.subscription_id,
+                "content": notification.payload,
+                "created_at": _iso(notification.created_at),
+                "attempts": notification.attempts,
+            }
+            for notification in crud.get_queued_push_notifications(db, user.id)
         ],
         "friends": [
             {"user_id": other.id, "username": other.user_name, "since": _iso(friend.since)}
@@ -259,6 +280,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 "created_at": _iso(chat.created_at),
                 "joined_at": _iso(membership.joined_at),
                 "last_read_message_id": membership.last_read_message_id,
+                "muted": membership.muted,
                 "deleted_at": _iso(chat.deleted_at),
                 "members": members_by_chat.get(chat.id, []),
             }

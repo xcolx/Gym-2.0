@@ -522,6 +522,36 @@ def test_takeout_contains_the_users_data_without_secrets(make_user, make_exercis
     assert "pw_hash" not in takeout["account"]
 
 
+def test_takeout_contains_the_push_devices_without_their_tokens(make_user):
+    alice, bob = make_user("alice"), make_user("bob")
+    make_friends(alice, bob)
+    chat_id = alice.client.post("/v1/chats", json={"user_id": bob.id}).json()["id"]
+    assert alice.client.put(f"/v1/chats/{chat_id}/mute").status_code == 204
+    token = "ab" * 32
+    endpoint = "https://fcm.googleapis.com/fcm/send/secret-subscription-id"
+    keys = {"p256dh": "BHVu" + "A" * 83, "auth": "A" * 22}
+    assert alice.client.put(
+        "/v1/users/me/push-subscription", json={"platform": "apns", "token": token, "sandbox": True}
+    ).status_code == 204
+    bob.client.put("/v1/users/me/push-subscription", json={"platform": "web", "endpoint": endpoint, "keys": keys})
+    run_sql("INSERT INTO push_outbox (subscription_id, payload) SELECT id, '{\"title\": \"bob\"}' FROM push_subscription"
+            " WHERE user_id = :id", id=alice.id)
+
+    alice_takeout, _ = read_takeout(alice.client.get("/v1/users/me/takeout"))
+    bob_takeout, _ = read_takeout(bob.client.get("/v1/users/me/takeout"))
+
+    [device] = alice_takeout["push_devices"]
+    assert device["platform"] == "apns" and device["apns_sandbox"] is True and device["push_service"] is None
+    assert alice_takeout["queued_push_notifications"][0]["content"] == {"title": "bob"}
+    assert alice_takeout["queued_push_notifications"][0]["device_id"] == device["id"]
+    assert alice_takeout["chats"][0]["muted"] is True
+    assert bob_takeout["push_devices"][0]["push_service"] == "fcm.googleapis.com"
+    assert bob_takeout["queued_push_notifications"] == []
+    assert bob_takeout["chats"][0]["muted"] is False
+    assert token not in json.dumps(alice_takeout)
+    assert "secret-subscription-id" not in json.dumps(bob_takeout)
+
+
 def test_takeout_archive_contains_the_referenced_images(make_user):
     alice, bob = make_user("alice"), make_user("bob")
     make_friends(alice, bob)

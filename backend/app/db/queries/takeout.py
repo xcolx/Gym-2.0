@@ -1,4 +1,6 @@
 
+from urllib.parse import urlsplit
+
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload
 
@@ -14,6 +16,8 @@ from app.db.models import (
     Friend,
     FriendRequest,
     Message,
+    PushOutbox,
+    PushSubscription,
     Report,
     User,
     Workout,
@@ -27,6 +31,26 @@ from app.db.models import Session as UserSession
 
 def get_sessions(db: Session, user_id: int) -> list[UserSession]:
     return list(db.scalars(select(UserSession).where(UserSession.user_id == user_id).order_by(UserSession.id)).all())
+
+
+def get_push_subscriptions(db: Session, user_id: int) -> list[PushSubscription]:
+    return list(db.scalars(
+        select(PushSubscription).where(PushSubscription.user_id == user_id).order_by(PushSubscription.id)
+    ).all())
+
+
+def get_queued_push_notifications(db: Session, user_id: int) -> list[PushOutbox]:
+    return list(db.scalars(
+        select(PushOutbox)
+        .join(PushSubscription, PushSubscription.id == PushOutbox.subscription_id)
+        .where(PushSubscription.user_id == user_id)
+        .order_by(PushOutbox.id)
+    ).all())
+
+
+def push_service_host(subscription: PushSubscription) -> str | None:
+    """The push service of a browser (the host of its endpoint), without the endpoint, which addresses the browser"""
+    return urlsplit(subscription.web_endpoint).hostname if subscription.web_endpoint else None
 
 
 def get_friends(db: Session, user_id: int) -> list[tuple[Friend, User]]:
