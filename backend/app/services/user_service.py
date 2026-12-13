@@ -28,7 +28,7 @@ from app.schemas import (
     UserResponse,
     UserUpdateResponse,
 )
-from app.services import chat_service, image_service, report_service
+from app.services import chat_service, image_service, push_service, report_service
 from app.services.auth_service import get_or_issue_email_verification, issue_email_verification
 from app.util.time import to_iso
 
@@ -372,6 +372,7 @@ def send_friend_request(db: Session, current_user: User, receiver_id: int) -> Us
     if inbound_request and inbound_request.accepted is None:
         crud.accept_friend_request(db, receiver_id, current_user.id)
         db.flush()
+        push_service.notify_friend_request_accepted(db, current_user, receiver_id)
         return UserUpdateResponse(success=True, message="Friend request accepted.")
 
     existing_request = crud.get_friend_request(db, current_user.id, receiver_id)
@@ -383,6 +384,7 @@ def send_friend_request(db: Session, current_user: User, receiver_id: int) -> Us
         crud.create_friend_request(db, current_user.id, receiver_id)
 
     db.flush()
+    push_service.notify_friend_request(db, current_user, receiver_id)
     return UserUpdateResponse(success=True, message="Friend request sent.")
 
 
@@ -406,6 +408,7 @@ def respond_to_friend_request(db: Session, current_user: User, sender_id: int, p
             raise PermissionDeniedError("Cannot accept friend request.")
 
         crud.accept_friend_request(db, sender_id, current_user.id)
+        push_service.notify_friend_request_accepted(db, current_user, sender_id)
         new_friend = UserResponse(
             id=sender.id,
             username=sender.user_name,

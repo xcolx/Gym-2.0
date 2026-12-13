@@ -33,7 +33,7 @@ from app.schemas import (
     UpdateAdminRequest,
     UpdatePublicRequest,
 )
-from app.services import image_service, report_service
+from app.services import image_service, push_service, report_service
 from app.util.time import to_iso
 
 MAX_GROUP_NAME_LENGTH = 25
@@ -298,6 +298,7 @@ def create_group_chat(
     db.flush()
     if image is not None:
         _report_chat_image(db, verdict, user, image, db_chat.id, name)
+    push_service.notify_added_to_group(db, user, db_chat, other_ids)
 
     return _map_chat(db_chat, memberships, [])
 
@@ -394,6 +395,7 @@ def add_members(db: Session, user: User, chat_id: int, payload: AddMembersReques
     for new_id in new_ids:
         crud.join_chat(db, chat_id, new_id, admin=False)
     db.flush()
+    push_service.notify_added_to_group(db, user, db_chat, new_ids)
 
     return _map_chat(db_chat, crud.get_memberships_for_chats(db, [chat_id]), [])
 
@@ -590,10 +592,12 @@ def send_message(
         latitude=latitude, longitude=longitude, client_uuid=client_uuid
     )
 
-    crud.update_latest_message(db, chat_id, user.id, _message_preview(db_message), db_message.created_at)
+    preview = _message_preview(db_message)
+    crud.update_latest_message(db, chat_id, user.id, preview, db_message.created_at)
     db.flush()
     if image is not None:
         _report_message_photo(db, verdict, user, image, db_message.id, content)
+    push_service.notify_new_message(db, user, db_chat, db_message.id, preview)
 
     return _map_message(db_message)
 

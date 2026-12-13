@@ -106,6 +106,12 @@ see `infra/README.md`, Push notifications).
 - Web Push endpoints must be https URLs of the browsers' push services (`PUSH_SERVICE_HOSTS` in `schemas/push.py`),
   since the backend sends requests to them: never to the internal network. `GET /v1/push/vapid-public-key` is the key
   the web app subscribes with.
+- `push_service` queues the notifications in `push_outbox`, in the transaction of the change, so they are only sent
+  once it is committed: new messages (to the other members, not to those who muted the chat or block the sender or are
+  blocked by them), friend requests and their acceptance, and being added to a group chat. One row per device, the
+  payload is the same for both platforms (`kind`, `title`, `body`, `badge` = the user's unread messages, `thread`, and
+  `chat_id`, `message_id`, `user_id` for the app to open). `NOTIFY push_outbox` wakes the push worker at the commit.
+  Nothing is queued for a platform whose private key isn't set (development).
 - `chat_user.muted`: a muted chat sends the member no notifications of its messages (`PUT` and
   `DELETE /v1/chats/{id}/mute`). `GET /v1/chats` and `GET /v1/chats/delta` return `muted_chat_ids`, the complete list,
   like the likes of exercises. Only the member sees it, `members` doesn't include it.

@@ -1,10 +1,13 @@
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, delete, func
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import CursorResult, delete, func, literal, select, text
+from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.orm import Session
 
-from app.db.models import PushSubscription
+from app.db.models import Chat, ChatUser, Message, PushOutbox, PushSubscription
+
+# The channel the push worker listens on for new rows of push_outbox
+OUTBOX_CHANNEL = "push_outbox"
 
 
 def upsert_apns_subscription(db: Session, user_id: int, session_id: int, token: str, sandbox: bool) -> int:
@@ -53,3 +56,47 @@ def delete_subscriptions_of_session(db: Session, session_id: int, keep_id: int |
     if keep_id is not None:
         statement = statement.where(PushSubscription.id != keep_id)
     return cast(CursorResult, db.execute(statement)).rowcount
+
+
+def enqueue(db: Session, user_id: int, payload: dict[str, Any], platforms: list[str]) -> int:
+    """
+    Queues the notification for every subscription of the user on the platforms. Returns how many were queued.
+    """
+    statement = insert(PushOutbox).from_select(
+        ["subscription_id", "payload"],
+        select(PushSubscription.id, literal(payload, JSONB)).where(
+            PushSubscription.user_id == user_id, PushSubscription.platform.in_(platforms)
+        )
+    )
+    return cast(CursorResult, db.execute(statement)).rowcount
+
+
+def wake_worker(db: Session) -> None:
+    """
+    Tells the push worker that there are new notifications. Postgres delivers it once the transaction is committed, and
+    only once per transaction.
+    """
+    db.execute(text(f"NOTIFY {OUTBOX_CHANNEL}"))
+
+
+def get_unread_counts(db: Session, user_ids: list[int]) -> dict[int, int]:
+    """
+    The number of messages of others each user hasn't read yet, over all of their chats: the badge of the app icon,
+    counted like the apps count the unread messages of a chat.
+    """
+    rows = db.execute(
+        select(ChatUser.user_id, func.count(Message.id))
+        .join(Chat, Chat.id == ChatUser.chat_id)
+        .join(Message, Message.chat_id == ChatUser.chat_id)
+        .where(
+            ChatUser.user_id.in_(user_ids),
+            Chat.deleted_at.is_(None),
+            Message.id > ChatUser.last_read_message_id,
+            Message.deleted_at.is_(None),
+            Message.sender_id.is_distinct_from(ChatUser.user_id),
+        )
+        .group_by(ChatUser.user_id)
+    ).all()
+    counts = {user_id: 0 for user_id in user_ids}
+    counts.update({user_id: count for user_id, count in rows})
+    return counts
