@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.core.security import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
+from app.core.security import EMAIL_VERIFY_CODE_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 from app.schemas.fields import NormalizedEmail, StrongPassword, Username
 
 
@@ -67,6 +67,20 @@ class ResendVerificationRequest(BaseModel):
 class VerifyEmailRequest(BaseAuthRequest):
     user_id: int = Field(..., description="The user_id of the verification link.", examples=[42])
     token: str = Field(..., max_length=255, description="The token of the verification link.")
+
+
+class VerifyEmailCodeRequest(BaseAuthRequest):
+    email: NormalizedEmail = Field(
+        ...,
+        description="Email address of the unverified signup. Case-insensitive, surrounding whitespace is ignored.",
+        examples=["john.smith@gym2.app"]
+    )
+    code: str = Field(
+        ...,
+        pattern=rf"^\d{{{EMAIL_VERIFY_CODE_LENGTH}}}$",
+        description="The 6-digit code of the newest verification email, digits only.",
+        examples=["042917"]
+    )
 
 
 class ResetPasswordRequest(BaseModel):

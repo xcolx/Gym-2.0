@@ -65,6 +65,11 @@ Layers: `endpoints → services → db/queries`. Endpoints don't query the datab
   `POST /v1/auth/reset-password` with JSON. Verifying the email of a new account logs it in (session cookie,
   `logged_in`), unless the request has a valid session (e.g. another account on the device). The old links to
   `GET /v1/auth/verify-email` and `GET /v1/auth/reset-password` redirect to `WEB_URL` until they've expired.
+- The verification email of a signup also carries a random 6-digit code, which the "Check your email" screens of both
+  apps send to `POST /v1/auth/verify-email/code` (with the email) instead of opening the link. Only a hash keyed with
+  `SECRET_KEY` is stored (`email_verify_code`). It expires with the link and stops working after 5 wrong codes
+  (`email_verify_code_attempts`, counted under a row lock); a resent email keeps the link but brings a new code with
+  new tries. Email changes are confirmed with the link only.
 - Static routes are registered before the `/{id}` routes of the same router, otherwise `/{id}` catches them.
 
 ## Batched workout changes

@@ -15,6 +15,7 @@ from app.schemas.auth import (
     OAuthAuthSignUpRequest,
     ResendVerificationRequest,
     ResetPasswordRequest,
+    VerifyEmailCodeRequest,
     VerifyEmailRequest,
     VerifyEmailResponse,
 )
@@ -97,6 +98,7 @@ __all__ = [
     "EmailLoginRequest",
     "ResendVerificationRequest",
     "ResetPasswordRequest",
+    "VerifyEmailCodeRequest",
     "VerifyEmailRequest",
     "VerifyEmailResponse",
     "ForgotPasswordRequest",

@@ -208,8 +208,8 @@ final class ForgotPasswordViewModel {
 
 // MARK: - Check email
 
-/// The account can only be used once the email is verified with the link the server sent. Logs in by itself once it
-/// is, with the password of the sign up or login.
+/// The account can only be used once the email is verified with the link the server sent, or with the 6-digit code of
+/// the same email, which CheckEmailView takes. Logs in by itself once it is, with the password of the sign up or login.
 @MainActor
 @Observable
 final class CheckEmailViewModel {
@@ -218,6 +218,13 @@ final class CheckEmailViewModel {
     static let loginInterval: Duration = .seconds(30)
     /// The least time between two tries, also when the app is opened again (the login allows 5 a minute)
     static let minimumLoginGap: TimeInterval = 5
+    /// The digits of the code of the verification email (EMAIL_VERIFY_CODE_LENGTH in backend/app/core/security.py)
+    static let codeLength = 6
+
+    enum CodeResult: Equatable {
+        case error(String)
+        case success(String)
+    }
 
     @ObservationIgnored private let auth: any AuthServicing
     let email: String
@@ -226,6 +233,11 @@ final class CheckEmailViewModel {
 
     var isLoading = false
     var resendMessage: String?
+
+    /// The digits typed or pasted so far, see `setCode(_:)`
+    private(set) var code = ""
+    private(set) var isVerifyingCode = false
+    private(set) var codeResult: CodeResult?
 
     @ObservationIgnored private var isLoggingIn = false
     @ObservationIgnored private var stopsLoggingIn = false
@@ -258,6 +270,42 @@ final class CheckEmailViewModel {
             stopsLoggingIn = true
         } catch {
             // Offline, rate limited or a server error: tried again later
+        }
+    }
+
+    var isCodeVerified: Bool {
+        if case .success = codeResult { true } else { false }
+    }
+
+    var canVerifyCode: Bool {
+        code.count == Self.codeLength && !isVerifyingCode && !isCodeVerified
+    }
+
+    /// Keeps the digits of a typed or pasted code, e.g. "123 456" or "123-456". Returns whether all of them are there
+    /// now, so the view sends it right away (useVerifyEmailCode in the web app).
+    @discardableResult
+    func setCode(_ text: String) -> Bool {
+        let digits = String(text.filter(\.isASCII).filter(\.isNumber).prefix(Self.codeLength))
+        let wasComplete = code.count == Self.codeLength
+        if digits != code, case .error = codeResult {
+            codeResult = nil
+        }
+        code = digits
+        return !wasComplete && canVerifyCode
+    }
+
+    /// Verifies the email with the code. A new account is logged in by the server, which switches to the app,
+    /// otherwise the message is shown.
+    func verifyCode() async {
+        guard canVerifyCode else { return }
+        isVerifyingCode = true
+        codeResult = nil
+        defer { isVerifyingCode = false }
+        do {
+            let message = try await auth.verifyEmailCode(email: email, code: code)
+            codeResult = .success(message)
+        } catch {
+            codeResult = .error(error.localizedDescription)
         }
     }
 

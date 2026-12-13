@@ -48,6 +48,13 @@ struct VerifyEmailRequest: Encodable {
     let token: String
 }
 
+/// The 6-digit code of the verification email of a signup, which CheckEmailView takes instead of the link
+struct VerifyEmailCodeRequest: Encodable {
+    var client: AuthClient = .mobile
+    let email: String
+    let code: String
+}
+
 struct VerifyEmailResponse: Decodable {
     let success: Bool
     let message: String

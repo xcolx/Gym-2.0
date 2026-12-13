@@ -91,6 +91,10 @@ class User(Base):
     active: Mapped[bool] = mapped_column(Boolean, nullable=False)
     email_verify_token: Mapped[str | None] = mapped_column(String(255))
     email_verify_expire: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The keyed hash of the 6-digit code of a signup's verification email and the wrong codes entered since it was
+    # issued (V12__add_email_verify_code.sql). It expires with the link (email_verify_expire).
+    email_verify_code: Mapped[str | None] = mapped_column(String(64))
+    email_verify_code_attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
     # When the user last accepted the terms of use and the privacy policy, None if it isn't recorded (app/core/legal.py)
     accepted_tos: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     accepted_privacy: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

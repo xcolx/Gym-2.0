@@ -83,7 +83,20 @@ final class AuthService {
     /// Returns the message to show.
     func verifyEmail(userId: Int, token: String) async throws -> String {
         let request = VerifyEmailRequest(userId: userId, token: token)
-        let response = try await api.send(.verifyEmail(request), as: VerifyEmailResponse.self)
+        return try await didVerifyEmail(api.send(.verifyEmail(request), as: VerifyEmailResponse.self))
+    }
+
+    /// Verifies the email of a new account with the 6-digit code of the verification email (CheckEmailView). The
+    /// server logs the account in like for the link. Throws `.unauthorized` for a wrong code or one that stopped
+    /// working after too many wrong ones, a server error "EmailVerificationError" for an expired one (the server sent
+    /// a new email then). Returns the message to show.
+    func verifyEmailCode(email: String, code: String) async throws -> String {
+        let request = VerifyEmailCodeRequest(email: email, code: code)
+        return try await didVerifyEmail(api.send(.verifyEmailCode(request), as: VerifyEmailResponse.self))
+    }
+
+    /// Signs in the new account the server logged in, or reloads the profile of the signed-in user
+    private func didVerifyEmail(_ response: VerifyEmailResponse) async -> String {
         if response.loggedIn {
             currentUser = try? await userService.me()
             state = .signedIn
@@ -147,6 +160,10 @@ private extension Endpoint {
 
     static func verifyEmail(_ request: VerifyEmailRequest) -> Endpoint {
         Endpoint(method: .post, path: "/auth/verify-email", body: .json(request))
+    }
+
+    static func verifyEmailCode(_ request: VerifyEmailCodeRequest) -> Endpoint {
+        Endpoint(method: .post, path: "/auth/verify-email/code", body: .json(request))
     }
 
     static func resetPassword(_ request: ResetPasswordRequest) -> Endpoint {

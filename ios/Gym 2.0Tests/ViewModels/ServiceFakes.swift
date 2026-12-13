@@ -72,6 +72,14 @@ final class FakeAuthService: AuthServicing {
         return "Email verified."
     }
 
+    var codeVerifications: [(email: String, code: String)] = []
+
+    func verifyEmailCode(email: String, code: String) async throws -> String {
+        codeVerifications.append((email, code))
+        if let failure { throw failure }
+        return "Email verified."
+    }
+
     func resetPassword(token: String, password: String) async throws -> String {
         passwordResets.append((token, password))
         if let failure { throw failure }

@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Literal, NamedTuple
+from typing import Literal, NamedTuple, NoReturn
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -26,10 +26,38 @@ def verification_address(user: User) -> str:
     return user.email_change or user.email
 
 
-def issue_email_verification(user: User) -> str:
+class VerificationSecrets(NamedTuple):
     """
-    Sets a fresh email verification token and expiry on the user and returns the raw token for the email link.
-    The expiry is truncated to whole seconds so the token can be derived again from the stored value.
+    What a verification email carries: the raw token of the link and the raw 6-digit code, which the apps take
+    instead of the link. Only a signup's email has a code, an email change is confirmed with the link (code None).
+    """
+    token: str
+    code: str | None
+
+
+def _issue_email_verify_code(user: User) -> str | None:
+    """
+    Sets a new random verification code on the user (its hash) and returns the raw code. The code of an earlier email
+    stops working, and so do the wrong codes entered for it. An email change gets no code.
+    """
+    code = None if user.email_change else security.generate_email_verify_code()
+    user.email_verify_code = security.hash_email_verify_code(user.id, code) if code else None
+    user.email_verify_code_attempts = 0
+    return code
+
+
+def clear_email_verification(user: User) -> None:
+    """Removes the link and the code of the verification email, so neither of them works anymore."""
+    user.email_verify_token = None
+    user.email_verify_expire = None
+    user.email_verify_code = None
+    user.email_verify_code_attempts = 0
+
+
+def issue_email_verification(user: User) -> VerificationSecrets:
+    """
+    Sets a fresh email verification token, code and expiry on the user and returns the raw token for the email link
+    and the raw code. The expiry is truncated to whole seconds so the token can be derived again from the stored value.
     """
     expires_at = (datetime.now(UTC) + timedelta(hours=settings.EMAIL_VERIFY_EXPIRE_HOURS)).replace(microsecond=0)
     raw_token = security.derive_email_verify_token(user.id, verification_address(user), expires_at)
@@ -37,18 +65,19 @@ def issue_email_verification(user: User) -> str:
     user.email_verify_token = security.hash_session_token(raw_token)
     user.email_verify_expire = expires_at
 
-    return raw_token
+    return VerificationSecrets(raw_token, _issue_email_verify_code(user))
 
 
-def get_or_issue_email_verification(user: User) -> str:
+def get_or_issue_email_verification(user: User) -> VerificationSecrets:
     """
     Returns the raw token of the user's current verification link if it is still valid, so a resent email
     carries the same link. Issues a new token if the current one expired or can't be derived anymore.
+    The code is new either way: only its hash is stored, so the one of the earlier email can't be sent again.
     """
     if user.email_verify_token and user.email_verify_expire and user.email_verify_expire > datetime.now(UTC):
         raw_token = security.derive_email_verify_token(user.id, verification_address(user), user.email_verify_expire)
         if security.tokens_match(security.hash_session_token(raw_token), user.email_verify_token):
-            return raw_token
+            return VerificationSecrets(raw_token, _issue_email_verify_code(user))
 
     return issue_email_verification(user)
 
@@ -69,20 +98,20 @@ def mark_email_verified(db: Session, user: User) -> None:
         user.pw_reset_expire = None
 
     user.active = True
-    user.email_verify_token = None
-    user.email_verify_expire = None
+    clear_email_verification(user)
 
 
 class Signup(NamedTuple):
     """
     What a signup led to and which email its address gets:
-    - "created": a new unverified account, raw_token is its email verification token
+    - "created": a new unverified account, verification has the token and code of its verification email
     - "registered": the email already has an account, raw_token is a password reset token (None without a password)
     - "deleted": the email has an account its user deleted, which a login reenables
     """
     outcome: Literal["created", "registered", "deleted"]
     user: User
     raw_token: str | None = None
+    verification: VerificationSecrets | None = None
 
 
 def removal_date(user: User) -> str | None:
@@ -174,18 +203,18 @@ def signup_with_email(db: Session, payload: EmailSignUpRequest) -> Signup | None
             raise UserAlreadyExistsError(USERNAME_TAKEN_MESSAGE) from error
         return None
 
-    raw_token = issue_email_verification(new_user)
+    verification = issue_email_verification(new_user)
 
     # Committed before the email is sent, so the link never points to a user that doesn't exist yet
     db.commit()
 
-    return Signup("created", new_user, raw_token)
+    return Signup("created", new_user, verification=verification)
 
 
-def resend_verification_email(db: Session, email: str) -> tuple[User, str] | None:
+def resend_verification_email(db: Session, email: str) -> tuple[User, VerificationSecrets] | None:
     """
-    Returns the user and the raw token to resend the verification email with. The token stays the same
-    as long as the current link hasn't expired.
+    Returns the user and the raw token and code to resend the verification email with. The token stays the same
+    as long as the current link hasn't expired, the code is a new one.
     Returns None if there is no unverified account for the email, which is not reported to the caller.
     """
     user = crud_users.get_user_by_email(db, email=email)
@@ -193,10 +222,10 @@ def resend_verification_email(db: Session, email: str) -> tuple[User, str] | Non
     if not user or user.active or not user.email_verify_token:
         return None
 
-    raw_token = get_or_issue_email_verification(user)
+    verification = get_or_issue_email_verification(user)
     db.commit()
 
-    return user, raw_token
+    return user, verification
 
 
 ALREADY_VERIFIED_MESSAGE = "Email is already verified. You can log in."
@@ -213,6 +242,22 @@ class EmailVerification(NamedTuple):
     signup_user: User | None = None
 
 
+def _renew_expired_verification(db: Session, user: User, expired: Literal["link", "code"]) -> NoReturn:
+    """Sends a new verification email for an expired link or code and raises the error that tells the user so."""
+    verification = issue_email_verification(user)
+    assert user.email_verify_expire is not None  # Set with the token
+    # Committed explicitly, because the raised error rolls back the request transaction
+    db.commit()
+
+    what = "verification link" if expired == "link" else "code"
+    if mail_service.send_verification_email(
+        verification_address(user), user.id, verification.token, user.email_verify_expire,
+        mail_service.verification_reason(user), verification.code
+    ):
+        raise EmailVerificationError(f"This {what} has expired. A new one has been sent to your email.")
+    raise EmailVerificationError(f"This {what} has expired. Please request a new verification email.")
+
+
 def verify_email(db: Session, user_id: int, token: str) -> EmailVerification:
     user = crud_users.get_user_by_id(db, user_id)
 
@@ -227,16 +272,7 @@ def verify_email(db: Session, user_id: int, token: str) -> EmailVerification:
         raise AuthenticationError("Invalid email verification link.")
 
     if not user.email_verify_expire or user.email_verify_expire < datetime.now(UTC):
-        raw_token = issue_email_verification(user)
-        assert user.email_verify_expire is not None  # Set with the token
-        # Committed explicitly, because the raised error rolls back the request transaction
-        db.commit()
-
-        if mail_service.send_verification_email(
-            verification_address(user), user.id, raw_token, user.email_verify_expire, mail_service.verification_reason(user)
-        ):
-            raise EmailVerificationError("This verification link has expired. A new one has been sent to your email.")
-        raise EmailVerificationError("This verification link has expired. Please request a new verification email.")
+        _renew_expired_verification(db, user, "link")
 
     is_email_change = user.email_change is not None
     mark_email_verified(db, user)
@@ -244,6 +280,48 @@ def verify_email(db: Session, user_id: int, token: str) -> EmailVerification:
 
     if is_email_change:
         return EmailVerification(EMAIL_CHANGED_MESSAGE)
+    return EmailVerification(EMAIL_VERIFIED_MESSAGE, user)
+
+
+# The wrong codes after which the code of a verification email stops working. A new email (resent or after the expiry)
+# brings a new code with new tries, the link keeps working.
+MAX_EMAIL_VERIFY_CODE_ATTEMPTS = 5
+INVALID_CODE_MESSAGE = "This code is invalid. Please enter the code of the newest verification email."
+TOO_MANY_CODES_MESSAGE = (
+    "Too many wrong codes. Please open the link of the email or request a new email with a new code."
+)
+
+
+def verify_email_code(db: Session, email: str, code: str) -> EmailVerification:
+    """
+    Verifies the email of a signup with the 6-digit code of its verification email, which the apps show next to the
+    hint to check the email. Only works for unverified signups: an email change is confirmed with the link. Every wrong
+    code counts, after MAX_EMAIL_VERIFY_CODE_ATTEMPTS the code stops working. An unknown email or one without a code
+    gets the same error as a wrong code. An expired code sends a new email like an expired link.
+    """
+    # Locked, so concurrent requests can't try more codes than allowed
+    user = crud_users.get_user_by_email(db, email=email, for_update=True)
+
+    if not user or user.active or user.email_change or not user.email_verify_code:
+        raise AuthenticationError(INVALID_CODE_MESSAGE)
+
+    if user.email_verify_code_attempts >= MAX_EMAIL_VERIFY_CODE_ATTEMPTS:
+        raise AuthenticationError(TOO_MANY_CODES_MESSAGE)
+
+    if not security.tokens_match(security.hash_email_verify_code(user.id, code), user.email_verify_code):
+        user.email_verify_code_attempts += 1
+        # Committed explicitly, because the raised error rolls back the request transaction
+        db.commit()
+        if user.email_verify_code_attempts >= MAX_EMAIL_VERIFY_CODE_ATTEMPTS:
+            raise AuthenticationError(TOO_MANY_CODES_MESSAGE)
+        raise AuthenticationError(INVALID_CODE_MESSAGE)
+
+    if not user.email_verify_expire or user.email_verify_expire < datetime.now(UTC):
+        _renew_expired_verification(db, user, "code")
+
+    mark_email_verified(db, user)
+    db.flush()
+
     return EmailVerification(EMAIL_VERIFIED_MESSAGE, user)
 
 
@@ -349,8 +427,7 @@ def reset_password(db: Session, token: str, new_password: str) -> bool:
 
     if not user.active:
         user.active = True
-        user.email_verify_token = None
-        user.email_verify_expire = None
+        clear_email_verification(user)
 
     crud_session.delete_all_sessions_for_user(db, user.id)
     db.flush()

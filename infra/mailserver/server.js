@@ -136,10 +136,23 @@ function formatValidity(minutes) {
     return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
 }
 
+// A paragraph of an email: its text, or { code } for a code to type in, which stands out on a line of its own
+function paragraphText(paragraph) {
+    return typeof paragraph === 'string' ? paragraph : paragraph.code;
+}
+
+function paragraphHtml(paragraph) {
+    if (typeof paragraph === 'string') {
+        return `<p>${escapeHtml(paragraph)}</p>`;
+    }
+    return '<p style="margin: 20px 0; font-family: \'Courier New\', monospace; font-size: 32px; font-weight: bold; ' +
+        `letter-spacing: 8px; color: #333;">${escapeHtml(paragraph.code)}</p>`;
+}
+
 // The plain text and HTML version of an email, with a button for every link ({ label, url }), the first one highlighted
 function renderEmail({ heading, paragraphs, links = [], footer }) {
     const text = [
-        ...paragraphs,
+        ...paragraphs.map(paragraphText),
         ...links.map(({ label, url }) => (links.length > 1 ? `${label}: ${url}` : url)),
         footer
     ].join('\n\n');
@@ -151,13 +164,14 @@ function renderEmail({ heading, paragraphs, links = [], footer }) {
     const html = `
 <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px;">
     <h2 style="color: #667eea;">${escapeHtml(heading)}</h2>
-    ${paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('\n    ')}${buttons}
+    ${paragraphs.map(paragraphHtml).join('\n    ')}${buttons}
     <p style="color: #888; font-size: 12px;">${escapeHtml(footer)}</p>
 </div>`.trim();
     return { text, html };
 }
 
-function verificationEmail({ reason, link, validity }) {
+// code is the 6-digit code of a signup, which the apps take instead of the link
+function verificationEmail({ reason, link, validity, code }) {
     if (reason === 'email_change') {
         return {
             subject: 'Confirm your new Gym 2.0 email address',
@@ -172,6 +186,23 @@ function verificationEmail({ reason, link, validity }) {
                 links: [{ label: 'Confirm email', url: link }],
                 footer: 'If you did not change the email address of a Gym 2.0 account, someone may have entered yours ' +
                     'by mistake. You can safely ignore this email.'
+            })
+        };
+    }
+
+    if (code) {
+        return {
+            subject: `${code} is your Gym 2.0 verification code`,
+            ...renderEmail({
+                heading: 'Welcome to Gym 2.0!',
+                paragraphs: [
+                    'Please verify your email address by entering this code in the app:',
+                    { code },
+                    'Or open the link below instead.',
+                    `The code and the link are valid for ${validity}.`
+                ],
+                links: [{ label: 'Verify email', url: link }],
+                footer: 'If you did not sign up for Gym 2.0, you can safely ignore this email.'
             })
         };
     }
@@ -353,9 +384,9 @@ async function sendEmail(res, { type, userId, to, email, successMessage, logFiel
     }
 }
 
-// reason is "signup" (the default) or "email_change"
+// reason is "signup" (the default) or "email_change". code, the 6-digit code of a signup, is optional.
 app.post('/api/send-verification', async (req, res) => {
-    const { email, user_id, token, expires_in_minutes, reason = 'signup' } = req.body ?? {};
+    const { email, user_id, token, expires_in_minutes, reason = 'signup', code } = req.body ?? {};
 
     const invalid = validateEmailRequest({ email, user_id, token, expires_in_minutes });
     if (invalid) {
@@ -364,6 +395,9 @@ app.post('/api/send-verification', async (req, res) => {
     if (reason !== 'signup' && reason !== 'email_change') {
         return rejectRequest(req, res, 'reason must be "signup" or "email_change"');
     }
+    if (code !== undefined && (reason !== 'signup' || typeof code !== 'string' || !/^\d{6}$/.test(code))) {
+        return rejectRequest(req, res, 'code must be 6 digits and is only sent for a signup');
+    }
 
     const link = `${VERIFY_URL}?user_id=${user_id}&token=${encodeURIComponent(token)}`;
 
@@ -371,7 +405,7 @@ app.post('/api/send-verification', async (req, res) => {
         type: 'verification',
         userId: user_id,
         to: email,
-        email: verificationEmail({ reason, link, validity: formatValidity(expires_in_minutes) }),
+        email: verificationEmail({ reason, link, validity: formatValidity(expires_in_minutes), code }),
         successMessage: 'Verification email sent',
         logFields: { reason }
     });

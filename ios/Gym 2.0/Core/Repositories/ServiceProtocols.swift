@@ -18,6 +18,7 @@ protocol AuthServicing: AnyObject {
     func resendVerificationEmail(to email: String) async throws -> String
     func forgotPassword(email: String) async throws -> String
     func verifyEmail(userId: Int, token: String) async throws -> String
+    func verifyEmailCode(email: String, code: String) async throws -> String
     func resetPassword(token: String, password: String) async throws -> String
     func logout() async
     func refreshCurrentUser() async throws

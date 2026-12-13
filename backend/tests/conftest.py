@@ -149,6 +149,7 @@ class SentMail:
     token: str | None
     reason: str | None = None  # Of a verification, or the notice of an account notice
     removal_date: str | None = None
+    code: str | None = None  # The 6-digit code of a signup's verification
 
 
 @dataclass
@@ -167,8 +168,8 @@ def outbox(monkeypatch) -> Outbox:
     """Replaces the calls to the mailserver, the sent emails (with their tokens) are collected instead."""
     box = Outbox()
 
-    def send_verification_email(email, user_id, raw_token, expires_at, reason="signup"):
-        box.mails.append(SentMail("verification", email, user_id, raw_token, reason))
+    def send_verification_email(email, user_id, raw_token, expires_at, reason="signup", code=None):
+        box.mails.append(SentMail("verification", email, user_id, raw_token, reason, code=code))
         return box.accept
 
     def send_password_reset_email(email, user_id, raw_token, expires_at, removal_date=None):

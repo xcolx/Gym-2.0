@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,6 +17,7 @@ const auth = vi.hoisted(() => ({
   resendVerificationEmail: vi.fn(),
   forgotPassword: vi.fn(),
   verifyEmail: vi.fn(),
+  verifyEmailCode: vi.fn(),
   resetPassword: vi.fn(),
 }));
 vi.mock("@/lib/auth", async (importOriginal) => ({ ...(await importOriginal<object>()), ...auth }));
@@ -218,6 +219,43 @@ describe("CheckEmailView", () => {
     await waitOneInterval();
 
     expect(auth.login).toHaveBeenCalledTimes(1);
+  });
+
+  /** Like pasting the code into the field */
+  const enterCode = async (text: string) => {
+    const field = screen.getByRole<HTMLInputElement>("textbox", { name: "6-digit code from the email" });
+    await act(async () => {
+      fireEvent.change(field, { target: { value: text } });
+    });
+    return field;
+  };
+
+  it("verifies with the code once all its digits are typed", async () => {
+    auth.verifyEmailCode.mockResolvedValue({ message: "Welcome", loggedIn: true });
+    renderCheckEmail();
+
+    const field = await enterCode("12 3-45a6");
+
+    expect(field.value).toBe("123456");
+    expect(auth.verifyEmailCode).toHaveBeenCalledTimes(1);
+    expect(auth.verifyEmailCode).toHaveBeenCalledWith("alice@example.com", "123456");
+  });
+
+  it("shows a wrong code and sends the corrected one", async () => {
+    auth.verifyEmailCode
+      .mockRejectedValueOnce(new ApiError("unauthorized", { message: "This code is invalid." }))
+      .mockResolvedValueOnce({ message: "Email verified successfully!", loggedIn: false });
+    renderCheckEmail();
+
+    await enterCode("111111");
+    expect(screen.getByRole("alert").textContent).toBe("This code is invalid.");
+
+    await enterCode("12345");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await enterCode("123456");
+
+    expect(auth.verifyEmailCode).toHaveBeenLastCalledWith("alice@example.com", "123456");
+    expect(screen.getByRole("status").textContent).toBe("Email verified successfully!");
   });
 });
 

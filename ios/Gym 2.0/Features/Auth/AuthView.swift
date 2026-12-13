@@ -324,8 +324,9 @@ struct ForgotPasswordView: View {
 
 // MARK: - Check email
 
-/// The account can only be used once the email is verified with the link the server sent. Logs in by itself once it
-/// is: when the app is opened again and every `CheckEmailViewModel.loginInterval`.
+/// The account can only be used once the email is verified with the link the server sent, or with the 6-digit code of
+/// the same email, which can be entered here. Logs in by itself once it is: when the app is opened again and every
+/// `CheckEmailViewModel.loginInterval`.
 struct CheckEmailView: View {
 
     @State private var model: CheckEmailViewModel
@@ -338,6 +339,32 @@ struct CheckEmailView: View {
     }
 
     var body: some View {
+        // Scrolls once the keyboard of the code leaves too little room, fills the screen otherwise
+        GeometryReader { proxy in
+            ScrollView {
+                content
+                    .frame(minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .background(Color(.systemGroupedBackground))
+        .toolbarTitleDisplayMode(.inline)
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: CheckEmailViewModel.loginInterval)
+                guard !Task.isCancelled else { return }
+                await model.loginIfVerified()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await model.loginIfVerified() }
+            }
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             Spacer()
 
@@ -351,7 +378,7 @@ struct CheckEmailView: View {
                 .font(.title.bold())
                 .padding(.top, 20)
 
-            Text("We sent a link to **\(model.email)**. Open it to verify your email address. You'll be logged in here once it's verified.")
+            Text("We sent a link and a code to **\(model.email)**. Open the link or enter the code to verify your email address. You'll be logged in here once it's verified.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
@@ -363,6 +390,9 @@ struct CheckEmailView: View {
                     .multilineTextAlignment(.center)
                     .padding(.top, 12)
             }
+
+            VerificationCodeField(model: model)
+                .padding(.top, 24)
 
             Spacer()
             Spacer()
@@ -397,18 +427,56 @@ struct CheckEmailView: View {
         .padding(.bottom, 8)
         .frame(maxWidth: 500)
         .frame(maxWidth: .infinity)
-        .background(Color(.systemGroupedBackground))
-        .toolbarTitleDisplayMode(.inline)
-        .task {
-            while !Task.isCancelled {
-                try? await Task.sleep(for: CheckEmailViewModel.loginInterval)
-                guard !Task.isCancelled else { return }
-                await model.loginIfVerified()
+    }
+}
+
+/// The 6-digit code of the verification email, sent as soon as all its digits are typed or pasted (also from the
+/// suggestion of the keyboard), with the error or success below it
+private struct VerificationCodeField: View {
+
+    let model: CheckEmailViewModel
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                TextField("6-digit code", text: code)
+                    .keyboardType(.numberPad)
+                    .textContentType(.oneTimeCode)
+                    .font(.title2.monospacedDigit().weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .disabled(model.isVerifyingCode || model.isCodeVerified)
+                    .accessibilityLabel("6-digit code from the email")
+
+                if model.isVerifyingCode {
+                    ProgressView()
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .frame(maxWidth: 260)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color(.separator).opacity(0.5), lineWidth: 0.5)
+            )
+
+            switch model.codeResult {
+            case .error(let message):
+                AuthMessage(text: message, style: .error)
+            case .success(let message):
+                AuthMessage(text: message, style: .success)
+            case nil:
+                EmptyView()
             }
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                Task { await model.loginIfVerified() }
+    }
+
+    private var code: Binding<String> {
+        Binding {
+            model.code
+        } set: { text in
+            if model.setCode(text) {
+                Task { await model.verifyCode() }
             }
         }
     }
