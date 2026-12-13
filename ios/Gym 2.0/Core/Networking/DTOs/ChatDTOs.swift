@@ -86,6 +86,8 @@ struct ChatReadStateDTO: Decodable, Equatable {
 struct ChatListDTO: Decodable {
     /// All chats of the current user with all their messages.
     let chats: [ChatDTO]
+    /// The chats the user muted (MutedChats). Missing from servers before push notifications.
+    let mutedChatIds: [Int]?
     /// Pass to `ChatService.changes(since:)` for the next sync. Kept as the server sent it to not lose precision.
     let syncTime: String
 }
@@ -98,6 +100,8 @@ struct ChatDeltaDTO: Decodable {
     let chats: [ChatDTO]
     /// The members and read state of every chat of the user. Read state changes have no timestamps, so they are always sent.
     let readStates: [ChatReadStateDTO]
+    /// All chats the user muted (MutedChats). Missing from servers before push notifications.
+    let mutedChatIds: [Int]?
     let syncTime: String
 }
 

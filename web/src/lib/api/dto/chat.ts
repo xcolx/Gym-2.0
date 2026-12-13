@@ -64,6 +64,8 @@ export interface ChatReadStateDTO {
 export interface ChatListDTO {
   /** All chats of the current user with all their messages. */
   chats: ChatDTO[];
+  /** The chats the user muted (`Chat.muted`). Missing from servers before push notifications. */
+  mutedChatIds?: number[];
   /** Pass to `chatApi.changes()` for the next sync. Kept as the server sent it to not lose precision. */
   syncTime: string;
 }
@@ -78,5 +80,7 @@ export interface ChatDeltaDTO {
   chats: ChatDTO[];
   /** The members and read state of every chat of the user. Read state changes have no timestamps, so they are always sent. */
   readStates: ChatReadStateDTO[];
+  /** All chats the user muted (`Chat.muted`). Missing from servers before push notifications. */
+  mutedChatIds?: number[];
   syncTime: string;
 }

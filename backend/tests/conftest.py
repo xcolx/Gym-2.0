@@ -4,6 +4,7 @@ mailserver and the Ollama server are stubbed, so no test leaves the machine. Aft
 all rows are deleted, and the tests refuse to start if the database contains users that weren't created by them.
 """
 
+import base64
 import functools
 import io
 import json
@@ -11,6 +12,7 @@ import os
 import tempfile
 import uuid
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -38,10 +40,14 @@ os.environ["DEPRECATED_API_VERSIONS"] = "[]"
 os.environ["RETIRED_API_VERSIONS"] = "[]"
 
 import bcrypt  # noqa: E402
+import httpx  # noqa: E402
+from cryptography.hazmat.primitives import serialization  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from PIL import Image  # noqa: E402
 from sqlalchemy import event, text  # noqa: E402
 
+from app.core.config import settings  # noqa: E402
 from app.core.rate_limit import limiter  # noqa: E402
 from app.db.models import Base, Equipment, Exercise, Muscle, MuscleGroup  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
@@ -357,3 +363,64 @@ def make_exercise(db, catalog):
 
 def new_uuid() -> str:
     return str(uuid.uuid4())
+
+
+# MARK: - Push notifications
+
+
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def p8_body(key) -> str:
+    """The key like APNS_PRIVATE_KEY: the lines of the .p8 file without BEGIN and END, joined."""
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+    return "".join(line for line in pem.decode().splitlines() if "-----" not in line)
+
+
+def public_point(key) -> bytes:
+    return key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+
+
+@pytest.fixture
+def apns_key(monkeypatch):
+    key = ec.generate_private_key(ec.SECP256R1())
+    monkeypatch.setattr(settings, "APNS_PRIVATE_KEY", p8_body(key))
+    return key
+
+
+@pytest.fixture
+def vapid_key(monkeypatch):
+    key = ec.generate_private_key(ec.SECP256R1())
+    monkeypatch.setattr(settings, "VAPID_PRIVATE_KEY", b64url(key.private_numbers().private_value.to_bytes(32, "big")))
+    monkeypatch.setattr(settings, "VAPID_PUBLIC_KEY", b64url(public_point(key)))
+    return key
+
+
+@pytest.fixture
+def browser():
+    """The keys of a browser's subscription: its private key decrypts what is sent to it."""
+    key = ec.generate_private_key(ec.SECP256R1())
+    auth = b"0123456789abcdef"
+    return key, b64url(public_point(key)), b64url(auth), auth
+
+
+class FakeService:
+    """An HTTP transport that records the requests and answers with respond(request)."""
+
+    def __init__(self):
+        self.requests: list[httpx.Request] = []
+        self.respond: Callable[[httpx.Request], httpx.Response] = lambda request: httpx.Response(200)
+
+    def answer(self, status: int, body: dict | str | None = None) -> None:
+        def respond(request):
+            if isinstance(body, dict):
+                return httpx.Response(status, json=body)
+            return httpx.Response(status, text=body or "")
+        self.respond = respond
+
+    def client(self) -> httpx.Client:
+        def handler(request: httpx.Request) -> httpx.Response:
+            self.requests.append(request)
+            return self.respond(request)
+        return httpx.Client(transport=httpx.MockTransport(handler))

@@ -45,6 +45,7 @@ from app.schemas.exercises import (
 )
 from app.schemas.images import ImageResponse
 from app.schemas.legal import LegalAcceptanceRequest, LegalDocumentsResponse
+from app.schemas.push import PushSubscriptionRequest, VapidPublicKeyResponse
 from app.schemas.reports import CreateReportRequest, ReportResponse
 from app.schemas.users import (
     DeleteAccountRequest,
@@ -165,4 +166,7 @@ __all__ = [
 
     "CreateReportRequest",
     "ReportResponse",
+
+    "PushSubscriptionRequest",
+    "VapidPublicKeyResponse",
 ]

@@ -281,6 +281,48 @@ describe("marking read", () => {
   });
 });
 
+describe("muted chats", () => {
+  it("stores the muted chats of every pull", async () => {
+    server.chats.set(8, makeChatDTO({ id: 8 }));
+    server.mutedChatIds = [8];
+    // A full pull for the new chat, then a delta
+    await setSyncTime(db, "chats", "");
+    await chatSync.pull();
+    expect((await db.chats.toArray()).map((chat) => [chat.serverId, chat.muted])).toEqual([
+      [7, false],
+      [8, true],
+    ]);
+
+    server.mutedChatIds = [7];
+    await chatSync.pull();
+    expect((await db.chats.get(7))?.muted).toBe(true);
+    expect((await db.chats.get(8))?.muted).toBe(false);
+  });
+
+  it("keeps them when a server before push notifications doesn't send them", async () => {
+    server.mutedChatIds = [7];
+    await chatSync.pull();
+    server.mutedChatIds = undefined;
+
+    await chatSync.pull();
+
+    expect((await db.chats.get(7))?.muted).toBe(true);
+  });
+
+  it("keeps the muted state when a chat is stored again", async () => {
+    server.mutedChatIds = [7];
+    await chatSync.pull();
+    server.mutedChatIds = undefined;
+    await db.chats.update(7, { latestMessagePreview: "changed" });
+
+    // A full pull stores every chat again
+    await setSyncTime(db, "chats", "");
+    await chatSync.pull();
+
+    expect((await db.chats.get(7))?.muted).toBe(true);
+  });
+});
+
 describe("pulling", () => {
   it("loads all chats first, then uses the deltas with their sync times", async () => {
     expect(server.api.chats.all).toHaveBeenCalledTimes(1);

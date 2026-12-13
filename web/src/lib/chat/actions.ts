@@ -4,7 +4,7 @@
 
 import { chatApi, errorStatus, friendApi, reportApi, type ChatDTO, type ImageUpload, type UserDTO } from "@/lib/api";
 import type { ReportTarget } from "@/lib/domain/chat-feature";
-import { deleteChatLocally, deleteMessageLocally, removeChatMemberLocally } from "@/lib/repo/chats";
+import { deleteChatLocally, deleteMessageLocally, removeChatMemberLocally, setChatMutedLocally } from "@/lib/repo/chats";
 import { storeUser, updateStoredUser } from "@/lib/repo/user";
 import { storeChatAndMembers, sync } from "@/lib/sync/engine";
 
@@ -137,6 +137,17 @@ export async function removeGroupChatImage(chatId: number): Promise<ChatDTO> {
 
 export async function setGroupPublic(chatId: number, isPublic: boolean): Promise<void> {
   await storeChatAndMembers(await chatApi.setPublic(isPublic, chatId));
+}
+
+/** Mutes or unmutes the notifications of a chat. Shown right away, undone if the server refuses it. */
+export async function setChatMuted(chatId: number, muted: boolean): Promise<void> {
+  await setChatMutedLocally(chatId, muted);
+  try {
+    await chatApi.setMuted(muted, chatId);
+  } catch (error) {
+    await setChatMutedLocally(chatId, !muted);
+    throw error;
+  }
 }
 
 export async function setGroupAdmin(chatId: number, userId: number, isAdmin: boolean): Promise<void> {

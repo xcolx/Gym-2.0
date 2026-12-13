@@ -9,6 +9,7 @@ SQLAlchemy (sync sessions), PostgreSQL with Flyway migrations, slowapi rate limi
 pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --port 5000   # API at http://localhost:5000, docs at /docs in development
 python -m app.jobs.prune                     # the nightly cleanup job
+python -m app.jobs.push                      # the push worker, sends the queued push notifications
 ruff check . && mypy                         # lint and type check, configured in pyproject.toml (CI runs both)
 DATABASE_URL=postgresql://admin:dev_password@localhost:5432/<test db> pytest   # run from backend/, empties the db
 ```
@@ -39,6 +40,7 @@ backend/
                         get_current_user), cookies, security, rate_limit, request_stats, content and nudity filters
     admin/              the sqladmin interface (dashboard, traffic, image moderation)
     jobs/prune.py       nightly cleanup (python -m app.jobs.prune)
+    jobs/push.py        the push worker (python -m app.jobs.push)
     util/               small helpers (time, ids, logging)
   tests/                pytest against a real Postgres, one file per resource
   pyproject.toml        ruff and mypy settings (pytest's are in pytest.ini)
@@ -91,6 +93,48 @@ neutral. `PUT /v1/exercises/{id}/like` sets it and `DELETE /v1/exercises/{id}/li
 and `GET /v1/exercises/delta` both return `likes`, the complete list of the user's likes and dislikes, since it is
 short. So the table needs no timestamps or soft deletes for the delta, and the clients treat every exercise that isn't
 in the list as neutral.
+
+## Push notifications
+
+Sent to the iOS app through APNs and to browsers through Web Push. The keys are in the settings (`APNS_*`, `VAPID_*`,
+see `infra/README.md`, Push notifications).
+
+- `push_subscription` has one row per device: the APNs token (`platform` `apns`, with `apns_sandbox` for development
+  builds) or the browser's Web Push subscription (`web`). The apps register with `PUT /v1/users/me/push-subscription`
+  on every start, which updates `last_seen_at`. A row belongs to the session that registered it: one per session (a new
+  one replaces it), removed with `DELETE /v1/users/me/push-subscription`, logout, a password reset or the deletion of
+  the account. A token or endpoint is unique, so registering it again moves it to the current session, and to another
+  user without the notifications still waiting for the previous one.
+- Web Push endpoints must be https URLs of the browsers' push services (`PUSH_SERVICE_HOSTS` in `schemas/push.py`),
+  since the backend sends requests to them: never to the internal network. `GET /v1/push/vapid-public-key` is the key
+  the web app subscribes with.
+- `push_service` queues the notifications in `push_outbox`, in the transaction of the change, so they are only sent
+  once it is committed: new messages (to the other members, not to those who muted the chat or block the sender or are
+  blocked by them), friend requests and their acceptance, and being added to a group chat. One row per device, the
+  payload is the same for both platforms (`kind`, `title`, `body`, `badge` = the user's unread messages, `thread`, and
+  `chat_id`, `message_id`, `user_id` for the app to open). `NOTIFY push_outbox` wakes the push worker at the commit.
+  Nothing is queued for a platform whose private key isn't set (development).
+- Delivery (`push_service.deliver_due`) runs in the push worker, `python -m app.jobs.push` (the `push-worker` container):
+  it listens on `push_outbox`, so it sends right after the commit, and otherwise wakes up when the next retry is due,
+  at the latest after a minute. SIGTERM lets it finish the notification it is sending. It claims the due rows (`FOR UPDATE SKIP LOCKED`,
+  counts the attempt and moves `next_attempt_at` by a 5 minute lease) and commits before sending, so no row is locked
+  while the requests run. `push_clients.py` sends: `ApnsClient` (HTTP/2, an ES256 token of `APNS_PRIVATE_KEY` reused
+  for 45 minutes, the sandbox for `apns_sandbox`) and `WebPushClient` (the payload encrypted with aes128gcm, a VAPID
+  token per push service, no redirects, only to `PUSH_SERVICE_HOSTS`). What came of it: delivered or refused for good
+  (e.g. too large) removes the row, a token or subscription that is gone (APNs 410 or 400 `BadDeviceToken`, Web Push
+  404 or 410) removes the subscription with its rows, a temporary error (429, 5xx, network) is retried after 30 s,
+  doubled up to 1 h, at most 10 attempts and never after 24 h (how long APNs and the push services keep it).
+- Cleanup: devices of expired sessions get nothing queued, and the nightly prune removes the expired sessions with their
+  subscriptions. It also removes the subscriptions whose device didn't register for 60 days (the apps stopped
+  registering) and the notifications older than 24 h (e.g. queued while the worker wasn't running, which it drops
+  without sending as well), and the friend request notification times older than an hour.
+- `push_friend_request_notice`: when a sender's friend request last notified the receiver. Cancelling and sending again
+  (or sending a declined request again) creates a new request every time, so a sender notifies the same receiver at
+  most once an hour (`FRIEND_REQUEST_NOTICE_INTERVAL`). One upsert claims the hour, so two requests at once don't both
+  notify. Acceptances aren't limited, they need the other user each time.
+- `chat_user.muted`: a muted chat sends the member no notifications of its messages (`PUT` and
+  `DELETE /v1/chats/{id}/mute`). `GET /v1/chats` and `GET /v1/chats/delta` return `muted_chat_ids`, the complete list,
+  like the likes of exercises. Only the member sees it, `members` doesn't include it.
 
 ## Terms of use and privacy policy
 

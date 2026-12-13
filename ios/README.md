@@ -44,6 +44,20 @@ AppEnvironment and use the repositories for the store; views keep `@Query` for t
 SwiftData models need a new `VersionedSchemaV<n>` in `Core/Persistence/Schema`, a stage in `MigrationPlan.swift` and
 the `CurrentVersionOfSchema` typealias pointing to it.
 
+## Push notifications
+
+New messages, friend requests and groups the user was added to come as push notifications through APNs
+([PushService.swift](Gym%202.0/Core/Services/PushService.swift)). The app asks for the permission once it's shown after
+the login and registers its device token with the backend after every launch and login. The target has the Push
+Notifications capability (`aps-environment` in `Gym_2_0.entitlements`).
+
+The app tells the backend whether its token is from the APNs sandbox, read from the `aps-environment` of its embedded
+provisioning profile: builds from Xcode (Debug or Release) and the simulator register for the sandbox, TestFlight and
+the App Store (which remove the profile) for production. The backend sends each token to the matching APNs host, so
+builds from Xcode get notifications too. They only arrive from a
+backend whose push worker runs with `APNS_PRIVATE_KEY` (see [infra/README.md](../infra/README.md#push-notifications)),
+the production one or the development stack with the key in its `.env`. Simulators get them as well.
+
 ## Testing
 
 The `Gym 2.0Tests` target (Swift Testing) covers the domain logic, the networking, the persistence and its

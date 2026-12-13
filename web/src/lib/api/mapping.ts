@@ -504,6 +504,7 @@ export function chatFromDTO(dto: ChatDTO, existing?: Chat | null): Chat {
     pendingLatitude: existing?.pendingLatitude ?? null,
     pendingLongitude: existing?.pendingLongitude ?? null,
     pendingLocationUUID: existing?.pendingLocationUUID ?? null,
+    muted: existing?.muted ?? false,
   };
 }
 

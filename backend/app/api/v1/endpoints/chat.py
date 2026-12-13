@@ -286,6 +286,35 @@ def send_message(
     return chat_service.send_message(db, user, chat_id, content, image_contents, latitude, longitude, client_uuid)
 
 
+@router.put("/{chat_id}/mute", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("60/minute")
+def mute_chat(
+    request: Request,
+    chat_id: int,
+    db: Session = DbSession,
+    user = Depends(get_current_user)
+):
+    """
+    Mutes the chat for the current user: no push notifications of its messages. The muted chats are muted_chat_ids of
+    GET /chats and GET /chats/delta. Also succeeds if the chat is already muted.
+    """
+    chat_service.set_muted(db, user, chat_id, muted=True)
+
+
+@router.delete("/{chat_id}/mute", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("60/minute")
+def unmute_chat(
+    request: Request,
+    chat_id: int,
+    db: Session = DbSession,
+    user = Depends(get_current_user)
+):
+    """
+    Unmutes the chat for the current user. Also succeeds if the chat isn't muted.
+    """
+    chat_service.set_muted(db, user, chat_id, muted=False)
+
+
 @router.put("/{chat_id}/read-marker", status_code=status.HTTP_204_NO_CONTENT)
 @limiter.limit("120/minute")
 def mark_read(

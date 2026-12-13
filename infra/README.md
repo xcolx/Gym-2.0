@@ -26,6 +26,7 @@ The production stack consists of these services:
 | `db` | PostgreSQL, data in `/data/postgres` |
 | `flyway` | Applies the migrations of [backend/db/migrations](../backend/db/migrations) before the backend starts |
 | `maintenance` | Removes old data every day at 01:00 UTC (`python -m app.jobs.prune`) |
+| `push-worker` | Sends the queued push notifications to APNs and the browsers' push services (`python -m app.jobs.push`) |
 | `mailserver` | Sends the emails, reachable only from the backend's internal network |
 | `backup` | Dumps the database and sends it and the images offsite every night at 03:00 UTC |
 
@@ -54,6 +55,38 @@ journald log driver), which has to delete them after at most 15 days, as the pri
 handled by the infrastructure in front of the stack (see [Known limitations](../README.md#known-limitations)). The admin interface
 is served on its own host and has no authentication of its own, so access to it must be restricted by the reverse
 proxy.
+
+### Push notifications
+
+The backend sends the push notifications to the iOS app through APNs and to the browsers through Web Push. Both need a
+key, which never goes into the repository:
+
+- **APNs:** the authentication key `AuthKey_9PN7WTF9U5.p8` of the Apple Developer account (Keys, with Apple Push
+  Notifications service for Sandbox & Production). Apple lets you download it only once, so keep a copy in a password
+  manager. It is `APNS_PRIVATE_KEY` in `.env`, as one line without the BEGIN and END lines (the backend adds them):
+
+  ```bash
+  grep -v -- ----- AuthKey_9PN7WTF9U5.p8 | tr -d '\n'
+  ```
+
+  The team, key and bundle IDs are `APNS_TEAM_ID`, `APNS_KEY_ID` and `APNS_BUNDLE_ID` in
+  [config.py](../backend/app/core/config.py). A new key needs a new `APNS_KEY_ID`.
+- **Web Push:** a VAPID key pair (P-256). The private key is `VAPID_PRIVATE_KEY` in `.env`, the public key
+  `VAPID_PUBLIC_KEY` in [config.py](../backend/app/core/config.py). Keep the private key in a password manager too:
+  every browser subscription belongs to the pair, a new one means that every user has to turn on notifications again.
+  It was made with:
+
+  ```bash
+  openssl ecparam -name prime256v1 -genkey -noout -out vapid_private.pem
+  # public key, VAPID_PUBLIC_KEY
+  openssl ec -in vapid_private.pem -pubout -outform DER | tail -c 65 | base64 | tr '/+' '_-' | tr -d '=\n'
+  # private key, VAPID_PRIVATE_KEY
+  openssl ec -in vapid_private.pem -outform DER | tail -c +8 | head -c 32 | base64 | tr '/+' '_-' | tr -d '=\n'
+  ```
+
+The backend queues the notifications and `push-worker` sends them; both need the keys, a platform without its key
+gets no notifications. To try them locally, put both keys into a `.env` next to `docker-compose.yml`: the iOS app run
+from Xcode registers for the APNs sandbox, which the same key works for.
 
 ## Releases
 

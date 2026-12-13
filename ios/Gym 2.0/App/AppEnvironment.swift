@@ -26,6 +26,7 @@ final class AppEnvironment {
     let imageService: ImageService
     let legacyImportService: LegacyImportService
     let syncService: SyncService
+    let pushService: PushService
 
     init(context: ModelContext, api: APIClient = APIClient()) {
         self.api = api
@@ -43,5 +44,7 @@ final class AppEnvironment {
         imageService = ImageService(api: api)
         legacyImportService = LegacyImportService(exerciseService: exerciseService, workoutService: workoutService, workoutSchemeService: workoutSchemeService)
         syncService = SyncService(context: context, authService: authService, exerciseService: exerciseService, workoutService: workoutService, workoutSchemeService: workoutSchemeService, chatService: chatService, userService: userService, friendService: friendService, imageService: imageService)
+        pushService = PushService(api: api, authService: authService)
+        pushService.onNotification = { [syncService] in await syncService.syncChats() }
     }
 }

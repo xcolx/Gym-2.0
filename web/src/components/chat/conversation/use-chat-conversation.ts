@@ -9,6 +9,7 @@ import type { ActionSheetButton } from "@/components/ui/ActionSheet";
 import { errorMessage, type ImageUpload } from "@/lib/api";
 import { deleteMessage } from "@/lib/chat/actions";
 import { currentPosition, LocationProblemError } from "@/lib/current-position";
+import { closeChatNotifications } from "@/lib/pwa/push";
 import { canSendText, isChatAdmin } from "@/lib/domain/chat-feature";
 import { messageMenuActions } from "@/lib/domain/chat-screens";
 import { formatCoordinates, messageLocation, type Coordinates, type LocationProblem } from "@/lib/domain/location";
@@ -98,8 +99,13 @@ export function useChatConversation(chat: ChatWithMembers) {
   // The polls don't load known members again, so a changed profile image or friendship would only show after a sync
   useChatMembersRefresh(chatId);
 
-  // A new message: scrolled to and marked as read (failures are ignored, it's tried again the next time)
   const lastMessageId = messages?.at(-1)?.serverId;
+  // Its notifications are removed while it's open, the service worker doesn't show new ones (PushService.chatDidOpen)
+  useEffect(() => {
+    void closeChatNotifications(chatId);
+  }, [chatId, lastMessageId]);
+
+  // A new message: scrolled to and marked as read (failures are ignored, it's tried again the next time)
   useEffect(() => {
     void markChatRead(chatId);
     scrollToBottom(scrollRef.current);

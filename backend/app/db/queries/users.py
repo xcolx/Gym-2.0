@@ -311,6 +311,17 @@ def is_blocked(db: Session, user_id_a: int, user_id_b: int) -> bool:
     return db.scalars(statement).first() is not None
 
 
+def get_block_partner_ids(db: Session, user_id: int, among_ids: list[int]) -> set[int]:
+    """
+    The users of among_ids who blocked the user or whom the user blocked.
+    """
+    if not among_ids:
+        return set()
+    blocked = select(BlockedUser.blocked_id).where(BlockedUser.user_id == user_id, BlockedUser.blocked_id.in_(among_ids))
+    blocking = select(BlockedUser.user_id).where(BlockedUser.blocked_id == user_id, BlockedUser.user_id.in_(among_ids))
+    return set(db.scalars(blocked.union(blocking)).all())
+
+
 def delete_block(db: Session, user_id: int, blocked_id: int) -> bool:
     result = db.execute(
         delete(BlockedUser).where(BlockedUser.user_id == user_id, BlockedUser.blocked_id == blocked_id)

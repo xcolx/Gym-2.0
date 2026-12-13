@@ -33,7 +33,7 @@ from app.schemas import (
     UpdateAdminRequest,
     UpdatePublicRequest,
 )
-from app.services import image_service, report_service
+from app.services import image_service, push_service, report_service
 from app.util.time import to_iso
 
 MAX_GROUP_NAME_LENGTH = 25
@@ -192,6 +192,7 @@ def get_all_chats(db: Session, user: User) -> ChatListResponse:
 
     return ChatListResponse(
         chats=_build_chat_responses(db, chats, messages),
+        muted_chat_ids=crud.get_muted_chat_ids(db, user.id),
         sync_time=to_iso(sync_time)
     )
 
@@ -229,6 +230,7 @@ def get_chat_delta(db: Session, user: User, last_sync_time: datetime) -> ChatDel
             ChatReadStateResponse(chat_id=chat_id, members=members_by_chat[chat_id])
             for chat_id in sorted(all_chat_ids)
         ],
+        muted_chat_ids=crud.get_muted_chat_ids(db, user.id),
         sync_time=to_iso(current_sync_time)
     )
 
@@ -296,6 +298,7 @@ def create_group_chat(
     db.flush()
     if image is not None:
         _report_chat_image(db, verdict, user, image, db_chat.id, name)
+    push_service.notify_added_to_group(db, user, db_chat, other_ids)
 
     return _map_chat(db_chat, memberships, [])
 
@@ -392,6 +395,7 @@ def add_members(db: Session, user: User, chat_id: int, payload: AddMembersReques
     for new_id in new_ids:
         crud.join_chat(db, chat_id, new_id, admin=False)
     db.flush()
+    push_service.notify_added_to_group(db, user, db_chat, new_ids)
 
     return _map_chat(db_chat, crud.get_memberships_for_chats(db, [chat_id]), [])
 
@@ -487,6 +491,20 @@ def join_public_chat(db: Session, user: User, chat_id: int) -> tuple[ChatRespons
     return _build_chat_responses(db, [db_chat], messages)[0], joined
 
 
+def set_muted(db: Session, user: User, chat_id: int, muted: bool) -> None:
+    """
+    Mutes or unmutes a chat for the user: a muted chat sends the user no push notifications of its messages. Only the
+    user's own membership changes, the other members don't learn about it.
+    """
+    if not crud.get_chat_by_id(db, chat_id):
+        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.")
+    if not crud.get_membership(db, chat_id, user.id):
+        raise PermissionDeniedError("You are not a member of this chat.")
+
+    crud.set_muted(db, chat_id, user.id, muted)
+    db.flush()
+
+
 def mark_read(db: Session, user: User, chat_id: int, payload: MarkReadRequest) -> None:
     """
     A message older than the current read state leaves it unchanged.
@@ -574,10 +592,12 @@ def send_message(
         latitude=latitude, longitude=longitude, client_uuid=client_uuid
     )
 
-    crud.update_latest_message(db, chat_id, user.id, _message_preview(db_message), db_message.created_at)
+    preview = _message_preview(db_message)
+    crud.update_latest_message(db, chat_id, user.id, preview, db_message.created_at)
     db.flush()
     if image is not None:
         _report_message_photo(db, verdict, user, image, db_message.id, content)
+    push_service.notify_new_message(db, user, db_chat, db_message.id, preview)
 
     return _map_message(db_message)
 

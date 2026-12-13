@@ -45,6 +45,8 @@ export class FakeServer {
   likes = new Map<number, boolean>();
   schemes = new Map<number, WorkoutSchemeDTO>();
   chats = new Map<number, ChatDTO>();
+  /** Sent with every pull of the chats if set, like the servers since push notifications */
+  mutedChatIds: number[] | undefined;
   /** Changes per kind: id → [tick, deleted] */
   private changes: Record<Kind, Map<number, { tick: number; deleted: ExerciseDTO | null | true }>> = {
     exercises: new Map(),
@@ -176,6 +178,7 @@ export class FakeServer {
     return {
       chats: [],
       readStates: [...this.chats.values()].map((chat) => ({ chatId: chat.id, members: clone(chat.members) })),
+      ...(this.mutedChatIds && { mutedChatIds: [...this.mutedChatIds] }),
       syncTime: this.now(),
     };
   }
@@ -447,7 +450,11 @@ export class FakeServer {
     },
 
     chats: {
-      all: vi.fn(async () => ({ chats: clone([...this.chats.values()]), syncTime: this.now() })),
+      all: vi.fn(async () => ({
+        chats: clone([...this.chats.values()]),
+        ...(this.mutedChatIds && { mutedChatIds: [...this.mutedChatIds] }),
+        syncTime: this.now(),
+      })),
       changes: vi.fn(async (syncTime: string) => {
         this.checkSyncTime(syncTime);
         return this.chatDelta();

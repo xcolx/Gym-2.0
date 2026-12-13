@@ -31,11 +31,13 @@ def _numbers(values: list | None) -> list | None:
 def build_takeout(db: Session, user: User) -> dict[str, Any]:
     """
     Collects all data stored about the user (GDPR data access), including soft deleted rows that are still stored.
-    Secrets (password hash, session and email tokens) are left out. Images are listed by their hash, build_archive
+    Secrets (password hash, session and email tokens) are left out, and so are the push tokens and endpoints, which
+    address the user's devices. Images are listed by their hash, build_archive
     adds their files.
     """
     friends = crud.get_friends(db, user.id)
     friend_requests = crud.get_friend_requests(db, user.id)
+    friend_request_notices = crud.get_friend_request_notices(db, user.id)
     blocks = crud.get_blocks(db, user.id)
     reports = crud.get_reports(db, user.id)
     nudenet_reports = crud.get_nudenet_reports(db, user.id)
@@ -52,6 +54,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
     usernames = crud.get_usernames(
         db,
         {r.sender_id for r in friend_requests} | {r.receiver_id for r in friend_requests} | {b.blocked_id for b in blocks}
+        | {n.sender_id for n in friend_request_notices} | {n.receiver_id for n in friend_request_notices}
         | {r.reported_user_id for r in reports if r.reported_user_id is not None},
     )
     exercise_names = crud.get_exercise_names(
@@ -116,6 +119,26 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             }
             for session in crud.get_sessions(db, user.id)
         ],
+        "push_devices": [
+            {
+                "id": subscription.id,
+                "platform": subscription.platform,
+                "apns_sandbox": subscription.apns_sandbox,
+                "push_service": crud.push_service_host(subscription),
+                "created_at": _iso(subscription.created_at),
+                "last_registered_at": _iso(subscription.last_seen_at),
+            }
+            for subscription in crud.get_push_subscriptions(db, user.id)
+        ],
+        "queued_push_notifications": [
+            {
+                "device_id": notification.subscription_id,
+                "content": notification.payload,
+                "created_at": _iso(notification.created_at),
+                "attempts": notification.attempts,
+            }
+            for notification in crud.get_queued_push_notifications(db, user.id)
+        ],
         "friends": [
             {"user_id": other.id, "username": other.user_name, "since": _iso(friend.since)}
             for friend, other in friends
@@ -130,6 +153,17 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             }
             for request in friend_requests
             for other_id in [request.receiver_id if request.sender_id == user.id else request.sender_id]
+        ],
+        # Kept for an hour, so a friend request sent again doesn't notify again
+        "friend_request_notifications": [
+            {
+                "direction": "sent" if notice.sender_id == user.id else "received",
+                "user_id": other_id,
+                "username": usernames.get(other_id),
+                "notified_at": _iso(notice.notified_at),
+            }
+            for notice in friend_request_notices
+            for other_id in [notice.receiver_id if notice.sender_id == user.id else notice.sender_id]
         ],
         "blocked_users": [
             {
@@ -259,6 +293,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 "created_at": _iso(chat.created_at),
                 "joined_at": _iso(membership.joined_at),
                 "last_read_message_id": membership.last_read_message_id,
+                "muted": membership.muted,
                 "deleted_at": _iso(chat.deleted_at),
                 "members": members_by_chat.get(chat.id, []),
             }

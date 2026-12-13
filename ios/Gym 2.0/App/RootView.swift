@@ -10,7 +10,8 @@ import SwiftUI
 /// Login first, then the import of the V2 data if there is any, then the app. Only the update screen once the
 /// backend no longer supports this app version, and only the screen to accept the terms of use or the privacy policy
 /// once they changed since the user accepted them. The links of the emails that open the app (EmailLink) show their sheet
-/// on top, signed in or not. A friend link (FriendLink) opens the friends in the chat tab once signed in.
+/// on top, signed in or not. A friend link (FriendLink) opens the friends in the chat tab once signed in, a tapped push
+/// notification its chat (PushService).
 struct RootView: View {
 
     /// Shown once after the launch, see CustomContainer
@@ -23,6 +24,7 @@ struct RootView: View {
     @Environment(LegacyImportService.self) private var legacyImportService
     @Environment(AppUpdateService.self) private var appUpdateService
     @Environment(LegalService.self) private var legalService
+    @Environment(PushService.self) private var pushService
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -57,13 +59,22 @@ struct RootView: View {
         }
         // After the launch or login, and whenever the app comes back to the foreground
         .task(id: authService.state) {
-            if authService.state == .signedIn {
+            switch authService.state {
+            case .signedIn:
+                await pushService.refresh()
                 await legalService.check()
+            case .signedOut:
+                pushService.didSignOut()
+            case .restoring:
+                break
             }
         }
         .onChange(of: scenePhase) {
             if scenePhase == .active {
                 Task { await legalService.check() }
+                if authService.state == .signedIn {
+                    Task { await pushService.refresh() }
+                }
             }
         }
         .environment(openedFriendLink)

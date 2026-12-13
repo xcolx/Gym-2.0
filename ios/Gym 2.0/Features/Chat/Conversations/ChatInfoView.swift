@@ -45,6 +45,7 @@ private struct ChatInfoContentView: View {
     @Environment(SyncService.self) private var syncService
     @Environment(AuthService.self) private var authService
     @Environment(UserSettings.self) private var userSettings
+    @AppStorage(MutedChats.key) private var mutedChats = MutedChats()
 
     @Query private var users: [User]
     @Query(filter: #Predicate<User> { $0.isCurrentUser }) private var currentUsers: [User]
@@ -125,6 +126,15 @@ private struct ChatInfoContentView: View {
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
+            }
+
+            Section {
+                Toggle(isOn: Binding(get: { mutedChats.contains(chat.serverId) }, set: { muted in Task { await model.setMuted(muted) } })) {
+                    SettingsLabel("Mute", systemImage: "bell.slash")
+                }
+                .disabled(model.isChangingMuted)
+            } footer: {
+                Text("You won't get notifications of new messages in this chat.")
             }
 
             Section {

@@ -397,6 +397,27 @@ extension GlobalStateTests {
             #expect(query == "last_sync_time=t0%2B00:00&nullable_sets=true")
         }
 
+        @Test func storesTheMutedChatsOfEveryPull() async throws {
+            backend.on("GET", "/chats") { _ in .json(#"{"chats": [], "muted_chat_ids": [4, 9], "sync_time": "t1"}"#) }
+            let sync = try await makeSync()
+
+            await sync.syncChats()
+            #expect(MutedChats.stored.ids == [4, 9])
+
+            // The delta lists all of them
+            backend.on("GET", "/chats/delta") { _ in .json(#"{"chats": [], "read_states": [], "muted_chat_ids": [9], "sync_time": "t2"}"#) }
+            await sync.syncChats()
+            #expect(MutedChats.stored.ids == [9])
+
+            // Servers before push notifications don't send them
+            backend.on("GET", "/chats/delta") { _ in .json(#"{"chats": [], "read_states": [], "sync_time": "t3"}"#) }
+            await sync.syncChats()
+            #expect(MutedChats.stored.ids == [9])
+
+            await sync.deleteLocalData()
+            #expect(MutedChats.stored.ids.isEmpty)
+        }
+
         static let locationMessageJSON = #"{"id": 90, "chat_id": 4, "sender_id": 1, "created_at": "2026-10-15T12:00:00Z", "content": "📍 Location: 47.376900, 8.541700", "image_url": null, "latitude": 47.3769, "longitude": 8.5417}"#
 
         /// Answers POST /chats/4/messages with a location message like the server, and serves chat 4 with that message

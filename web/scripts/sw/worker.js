@@ -176,3 +176,61 @@ async function precachedPage(url) {
   for (const name of ["content-length", "content-encoding", "etag"]) headers.delete(name);
   return new Response(fillTemplate(await cached.text(), found.values), { status: cached.status, headers });
 }
+
+// MARK: - Push notifications (lib/pwa/push.ts, PushService.swift)
+
+// The payload of the backend: kind, title, body, badge (the unread messages), thread (`chat-<id>` or `friends`, a newer
+// notification of the same thread replaces the older one) and chat_id, message_id or user_id.
+self.addEventListener("push", (event) => {
+  event.waitUntil(showPushNotification(event.data));
+});
+
+async function showPushNotification(data) {
+  let payload = {};
+  try {
+    payload = data?.json() ?? {};
+  } catch {
+    // Not from the backend, shown with the defaults
+  }
+  const url = notificationUrl(payload);
+  const tag = typeof payload.thread === "string" ? payload.thread : "gym2";
+  if (Number.isInteger(payload.badge)) await self.navigator.setAppBadge?.(payload.badge).catch(() => undefined);
+  await self.registration.showNotification(typeof payload.title === "string" ? payload.title : "Gym 2.0", {
+    body: typeof payload.body === "string" ? payload.body : "",
+    tag,
+    renotify: true,
+    icon: "/icons/icon-192.png",
+    data: { url },
+  });
+  // The chat is open in the window the user is looking at, it shows the message already. Every push has to show a
+  // notification (browsers end the subscription otherwise), so it is closed right away instead.
+  const windows = await self.clients.matchAll({ type: "window" });
+  if (windows.some((client) => client.focused && new URL(client.url).pathname === url)) {
+    for (const notification of await self.registration.getNotifications({ tag })) notification.close();
+  }
+}
+
+/** The page a notification opens: its chat, the friends of a friend request or the chats */
+function notificationUrl(payload) {
+  if (Number.isInteger(payload.chat_id)) return `/chat/${payload.chat_id}`;
+  if (payload.kind === "friend_request" || payload.kind === "friend_accepted") return "/chat/friends";
+  return "/chat";
+}
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url;
+  event.waitUntil(openNotification(typeof url === "string" ? url : "/chat"));
+});
+
+/** In a window of the app that is open already (it navigates itself, see PushNotifications.tsx), otherwise a new one */
+async function openNotification(url) {
+  const windows = await self.clients.matchAll({ type: "window" });
+  const client = windows.find((window) => window.focused) ?? windows[0];
+  if (!client) {
+    await self.clients.openWindow(url);
+    return;
+  }
+  await client.focus();
+  client.postMessage({ type: "OPEN_URL", url });
+}

@@ -32,6 +32,7 @@ playground.xcworkspace
 !.env.example
 *.pem
 *.key
+*.p8
 
 # Python / FastAPI
 __pycache__/

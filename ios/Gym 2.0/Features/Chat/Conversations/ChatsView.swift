@@ -46,6 +46,8 @@ struct ChatsView: View {
     @Environment(\.friendService) private var friendService
     @Environment(UserSettings.self) private var userSettings
     @Environment(OpenedFriendLink.self) private var openedFriendLink
+    @Environment(PushService.self) private var pushService
+    @Environment(\.modelContext) private var context
 
     @Query private var chats: [Chat]
     @Query private var users: [User]
@@ -77,6 +79,25 @@ struct ChatsView: View {
     private func shownChats(users: [Int: User]) -> [Chat] {
         guard !searchText.isEmpty else { return visibleChats }
         return FuzzySearch.filter(visibleChats, query: searchText) { [$0.title(users: users, currentUserId: currentUserId)] }
+    }
+
+    private func open(_ route: PushService.Route) async {
+        switch route {
+        case .friends:
+            path = NavigationPath([ChatRoute.friends])
+        case .chat(let id):
+            // e.g. a group the user was just added to
+            if storedChat(id) == nil {
+                await syncService.syncChats()
+            }
+            if let chat = storedChat(id) {
+                path = NavigationPath([ChatRoute.chat(chat)])
+            }
+        }
+    }
+
+    private func storedChat(_ id: Int) -> Chat? {
+        try? context.fetch(FetchDescriptor<Chat>(predicate: #Predicate { $0.serverId == id })).first
     }
 
     var body: some View {
@@ -128,6 +149,12 @@ struct ChatsView: View {
                 guard let username else { return }
                 openedFriendLink.username = nil
                 path = NavigationPath([ChatRoute.friendLink(username: username)])
+            }
+            // A tapped notification: its chat or the friends, in place of what was open
+            .onChange(of: pushService.openedRoute, initial: true) { _, route in
+                guard let route else { return }
+                pushService.openedRoute = nil
+                Task { await open(route) }
             }
             // Only while the list itself is shown, an open chat polls on its own
             .task(id: path.isEmpty) {
@@ -217,6 +244,7 @@ struct ChatRowView: View {
     let currentUserId: Int?
 
     @Environment(UserSettings.self) private var userSettings
+    @AppStorage(MutedChats.key) private var mutedChats = MutedChats()
 
     private var preview: String? {
         guard let text = chat.latestMessagePreview else { return nil }
@@ -237,6 +265,12 @@ struct ChatRowView: View {
                     Text(chat.title(users: users, currentUserId: currentUserId))
                         .font(.body.weight(unread > 0 ? .bold : .semibold))
                         .lineLimit(1)
+                    if mutedChats.contains(chat.serverId) {
+                        Image(systemName: "bell.slash.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Muted")
+                    }
                     Spacer()
                     Text(chat.lastActivity, format: chat.lastActivity.isToday ? .dateTime.hour().minute() : .dateTime.day().month())
                         .font(.caption.weight(unread > 0 ? .semibold : .regular))

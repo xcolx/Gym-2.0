@@ -88,6 +88,27 @@ class Settings(BaseSettings):
         default=[],
         description="API versions that answer every request with 410, so the apps ask the user to update."
     )
+    APNS_TEAM_ID: str = Field(
+        default="H487445JPW",
+        description="Apple Developer team the APNs key belongs to (iss of the APNs authentication tokens)."
+    )
+    APNS_KEY_ID: str = Field(
+        default="9PN7WTF9U5",
+        description="ID of the APNs authentication key (kid of the APNs authentication tokens)."
+    )
+    APNS_BUNDLE_ID: str = Field(
+        default="com.colinrueegg.Gym2.0",
+        description="Bundle ID of the iOS app, the apns-topic of its push notifications."
+    )
+    VAPID_PUBLIC_KEY: str = Field(
+        default="BER7QANpY49ssu45Mmhob-4r1dz13z4EQO7raTRawZ_89v3Ht6Upr3PRO-ix3BE16-F2pSYjbQGTzAIJBrkMWs0",
+        description="Public key of the VAPID key pair (base64url, uncompressed P-256 point), the applicationServerKey "
+                    "the browsers subscribe with. Changing it invalidates every web push subscription."
+    )
+    VAPID_SUBJECT: str = Field(
+        default="https://gym2.app",
+        description="Contact of the sender for the push services (a mailto: or https: URI), sent in the VAPID token."
+    )
 
     # Secrets and Credentials (must be overridden in production)
     SECRET_KEY: str = Field( # Generate a strong key in production using: openssl rand -hex 32
@@ -95,6 +116,16 @@ class Settings(BaseSettings):
         description="Key used to derive email verification tokens."
     )
     DATABASE_URL: str = ""
+    APNS_PRIVATE_KEY: str = Field(
+        default="",
+        description="The APNs authentication key (AuthKey_<APNS_KEY_ID>.p8) as one line: its base64 lines without the "
+                    "BEGIN and END lines. Empty: no push notifications are sent to the iOS app."
+    )
+    VAPID_PRIVATE_KEY: str = Field(
+        default="",
+        description="Private key of the VAPID key pair (base64url, 32 bytes) that signs the web push requests. "
+                    "Empty: no push notifications are sent to browsers."
+    )
 
     @property
     def SECURE_COOKIES(self) -> bool:

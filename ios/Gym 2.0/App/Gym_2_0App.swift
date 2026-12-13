@@ -7,10 +7,13 @@
 
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 @main
 struct Gym_2_0App: App {
-    
+
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     // Created once, since the body can be evaluated more than once.
     let container: ModelContainer
     /// Set if the store couldn't be opened, see CustomContainer
@@ -27,12 +30,15 @@ struct Gym_2_0App: App {
         appEnvironment = AppEnvironment(context: container.mainContext)
         userSettings = UserSettings(context: container.mainContext)
         workoutTotals = WorkoutTotals(context: container.mainContext)
+        // Before the launch ends, so that a notification that launched the app is handed over
+        UNUserNotificationCenter.current().delegate = appEnvironment.pushService
     }
     
     var body: some Scene {
         WindowGroup {
             RootView(containerProblem: containerProblem)
                 .onAppear {
+                    appDelegate.pushService = appEnvironment.pushService
                     UIApplication.shared.addKeyboardDismissGestureRecognizers()
                     UIApplication.shared.apply(theme)
                 }
@@ -44,6 +50,7 @@ struct Gym_2_0App: App {
                 .environment(appEnvironment.legalService)
                 .environment(appEnvironment.legacyImportService)
                 .environment(appEnvironment.syncService)
+                .environment(appEnvironment.pushService)
                 .environment(\.imageService, appEnvironment.imageService)
                 .environment(\.aiService, appEnvironment.aiService)
                 .environment(\.userService, appEnvironment.userService)

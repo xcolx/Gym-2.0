@@ -5,7 +5,7 @@ import { A, H3, LegalPage, List, Section } from "@/components/ui/LegalPage";
 // manifest of the iOS app (PrivacyInfo.xcprivacy).
 
 // Users have to accept the policy again when this changes. Change PRIVACY_UPDATED_AT in backend/app/core/legal.py with it.
-export const LAST_UPDATED = "December 12, 2026";
+export const LAST_UPDATED = "December 13, 2026";
 const CONTACT_EMAIL = "privacy@colinrueegg.com";
 const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
 
@@ -25,8 +25,9 @@ export function PrivacyPolicy() {
           </li>
           <li>
             There are no ads, no analytics, no tracking and no third-party SDKs in the apps. The only external services
-            are Cloudflare, which forwards all traffic to the server, and CrowdSec, which receives the IP addresses of
-            detected attacks. The emails for your account are sent by a mail server the developer operates.
+            are Cloudflare, which forwards all traffic to the server, CrowdSec, which receives the IP addresses of
+            detected attacks, and, if you turn on notifications, the push service of Apple or of your browser, which
+            delivers them. The emails for your account are sent by a mail server the developer operates.
           </li>
           <li>
             You can download all data stored about your account and delete your account at any time in Settings →
@@ -121,6 +122,27 @@ export function PrivacyPolicy() {
           </li>
         </List>
 
+        <H3>Push notifications</H3>
+        <p>
+          Only if you allow notifications on a device: we notify you of new chat messages, friend requests, accepted
+          friend requests and groups you are added to. For this we store, for each device:
+        </p>
+        <List>
+          <li>
+            On iPhone: the device token that Apple&apos;s push service gives the app, and whether it is a test version
+            of the app. In a browser: the address of the browser&apos;s push service for it (the subscription) and the
+            keys that encrypt the notifications for it.
+          </li>
+          <li>Which login session it belongs to, when it was registered and when the app last registered it again.</li>
+        </List>
+        <p>
+          A notification contains the name of the sender or the group, the beginning of the message (up to 200
+          characters) or that it is a photo or a position (without its coordinates), and your number of unread
+          messages. It is stored on our server until it is delivered, for 24 hours at most. We also store which chats
+          you muted, whose messages send no notifications, and when a friend request last notified its receiver, so the
+          same person&apos;s requests notify you at most once an hour.
+        </p>
+
         <H3>Gym-AI conversations</H3>
         <p>
           The messages you write to the Gym-AI, its answers and the titles of the conversations. See section 5 for how
@@ -160,7 +182,8 @@ export function PrivacyPolicy() {
         <List>
           <li>
             <b>To provide Gym 2.0</b> (account, sync between your devices, workouts and stats, friends, chats, Gym-AI,
-            account emails): necessary to perform the contract with you, i.e. to provide the service you signed up for.
+            account emails, and the push notifications you turned on): necessary to perform the contract with you, i.e.
+            to provide the service you signed up for.
           </li>
           <li>
             <b>Health-related data</b> (workouts with their notes, and bodyweight): only processed because you enter
@@ -249,6 +272,16 @@ export function PrivacyPolicy() {
             from Apple that identifies you.
           </li>
           <li>
+            <b>Push services</b>, only for the notifications you turned on. On iPhone, they are delivered by the Apple
+            Push Notification service of <b>Apple Inc.</b> (USA), which receives the device token and the content of the
+            notification (see section 2) and delivers it under Apple&apos;s{" "}
+            <A href="https://www.apple.com/legal/privacy/">privacy policy</A>. In a browser, they are delivered by the
+            push service the browser uses, which the browser&apos;s maker operates: Google for Chrome and most Android
+            browsers, Mozilla for Firefox, Apple for Safari and Microsoft for Edge. The content is encrypted so that only
+            your browser can read it; the push service receives the address of the subscription, the time and the size of
+            the notification. We only send notifications to these services.
+          </li>
+          <li>
             <b>CrowdSec SAS</b> (France): when CrowdSec on the server detects an attack, it reports the IP address it
             came from, the time and the type of attack to CrowdSec&apos;s central service, which uses these reports to
             create a shared blocklist of known attackers. Normal use of Gym 2.0 is not reported. See the{" "}
@@ -256,9 +289,10 @@ export function PrivacyPolicy() {
           </li>
         </List>
         <p>
-          Cloudflare may process data in the USA and other countries. These transfers are based on the Swiss-U.S. and
-          EU-U.S. Data Privacy Framework, under which Cloudflare is certified, or on the standard contractual clauses of
-          the European Commission recognized by Switzerland.
+          Cloudflare and the push services may process data in the USA and other countries. These transfers are based on
+          the Swiss-U.S. and EU-U.S. Data Privacy Framework, under which Cloudflare is certified (and so are the
+          providers of the push services that are), or on the standard contractual clauses of the European Commission
+          recognized by Switzerland.
         </p>
         <p>
           The nightly backups (see section 8) are encrypted on the server before they are sent to a backup server the
@@ -279,6 +313,10 @@ export function PrivacyPolicy() {
             worker), so the app works offline. The local storage keeps the logged-in user, the app color, the appearance
             and when the update notice was last shown.
           </li>
+          <li>
+            If you turn on notifications: the browser keeps the push subscription and shows the notifications. You can
+            turn them off in Settings → Notifications or in the settings of your browser.
+          </li>
         </List>
         <H3>iOS app</H3>
         <List>
@@ -286,7 +324,14 @@ export function PrivacyPolicy() {
             The session token in the iOS Keychain. Keychain items can remain on the device after the app is deleted, a
             reinstalled app removes it when it is first started.
           </li>
-          <li>A copy of your data in the app&apos;s database, cached images and settings, so the app works offline.</li>
+          <li>
+            A copy of your data in the app&apos;s database, cached images and settings (including the chats you muted),
+            so the app works offline.
+          </li>
+          <li>
+            If you allow notifications: iOS shows them and keeps the delivered ones in the Notification Center. You can
+            turn them off in the Settings app at any time.
+          </li>
           <li>
             Photos are only accessed when you pick one (profile image, group image, chat photo, exercise image). Your
             location is only accessed when you send your current position in a chat. Files you import or export stay on
@@ -326,6 +371,13 @@ export function PrivacyPolicy() {
             Expired sessions, with their IP address, are deleted within a day.
           </li>
           <li>
+            <b>Push notifications</b>: a device is removed when its session ends (e.g. when you log out on it), when you
+            turn notifications off for it, when the push service reports that it no longer exists, and when the app
+            hasn&apos;t registered it again for 60 days. A notification is deleted once it is delivered, and after 24
+            hours if it couldn&apos;t be. When a friend request last notified someone is deleted the night after the
+            hour is over.
+          </li>
+          <li>
             <b>Server logs</b>: deleted automatically after 15 days at the latest.
           </li>
           <li>
@@ -358,7 +410,9 @@ export function PrivacyPolicy() {
           <li>
             <b>Access</b> your data and receive it in a portable format: Settings → Account → Data Takeout downloads a
             ZIP file with all data stored about your account in a JSON file, including the reports the automatic checks
-            created of your uploads and of your rejected chat messages, and the images themselves. Reports that other
+            created of your uploads and of your rejected chat messages, and the images themselves. The device tokens and
+            subscription addresses of the push notifications are left out like the session tokens, the devices are
+            listed. Reports that other
             users sent about you are not included, to protect the people who reported.
           </li>
           <li>

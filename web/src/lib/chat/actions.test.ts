@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, chatApi, friendApi, reportApi, type ChatDTO, type UserDTO } from "@/lib/api";
 import { deleteUserDb, openUserDb, type GymDB } from "@/lib/db";
 import { storeChat, storeUser } from "@/lib/repo";
-import { blockUser, joinPublicGroup, leaveGroup, report, unblockUser } from "./actions";
+import { blockUser, joinPublicGroup, leaveGroup, report, setChatMuted, unblockUser } from "./actions";
 
 const USER_ID = 42;
 let db: GymDB;
@@ -137,5 +137,30 @@ describe("reporting", () => {
     const send = vi.spyOn(reportApi, "report").mockResolvedValue(undefined);
     await expect(report({ kind: "user", id: 7, username: "anna", blocks: true }, "Spam")).rejects.toThrow(ApiError);
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("setChatMuted", () => {
+  it("shows the change right away", async () => {
+    await storeChat(group);
+    let mutedWhileSending: boolean | undefined;
+    const setMuted = vi.spyOn(chatApi, "setMuted").mockImplementation(async () => {
+      mutedWhileSending = (await db.chats.get(4))?.muted;
+    });
+
+    await setChatMuted(4, true);
+
+    expect(setMuted).toHaveBeenCalledWith(true, 4);
+    expect(mutedWhileSending).toBe(true);
+    expect((await db.chats.get(4))?.muted).toBe(true);
+  });
+
+  it("undoes a change the server refuses", async () => {
+    await storeChat(group);
+    vi.spyOn(chatApi, "setMuted").mockRejectedValue(new ApiError("server", { status: 500, message: "Server error" }));
+
+    await expect(setChatMuted(4, true)).rejects.toThrow();
+
+    expect((await db.chats.get(4))?.muted).toBe(false);
   });
 });

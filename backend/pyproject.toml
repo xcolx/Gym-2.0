@@ -45,7 +45,7 @@ mypy_path = [".", "tests"]
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = ["onnxruntime.*"]  # Ships without type information
+module = ["onnxruntime.*", "http_ece"]  # Ship without type information
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]
