@@ -107,9 +107,9 @@ def test_rejected_message_is_reported_with_an_unchanged_response(make_user):
     assert run_sql("SELECT count(*) FROM message")[0][0] == 0
     [report] = [row._asdict() for row in run_sql("SELECT * FROM report")]
     assert report["reason"] == f"{content_filter.REJECTED_MESSAGE_REASON} to chat {chat_id}"
-    assert (report["reporter_id"], report["uploader_id"]) == (None, alice.id)
+    assert (report["reporter_id"], report["reported_user_id"]) == (None, alice.id)
     assert (report["user_name"], report["message_text"]) == ("alice", "send nudes")
-    assert (report["reported_user_id"], report["reported_chat_id"], report["reported_message_id"]) == (None, None, None)
+    assert (report["reported_chat_id"], report["reported_message_id"]) == (None, None)
 
 
 def test_allowed_message_is_not_reported(make_user):

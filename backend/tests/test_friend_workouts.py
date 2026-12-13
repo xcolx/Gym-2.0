@@ -120,7 +120,10 @@ def test_old_workouts_are_not_announced(friends):
 
 def test_not_to_friends_who_already_started_a_workout_today(friends):
     alice, bob, carol = friends
-    start_workout(bob, started_at=datetime.now(UTC) - timedelta(minutes=50), in_progress=False)
+    now = datetime.now(UTC)
+    # Earlier today in bob's time zone, also right after midnight there
+    _, start_of_day = push_service.local_day(now, push_service.DEFAULT_TIMEZONE)
+    start_workout(bob, started_at=max(now - timedelta(minutes=50), start_of_day), in_progress=False)
     start_workout(alice)
 
     announce()

@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 import test_workouts as workouts
-from conftest import image_file_exists, login, make_friends, png_bytes, run_sql
+from conftest import image_file_exists, login, make_friends, new_client, png_bytes, run_sql, signup
 from fastapi.testclient import TestClient
 from test_chat import create_direct, create_group, delta, sync_time
 
@@ -386,6 +386,44 @@ def test_deleting_a_user_in_the_admin_deletes_the_account(admin, make_user):
     action(admin, "user", "restore", user.id)
     assert run_sql('SELECT deleted_at FROM "user" WHERE id = :id', id=user.id)[0][0] is None
     assert login(user.client, user.email).status_code == 200
+
+
+def test_ban_email_bans_the_verified_email_and_deletes_the_account(admin, make_user, client):
+    user, other = make_user("alice"), make_user()
+    new_email = f"alice.new@{user.email.split('@')[1]}"
+    user.client.patch("/v1/users/me/email", json={"email": new_email, "password": user.password})
+
+    assert action(admin, "user", "ban-email", user.id).endswith("/user/list")
+
+    assert user.client.get("/v1/users/me").status_code == 401
+    assert run_sql('SELECT deleted_at IS NOT NULL FROM "user" WHERE id = :id', id=user.id)[0][0] is True
+    # The pending new email isn't verified, it may belong to someone else
+    assert run_sql("SELECT email, reason FROM banned_email") == [(user.email, f"Banned with the account {user.id} (alice)")]
+    # The account can't be reenabled and the email can't sign up again
+    assert login(new_client(), user.email).status_code == 403
+    assert signup(client, "alice2", user.email).status_code == 403
+    assert signup(client, "alice3", new_email).status_code == 201
+    assert other.client.get("/v1/users/me").status_code == 200
+    # Banning again keeps the email once
+    action(admin, "user", "ban-email", user.id)
+    assert run_sql("SELECT count(*) FROM banned_email")[0][0] == 1
+
+
+def test_ban_email_of_an_unverified_signup_only_deletes_the_account(admin, make_user, client):
+    user = make_user("alice", verify=False)
+
+    action(admin, "user", "ban-email", user.id)
+
+    assert run_sql("SELECT count(*) FROM banned_email")[0][0] == 0
+    assert run_sql('SELECT deleted_at IS NOT NULL FROM "user" WHERE id = :id', id=user.id)[0][0] is True
+
+
+def test_banned_email_added_in_the_admin_is_stored_lowercase(admin, client):
+    response = admin.post("/banned-email/create", data={"email": "  Spam@Example.COM ", "reason": "Spam"}, follow_redirects=False)
+
+    assert response.status_code == 302, response.text
+    assert run_sql("SELECT email, reason FROM banned_email") == [("spam@example.com", "Spam")]
+    assert signup(client, "spammer", "spam@example.com").status_code == 403
 
 
 def test_log_out_everywhere(admin, make_user):

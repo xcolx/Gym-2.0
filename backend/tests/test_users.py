@@ -192,6 +192,33 @@ def test_email_change_requires_password(make_user, outbox):
     assert len(outbox.mails) == sent
 
 
+def test_email_change_to_banned_email_is_refused(make_user, outbox):
+    user = make_user()
+    banned = f"banned@{TEST_EMAIL_DOMAIN}"
+    run_sql("INSERT INTO banned_email (email) VALUES (:email)", email=banned)
+    sent = len(outbox.mails)
+
+    response = user.client.patch("/v1/users/me/email", json={"email": banned, "password": user.password})
+
+    assert response.status_code == 403
+    assert response.json()["error"] == "EmailBannedError"
+    assert run_sql('SELECT email_change FROM "user" WHERE id = :id', id=user.id) == [(None,)]
+    assert len(outbox.mails) == sent
+
+
+def test_pending_email_change_to_an_email_banned_meanwhile_is_not_applied(make_user, outbox):
+    user = make_user()
+    new_email = f"new@{TEST_EMAIL_DOMAIN}"
+    user.client.patch("/v1/users/me/email", json={"email": new_email, "password": user.password})
+    mail = outbox.last("verification", new_email)
+    run_sql("INSERT INTO banned_email (email) VALUES (:email)", email=new_email)
+
+    verified = user.client.post("/v1/auth/verify-email", json={"client": "web", "user_id": mail.user_id, "token": mail.token})
+
+    assert verified.status_code == 403
+    assert user.client.get("/v1/users/me").json()["email"] == user.email
+
+
 def test_email_change_to_registered_email_looks_like_a_change_but_only_notifies_the_address(make_user, outbox):
     alice, bob = make_user(), make_user()
     other = f"other@{TEST_EMAIL_DOMAIN}"

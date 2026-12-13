@@ -163,7 +163,7 @@ def test_blocked_profile_image_is_rejected_and_reported(make_user, scores):
     assert run_sql('SELECT profile_image_url, profile_icon_url FROM "user" WHERE id = :id', id=alice.id)[0] == (None, None)
     [report] = reports()
     assert report["reason"] == BLOCKED_REASON
-    assert (report["reporter_id"], report["uploader_id"], report["reported_user_id"]) == (None, alice.id, alice.id)
+    assert (report["reporter_id"], report["reported_user_id"]) == (None, alice.id)
     assert report["user_name"] == "alice" and image_file_exists(report["profile_image"])
     # Only the report's copy is stored
     assert stored_images() == images_before + 1
@@ -178,7 +178,7 @@ def test_flagged_profile_image_gets_through_and_is_reported(make_user, scores):
     assert response.status_code == 200, response.text
     [report] = reports()
     assert report["reason"] == FLAGGED_REASON
-    assert (report["reporter_id"], report["uploader_id"], report["reported_user_id"]) == (None, alice.id, alice.id)
+    assert (report["reporter_id"], report["reported_user_id"]) == (None, alice.id)
     assert report["profile_image"] != response.json()["image_url"] and image_file_exists(report["profile_image"])
 
 
@@ -200,7 +200,7 @@ def test_blocked_image_of_a_new_group_is_rejected_and_reported_without_the_group
     assert run_sql("SELECT count(*) FROM chat")[0][0] == 0
     [report] = reports()
     assert report["reason"] == BLOCKED_REASON
-    assert (report["uploader_id"], report["reported_chat_id"], report["chat_name"]) == (alice.id, None, "Gym Crew")
+    assert (report["reported_user_id"], report["reported_chat_id"], report["chat_name"]) == (alice.id, None, "Gym Crew")
     assert image_file_exists(report["chat_image"]) and stored_images() == images_before + 1
 
 
@@ -213,7 +213,7 @@ def test_flagged_image_of_a_new_group_is_reported_with_the_group(friends, scores
     assert response.status_code == 201, response.text
     [report] = reports()
     assert report["reason"] == FLAGGED_REASON
-    assert (report["uploader_id"], report["reported_chat_id"], report["chat_name"]) == (alice.id, response.json()["id"], "Gym Crew")
+    assert (report["reported_user_id"], report["reported_chat_id"], report["chat_name"]) == (alice.id, response.json()["id"], "Gym Crew")
     assert report["chat_image"] != response.json()["image_url"]
 
 
@@ -226,7 +226,7 @@ def test_blocked_image_of_a_group_is_rejected_with_its_new_name(friends, scores)
 
     assert run_sql("SELECT name, image_url FROM chat WHERE id = :id", id=group["id"])[0] == ("Gym Crew", group["image_url"])
     [report] = reports()
-    assert (report["uploader_id"], report["reported_chat_id"], report["chat_name"]) == (alice.id, group["id"], "New Name")
+    assert (report["reported_user_id"], report["reported_chat_id"], report["chat_name"]) == (alice.id, group["id"], "New Name")
     assert report["reason"] == BLOCKED_REASON
 
 
@@ -263,7 +263,7 @@ def test_blocked_photo_is_rejected_and_reported_without_a_message(friends, score
     assert run_sql("SELECT latest_message_preview FROM chat WHERE id = :id", id=chat_id)[0][0] is None
     [report] = reports()
     assert report["reason"] == BLOCKED_REASON
-    assert (report["uploader_id"], report["reported_message_id"]) == (alice.id, None)
+    assert (report["reported_user_id"], report["reported_message_id"]) == (alice.id, None)
     assert (report["user_name"], report["message_text"]) == ("alice", "Hi")
     assert image_file_exists(report["message_image"]) and stored_images() == images_before + 1
 
@@ -276,7 +276,7 @@ def test_flagged_photo_is_sent_and_reported_with_its_message(friends, scores):
 
     assert response.status_code == 201, response.text
     [report] = reports()
-    assert (report["reported_message_id"], report["uploader_id"], report["reason"]) == (response.json()["id"], alice.id, FLAGGED_REASON)
+    assert (report["reported_message_id"], report["reported_user_id"], report["reason"]) == (response.json()["id"], alice.id, FLAGGED_REASON)
     assert report["message_image"] != response.json()["image_url"] and image_file_exists(report["message_image"])
 
 
@@ -307,7 +307,7 @@ def test_report_stays_when_the_uploader_is_removed_for_good(make_user, scores):
     prune()
 
     [report] = reports()
-    assert (report["uploader_id"], report["reported_user_id"], report["user_name"]) == (None, None, "alice")
+    assert (report["reported_user_id"], report["user_name"]) == (None, "alice")
     assert image_file_exists(report["profile_image"])
 
 
@@ -341,7 +341,7 @@ def test_takeout_contains_the_nudenet_reports_of_the_users_uploads_only(friends,
     takeout, images = read_takeout(alice.client.get("/v1/users/me/takeout"))
 
     [report] = takeout["nudenet_reports"]
-    copy = run_sql("SELECT message_image FROM report WHERE uploader_id = :id", id=alice.id)[0][0]
+    copy = run_sql("SELECT message_image FROM report WHERE reported_user_id = :id", id=alice.id)[0][0]
     assert report == {
         "upload": "chat_photo", "blocked": True, "reason": BLOCKED_REASON, "image": copy,
         "chat_id": None, "chat_name": None, "message_id": None, "message_text": "Hi",

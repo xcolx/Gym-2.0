@@ -751,3 +751,34 @@ def test_rate_limits_are_counted_per_endpoint(client, rate_limits):
         client.post("/v1/auth/forgot-password", json={"email": email_of("nobody")})
 
     assert client.post("/v1/auth/verify-email/resend", json={"email": email_of("nobody")}).status_code == 200
+
+
+def ban(email: str) -> None:
+    run_sql("INSERT INTO banned_email (email, reason) VALUES (:email, 'Spam')", email=email)
+
+
+def test_signup_with_banned_email_is_refused(client, outbox):
+    ban(email_of("alice"))
+
+    response = signup(client, "alice", f" ALICE@{TEST_EMAIL_DOMAIN.upper()}")
+
+    assert response.status_code == 403
+    assert response.json()["error"] == "EmailBannedError"
+    assert run_sql('SELECT count(*) FROM "user"')[0][0] == 0
+    assert outbox.mails == []
+    # Other emails still sign up
+    assert signup(client, "bob", email_of("bob")).status_code == 201
+
+
+def test_banned_email_can_not_log_in_or_reenable_its_deleted_account(make_user, outbox):
+    alice = make_user("alice")
+    delete_account(alice)
+    ban(alice.email)
+
+    # A wrong password stays a wrong password, the ban is only told with the right one
+    assert login(alice.client, alice.email, "Wrong-Passw0rd").status_code == 401
+    response = login(alice.client, alice.email)
+
+    assert response.status_code == 403
+    assert response.json()["error"] == "EmailBannedError"
+    assert run_sql('SELECT deleted_at IS NOT NULL FROM "user" WHERE id = :id', id=alice.id)[0][0] is True

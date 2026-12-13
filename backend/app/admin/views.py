@@ -33,6 +33,7 @@ from app.admin.images import ImageFileField, ImageListFileField, ImagePreset, Im
 from app.db.models import (
     AIConversation,
     AIMessage,
+    BannedEmail,
     BlockedUser,
     Chat,
     ChatUser,
@@ -371,7 +372,6 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
             ("Blocked by", "blocked-user", "blocked_id"),
             ("Reports sent", "report", "reporter_id"),
             ("Reported", "report", "reported_user_id"),
-            ("Automatic reports", "report", "uploader_id"),
         ),
         "profile_image_url": image_preview(300),
         "profile_icon_url": image_preview(64),
@@ -403,6 +403,15 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
             for image_hash in (report.profile_image, report.chat_image, report.message_image):
                 image_service.discard_image(session, image_hash)
         super().delete_permanently(session, obj)
+
+    @action(
+        "ban-email", "Ban email",
+        "Ban the verified emails of the selected users and delete their accounts? No new account can be created with "
+        "the emails, and the accounts can't be reenabled by logging in. The prune job removes them 30 days later. "
+        "Unverified emails, also a pending new one, aren't banned: they may belong to someone else."
+    )
+    async def ban_email_action(self, request: Request) -> RedirectResponse:
+        return await self.for_each_selected(request, user_service.ban_user)
 
     @action("logout", "Log out everywhere", "Log the selected users out on all devices?")
     async def logout_action(self, request: Request) -> RedirectResponse:
@@ -520,8 +529,12 @@ class ReportAdmin(AdminView, model=Report):
     open report: handle it (delete the message, remove the image, delete the user, ...) and then delete the report.
     The report keeps a copy of the reported name, text and images, also after the original was deleted (the reference
     is empty then). Deleting the report removes its image copies.
+    The reported user is the user to act on: the user of a report of a user, the sender of a reported message or the
+    uploader of an automatic report. A report of a user has no chat or message. The copied username is only what the
+    content showed, its user may have changed it since and someone else may have taken it. Reports of groups by users
+    have no reported user, the group shows who changed its name and image last.
     NudeNet reports the uploaded images it blocked or flagged by itself (core.nudity_filter), and the word filter the
-    chat messages it rejected (core.content_filter): the reporter shows "Automatic", the uploader is the user who
+    chat messages it rejected (core.content_filter): the reporter shows "Automatic", the reported user is the user who
     uploaded or sent it. The message or group of a rejected upload, or a rejected message, was never created, the
     report only has its copy.
     """
@@ -529,7 +542,7 @@ class ReportAdmin(AdminView, model=Report):
     can_create = False
     can_edit = False
     column_list = [
-        "id", "reporter_id", "uploader_id", "reported_user_id", "reported_chat_id", "reported_message_id", "reason",
+        "id", "reporter_id", "reported_user_id", "reported_chat_id", "reported_message_id", "reason",
         "profile_image", "chat_image", "message_image", "user_name", "chat_name", "message_text", "created_at",
     ]
     column_sortable_list = ["id", "reporter_id", "reported_user_id", "reported_chat_id", "reported_message_id", "created_at"]
@@ -538,23 +551,21 @@ class ReportAdmin(AdminView, model=Report):
     column_default_sort = ("created_at", False)
     column_filters = [
         NullFilter(Report.reporter_id, "Reported by", set_label="Users", unset_label="Automatic"),
-        NullFilter(Report.reported_user_id, "User reported"),
         NullFilter(Report.reported_chat_id, "Chat reported"),
         NullFilter(Report.reported_message_id, "Message reported"),
         ValueFilter(Report.reporter_id, "Reporter ID"),
-        ValueFilter(Report.uploader_id, "Uploader ID"),
         ValueFilter(Report.reported_user_id, "Reported user ID"),
         ValueFilter(Report.reported_chat_id, "Reported chat ID"),
         ValueFilter(Report.reported_message_id, "Reported message ID"),
     ]
     column_labels = {
-        "reporter_id": "Reporter", "uploader_id": "Uploader", "reported_user_id": "User", "reported_chat_id": "Chat",
+        "reporter_id": "Reporter", "reported_user_id": "Reported user", "reported_chat_id": "Chat",
         "reported_message_id": "Message",
-        "user_name": "Username (copy)", "profile_image": "Profile image (copy)", "chat_name": "Group name (copy)",
+        "user_name": "Username at report (copy)", "profile_image": "Profile image (copy)", "chat_name": "Group name (copy)",
         "chat_image": "Group image (copy)", "message_text": "Message text (copy)", "message_image": "Message photo (copy)",
     }
     column_formatters = {
-        "reporter_id": link_to("user", empty="Automatic"), "uploader_id": link_to("user"),
+        "reporter_id": link_to("user", empty="Automatic"),
         "reported_user_id": link_to("user"), "reported_chat_id": link_to("chat"), "reported_message_id": link_to("message"), "reason": truncate(80), "message_text": truncate(80),
         "profile_image": image_preview(40), "chat_image": image_preview(40), "message_image": image_preview(40),
     }
@@ -588,6 +599,30 @@ class ReportAdmin(AdminView, model=Report):
                     image_service.discard_image(session, image_hash)
                 session.delete(report)
         await self.run_in_session(run)
+
+
+class BannedEmailAdmin(AdminView, model=BannedEmail):
+    """
+    Emails that can't be used for an account: a signup with one is refused, and so are an email change to one and the
+    login of an account with one (auth_service.check_email_not_banned). Adding an email here doesn't log out an account
+    that has it: the "Ban email" action of users bans the verified email and deletes the account. Deleting a row lifts the ban.
+    """
+    category = "Users & Social"
+    column_list = ["id", "email", "reason", "created_at"]
+    column_details_list = column_list
+    column_searchable_list = ["email", "reason"]
+    column_sortable_list = ["id", "email", "created_at"]
+    column_default_sort = ("created_at", True)
+    column_formatters = {"reason": truncate(80)}
+    form_columns = ["email", "reason"]
+
+    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> None:
+        # Lowercase like the emails of the accounts (NormalizedEmail), which the check compares it with
+        email = (data.get("email") or "").strip().lower()
+        if not email:
+            raise ValueError("Enter an email.")
+        data["email"] = email
+        await super().on_model_change(data, model, is_created, request)
 
 
 class WorkoutAdmin(SoftDeleteMixin, AdminView, model=Workout):

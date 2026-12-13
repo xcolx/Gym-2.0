@@ -8,7 +8,7 @@ import app.db.queries.session as crud_session
 import app.db.queries.users as crud_users
 from app.core import content_filter, security
 from app.core.config import settings
-from app.core.errors import AuthenticationError, EmailVerificationError, UserAlreadyExistsError
+from app.core.errors import AuthenticationError, EmailBannedError, EmailVerificationError, UserAlreadyExistsError
 from app.db.models import User
 from app.schemas.auth import EmailLoginRequest, EmailSignUpRequest
 from app.services import mail_service
@@ -16,6 +16,16 @@ from app.services.maintenance_service import RETENTION
 
 USERNAME_TAKEN_MESSAGE = "This username is already taken."
 USERNAME_UNIQUE_CONSTRAINT = "user_user_name_key"
+BANNED_EMAIL_MESSAGE = "This email address can't be used for a Gym 2.0 account."
+
+
+def check_email_not_banned(db: Session, email: str) -> None:
+    """
+    Refuses an email on the list of banned emails (BannedEmail): no signup, email change or login with it. That it is
+    banned is told, unlike whether an email is registered.
+    """
+    if crud_users.is_email_banned(db, email):
+        raise EmailBannedError(BANNED_EMAIL_MESSAGE)
 
 
 def verification_address(user: User) -> str:
@@ -85,9 +95,11 @@ def get_or_issue_email_verification(user: User) -> VerificationSecrets:
 def mark_email_verified(db: Session, user: User) -> None:
     """
     Marks the email of the user as verified. A pending email change replaces the email now, unless another account
-    registered the new address in the meantime. A password reset link sent to the old address stops working.
+    registered the new address in the meantime or it was banned. A password reset link sent to the old address stops
+    working.
     """
     if user.email_change:
+        check_email_not_banned(db, user.email_change)
         if crud_users.get_user_by_email(db, email=user.email_change, include_deleted=True):
             raise EmailVerificationError(
                 "This email address is already used by another account. Please change your email to a different one."
@@ -164,12 +176,13 @@ def signup_with_email(db: Session, payload: EmailSignUpRequest) -> Signup | None
     the same, but the address is told about it (see Signup), so the email the response promises does arrive. An
     account of this email that never verified it is replaced by the new signup: whoever owns the address may have
     mistyped the password or never received the link, and its old verification link stops working.
-    Returns None if no email has to be sent.
+    Returns None if no email has to be sent. A banned email is refused (check_email_not_banned).
     The password is hashed before any lookup to keep the response time the same in all cases.
     """
     security.validate_password_strength(payload.password)
     hashed_password = security.get_password_hash(payload.password)
 
+    check_email_not_banned(db, payload.email)
     content_filter.check_username(payload.username)
     email_owner = crud_users.get_user_by_email(db, email=payload.email, include_deleted=True)
     replaced_id = email_owner.id if email_owner and _is_unverified_signup(email_owner) else None
@@ -327,7 +340,8 @@ def verify_email_code(db: Session, email: str, code: str) -> EmailVerification:
 
 def login_with_email(db: Session, payload: EmailLoginRequest, ip_address: str | None) -> tuple[str, int, User | None]:
     """
-    Logging in to a deleted account reenables it, as long as the prune job hasn't removed it yet.
+    Logging in to a deleted account reenables it, as long as the prune job hasn't removed it yet. An account whose
+    email was banned can't log in, so a banned user can't reenable their deleted account either.
     Returns the raw session token, its maximum lifetime in seconds and the user if the account was reenabled (None otherwise).
     """
     user = crud_users.get_user_by_email(db, email=payload.email, include_deleted=True)
@@ -341,6 +355,8 @@ def login_with_email(db: Session, payload: EmailLoginRequest, ip_address: str | 
             # Committed explicitly, because the raised error rolls back the request transaction
             db.commit()
         raise AuthenticationError("Invalid email or password.")
+
+    check_email_not_banned(db, user.email)
 
     if not user.active:
         raise EmailVerificationError("Email not verified. Please verify your email before logging in.")

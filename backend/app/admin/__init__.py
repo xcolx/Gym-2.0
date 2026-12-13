@@ -4,6 +4,7 @@ from app.admin.traffic import TrafficView
 from app.admin.views import (
     AIConversationAdmin,
     AIMessageAdmin,
+    BannedEmailAdmin,
     BlockedUserAdmin,
     ChatAdmin,
     ChatUserAdmin,
@@ -29,7 +30,7 @@ __all__ = ["GymAdmin", "all_admin_views"]
 
 all_admin_views = [
     EquipmentAdmin, MuscleGroupAdmin, MuscleAdmin, ExerciseAdmin, ExerciseMuscleAdmin, ExerciseLikeAdmin,
-    UserAdmin, SessionAdmin, FriendAdmin, FriendRequestAdmin, BlockedUserAdmin, ReportAdmin,
+    UserAdmin, SessionAdmin, FriendAdmin, FriendRequestAdmin, BlockedUserAdmin, ReportAdmin, BannedEmailAdmin,
     WorkoutAdmin, WorkoutExerciseAdmin, WorkoutSchemeAdmin, WorkoutSchemeExerciseAdmin,
     ChatAdmin, ChatUserAdmin, MessageAdmin, AIConversationAdmin, AIMessageAdmin,
     ImagesView, TrafficView,

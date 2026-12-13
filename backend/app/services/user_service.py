@@ -30,6 +30,7 @@ from app.schemas import (
 )
 from app.services import chat_service, image_service, plate_set_service, push_service, report_service
 from app.services.auth_service import (
+    check_email_not_banned,
     clear_email_verification,
     get_or_issue_email_verification,
     issue_email_verification,
@@ -123,7 +124,7 @@ def update_profile_image(db: Session, user: User, file_contents: bytes) -> UserI
     report_service.report_nudity(
         db, nudity_filter.check_image(image), user, image,
         image_column="profile_image", quality=PROFILE_IMAGE_QUALITY, max_dimension=PROFILE_IMAGE_MAX_DIMENSION,
-        reported_user_id=user.id, user_name=user.user_name
+        user_name=user.user_name
     )
     image_hash = image_service.store_image(db, image, quality=PROFILE_IMAGE_QUALITY, max_dimension=PROFILE_IMAGE_MAX_DIMENSION)
     icon_hash = image_service.store_image(db, image, quality=PROFILE_ICON_QUALITY, max_dimension=PROFILE_ICON_SIZE, square=True)
@@ -209,7 +210,7 @@ def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[
     An email of another account isn't reported to the user, so it doesn't reveal which emails are registered: the
     response is the same as for a change, nothing is changed, and the address is told that it already has an account.
     Returns the response, the raw email verification token for the new email (None if no link has to be sent) and
-    whether the new email has to be told that it is already registered.
+    whether the new email has to be told that it is already registered. A banned email is refused.
     """
     if not user.pw_hash:
         raise PermissionDeniedError("This account uses an external sign-in provider and has no password.")
@@ -224,6 +225,8 @@ def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[
         clear_email_verification(user)
         db.flush()
         return UserUpdateResponse(success=True, message="The pending email change was cancelled."), None, False
+
+    check_email_not_banned(db, payload.email)
 
     if crud.get_user_by_email(db, payload.email, include_deleted=True):
         return _email_change_requested(payload.email), None, True
@@ -344,6 +347,20 @@ def delete_user_account(db: Session, user: User) -> None:
     image_service.discard_image(db, user.profile_icon_url)
     chat_service.delete_messages_of_user(db, user.id)
     chat_service.remove_user_from_chats(db, user.id)
+    db.flush()
+
+
+def ban_user(db: Session, user: User) -> None:
+    """
+    Bans the email of the user if it is verified (BannedEmail), so no new account can be created with it, and deletes
+    the account like delete_user_account. The banned email keeps it from being reenabled by a login, the prune job
+    removes it 30 days later. An unverified email, the one of an unverified signup or a pending new one, isn't banned:
+    whoever owns the address may not be the user, who may have mistyped it or used someone else's.
+    """
+    if user.active and user.email:
+        crud.ban_email(db, user.email, f"Banned with the account {user.id} ({user.user_name})")
+    if user.deleted_at is None:
+        delete_user_account(db, user)
     db.flush()
 
 

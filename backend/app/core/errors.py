@@ -83,6 +83,10 @@ class EmailVerificationError(AppException):
     """Raised for an invalid or expired verification token, or a login before the email is verified."""
     pass
 
+class EmailBannedError(AppException):
+    """Raised for a signup, login or email change with an email on the list of banned emails (BannedEmail)."""
+    pass
+
 class DatabaseError(AppException):
     pass
 

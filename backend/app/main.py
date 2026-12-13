@@ -218,6 +218,7 @@ async def unauthorized_handler(request: Request, exc: errors.AppException):
 
 @app.exception_handler(errors.PermissionDeniedError)
 @app.exception_handler(errors.EmailVerificationError)
+@app.exception_handler(errors.EmailBannedError)
 async def forbidden_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
         status_code=403,
