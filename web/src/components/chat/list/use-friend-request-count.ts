@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { friendApi } from "@/lib/api";
+import { canPollNow } from "@/lib/sync";
 
 /** GET /users/friend-requests is limited to 30 requests per minute */
 const FRIEND_REQUESTS_INTERVAL_MS = 30_000;
@@ -13,7 +14,7 @@ export function useFriendRequestCount(): number {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (!canPollNow()) return;
       try {
         const requests = await friendApi.friendRequests();
         if (!cancelled) setCount(requests.length);

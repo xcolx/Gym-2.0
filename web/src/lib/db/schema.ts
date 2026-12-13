@@ -69,6 +69,11 @@ export interface MetaValues {
   lastSyncDate: Date;
   /** When the last pull finished (SyncService.lastPullDate), a sync started by a local change only pulls after 60 s */
   lastPullDate: Date;
+  /**
+   * The changes the server rejected while the service worker uploaded in the background (lib/sync/background-push.ts),
+   * as messages. The page shows them in the "Not saved" alert and removes them.
+   */
+  backgroundRejectedChanges: string[];
 }
 
 export type MetaKey = keyof MetaValues;

@@ -27,7 +27,7 @@ import { foundUserStatus, friendSearchFailure } from "@/lib/domain/chat-screens"
 import { FRIENDS_ROUTE, friendSearchOf } from "@/lib/domain/friend-link";
 import { withId } from "@/lib/domain/id-set";
 import { useFriends, useUsersById } from "@/lib/repo";
-import { sync, useSyncState } from "@/lib/sync";
+import { canPollNow, sync, useSyncState } from "@/lib/sync";
 
 /**
  * The state and actions of FriendsView.swift: the friend requests (loaded online), the user search, the friend
@@ -86,7 +86,7 @@ export function useFriendsScreen() {
   }, [lastSyncDate, loadRequests]);
   useEffect(() => {
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void loadRequests();
+      if (canPollNow()) void loadRequests();
     }, FRIEND_REQUESTS_REFRESH_MS);
     return () => clearInterval(timer);
   }, [loadRequests]);

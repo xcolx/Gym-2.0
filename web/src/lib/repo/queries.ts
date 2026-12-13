@@ -124,16 +124,26 @@ export async function chatsWithMembers(db: GymDB): Promise<ChatWithMembers[]> {
  * scheme performances, rows that aren't synced, the settings of the current user and chat messages waiting to be sent.
  */
 export async function hasUnpushedChanges(db: GymDB): Promise<boolean> {
-  const [deletions, performances] = await Promise.all([db.pendingDeletions.count(), db.pendingSchemePerformances.count()]);
-  if (deletions > 0 || performances > 0) return true;
-  const counts = await Promise.all([
+  return (await countUnpushedChanges(db)) > 0;
+}
+
+/**
+ * How many changes the next sync would push, counted like the user sees them: a workout once, however many of its
+ * exercises changed, every deletion, scheme performance, exercise, scheme, the settings and every chat with a message
+ * waiting to be sent.
+ */
+export async function countUnpushedChanges(db: GymDB): Promise<number> {
+  const [deletions, performances, exercises, schemes, workouts, workoutExercises, user, chats] = await Promise.all([
+    db.pendingDeletions.count(),
+    db.pendingSchemePerformances.count(),
     db.exercises.filter((exercise) => exercise.syncState !== "synced" || exercise.likePending === true).count(),
-    db.workouts.where("syncState").notEqual("synced").count(),
-    db.workoutExercises.where("syncState").notEqual("synced").count(),
     db.workoutSchemes.where("syncState").notEqual("synced").count(),
+    db.workouts.where("syncState").notEqual("synced").primaryKeys(),
+    db.workoutExercises.where("syncState").notEqual("synced").toArray(),
+    currentUser(db),
+    db.chats.filter((chat) => chat.inputUUID !== null).count(),
   ]);
-  if (counts.some((count) => count > 0)) return true;
-  const user = await currentUser(db);
-  if (user && user.syncState !== "synced") return true;
-  return (await db.chats.filter((chat) => chat.inputUUID !== null).count()) > 0;
+  const changedWorkouts = new Set<string>([...workouts, ...workoutExercises.map((row) => row.workoutId)]);
+  const settings = user && user.syncState !== "synced" ? 1 : 0;
+  return deletions + performances + exercises + schemes + changedWorkouts.size + settings + chats;
 }

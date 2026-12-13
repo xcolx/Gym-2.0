@@ -37,6 +37,8 @@ interface SyncServiceOptions {
   store?: Store<SyncStatus>;
   pushDelayMs?: number;
   pullIntervalMs?: number;
+  /** Never pulls, also not when a sync time is missing (the background upload of the service worker) */
+  pushOnly?: boolean;
 }
 
 export class SyncService {
@@ -49,6 +51,7 @@ export class SyncService {
   private readonly lock: SyncLock;
   private readonly pushDelayMs: number;
   private readonly pullIntervalMs: number;
+  private readonly pushOnly: boolean;
 
   private readonly context: SyncContext;
   private readonly exerciseSync: ExerciseSync;
@@ -80,6 +83,7 @@ export class SyncService {
     this.store = options.store ?? createStore(initialSyncStatus());
     this.pushDelayMs = options.pushDelayMs ?? PUSH_DELAY_MS;
     this.pullIntervalMs = options.pullIntervalMs ?? PULL_INTERVAL_MS;
+    this.pushOnly = options.pushOnly ?? false;
     this.chatSync = new ChatSync(this.db, this.api);
     this.userSync = new UserSync(this.db, this.api);
     const db = this.db;
@@ -357,6 +361,11 @@ export class SyncService {
 
   // MARK: - Rejected changes
 
+  /** Adds changes that were rejected elsewhere (the background upload of the service worker) to `rejectedChanges` */
+  showRejectedChanges(messages: readonly string[]): void {
+    messages.forEach((message) => this.report(message));
+  }
+
   /** Called after the user has seen the rejected changes */
   dismissRejectedChanges(): void {
     this.setStatus((status) => (status.rejectedChanges.length === 0 ? status : { ...status, rejectedChanges: [] }));
@@ -405,7 +414,7 @@ export class SyncService {
       if (fullPull) await removeAllSyncTimes(this.db);
 
       // A sync time is removed when the server rejected a change, the full pull then restores the server's version
-      const pullNow = pull || (await isAnySyncTimeMissing(this.db));
+      const pullNow = !this.pushOnly && (pull || (await isAnySyncTimeMissing(this.db)));
       if (pullNow) {
         this.ensureRunning();
         await pullReferenceData(this.context);
@@ -423,7 +432,7 @@ export class SyncService {
         this.lastPullDate = new Date();
         await setMeta(this.db, "lastPullDate", this.lastPullDate);
         await pruneImages(this.db);
-      } else if (rejectedSettings) {
+      } else if (rejectedSettings && !this.pushOnly) {
         // The rejected settings are replaced by the server's now, not only by the next pull
         this.ensureRunning();
         await this.userSync.pullCurrentUser();

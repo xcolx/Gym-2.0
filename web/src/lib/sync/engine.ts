@@ -15,7 +15,8 @@ import { queueChatInput, queueChatLocation, storeChat } from "@/lib/repo/chats";
 import { currentUser } from "@/lib/repo/queries";
 import type { Chat } from "@/types/models";
 import type { SyncApi } from "./api";
-import { createSyncLock, type SyncLock } from "./lock";
+import { takeBackgroundRejectedChanges } from "./background-push";
+import { createSyncLock, syncLockName, type SyncLock } from "./lock";
 import { logSync } from "./log";
 import { registerSyncHandlers } from "./registry";
 import { initialSyncStatus, syncStore } from "./state";
@@ -48,7 +49,7 @@ export function startSyncEngine(db: GymDB, options: StartSyncOptions = {}): () =
   const service = new SyncService({
     db,
     api: options.api,
-    lock: options.lock ?? createSyncLock(`gym2-sync-${db.name}`),
+    lock: options.lock ?? createSyncLock(syncLockName(db.name)),
     store: syncStore,
     pushDelayMs: options.pushDelayMs,
   });
@@ -61,9 +62,20 @@ export function startSyncEngine(db: GymDB, options: StartSyncOptions = {}): () =
 
   // Whether to pull is decided under the lock: another tab may have pulled on the same trigger right before
   const foregroundSync = () => void service.run({ ifOlderThanMs: FOREGROUND_PULL_INTERVAL_MS });
+  // The service worker may have uploaded changes while the app was closed (lib/sync/background-push.ts)
+  const showBackgroundRejections = () =>
+    void takeBackgroundRejectedChanges(db)
+      .then((messages) => {
+        if (!service.isStopped) service.showRejectedChanges(messages);
+      })
+      .catch((error) => logSync.error("Reading the changes rejected in the background failed", error));
   const onVisibilityChange = () => {
-    if (isVisible()) foregroundSync();
-    else service.flushScheduledSync();
+    if (isVisible()) {
+      showBackgroundRejections();
+      foregroundSync();
+    } else {
+      service.flushScheduledSync();
+    }
   };
   const hasWindow = typeof window !== "undefined";
   if (hasWindow) {
@@ -74,6 +86,7 @@ export function startSyncEngine(db: GymDB, options: StartSyncOptions = {}): () =
     if (isVisible()) void service.sync();
   }, PERIODIC_SYNC_INTERVAL_MS);
 
+  showBackgroundRejections();
   void service.loadDates().then(() => service.sync());
 
   return () => {

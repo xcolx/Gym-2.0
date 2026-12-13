@@ -26,13 +26,20 @@ import {
 } from "./chat-polling";
 
 let visibilityState: DocumentVisibilityState = "visible";
+let onLine = true;
 
 beforeEach(() => {
   vi.useFakeTimers();
   visibilityState = "visible";
+  onLine = true;
   vi.stubGlobal("document", {
     get visibilityState() {
       return visibilityState;
+    },
+  });
+  vi.stubGlobal("navigator", {
+    get onLine() {
+      return onLine;
     },
   });
   syncChats.mockClear();
@@ -79,6 +86,16 @@ describe("useChatPolling", () => {
     expect(syncChats).toHaveBeenCalledTimes(1);
   });
 
+  it("skips the polls while the browser is offline and goes on once it is online", async () => {
+    onLine = false;
+    useChatPolling(OPEN_CHAT_POLL_INTERVAL_MS);
+    await vi.advanceTimersByTimeAsync(OPEN_CHAT_POLL_INTERVAL_MS * 5);
+    expect(syncChats).not.toHaveBeenCalled();
+    onLine = true;
+    await vi.advanceTimersByTimeAsync(OPEN_CHAT_POLL_INTERVAL_MS);
+    expect(syncChats).toHaveBeenCalledTimes(1);
+  });
+
   it("starts the next interval only after a slow poll finished", async () => {
     let finish!: () => void;
     syncChats.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
@@ -113,6 +130,13 @@ describe("useChatMembersRefresh", () => {
     visibilityState = "hidden";
     await vi.advanceTimersByTimeAsync(CHAT_MEMBERS_REFRESH_INTERVAL_MS * 3);
     expect(refreshChatMembers).toHaveBeenCalledTimes(3);
+  });
+
+  it("skips the refreshes while the browser is offline", async () => {
+    onLine = false;
+    useChatMembersRefresh(7);
+    await vi.advanceTimersByTimeAsync(CHAT_MEMBERS_REFRESH_INTERVAL_MS * 3);
+    expect(refreshChatMembers).not.toHaveBeenCalled();
   });
 
   it("stops on cleanup", async () => {
