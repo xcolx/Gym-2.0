@@ -114,9 +114,38 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(precached(request, url.pathname));
   } else if (lazyUrls.has(url.pathname)) {
     event.respondWith(lazyAsset(request, url.pathname));
+  } else if (isPageData(request, url)) {
+    event.respondWith(pageData(request));
   }
-  // Everything else (React Server Components payloads, unknown files) goes to the network as usual
+  // Everything else (unknown files) goes to the network as usual
 });
+
+/** How long a client-side navigation waits for the server before Next.js opens the precached page instead */
+const PAGE_DATA_TIMEOUT_MS = 3_000;
+
+/** The React Server Components payload of a client-side navigation or a prefetch (`RSC: 1`, `?_rsc=...`) */
+function isPageData(request, url) {
+  return request.headers.get("RSC") === "1" || url.searchParams.has("_rsc");
+}
+
+/**
+ * The payloads come from the server (the pages with an id in the URL are rendered on demand). When one fails, Next.js
+ * falls back to a full navigation, which the precache answers at once. So it fails right away offline, and after
+ * PAGE_DATA_TIMEOUT_MS on a connection that doesn't answer (one bar, a captive portal), instead of waiting until the
+ * browser gives up.
+ */
+async function pageData(request) {
+  if (self.navigator.onLine === false) return Response.error();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PAGE_DATA_TIMEOUT_MS);
+  try {
+    return await fetch(request, { signal: controller.signal });
+  } catch {
+    return Response.error();
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function precached(request, pathname) {
   const cached = await caches.match(pathname, { cacheName: PRECACHE, ignoreVary: true });
