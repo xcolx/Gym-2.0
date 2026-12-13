@@ -55,6 +55,34 @@ handled by the infrastructure in front of the stack (see [Known limitations](../
 is served on its own host and has no authentication of its own, so access to it must be restricted by the reverse
 proxy.
 
+### Push notifications
+
+The backend sends the push notifications to the iOS app through APNs and to the browsers through Web Push. Both need a
+key, which never goes into the repository:
+
+- **APNs:** the authentication key `AuthKey_9PN7WTF9U5.p8` of the Apple Developer account (Keys, with Apple Push
+  Notifications service for Sandbox & Production). Apple lets you download it only once, so keep a copy in a password
+  manager. It is `APNS_PRIVATE_KEY` in `.env`, as one line without the BEGIN and END lines (the backend adds them):
+
+  ```bash
+  grep -v -- ----- AuthKey_9PN7WTF9U5.p8 | tr -d '\n'
+  ```
+
+  The team, key and bundle IDs are `APNS_TEAM_ID`, `APNS_KEY_ID` and `APNS_BUNDLE_ID` in
+  [config.py](../backend/app/core/config.py). A new key needs a new `APNS_KEY_ID`.
+- **Web Push:** a VAPID key pair (P-256). The private key is `VAPID_PRIVATE_KEY` in `.env`, the public key
+  `VAPID_PUBLIC_KEY` in [config.py](../backend/app/core/config.py). Keep the private key in a password manager too:
+  every browser subscription belongs to the pair, a new one means that every user has to turn on notifications again.
+  It was made with:
+
+  ```bash
+  openssl ecparam -name prime256v1 -genkey -noout -out vapid_private.pem
+  # public key, VAPID_PUBLIC_KEY
+  openssl ec -in vapid_private.pem -pubout -outform DER | tail -c 65 | base64 | tr '/+' '_-' | tr -d '=\n'
+  # private key, VAPID_PRIVATE_KEY
+  openssl ec -in vapid_private.pem -outform DER | tail -c +8 | head -c 32 | base64 | tr '/+' '_-' | tr -d '=\n'
+  ```
+
 ## Releases
 
 The `prod` branch is the version that runs in production. All services of the stack are released together, since the

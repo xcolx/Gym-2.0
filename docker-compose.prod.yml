@@ -121,6 +121,9 @@ services:
       IMAGE_STORAGE_PATH: /data/images
       DEPRECATED_API_VERSIONS: ${DEPRECATED_API_VERSIONS:-[]}
       RETIRED_API_VERSIONS: ${RETIRED_API_VERSIONS:-[]}
+      # The keys of the push notifications (see infra/README.md, Push notifications)
+      APNS_PRIVATE_KEY: ${APNS_PRIVATE_KEY:?APNS_PRIVATE_KEY must be set in .env}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY must be set in .env}
       # The proxies whose X-Forwarded-* headers are trusted, so https:// URLs and client IPs are correct: the reverse
       # proxy, the web server (its fixed address) and Cloudflare (https://www.cloudflare.com/ips/, keep in sync with
       # x-cloudflare-ips in homeserver-infra's reverse-proxy-vm/traefik/traefik.yaml). Never "*": uvicorn then takes
