@@ -1,6 +1,7 @@
+from datetime import timedelta
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, delete, func, literal, select, text
+from sqlalchemy import CursorResult, delete, func, literal, select, text, update
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.orm import Session
 
@@ -100,3 +101,44 @@ def get_unread_counts(db: Session, user_ids: list[int]) -> dict[int, int]:
     counts = {user_id: 0 for user_id in user_ids}
     counts.update({user_id: count for user_id, count in rows})
     return counts
+
+
+def claim_due(db: Session, limit: int, lease: timedelta) -> list[tuple[PushOutbox, PushSubscription]]:
+    """
+    Takes up to limit notifications that are due, oldest first, with their subscriptions: counts the attempt and moves
+    next_attempt_at by the lease, so no other worker takes them while they are sent. If the sender stops before it
+    records the outcome, they are due again once the lease is over. Rows another transaction has locked are skipped.
+    """
+    due = (
+        select(PushOutbox.id)
+        .where(PushOutbox.next_attempt_at <= func.now())
+        .order_by(PushOutbox.next_attempt_at, PushOutbox.id)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    rows = list(db.scalars(
+        update(PushOutbox)
+        .where(PushOutbox.id.in_(due.scalar_subquery()))
+        .values(attempts=PushOutbox.attempts + 1, next_attempt_at=func.now() + lease)
+        .returning(PushOutbox),
+        execution_options={"populate_existing": True}
+    ).all())
+    subscriptions = {
+        subscription.id: subscription for subscription in db.scalars(
+            select(PushSubscription).where(PushSubscription.id.in_({row.subscription_id for row in rows}))
+        )
+    }
+    return [(row, subscriptions[row.subscription_id]) for row in sorted(rows, key=lambda row: row.id)]
+
+
+def delete_outbox_row(db: Session, outbox_id: int) -> None:
+    db.execute(delete(PushOutbox).where(PushOutbox.id == outbox_id))
+
+
+def delete_subscription(db: Session, subscription_id: int) -> None:
+    """Also deletes its pending notifications."""
+    db.execute(delete(PushSubscription).where(PushSubscription.id == subscription_id))
+
+
+def reschedule(db: Session, outbox_id: int, delay: timedelta) -> None:
+    db.execute(update(PushOutbox).where(PushOutbox.id == outbox_id).values(next_attempt_at=func.now() + delay))

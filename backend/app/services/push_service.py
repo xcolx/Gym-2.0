@@ -1,3 +1,6 @@
+import logging
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from sqlalchemy.orm import Session
@@ -6,9 +9,12 @@ import app.db.queries.chat as chat_crud
 import app.db.queries.push as crud
 import app.db.queries.users as user_crud
 from app.core.config import settings
-from app.db.models import Chat, User
+from app.db.models import Chat, PushOutbox, PushSubscription, User
 from app.db.models import Session as UserSession
 from app.schemas.push import ApnsSubscriptionRequest, PushSubscriptionRequest
+from app.services.push_clients import EXPIRATION_SECONDS, ApnsClient, Outcome, WebPushClient
+
+logger = logging.getLogger(__name__)
 
 
 def register_subscription(db: Session, user: User, session: UserSession, payload: PushSubscriptionRequest) -> None:
@@ -110,3 +116,83 @@ def notify_added_to_group(db: Session, adder: User, chat: Chat, member_ids: list
     """Tells the users that the adder added them to the group chat."""
     _queue(db, member_ids, "group_added", chat.name or "Group", f"{adder.user_name} added you to the group.",
            chat_id=chat.id, user_id=adder.id)
+
+
+# Delivery (the push worker): a notification that failed for a temporary reason is tried again after RETRY_DELAY,
+# doubled for every attempt up to MAX_RETRY_DELAY (30 s, 1 min, 2 min, ... 1 h), MAX_ATTEMPTS times at most (about 3
+# hours in all), and never after APNs and the push services would have stopped keeping it (EXPIRATION_SECONDS).
+MAX_ATTEMPTS = 10
+RETRY_DELAY = timedelta(seconds=30)
+MAX_RETRY_DELAY = timedelta(hours=1)
+MAX_AGE = timedelta(seconds=EXPIRATION_SECONDS)
+# How long a claimed notification stays with the worker that sends it, see crud.claim_due
+CLAIM_LEASE = timedelta(minutes=5)
+
+
+@dataclass
+class Senders:
+    """The senders of the platforms whose private key is set, None for the others."""
+    apns: ApnsClient | None
+    web: WebPushClient | None
+
+    @classmethod
+    def from_settings(cls) -> "Senders":
+        return cls(
+            apns=ApnsClient() if settings.APNS_PRIVATE_KEY else None,
+            web=WebPushClient() if settings.VAPID_PRIVATE_KEY else None,
+        )
+
+
+def retry_delay(attempts: int) -> timedelta:
+    """The wait after the given number of failed attempts."""
+    return min(RETRY_DELAY * 2 ** (attempts - 1), MAX_RETRY_DELAY)
+
+
+def send(senders: Senders, subscription: PushSubscription, payload: dict[str, Any]) -> Outcome:
+    if subscription.platform == "apns" and senders.apns is not None:
+        assert subscription.apns_token is not None and subscription.apns_sandbox is not None  # Checked by the table
+        return senders.apns.send(subscription.apns_token, subscription.apns_sandbox, payload)
+    if subscription.platform == "web" and senders.web is not None:
+        assert subscription.web_endpoint and subscription.web_p256dh and subscription.web_auth  # Checked by the table
+        return senders.web.send(subscription.web_endpoint, subscription.web_p256dh, subscription.web_auth, payload)
+    # Queued while its key was set, which it isn't anymore
+    return Outcome.FAILED
+
+
+def record_outcome(db: Session, notification: PushOutbox, outcome: Outcome) -> None:
+    """
+    Delivered or refused for good: the notification is done. Gone: the token or subscription is removed with its other
+    pending notifications. A temporary error: tried again later, unless it ran out of attempts or is too old.
+    """
+    if outcome is Outcome.GONE:
+        crud.delete_subscription(db, notification.subscription_id)
+    elif outcome is Outcome.RETRY:
+        too_old = notification.created_at < datetime.now(UTC) - MAX_AGE
+        if notification.attempts >= MAX_ATTEMPTS or too_old:
+            logger.warning("Gave up a push notification after %d attempts", notification.attempts)
+            crud.delete_outbox_row(db, notification.id)
+        else:
+            crud.reschedule(db, notification.id, retry_delay(notification.attempts))
+    else:
+        crud.delete_outbox_row(db, notification.id)
+    db.flush()
+
+
+def deliver_due(db: Session, senders: Senders, limit: int = 50) -> int:
+    """
+    Sends up to limit notifications that are due and records what came of each. Commits the claim before sending, so the
+    rows aren't locked while the requests run (a logout deletes the subscription meanwhile), and every outcome on its
+    own. Returns how many were taken, so the worker knows whether more may be waiting.
+    """
+    claimed = crud.claim_due(db, limit, CLAIM_LEASE)
+    # Detached, so the commits don't expire them: a row deleted meanwhile couldn't be loaded again
+    for notification, subscription in claimed:
+        db.expunge(notification)
+        if subscription in db:
+            db.expunge(subscription)
+    db.commit()
+    for notification, subscription in claimed:
+        outcome = send(senders, subscription, notification.payload)
+        record_outcome(db, notification, outcome)
+        db.commit()
+    return len(claimed)

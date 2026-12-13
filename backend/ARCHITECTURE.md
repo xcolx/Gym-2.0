@@ -112,6 +112,14 @@ see `infra/README.md`, Push notifications).
   payload is the same for both platforms (`kind`, `title`, `body`, `badge` = the user's unread messages, `thread`, and
   `chat_id`, `message_id`, `user_id` for the app to open). `NOTIFY push_outbox` wakes the push worker at the commit.
   Nothing is queued for a platform whose private key isn't set (development).
+- Delivery (`push_service.deliver_due`, run by the push worker): it claims the due rows (`FOR UPDATE SKIP LOCKED`,
+  counts the attempt and moves `next_attempt_at` by a 5 minute lease) and commits before sending, so no row is locked
+  while the requests run. `push_clients.py` sends: `ApnsClient` (HTTP/2, an ES256 token of `APNS_PRIVATE_KEY` reused
+  for 45 minutes, the sandbox for `apns_sandbox`) and `WebPushClient` (the payload encrypted with aes128gcm, a VAPID
+  token per push service, no redirects, only to `PUSH_SERVICE_HOSTS`). What came of it: delivered or refused for good
+  (e.g. too large) removes the row, a token or subscription that is gone (APNs 410 or 400 `BadDeviceToken`, Web Push
+  404 or 410) removes the subscription with its rows, a temporary error (429, 5xx, network) is retried after 30 s,
+  doubled up to 1 h, at most 10 attempts and never after 24 h (how long APNs and the push services keep it).
 - `chat_user.muted`: a muted chat sends the member no notifications of its messages (`PUT` and
   `DELETE /v1/chats/{id}/mute`). `GET /v1/chats` and `GET /v1/chats/delta` return `muted_chat_ids`, the complete list,
   like the likes of exercises. Only the member sees it, `members` doesn't include it.
