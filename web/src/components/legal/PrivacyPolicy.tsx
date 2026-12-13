@@ -137,8 +137,10 @@ export function PrivacyPolicy() {
         </List>
         <p>
           A notification contains the name of the sender or the group, the beginning of the message (up to 200
-          characters) or that it is a photo or a position (without its coordinates), and your number of unread messages. It is stored on our server until it
-          is delivered, for 24 hours at most. We also store which chats you muted, whose messages send no notifications.
+          characters) or that it is a photo or a position (without its coordinates), and your number of unread
+          messages. It is stored on our server until it is delivered, for 24 hours at most. We also store which chats
+          you muted, whose messages send no notifications, and when a friend request last notified its receiver, so the
+          same person&apos;s requests notify you at most once an hour.
         </p>
 
         <H3>Gym-AI conversations</H3>
@@ -372,7 +374,8 @@ export function PrivacyPolicy() {
             <b>Push notifications</b>: a device is removed when its session ends (e.g. when you log out on it), when you
             turn notifications off for it, when the push service reports that it no longer exists, and when the app
             hasn&apos;t registered it again for 60 days. A notification is deleted once it is delivered, and after 24
-            hours if it couldn&apos;t be.
+            hours if it couldn&apos;t be. When a friend request last notified someone is deleted the night after the
+            hour is over.
           </li>
           <li>
             <b>Server logs</b>: deleted automatically after 15 days at the latest.

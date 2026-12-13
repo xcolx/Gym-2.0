@@ -37,6 +37,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
     """
     friends = crud.get_friends(db, user.id)
     friend_requests = crud.get_friend_requests(db, user.id)
+    friend_request_notices = crud.get_friend_request_notices(db, user.id)
     blocks = crud.get_blocks(db, user.id)
     reports = crud.get_reports(db, user.id)
     nudenet_reports = crud.get_nudenet_reports(db, user.id)
@@ -53,6 +54,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
     usernames = crud.get_usernames(
         db,
         {r.sender_id for r in friend_requests} | {r.receiver_id for r in friend_requests} | {b.blocked_id for b in blocks}
+        | {n.sender_id for n in friend_request_notices} | {n.receiver_id for n in friend_request_notices}
         | {r.reported_user_id for r in reports if r.reported_user_id is not None},
     )
     exercise_names = crud.get_exercise_names(
@@ -151,6 +153,17 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             }
             for request in friend_requests
             for other_id in [request.receiver_id if request.sender_id == user.id else request.sender_id]
+        ],
+        # Kept for an hour, so a friend request sent again doesn't notify again
+        "friend_request_notifications": [
+            {
+                "direction": "sent" if notice.sender_id == user.id else "received",
+                "user_id": other_id,
+                "username": usernames.get(other_id),
+                "notified_at": _iso(notice.notified_at),
+            }
+            for notice in friend_request_notices
+            for other_id in [notice.receiver_id if notice.sender_id == user.id else notice.sender_id]
         ],
         "blocked_users": [
             {

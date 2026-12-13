@@ -100,8 +100,36 @@ import Testing
         let json = try #require(requests.first?.json)
         #expect(json["platform"] as? String == "apns")
         #expect(json["token"] as? String == "0aff0042")
-        // Tests are debug builds, which get their tokens from the sandbox
+        // The simulator gets its tokens from the sandbox
         #expect(json["sandbox"] as? Bool == true)
+    }
+
+    // MARK: - APNs environment
+
+    /// A provisioning profile: the property list inside the bytes of its signature
+    private func profile(apsEnvironment: String?) -> Data {
+        let entitlements = apsEnvironment.map { "<key>aps-environment</key><string>\($0)</string>" } ?? ""
+        let plist = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0"><dict>
+            <key>Name</key><string>Gym 2.0 Development</string>
+            <key>Entitlements</key><dict>\(entitlements)<key>get-task-allow</key><true/></dict>
+            </dict></plist>
+            """
+        return Data([0x30, 0x82, 0x3a, 0x00, 0x06, 0x09]) + Data(plist.utf8) + Data([0xa0, 0x82, 0x0d, 0xff])
+    }
+
+    @Test func readsTheApnsEnvironmentOfTheProfile() {
+        #expect(PushService.apsEnvironment(ofProfile: profile(apsEnvironment: "development")) == "development")
+        #expect(PushService.apsEnvironment(ofProfile: profile(apsEnvironment: "production")) == "production")
+    }
+
+    @Test func noProfileOrEntitlementHasNoApnsEnvironment() {
+        // The App Store and TestFlight remove the profile
+        #expect(PushService.apsEnvironment(ofProfile: nil) == nil)
+        #expect(PushService.apsEnvironment(ofProfile: profile(apsEnvironment: nil)) == nil)
+        #expect(PushService.apsEnvironment(ofProfile: Data([0x30, 0x82, 0x00])) == nil)
     }
 
     @Test func registersAgainAfterTheNextLogin() async throws {

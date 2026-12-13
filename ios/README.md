@@ -51,8 +51,10 @@ New messages, friend requests and groups the user was added to come as push noti
 the login and registers its device token with the backend after every launch and login. The target has the Push
 Notifications capability (`aps-environment` in `Gym_2_0.entitlements`).
 
-Debug builds register their token for the APNs sandbox, release builds (TestFlight, App Store) for production: the
-backend sends each token to the matching APNs host, so builds from Xcode get notifications too. They only arrive from a
+The app tells the backend whether its token is from the APNs sandbox, read from the `aps-environment` of its embedded
+provisioning profile: builds from Xcode (Debug or Release) and the simulator register for the sandbox, TestFlight and
+the App Store (which remove the profile) for production. The backend sends each token to the matching APNs host, so
+builds from Xcode get notifications too. They only arrive from a
 backend whose push worker runs with `APNS_PRIVATE_KEY` (see [infra/README.md](../infra/README.md#push-notifications)),
 the production one or the development stack with the key in its `.env`. Simulators get them as well.
 

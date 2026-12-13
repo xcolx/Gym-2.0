@@ -276,6 +276,40 @@ def test_sending_back_a_pending_request_accepts_it(make_user):
     assert queued(bob) == []
 
 
+def friend_request_kinds(user) -> list[str]:
+    return [p["kind"] for p in queued(user) if p["kind"] == "friend_request"]
+
+
+def test_a_friend_request_sent_again_within_an_hour_notifies_once(make_user):
+    alice, bob, carol = make_user("alice"), make_user("bob"), make_user("carol")
+    register_iphone(bob)
+    for _ in range(3):
+        assert alice.client.post(f"/v1/users/me/friend-requests/{bob.id}").status_code == 201
+        assert alice.client.delete(f"/v1/users/me/friend-requests/{bob.id}").status_code == 204
+    # Declined and sent again
+    assert alice.client.post(f"/v1/users/me/friend-requests/{bob.id}").status_code == 201
+    assert bob.client.patch(f"/v1/users/me/friend-requests/{alice.id}", json={"status": False}).status_code == 200
+    assert alice.client.post(f"/v1/users/me/friend-requests/{bob.id}").status_code == 201
+
+    assert friend_request_kinds(bob) == ["friend_request"]
+
+    # Another sender isn't held back
+    assert carol.client.post(f"/v1/users/me/friend-requests/{bob.id}").status_code == 201
+    assert friend_request_kinds(bob) == ["friend_request", "friend_request"]
+
+
+def test_a_friend_request_notifies_again_after_an_hour(make_user):
+    alice, bob = make_user("alice"), make_user("bob")
+    register_iphone(bob)
+    assert alice.client.post(f"/v1/users/me/friend-requests/{bob.id}").status_code == 201
+    assert alice.client.delete(f"/v1/users/me/friend-requests/{bob.id}").status_code == 204
+    run_sql("UPDATE push_friend_request_notice SET notified_at = now() - interval '61 minutes'")
+
+    assert alice.client.post(f"/v1/users/me/friend-requests/{bob.id}").status_code == 201
+
+    assert friend_request_kinds(bob) == ["friend_request", "friend_request"]
+
+
 def test_added_to_a_group(friends, make_user):
     alice, bob, carol = friends
 

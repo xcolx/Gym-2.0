@@ -324,6 +324,14 @@ class PushOutbox(Base):
     )
 
 
+class PushFriendRequestNotice(Base):
+    """When a friend request of the sender last notified the receiver, see push_service.notify_friend_request."""
+    __tablename__ = "push_friend_request_notice"
+    sender_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    receiver_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    notified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
 class RequestStat(Base):
     """The requests the API answered in one hour with the same route, method, status, API version and platform."""
     __tablename__ = "request_stats"

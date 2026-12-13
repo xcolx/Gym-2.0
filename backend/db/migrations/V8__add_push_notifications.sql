@@ -48,3 +48,14 @@ CREATE INDEX push_outbox_subscription_id_idx ON push_outbox (subscription_id);
 
 -- A member who muted a chat gets no notifications of its messages
 ALTER TABLE chat_user ADD COLUMN muted BOOLEAN NOT NULL DEFAULT false;
+
+-- When a user's friend request last notified the receiver. Sending, cancelling and sending again creates a new request
+-- every time, so this limits the notifications to one per hour for each sender and receiver. The nightly prune removes
+-- the rows older than that.
+CREATE TABLE push_friend_request_notice (
+    sender_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    receiver_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    notified_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (sender_id, receiver_id)
+);
+CREATE INDEX push_friend_request_notice_receiver_id_idx ON push_friend_request_notice (receiver_id);

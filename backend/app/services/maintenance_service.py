@@ -9,6 +9,7 @@ from app.db.models import (
     Chat,
     Exercise,
     Message,
+    PushFriendRequestNotice,
     PushOutbox,
     PushSubscription,
     Report,
@@ -23,6 +24,7 @@ from app.db.models import Session as UserSession
 from app.db.queries.session import is_session_expired
 from app.db.queries.sync import DELTA_MAX_AGE
 from app.services import image_service
+from app.services.push_service import FRIEND_REQUEST_NOTICE_INTERVAL
 from app.services.push_service import MAX_AGE as PUSH_MAX_AGE
 
 # Soft deleted rows are removed permanently by remove_old_data once they have been deleted for this long
@@ -77,6 +79,11 @@ def _is_old_push_notification() -> Any:
     return PushOutbox.created_at < func.now() - PUSH_MAX_AGE
 
 
+def _is_old_friend_request_notice() -> Any:
+    """Notices that don't hold back a notification anymore."""
+    return PushFriendRequestNotice.notified_at < func.now() - FRIEND_REQUEST_NOTICE_INTERVAL
+
+
 def count_old_data(session: Session) -> int:
     """Number of rows that remove_old_data would remove (not counting the dependent rows)."""
     soft_deleted = sum(
@@ -91,6 +98,9 @@ def count_old_data(session: Session) -> int:
             select(func.count()).select_from(PushSubscription).where(_is_stale_push_subscription())
         ).scalar_one()
         + session.execute(select(func.count()).select_from(PushOutbox).where(_is_old_push_notification())).scalar_one()
+        + session.execute(
+            select(func.count()).select_from(PushFriendRequestNotice).where(_is_old_friend_request_notice())
+        ).scalar_one()
     )
 
 
@@ -100,7 +110,8 @@ def remove_old_data(session: Session) -> tuple[dict[str, int], int]:
     within UNVERIFIED_RETENTION, together with their dependent rows (ON DELETE rules) and the images they reference.
     The workouts, schemes and unverified exercises of the removed users go with them, exercises that workouts or schemes
     still use are kept. Also removes the old request stats, the expired login sessions (with their push subscriptions), the
-    push subscriptions of devices that stopped registering and the push notifications too old to be sent.
+    push subscriptions of devices that stopped registering, the push notifications too old to be sent and the times of
+    friend request notifications that no longer hold back another.
     Returns the number of removed rows per table and the number of kept exercises.
     """
     removed: dict[str, int] = {}
@@ -150,6 +161,7 @@ def remove_old_data(session: Session) -> tuple[dict[str, int], int]:
     remove("expired sessions", UserSession, is_session_expired())
     remove("stale push subscriptions", PushSubscription, _is_stale_push_subscription())
     remove("old push notifications", PushOutbox, _is_old_push_notification())
+    remove("friend request notification times", PushFriendRequestNotice, _is_old_friend_request_notice())
     remove("hourly request stats", RequestStat, RequestStat.hour < func.now() - REQUEST_STATS_RETENTION)
 
     return removed, kept_exercises

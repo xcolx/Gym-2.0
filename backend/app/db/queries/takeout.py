@@ -16,6 +16,7 @@ from app.db.models import (
     Friend,
     FriendRequest,
     Message,
+    PushFriendRequestNotice,
     PushOutbox,
     PushSubscription,
     Report,
@@ -45,6 +46,15 @@ def get_queued_push_notifications(db: Session, user_id: int) -> list[PushOutbox]
         .join(PushSubscription, PushSubscription.id == PushOutbox.subscription_id)
         .where(PushSubscription.user_id == user_id)
         .order_by(PushOutbox.id)
+    ).all())
+
+
+def get_friend_request_notices(db: Session, user_id: int) -> list[PushFriendRequestNotice]:
+    """When the user's friend requests last notified their receivers, and those of others the user."""
+    return list(db.scalars(
+        select(PushFriendRequestNotice)
+        .where(or_(PushFriendRequestNotice.sender_id == user_id, PushFriendRequestNotice.receiver_id == user_id))
+        .order_by(PushFriendRequestNotice.notified_at)
     ).all())
 
 

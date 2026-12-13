@@ -83,3 +83,16 @@ def test_prune_removes_old_push_data(make_user, db):
     assert run_sql("SELECT user_id FROM push_subscription") == [(alice.id,)]
     assert run_sql("SELECT created_at > now() - interval '24 hours' FROM push_outbox") == [(True,)]
     assert maintenance_service.count_old_data(db) == 0
+
+
+def test_prune_removes_friend_request_notification_times_older_than_an_hour(make_user, db):
+    alice, bob, carol = make_user(), make_user(), make_user()
+    run_sql("INSERT INTO push_friend_request_notice (sender_id, receiver_id, notified_at)"
+            " VALUES (:a, :b, now() - interval '61 minutes'), (:a, :c, now() - interval '59 minutes')",
+            a=alice.id, b=bob.id, c=carol.id)
+    assert maintenance_service.count_old_data(db) == 1
+
+    removed = prune(db)
+
+    assert removed["friend request notification times"] == 1
+    assert run_sql("SELECT receiver_id FROM push_friend_request_notice") == [(carol.id,)]

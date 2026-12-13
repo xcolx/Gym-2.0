@@ -552,6 +552,19 @@ def test_takeout_contains_the_push_devices_without_their_tokens(make_user):
     assert "secret-subscription-id" not in json.dumps(bob_takeout)
 
 
+def test_takeout_contains_the_friend_request_notification_times(make_user):
+    alice, bob = make_user("alice"), make_user("bob")
+    run_sql("INSERT INTO push_friend_request_notice (sender_id, receiver_id) VALUES (:a, :b)", a=alice.id, b=bob.id)
+
+    alice_takeout, _ = read_takeout(alice.client.get("/v1/users/me/takeout"))
+    bob_takeout, _ = read_takeout(bob.client.get("/v1/users/me/takeout"))
+
+    [sent] = alice_takeout["friend_request_notifications"]
+    assert (sent["direction"], sent["user_id"], sent["username"]) == ("sent", bob.id, "bob")
+    [received] = bob_takeout["friend_request_notifications"]
+    assert (received["direction"], received["user_id"], received["username"]) == ("received", alice.id, "alice")
+
+
 def test_takeout_archive_contains_the_referenced_images(make_user):
     alice, bob = make_user("alice"), make_user("bob")
     make_friends(alice, bob)

@@ -5,7 +5,7 @@ from sqlalchemy import CursorResult, delete, func, literal, select, text, update
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.orm import Session
 
-from app.db.models import Chat, ChatUser, Message, PushOutbox, PushSubscription
+from app.db.models import Chat, ChatUser, Message, PushFriendRequestNotice, PushOutbox, PushSubscription
 from app.db.models import Session as UserSession
 from app.db.queries.session import is_session_expired
 
@@ -73,6 +73,24 @@ def enqueue(db: Session, user_id: int, payload: dict[str, Any], platforms: list[
         .where(PushSubscription.user_id == user_id, PushSubscription.platform.in_(platforms), ~is_session_expired())
     )
     return cast(CursorResult, db.execute(statement)).rowcount
+
+
+def claim_friend_request_notice(db: Session, sender_id: int, receiver_id: int, interval: timedelta) -> bool:
+    """
+    Whether a friend request of the sender may notify the receiver: not if one did within the interval. If it may, the
+    time is recorded, in one statement, so two requests at once don't both notify.
+    """
+    statement = (
+        insert(PushFriendRequestNotice)
+        .values(sender_id=sender_id, receiver_id=receiver_id, notified_at=func.now())
+        .on_conflict_do_update(
+            index_elements=[PushFriendRequestNotice.sender_id, PushFriendRequestNotice.receiver_id],
+            set_={"notified_at": func.now()},
+            where=PushFriendRequestNotice.notified_at <= func.now() - interval,
+        )
+        .returning(PushFriendRequestNotice.sender_id)
+    )
+    return db.execute(statement).first() is not None
 
 
 def wake_worker(db: Session) -> None:

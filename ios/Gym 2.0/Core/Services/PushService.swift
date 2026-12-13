@@ -72,13 +72,31 @@ final class PushService: NSObject {
         self.authService = authService
     }
 
-    /// Builds from Xcode get their device tokens from the APNs sandbox, TestFlight and the App Store from production
-    static var usesSandbox: Bool {
-        #if DEBUG
-        true
+    /// Whether the device token is from the APNs sandbox, which the backend then sends through. It goes by the
+    /// aps-environment of the app's provisioning profile, not the build configuration: builds from Xcode carry a
+    /// development profile (also a Release build), ad hoc builds a production one, and the App Store and TestFlight
+    /// remove the profile and give production tokens. The simulator gets sandbox tokens.
+    static let usesSandbox: Bool = {
+        #if targetEnvironment(simulator)
+        return true
         #else
-        false
+        let profile = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
+        return apsEnvironment(ofProfile: profile.flatMap { try? Data(contentsOf: $0) }) == "development"
         #endif
+    }()
+
+    /// The aps-environment entitlement of a provisioning profile, nil without a profile or the entitlement. A profile
+    /// is a signed message (CMS) around a property list, read here without checking the signature (iOS did that when
+    /// it installed the app).
+    nonisolated static func apsEnvironment(ofProfile data: Data?) -> String? {
+        guard let data,
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+              let plist = try? PropertyListSerialization.propertyList(
+                  from: Data(data[start.lowerBound..<end.upperBound]), format: nil
+              ) as? [String: Any]
+        else { return nil }
+        return (plist["Entitlements"] as? [String: Any])?["aps-environment"] as? String
     }
 
     // MARK: - Registration

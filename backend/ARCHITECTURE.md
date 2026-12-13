@@ -127,7 +127,11 @@ see `infra/README.md`, Push notifications).
 - Cleanup: devices of expired sessions get nothing queued, and the nightly prune removes the expired sessions with their
   subscriptions. It also removes the subscriptions whose device didn't register for 60 days (the apps stopped
   registering) and the notifications older than 24 h (e.g. queued while the worker wasn't running, which it drops
-  without sending as well).
+  without sending as well), and the friend request notification times older than an hour.
+- `push_friend_request_notice`: when a sender's friend request last notified the receiver. Cancelling and sending again
+  (or sending a declined request again) creates a new request every time, so a sender notifies the same receiver at
+  most once an hour (`FRIEND_REQUEST_NOTICE_INTERVAL`). One upsert claims the hour, so two requests at once don't both
+  notify. Acceptances aren't limited, they need the other user each time.
 - `chat_user.muted`: a muted chat sends the member no notifications of its messages (`PUT` and
   `DELETE /v1/chats/{id}/mute`). `GET /v1/chats` and `GET /v1/chats/delta` return `muted_chat_ids`, the complete list,
   like the likes of exercises. Only the member sees it, `members` doesn't include it.

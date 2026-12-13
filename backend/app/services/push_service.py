@@ -102,7 +102,17 @@ def notify_new_message(db: Session, sender: User, chat: Chat, message_id: int, p
     _queue(db, recipient_ids, "message", title, body, chat_id=chat.id, message_id=message_id, user_id=sender.id)
 
 
+# A sender's friend requests notify the same receiver at most once in this time: cancelling and sending again (or a
+# declined request sent again) would otherwise notify every time
+FRIEND_REQUEST_NOTICE_INTERVAL = timedelta(hours=1)
+
+
 def notify_friend_request(db: Session, sender: User, receiver_id: int) -> None:
+    """Tells the receiver about the friend request, unless a request of the sender did within the last hour."""
+    if not _enabled_platforms() or not crud.claim_friend_request_notice(
+        db, sender.id, receiver_id, FRIEND_REQUEST_NOTICE_INTERVAL
+    ):
+        return
     _queue(db, [receiver_id], "friend_request", "Friend request", f"{sender.user_name} wants to be your friend.",
            user_id=sender.id)
 
