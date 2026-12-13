@@ -1,8 +1,9 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import BIGINT, Boolean, DateTime, Double, ForeignKey, Integer, Numeric, SmallInteger, String, Text, func
-from sqlalchemy.dialects.postgresql import ARRAY, INET
+from sqlalchemy.dialects.postgresql import ARRAY, INET, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -37,6 +38,8 @@ class ChatUser(Base):
     joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     # Whether the member is an admin of the group chat, None for direct chats
     admin: Mapped[bool | None] = mapped_column(Boolean)
+    # A muted chat sends the member no push notifications of its messages
+    muted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
 
 
 class User(Base):
@@ -283,6 +286,44 @@ class Session(Base):
     ip_address: Mapped[str | None] = mapped_column(INET)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_active_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class PushSubscription(Base):
+    """
+    A device (APNs token of the iOS app) or browser (Web Push subscription) that receives the push notifications of a
+    user. Removed with the session that registered it, so logging out stops the notifications to the device.
+    """
+    __tablename__ = "push_subscription"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
+    session_id: Mapped[int] = mapped_column(ForeignKey("session.id", ondelete="CASCADE"), nullable=False)
+    platform: Mapped[str] = mapped_column(String(5), nullable=False)  # "apns" or "web"
+    # APNs: the device token and whether it is from a development build (sandbox)
+    apns_token: Mapped[str | None] = mapped_column(String(200), unique=True)
+    apns_sandbox: Mapped[bool | None] = mapped_column(Boolean)
+    # Web Push: the endpoint of the push service and the keys of the payload encryption
+    web_endpoint: Mapped[str | None] = mapped_column(Text, unique=True)
+    web_p256dh: Mapped[str | None] = mapped_column(String(100))
+    web_auth: Mapped[str | None] = mapped_column(String(50))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class PushOutbox(Base):
+    """A push notification waiting to be sent to one subscription, sent and deleted by the push worker."""
+    __tablename__ = "push_outbox"
+    id: Mapped[int] = mapped_column(BIGINT, primary_key=True)
+    subscription_id: Mapped[int] = mapped_column(
+        ForeignKey("push_subscription.id", ondelete="CASCADE"), nullable=False
+    )
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class RequestStat(Base):
     """The requests the API answered in one hour with the same route, method, status, API version and platform."""
     __tablename__ = "request_stats"
