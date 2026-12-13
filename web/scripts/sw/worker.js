@@ -1,7 +1,7 @@
-// Written to public/sw.js by scripts/generate-sw.mjs, with the MANIFEST of the build and the functions of routes.mjs
-// in front of this code. See "PWA" in ARCHITECTURE.md.
+// Written to public/sw.js by scripts/generate-sw.mjs, with the MANIFEST of the build, the functions of routes.mjs and
+// the bundle of src/lib/pwa/sw-background.ts (`gym2Background`) in front of this code. See "PWA" in ARCHITECTURE.md.
 
-/* global MANIFEST, findPage, fillTemplate, normalizePathname, imageHashOf, IMAGE_CACHE, CACHED_AT_HEADER */
+/* global MANIFEST, findPage, fillTemplate, normalizePathname, imageHashOf, IMAGE_CACHE, CACHED_AT_HEADER, gym2Background */
 
 const PRECACHE = `gym2-precache-${MANIFEST.version}`;
 const LAZY_CACHE = `gym2-assets-${MANIFEST.lazy.version}`;
@@ -205,6 +205,25 @@ async function precachedPage(url) {
   for (const name of ["content-length", "content-encoding", "etag"]) headers.delete(name);
   return new Response(fillTemplate(await cached.text(), found.values), { status: cached.status, headers });
 }
+
+// MARK: - Background upload (lib/pwa/background-sync.ts, lib/sync/background-push.ts)
+
+// Registered by a page that was hidden with changes that aren't on the server. The browser fires it once it has a
+// connection, also with no page open, and fires it again later (a few times) when the promise rejects.
+self.addEventListener("sync", (event) => {
+  const userId = gym2Background.userIdOfBackgroundPushTag(event.tag);
+  if (userId === null) return;
+  event.waitUntil(
+    gym2Background.backgroundPush(userId).then(
+      (result) => console.info(`[sync] Background upload of ${event.tag}: ${result}`),
+      (error) => {
+        console.error(`[sync] Background upload of ${event.tag} failed`, error);
+        // Without a last try left the changes wait for the next start of the app
+        if (!event.lastChance) throw error;
+      },
+    ),
+  );
+});
 
 // MARK: - Push notifications (lib/pwa/push.ts, PushService.swift)
 

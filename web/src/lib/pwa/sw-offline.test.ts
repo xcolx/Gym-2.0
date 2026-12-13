@@ -1,4 +1,4 @@
-// The page data handler of the service worker (scripts/sw/worker.js), run with a fake worker
+// The page data and background upload handlers of the service worker (scripts/sw/worker.js), run with a fake worker
 // scope
 
 import { readFileSync } from "node:fs";
@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { imageHashOf } from "../../../scripts/sw/routes.mjs";
+import { userIdOfBackgroundPushTag } from "./background-sync";
 
 type Event = { waitUntil: (promise: Promise<unknown>) => void; respondWith: (response: Promise<Response>) => void } & Record<
   string,
@@ -18,18 +19,25 @@ const workerSource = readFileSync(join(__dirname, "../../../scripts/sw/worker.js
 
 let listeners: Record<string, Listener>;
 let navigator: { onLine: boolean };
+const background = {
+  userIdOfBackgroundPushTag,
+  backgroundPush: vi.fn(async (userId: number) => (userId > 0 ? "pushed" : "nothingToPush")),
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
   listeners = {};
   navigator = { onLine: true };
+  background.backgroundPush.mockClear();
+  vi.spyOn(console, "info").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
   const scope = {
     addEventListener: (type: string, listener: Listener) => (listeners[type] = listener),
     location: { origin: "https://gym.test" },
     navigator,
   };
   const manifest = { version: "test", assets: [], pages: [], lazy: { version: "test", urls: [] } };
-  new Function("self", "MANIFEST", "imageHashOf", workerSource)(scope, manifest, imageHashOf);
+  new Function("self", "MANIFEST", "imageHashOf", "gym2Background", workerSource)(scope, manifest, imageHashOf, background);
 });
 
 afterEach(() => {
@@ -85,5 +93,30 @@ describe("page data (React Server Components payloads)", () => {
   it("leaves other requests alone", () => {
     expect(fetchEvent("/api/v1/users/me")).toBeUndefined();
     expect(fetchEvent("/unknown.txt")).toBeUndefined();
+  });
+});
+
+describe("background upload", () => {
+  async function sync(tag: string, lastChance = false): Promise<unknown> {
+    let done: Promise<unknown> | undefined;
+    listeners.sync({ tag, lastChance, waitUntil: (promise) => (done = promise), respondWith: () => {} });
+    return done;
+  }
+
+  it("uploads the changes of the user of the tag", async () => {
+    await sync("gym2-push-42");
+    expect(background.backgroundPush).toHaveBeenCalledExactlyOnceWith(42);
+  });
+
+  it("ignores other tags", async () => {
+    expect(await sync("something-else")).toBeUndefined();
+    expect(background.backgroundPush).not.toHaveBeenCalled();
+  });
+
+  it("fails so the browser tries again, except for the last try", async () => {
+    background.backgroundPush.mockRejectedValueOnce(new Error("offline"));
+    await expect(sync("gym2-push-42")).rejects.toThrow("offline");
+    background.backgroundPush.mockRejectedValueOnce(new Error("offline"));
+    await expect(sync("gym2-push-42", true)).resolves.toBeUndefined();
   });
 });

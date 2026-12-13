@@ -31,6 +31,11 @@ function webLocks(): LocksManager | null {
   return locks && typeof locks.request === "function" ? locks : null;
 }
 
+/** The name of the lock of a database's sync, shared by the tabs and the background upload of the service worker */
+export function syncLockName(dbName: string): string {
+  return `gym2-sync-${dbName}`;
+}
+
 /** The lock of the sync of one database, see the comment at the top */
 export function createSyncLock(name: string): SyncLock {
   const locks = webLocks();
