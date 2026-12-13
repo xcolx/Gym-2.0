@@ -42,6 +42,16 @@ def _stored_plates(plates: list[PlateRequest]) -> list[dict]:
     ]
 
 
+def get_selected_plate_set_id(db: Session, user_id: int) -> int | None:
+    """The plate set the user selected, None for the default (the first public set)"""
+    return crud.get_selected_plate_set_id(db, user_id)
+
+
+def select_plate_set(db: Session, user_id: int, plate_set_id: int | None) -> None:
+    """Selects a set the user can use (check with `get_usable_plate_set`), None for the default"""
+    crud.select_plate_set(db, user_id, plate_set_id)
+
+
 def get_usable_plate_set(db: Session, user_id: int, plate_set_id: int) -> PlateSet:
     """
     A public set or one of the user. The sets of other users are reported as not found, so that existing IDs cannot be

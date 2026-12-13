@@ -72,11 +72,6 @@ class User(Base):
     distance_unit: Mapped[int] = mapped_column(Integer, nullable=False)
     # The days in which the user trains every muscle once, which Home shows (V9__add_training_cycle_days.sql)
     training_cycle_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="3")
-    # The plate set of the plate calculator, None for the default (the first public set). use_alter: plate_sets
-    # references the user as well, the cycle is resolved like in V10__add_plate_sets.sql
-    plate_set_id: Mapped[int | None] = mapped_column(
-        ForeignKey("plate_sets.id", ondelete="SET NULL", use_alter=True, name="user_plate_set_id_fkey")
-    )
     language: Mapped[str | None] = mapped_column(String(2))
     active: Mapped[bool] = mapped_column(Boolean, nullable=False)
     email_verify_token: Mapped[str | None] = mapped_column(String(255))
@@ -228,7 +223,8 @@ class WorkoutScheme(Base):
 class PlateSet(Base):
     """
     A barbell of the plate calculator: the weight of the bar (deadweight, kg) and the plates that can be loaded onto it,
-    a JSON list of {"color": "#RRGGBB", "weight": kg}. Public sets have no user and are shown to everyone.
+    a JSON list of {"color": "#RRGGBB", "weight": kg, "count": both sides}. Public sets have no user and are shown to
+    everyone.
     """
     __tablename__ = "plate_sets"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -240,6 +236,12 @@ class PlateSet(Base):
     public: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+class UserPlateSet(Base):
+    """The plate set a user selected for the plate calculator. No row for the default, the first public set."""
+    __tablename__ = "user_plate_set"
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    plate_set_id: Mapped[int] = mapped_column(ForeignKey("plate_sets.id", ondelete="CASCADE"), nullable=False, index=True)
 
 class WorkoutSchemeExercise(Base):
     __tablename__ = "workout_scheme_exercise"

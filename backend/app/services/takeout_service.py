@@ -101,7 +101,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             "weight_unit": user.weight_unit,
             "distance_unit": user.distance_unit,
             "training_cycle_days": user.training_cycle_days,
-            "plate_set_id": user.plate_set_id,
+            "plate_set_id": plate_set_crud.get_selected_plate_set_id(db, user.id),
             "language": user.language,
             "uses_ios": user.uses_ios,
             "uses_web": user.uses_web,

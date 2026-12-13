@@ -51,8 +51,11 @@ def update_user_profile(db: Session, user: User, payload: UpdateUserRequest) -> 
     if "training_cycle_days" in update_data and update_data["training_cycle_days"] is None:
         raise InvalidUserActionError("Training cycle cannot be empty.")
 
-    if update_data.get("plate_set_id") is not None:
-        plate_set_service.get_usable_plate_set(db, user.id, update_data["plate_set_id"])
+    if "plate_set_id" in update_data:
+        plate_set_id = update_data.pop("plate_set_id")
+        if plate_set_id is not None:
+            plate_set_service.get_usable_plate_set(db, user.id, plate_set_id)
+        plate_set_service.select_plate_set(db, user.id, plate_set_id)
 
     for key, value in update_data.items():
         setattr(user, key, value)
@@ -243,7 +246,7 @@ def get_user_profile(db: Session, current_user: User, target_id: int) -> UserRes
             weight_unit=target_user.weight_unit,
             distance_unit=target_user.distance_unit,
             training_cycle_days=target_user.training_cycle_days,
-            plate_set_id=target_user.plate_set_id,
+            plate_set_id=plate_set_service.get_selected_plate_set_id(db, target_user.id),
             language=target_user.language,
             created_at=to_iso(target_user.created_at),
             accepted_tos=to_iso(target_user.accepted_tos) if target_user.accepted_tos else None,

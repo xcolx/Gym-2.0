@@ -18,8 +18,14 @@ CREATE TABLE plate_sets (
     CONSTRAINT plate_sets_client_uuid_key UNIQUE (user_id, client_uuid)
 );
 
--- The set the user loads the barbell with, NULL for the first public set (the apps' default)
-ALTER TABLE "user" ADD COLUMN plate_set_id INTEGER REFERENCES plate_sets(id) ON DELETE SET NULL;
+-- The set the user loads the barbell with. No row for the default, the first public set, also once the selected set
+-- is deleted. A table of its own instead of a column of "user": plate_sets references the user, and a foreign key
+-- back would make a cycle, which pg_dump can't order (a data-only dump wouldn't restore).
+CREATE TABLE user_plate_set (
+    user_id INTEGER PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+    plate_set_id INTEGER NOT NULL REFERENCES plate_sets(id) ON DELETE CASCADE
+);
+CREATE INDEX user_plate_set_plate_set_id_idx ON user_plate_set (plate_set_id);
 
 INSERT INTO plate_sets (name, deadweight, plates, public) VALUES
     ('Olympic Men''s Barbell', 20, '[

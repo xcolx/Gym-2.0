@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from app.db.models import PlateSet
+from app.db.models import PlateSet, UserPlateSet
 
 
 def get_visible_plate_sets(db: Session, user_id: int) -> list[PlateSet]:
@@ -55,3 +55,21 @@ def create_plate_set(
     )
     db.add(plate_set)
     return plate_set
+
+
+def get_selected_plate_set_id(db: Session, user_id: int) -> int | None:
+    """The plate set the user selected, None for the default"""
+    return db.query(UserPlateSet.plate_set_id).filter(UserPlateSet.user_id == user_id).scalar()
+
+
+def select_plate_set(db: Session, user_id: int, plate_set_id: int | None) -> None:
+    """Selects the set, None for the default"""
+    selection = db.get(UserPlateSet, user_id)
+    if plate_set_id is None:
+        if selection is not None:
+            db.delete(selection)
+    elif selection is None:
+        db.add(UserPlateSet(user_id=user_id, plate_set_id=plate_set_id))
+    else:
+        selection.plate_set_id = plate_set_id
+    db.flush()
