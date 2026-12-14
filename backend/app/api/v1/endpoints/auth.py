@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response, status
 from fastapi.responses import RedirectResponse
+from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -38,7 +39,7 @@ VERIFIED_AND_LOGGED_IN_MESSAGE = "Your email is verified. Welcome to Gym 2.0!"
 
 
 @router.post("/signup/email", status_code=status.HTTP_201_CREATED, response_model=AuthResponse)
-@limiter.limit("3/minute")
+@limiter.limit("3/minute", key_func=get_remote_address)
 def signup_with_email(
     request: Request,
     payload: EmailSignUpRequest,
@@ -77,7 +78,7 @@ def signup_with_email(
 
 
 @router.post("/verify-email/resend", status_code=status.HTTP_200_OK, response_model=AuthResponse)
-@limiter.limit("2/minute")
+@limiter.limit("2/minute", key_func=get_remote_address)
 def resend_verification_email(
     request: Request,
     payload: ResendVerificationRequest,
@@ -103,7 +104,7 @@ def resend_verification_email(
 
 
 @router.get("/verify-email", include_in_schema=False)
-@limiter.limit("10/minute")
+@limiter.limit("10/minute", key_func=get_remote_address)
 def verify_email_link(request: Request, user_id: int, token: str):
     """
     The verification links of emails sent before the links opened the apps (VERIFY_URL of the mailserver) lead here.
@@ -114,7 +115,7 @@ def verify_email_link(request: Request, user_id: int, token: str):
 
 
 @router.post("/verify-email", status_code=status.HTTP_200_OK, response_model=VerifyEmailResponse)
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=get_remote_address)
 def verify_email(
     request: Request,
     payload: VerifyEmailRequest,
@@ -132,7 +133,7 @@ def verify_email(
 
 
 @router.post("/verify-email/code", status_code=status.HTTP_200_OK, response_model=VerifyEmailResponse)
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=get_remote_address)
 def verify_email_code(
     request: Request,
     payload: VerifyEmailCodeRequest,
@@ -175,7 +176,7 @@ def _log_in_verified_signup(
 
 
 @router.post("/forgot-password", status_code=status.HTTP_200_OK, response_model=AuthResponse)
-@limiter.limit("2/minute")
+@limiter.limit("2/minute", key_func=get_remote_address)
 def forgot_password(
     request: Request,
     payload: ForgotPasswordRequest,
@@ -202,7 +203,7 @@ def forgot_password(
 
 
 @router.get("/reset-password", include_in_schema=False)
-@limiter.limit("10/minute")
+@limiter.limit("10/minute", key_func=get_remote_address)
 def reset_password_link(request: Request, token: str = ""):
     """
     The password reset links of emails sent before the links opened the apps (RESET_URL of the mailserver) lead here.
@@ -213,7 +214,7 @@ def reset_password_link(request: Request, token: str = ""):
 
 
 @router.post("/reset-password", status_code=status.HTTP_200_OK, response_model=AuthResponse)
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=get_remote_address)
 def reset_password(
     request: Request,
     payload: ResetPasswordRequest,
@@ -235,7 +236,7 @@ def reset_password(
 
 
 @router.post("/signup/oauth", status_code=status.HTTP_201_CREATED, response_model=AuthResponse)
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=get_remote_address)
 def signup_with_oauth(
     request: Request,
     payload: OAuthAuthSignUpRequest,
@@ -246,7 +247,7 @@ def signup_with_oauth(
 
 
 @router.post("/login/email", status_code=status.HTTP_200_OK, response_model=AuthResponse)
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=get_remote_address)
 def login_with_email(
     request: Request,
     payload: EmailLoginRequest,
@@ -277,7 +278,7 @@ def login_with_email(
 
 
 @router.post("/login/oauth", status_code=status.HTTP_200_OK, response_model=AuthResponse)
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=get_remote_address)
 def login_with_oauth(
     request: Request,
     payload: OAuthAuthLoginRequest,
@@ -288,7 +289,7 @@ def login_with_oauth(
 
 
 @router.post("/logout", status_code=status.HTTP_200_OK, response_model=AuthResponse)
-@limiter.limit("10/minute")
+@limiter.limit("10/minute", key_func=get_remote_address)
 def logout(
     request: Request,
     response: Response,

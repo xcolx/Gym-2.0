@@ -36,8 +36,7 @@ def get_all(
 
 
 @router.get("/delta", status_code=status.HTTP_200_OK, response_model=ChatDeltaResponse)
-# The apps poll every second while a chat is open. The limit is per IP, which several users can share (e.g. a gym's
-# Wi-Fi).
+# The apps poll every second while a chat is open, on every device of the user, which share the limit.
 @limiter.limit("600/minute")
 def get_delta(
     request: Request,

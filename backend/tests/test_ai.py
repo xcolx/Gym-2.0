@@ -413,7 +413,7 @@ def test_ai_messages_are_limited_to_fifty_per_day(make_user, ollama, rate_limits
     user = make_user()
     conversation = create_conversation(user)
     for number in range(50):
-        # Through the service, the endpoint's limit per IP would stop the test client first
+        # Through the service, the endpoint's limit per user would stop the test client first
         ai_service.send_message(db, db.get(User, user.id), conversation["id"], SendAIMessageRequest(content=f"hi {number}"))
         db.commit()
         end_ai_rate_limit_window(rate_limits, user, 30)

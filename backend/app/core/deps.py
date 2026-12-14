@@ -35,6 +35,9 @@ def get_current_session(request: Request, db: Session = DbSession) -> UserSessio
             headers=clear_session_cookie_headers(),
         )
 
+    # The rate limits of the endpoint are counted for this user (core.rate_limit.user_or_ip). FastAPI resolves the
+    # dependencies before slowapi checks the limit, so it is set by then.
+    request.state.user_id = active_session.user_id
     return active_session
 
 

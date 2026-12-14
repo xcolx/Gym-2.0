@@ -1,17 +1,32 @@
 import math
 import time
 
+from fastapi import Request
 from limits import RateLimitItem, parse_many
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 from app.core.errors import AIRateLimitError
 
-limiter = Limiter(key_func=get_remote_address)
+
+def user_or_ip(request: Request) -> str:
+    """
+    The key the limits of @limiter.limit are counted for: the logged in user (set by deps.get_current_session), else
+    the client's IP. Per user, so people behind one address (a gym's Wi-Fi, a carrier's NAT) don't use up each other's
+    limits, and one user's devices share them. The auth endpoints count per IP with key_func=get_remote_address, also
+    for a logged in client.
+    """
+    user_id = getattr(request.state, "user_id", None)
+    if user_id is not None:
+        return f"user:{user_id}"
+    return get_remote_address(request)
+
+
+limiter = Limiter(key_func=user_or_ip)
 
 # The messages a user can send to the AI, over all conversations and devices. Unlike the limits of @limiter.limit they
-# are counted per user, not per IP (people in the same gym share one), and only for messages the AI answers anew: a
-# resent message (same client_uuid) is free, and a message the AI fails to answer is given back.
+# span endpoints and longer windows, and only count messages the AI answers anew: a resent message (same client_uuid)
+# is free, and a message the AI fails to answer is given back.
 AI_MESSAGE_LIMITS: list[RateLimitItem] = parse_many("1/30 seconds;10/hour;50/day")
 
 _AI_MESSAGE_SCOPE = "ai-messages"
