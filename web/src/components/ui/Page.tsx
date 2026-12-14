@@ -17,7 +17,7 @@ export function Page({ children, className = "" }: { children: ReactNode; classN
  * previous history entry and opens the parent in its place otherwise (`goBack`). `leading` and `trailing` are the
  * toolbar items. With an inline title a long back label (e.g. the name of a chat) is shortened, so it never covers it.
  * `principal` takes the place of an inline title (`ToolbarItem(placement: .principal)`), e.g. a button with the image
- * and name of a chat.
+ * and name of a chat. `onBack` takes the place of the navigation of the back link, e.g. to ask before input is lost.
  */
 export function PageHeader({
   title,
@@ -26,9 +26,12 @@ export function PageHeader({
   trailing,
   principal,
   inline = false,
+  onBack,
 }: {
   title: string;
   back?: { href: string; label: string };
+  /** Called instead of going back, e.g. to ask first */
+  onBack?: () => void;
   leading?: ReactNode;
   trailing?: ReactNode;
   principal?: ReactNode;
@@ -47,7 +50,8 @@ export function PageHeader({
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                 event.preventDefault();
-                goBack(router, back.href);
+                if (onBack) onBack();
+                else goBack(router, back.href);
               }}
             >
               <ChevronLeft size={30} strokeWidth={2.25} className="-mr-0.5 shrink-0" aria-hidden />

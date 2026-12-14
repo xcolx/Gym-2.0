@@ -27,6 +27,7 @@ const ROW_HEIGHT = 60;
 export function EditWorkout({
   navTitle,
   back,
+  onBack,
   workoutTitle,
   onWorkoutTitleChange,
   exerciseList,
@@ -35,6 +36,8 @@ export function EditWorkout({
 }: {
   navTitle: string;
   back: { href: string; label: string };
+  /** Called instead of going back, e.g. to ask before the exercises are lost */
+  onBack?: () => void;
   workoutTitle: string;
   onWorkoutTitleChange: (v: string) => void;
   exerciseList: Exercise[];
@@ -62,6 +65,7 @@ export function EditWorkout({
         inline
         title={navTitle}
         back={back}
+        onBack={onBack}
         trailing={
           <button
             type="button"
