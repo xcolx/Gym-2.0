@@ -228,6 +228,46 @@ def seconds_until_next_announcement(db: Session, delay: timedelta) -> float | No
     return float(seconds) if seconds is not None else None
 
 
+def _is_unreminded_workout() -> Any:
+    """Workouts in progress whose user wasn't reminded to end them since the last change (workout_unreminded_idx)."""
+    return and_(Workout.in_progress.is_(True), Workout.inactivity_reminded.is_(False), Workout.deleted_at.is_(None))
+
+
+def _last_activity() -> Any:
+    """The last change of the workout, its start without one (the expression of workout_unreminded_idx)."""
+    return func.coalesce(Workout.last_change, Workout.date)
+
+
+def claim_inactive_workouts(db: Session, delay: timedelta, limit: int) -> list[tuple[int, int, str, datetime]]:
+    """
+    Marks up to limit workouts as reminded whose last change (or start, without one) is delay or longer ago (in
+    progress, not deleted, the longest inactive first). Returns their (id, user_id, name, last activity). Rows another
+    transaction has locked (e.g. the workout being changed) are skipped, they are looked at again afterwards.
+    """
+    due = (
+        select(Workout.id)
+        .where(_is_unreminded_workout(), _last_activity() <= func.now() - delay)
+        .order_by(_last_activity(), Workout.id)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    rows = db.execute(
+        update(Workout)
+        .where(Workout.id.in_(due.scalar_subquery()))
+        .values(inactivity_reminded=True)
+        .returning(Workout.id, Workout.user_id, Workout.name, _last_activity().label("last_activity"))
+    ).all()
+    return sorted(((row.id, row.user_id, row.name, row.last_activity) for row in rows), key=lambda row: (row[3], row[0]))
+
+
+def seconds_until_next_reminder(db: Session, delay: timedelta) -> float | None:
+    """How long until the next workout is inactive for delay (0 or less if one is now), None if none is waiting."""
+    seconds = db.execute(
+        select(func.extract("epoch", func.min(_last_activity()) + delay - func.now())).where(_is_unreminded_workout())
+    ).scalar_one_or_none()
+    return float(seconds) if seconds is not None else None
+
+
 def get_user_ids_with_subscriptions(db: Session, user_ids: list[int], platforms: list[str]) -> set[int]:
     """The users of user_ids that have a device on the platforms whose session isn't expired, see enqueue."""
     if not user_ids:

@@ -76,12 +76,14 @@ export interface User {
   plateSetId?: LocalId | null;
   /**
    * Which push notifications the user gets (friend requests and their acceptance; chat messages and being added to a
-   * group; friends who are working out) and whether the friends are told when the user works out. Can be changed
-   * offline. Null (or missing in the rows stored before they were added) until the server sent them, on then.
+   * group; friends who are working out; the reminder to end a workout) and whether the friends are told when the user
+   * works out. Can be changed offline. Null (or missing in the rows stored before they were added) until the server
+   * sent them, on then.
    */
   notifyFriendRequests?: boolean | null;
   notifyMessages?: boolean | null;
   notifyFriendWorkouts?: boolean | null;
+  notifyWorkoutReminders?: boolean | null;
   shareWorkouts?: boolean | null;
 
   isCurrentUser: boolean;
@@ -175,6 +177,12 @@ export interface Workout {
    * compare with `!= null`. At most MAX_WORKOUT_NOTES_LENGTH unicode scalars on the server.
    */
   notes?: string | null;
+  /**
+   * The user's last change while it is in progress, synced with the server: it reminds the user to end a workout without
+   * a change for 20 minutes, and ending it long after asks whether it ended then (`suggestedWorkoutEnd`). Null or
+   * missing (stored before it) without one.
+   */
+  lastChange?: Date | null;
 }
 
 /** One exercise of a workout with its sets. Can be created and updated offline. */

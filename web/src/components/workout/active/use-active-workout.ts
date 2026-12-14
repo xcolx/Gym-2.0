@@ -19,7 +19,6 @@ import {
 } from "@/lib/repo";
 import { useReferenceData, useUserSettings, useWorkout } from "@/lib/repo/hooks";
 import { useWakeLock } from "@/lib/use-wake-lock";
-import { clearWorkoutLastChange, workoutLastChange } from "@/lib/workout-last-change";
 import { clearWorkoutSchemeOrigin } from "@/lib/workout-scheme-origin";
 import type { LocalId, WorkoutWithExercises } from "@/types/models";
 
@@ -39,7 +38,6 @@ export function useActiveWorkout(workoutId: string) {
     // like the empty navigation path on iOS: the tab shows its root, also while other workouts are in progress
     setOpenedSinceTabEntered(true);
     clearWorkoutStopwatches(workoutId);
-    clearWorkoutLastChange(workoutId);
     clearWorkoutSchemeOrigin(workoutId);
     router.replace("/workout");
   }, [router, workoutId]);
@@ -121,7 +119,7 @@ export function useWhilstWorkout(workout: WorkoutWithExercises, leavingRef: Reac
       setAsksToDiscardEmpty(true);
       return;
     }
-    const suggested = suggestedWorkoutEnd(workout, workoutLastChange(workout.id));
+    const suggested = suggestedWorkoutEnd(workout, workout.lastChange ?? null);
     if (suggested) setSuggestedEnd(suggested);
     else void end();
   };

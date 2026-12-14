@@ -70,6 +70,11 @@ export function setNotifyFriendWorkouts(isOn: boolean): Promise<void> {
   return updateSettings(() => ({ notifyFriendWorkouts: isOn }));
 }
 
+/** The push notification asking whether the user forgot to end a workout without a change for 20 minutes */
+export function setNotifyWorkoutReminders(isOn: boolean): Promise<void> {
+  return updateSettings(() => ({ notifyWorkoutReminders: isOn }));
+}
+
 /** Whether the friends are told when the user works out (a privacy setting) */
 export function setShareWorkouts(isOn: boolean): Promise<void> {
   return updateSettings(() => ({ shareWorkouts: isOn }));

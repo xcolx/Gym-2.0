@@ -5,8 +5,9 @@ docker-compose.prod.yml:
     python -m app.jobs.push
 
 It listens on the channel the API notifies when it queues notifications (push_outbox), so they go out right after the
-commit, and otherwise wakes up when the next retry is due or the next workout has been in progress long enough to be
-announced to the friends (push_service.announce_workouts), at the latest after POLL_SECONDS (also covers a notification
+commit, and otherwise wakes up when the next retry is due, the next workout has been in progress long enough to be
+announced to the friends (push_service.announce_workouts) or a workout in progress wasn't changed for long enough to
+remind the user to end it (push_service.remind_inactive_workouts), at the latest after POLL_SECONDS (also covers a notification
 missed while it reconnected). SIGTERM (docker stop) lets it finish the notification it is sending and exit; the others
 it claimed are sent once their lease is over.
 """
@@ -18,9 +19,21 @@ import signal
 from types import FrameType
 from typing import Any
 
-from app.db.queries.push import OUTBOX_CHANNEL, seconds_until_next_announcement, seconds_until_next_due
+from app.db.queries.push import (
+    OUTBOX_CHANNEL,
+    seconds_until_next_announcement,
+    seconds_until_next_due,
+    seconds_until_next_reminder,
+)
 from app.db.session import SessionLocal, engine
-from app.services.push_service import FRIEND_WORKOUT_DELAY, Senders, announce_workouts, deliver_due
+from app.services.push_service import (
+    FRIEND_WORKOUT_DELAY,
+    WORKOUT_REMINDER_DELAY,
+    Senders,
+    announce_workouts,
+    deliver_due,
+    remind_inactive_workouts,
+)
 
 logger = logging.getLogger("app.jobs.push")
 
@@ -74,6 +87,15 @@ class PushWorker:
                 if announced < BATCH_SIZE:
                     break
 
+    def remind(self) -> None:
+        """Reminds the users of the inactive workouts that are due, in batches, each committed on its own."""
+        with SessionLocal() as db:
+            while not self._stopping:
+                reminded = remind_inactive_workouts(db, BATCH_SIZE)
+                db.commit()
+                if reminded < BATCH_SIZE:
+                    break
+
     def drain(self) -> None:
         """Sends batches until fewer than a whole batch were due."""
         with SessionLocal() as db:
@@ -83,11 +105,15 @@ class PushWorker:
 
     def wait(self) -> None:
         """
-        Until a notification is queued, the next retry or announcement is due, POLL_SECONDS passed or the worker is
-        stopped.
+        Until a notification is queued, the next retry, announcement or reminder is due, POLL_SECONDS passed or the
+        worker is stopped.
         """
         with SessionLocal() as db:
-            waits = [seconds_until_next_due(db), seconds_until_next_announcement(db, FRIEND_WORKOUT_DELAY)]
+            waits = [
+                seconds_until_next_due(db),
+                seconds_until_next_announcement(db, FRIEND_WORKOUT_DELAY),
+                seconds_until_next_reminder(db, WORKOUT_REMINDER_DELAY),
+            ]
         due = [max(wait, 0) for wait in waits if wait is not None]
         timeout = min([*due, POLL_SECONDS])
         self._sleep(timeout, listen=True)
@@ -110,6 +136,7 @@ class PushWorker:
                     # Before draining, so nothing queued in between is missed
                     self.listen()
                 self.announce()
+                self.remind()
                 self.drain()
                 if not self._stopping:
                     self.wait()

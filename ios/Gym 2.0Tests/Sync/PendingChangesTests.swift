@@ -102,31 +102,38 @@ extension GlobalStateTests {
             let now = date(2026, 10, 13, 9, 0)
             #expect(workout.suggestedEnd(now: now) == nil)
 
-            WorkoutLastChange.record(workout.clientUUID, at: date(2026, 10, 12, 19, 10))
+            workout.lastChange = date(2026, 10, 12, 19, 10)
             #expect(workout.suggestedEnd(now: now) == date(2026, 10, 12, 19, 10))
-            WorkoutLastChange.record(workout.clientUUID, at: date(2026, 10, 13, 8, 54, 59))
+            workout.lastChange = date(2026, 10, 13, 8, 54, 59)
             #expect(workout.suggestedEnd(now: now) != nil)
         }
 
         @Test func suggestsNothingForARecentOrEarlierLastChange() {
             let workout = store.workout(date: date(2026, 10, 12, 18, 0), inProgress: true)
             let now = date(2026, 10, 13, 9, 0)
-            WorkoutLastChange.record(workout.clientUUID, at: date(2026, 10, 13, 8, 55))
+            workout.lastChange = date(2026, 10, 13, 8, 55)
             #expect(workout.suggestedEnd(now: now) == nil)
-            WorkoutLastChange.record(workout.clientUUID, at: date(2026, 10, 12, 17, 0))
+            workout.lastChange = date(2026, 10, 12, 17, 0)
             #expect(workout.suggestedEnd(now: now) == nil)
         }
 
-        @Test func recordsChangesOnlyWhileInProgressAndForgetsThemWhenFinished() {
-            let finished = store.workout()
+        @Test func recordsChangesOnlyWhileInProgressAndSendsThem() {
+            let finished = store.workout(serverId: 1)
             finished.noteChange()
-            #expect(WorkoutLastChange.lastChange(of: finished.clientUUID) == nil)
+            #expect(finished.lastChange == nil)
+            #expect(finished.syncState == .synced)
 
-            let workout = store.workout(date: .now.addingTimeInterval(-3600), inProgress: true, exercises: [(store.exercise(), Sets(reps: [nil]))])
+            let workout = store.workout(date: .now.addingTimeInterval(-3600), inProgress: true, serverId: 2, exercises: [(store.exercise(), Sets(reps: [nil]))])
             workout.workoutExercises[0].setValue(5, of: .reps, at: 0)
-            #expect(WorkoutLastChange.lastChange(of: workout.clientUUID) != nil)
+            let lastChange = workout.lastChange
+            #expect(abs(lastChange?.timeIntervalSinceNow ?? -100) < 5)
+            // Sent with the workout's fields, which the change marks
+            #expect(workout.syncState == .updated)
+            #expect(workout.updateRequest.lastChange == lastChange)
+            // Ending it keeps the last change, the server doesn't remind of finished workouts
             workout.save(store.context, bodyWeight: 0)
-            #expect(WorkoutLastChange.lastChange(of: workout.clientUUID) == nil)
+            #expect(workout.lastChange == lastChange)
+            #expect(!workout.inProgress)
         }
 
         @Test func addsTheDeletionOfAPushedWorkoutThatEndsEmpty() {

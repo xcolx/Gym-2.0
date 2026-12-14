@@ -258,11 +258,15 @@ async function showPushNotification(data) {
   }
 }
 
-/** The page a notification opens: its chat, the friends of a friend request, Home for a friend working out or the chats */
+/**
+ * The page a notification opens: its chat, the friends of a friend request, Home for a friend working out, the workout
+ * of the reminder to end it (the workout tab opens it, see app/workout/page.tsx) or the chats
+ */
 function notificationUrl(payload) {
   if (Number.isInteger(payload.chat_id)) return `/chat/${payload.chat_id}`;
   if (payload.kind === "friend_request" || payload.kind === "friend_accepted") return "/chat/friends";
   if (payload.kind === "friend_workout") return "/home";
+  if (payload.kind === "workout_reminder" && Number.isInteger(payload.workout_id)) return `/workout?reminded=${payload.workout_id}`;
   return "/chat";
 }
 

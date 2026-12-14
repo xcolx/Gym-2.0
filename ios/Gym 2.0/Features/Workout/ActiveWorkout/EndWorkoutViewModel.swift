@@ -93,7 +93,6 @@ final class EndWorkoutViewModel {
 
     /// Like cancelling it, nothing is saved
     func discard() {
-        WorkoutLastChange.remove(workout.clientUUID)
         WorkoutSchemeOrigin.remove(workout.clientUUID)
         do {
             try workouts.delete(workout)

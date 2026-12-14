@@ -249,11 +249,15 @@ export function newWorkoutRequest(
     duration: clampDuration(workout.duration),
     inProgress: workout.inProgress,
     notes: serverNotes(workout.notes) || null,
+    ...(workout.lastChange && { lastChange: serverDateString(workout.lastChange) }),
     exercises: drafts,
   };
 }
 
-/** `workout.updateRequest`: the workout itself, without its exercises. The notes are always sent, "" removes them. */
+/**
+ * `workout.updateRequest`: the workout itself, without its exercises. The notes are always sent, "" removes them. The
+ * last change is sent once there is one.
+ */
 export function workoutUpdateRequest(workout: Workout): WorkoutUpdate {
   return {
     name: serverName(workout.name, "Workout"),
@@ -261,6 +265,7 @@ export function workoutUpdateRequest(workout: Workout): WorkoutUpdate {
     duration: clampDuration(workout.duration),
     inProgress: workout.inProgress,
     notes: serverNotes(workout.notes),
+    ...(workout.lastChange && { lastChange: serverDateString(workout.lastChange) }),
   };
 }
 
@@ -320,6 +325,7 @@ export function applyWorkoutDTO(
     duration: dto.duration,
     inProgress: dto.inProgress,
     notes: notesFromServer(existing?.notes, dto.notes),
+    lastChange: dto.lastChange ? parseServerDate(dto.lastChange) : null,
   };
 
   let complete = true;
@@ -477,6 +483,7 @@ export function userFromDTO(dto: UserDTO, existing?: User | null, includingSetti
     notifyFriendRequests: dto.notifyFriendRequests ?? null,
     notifyMessages: dto.notifyMessages ?? null,
     notifyFriendWorkouts: dto.notifyFriendWorkouts ?? null,
+    notifyWorkoutReminders: dto.notifyWorkoutReminders ?? null,
     shareWorkouts: dto.shareWorkouts ?? null,
   };
 }
@@ -494,11 +501,17 @@ export function profileUpdate(user: User): ProfileUpdate {
     ...definedPreference("notifyFriendRequests", user.notifyFriendRequests),
     ...definedPreference("notifyMessages", user.notifyMessages),
     ...definedPreference("notifyFriendWorkouts", user.notifyFriendWorkouts),
+    ...definedPreference("notifyWorkoutReminders", user.notifyWorkoutReminders),
     ...definedPreference("shareWorkouts", user.shareWorkouts),
   };
 }
 
-type NotificationPreference = "notifyFriendRequests" | "notifyMessages" | "notifyFriendWorkouts" | "shareWorkouts";
+type NotificationPreference =
+  | "notifyFriendRequests"
+  | "notifyMessages"
+  | "notifyFriendWorkouts"
+  | "notifyWorkoutReminders"
+  | "shareWorkouts";
 
 function definedPreference(key: NotificationPreference, value: boolean | null | undefined): Partial<ProfileUpdate> {
   return typeof value === "boolean" ? { [key]: value } : {};

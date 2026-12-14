@@ -26,9 +26,9 @@ final class PastWorkoutDetailViewModel {
             workout.inProgress = true
             // Started its duration ago, so that the timer continues where it stopped
             workout.date = Date().addingTimeInterval(-Double(workout.duration) * 60)
+            // Continuing is a change: the reminder to end it and the question when it ends count from now
+            workout.lastChange = .now
             workout.markChanged(includingExercises: false)
-            // e.g. left from a time it was in progress before and ended on another device
-            WorkoutLastChange.remove(workout.clientUUID)
             return true
         }
         return false

@@ -115,10 +115,13 @@ struct SettingsView: View {
                 Toggle(isOn: Binding(get: { userSettings.notifyFriendWorkouts }, set: { userSettings.setNotifyFriendWorkouts($0) })) {
                     SettingsLabel("Friends working out", systemImage: "figure.strengthtraining.traditional")
                 }
+                Toggle(isOn: Binding(get: { userSettings.notifyWorkoutReminders }, set: { userSettings.setNotifyWorkoutReminders($0) })) {
+                    SettingsLabel("Workout reminders", systemImage: "timer")
+                }
             }
             .disabled(!userSettings.isAvailable)
         } footer: {
-            Text("Friend requests include accepted ones, chat messages the groups you're added to. You can also mute a single chat in its info. Friends working out: when a friend has been training for 5 minutes and you haven't started a workout that day, at most 3 a day.")
+            Text("Friend requests include accepted ones, chat messages the groups you're added to. You can also mute a single chat in its info. Friends working out: when a friend has been training for 5 minutes and you haven't started a workout that day, at most 3 a day. Workout reminders: when your workout hasn't changed for 20 minutes, in case you forgot to end it.")
         }
     }
 

@@ -51,7 +51,9 @@ def remove_subscriptions(db: Session, session: UserSession) -> None:
 # (Web Push, after the encryption), and the systems only show a few lines anyway.
 MAX_BODY_LENGTH = 200
 
-NotificationKind = Literal["message", "friend_request", "friend_accepted", "group_added", "friend_workout"]
+NotificationKind = Literal[
+    "message", "friend_request", "friend_accepted", "group_added", "friend_workout", "workout_reminder"
+]
 
 # The preference (a column of NotificationPreferences) that turns a kind of notification off
 PREFERENCE_OF_KIND: dict[NotificationKind, str] = {
@@ -60,6 +62,7 @@ PREFERENCE_OF_KIND: dict[NotificationKind, str] = {
     "friend_request": "friend_requests",
     "friend_accepted": "friend_requests",
     "friend_workout": "friend_workouts",
+    "workout_reminder": "workout_reminders",
 }
 
 
@@ -82,8 +85,8 @@ def _queue(db: Session, user_ids: list[int], kind: NotificationKind, title: str,
     Queues a notification for every device of the users, sent by the push worker once the transaction is committed.
     The payload is the same for APNs and Web Push, the sender turns it into theirs: kind, title and body to show, badge
     (the user's unread messages), thread (notifications of the same thread are grouped and a newer one replaces an older
-    one on the web) and data for the app to open the right screen (chat_id, user_id). Not for the users who turned the
-    kind off (PREFERENCE_OF_KIND).
+    one on the web) and data for the app to open the right screen (chat_id, user_id, workout_id). Not for the users who
+    turned the kind off (PREFERENCE_OF_KIND).
     """
     platforms = _enabled_platforms()
     if not platforms or not user_ids:
@@ -94,7 +97,12 @@ def _queue(db: Session, user_ids: list[int], kind: NotificationKind, title: str,
         return
 
     badges = crud.get_unread_counts(db, user_ids)
-    thread = f"chat-{data['chat_id']}" if "chat_id" in data else "friends"
+    if "chat_id" in data:
+        thread = f"chat-{data['chat_id']}"
+    elif "workout_id" in data:
+        thread = f"workout-{data['workout_id']}"
+    else:
+        thread = "friends"
     queued = 0
     for user_id in user_ids:
         payload = {"kind": kind, "title": title, "body": _shorten(body), "badge": badges[user_id], "thread": thread, **data}
@@ -218,6 +226,35 @@ def notify_friend_workout(db: Session, user_id: int, now: datetime) -> None:
     ]
     _queue(db, recipient_ids, "friend_workout", f"{user.user_name} is working out", FRIEND_WORKOUT_BODY,
            user_id=user.id)
+
+
+# A workout in progress without a change for this long reminds the user to end it, once until the next change
+WORKOUT_REMINDER_DELAY = timedelta(minutes=20)
+# Workouts inactive for longer aren't reminded of anymore: e.g. one whose last change was synced only hours later
+WORKOUT_REMINDER_MAX_AGE = timedelta(hours=6)
+WORKOUT_REMINDER_TITLE = "Did you forget to end your workout?"
+
+
+def remind_inactive_workouts(db: Session, limit: int = 50) -> int:
+    """
+    Reminds the users of workouts in progress without a change for WORKOUT_REMINDER_DELAY to end them (the push worker
+    calls it), once until the next change, unless they turned it off (workout_reminders). Tapping it opens the workout
+    (workout_id). Returns how many workouts were
+    taken, so the worker knows whether more may be waiting.
+    """
+    workouts = crud.claim_inactive_workouts(db, WORKOUT_REMINDER_DELAY, limit)
+    now = datetime.now(UTC)
+    for workout_id, user_id, name, last_activity in workouts:
+        if last_activity >= now - WORKOUT_REMINDER_MAX_AGE:
+            notify_inactive_workout(db, user_id, workout_id, name, now - last_activity)
+    db.flush()
+    return len(workouts)
+
+
+def notify_inactive_workout(db: Session, user_id: int, workout_id: int, name: str, inactive: timedelta) -> None:
+    minutes = int(inactive.total_seconds() // 60)
+    body = f"You haven't changed “{name}” for {minutes} minutes. Tap to open it."
+    _queue(db, [user_id], "workout_reminder", WORKOUT_REMINDER_TITLE, body, workout_id=workout_id)
 
 
 # Delivery (the push worker): a notification that failed for a temporary reason is tried again after RETRY_DELAY,

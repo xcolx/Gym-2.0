@@ -20,6 +20,7 @@ import {
   Ruler,
   ScrollText,
   ShieldCheck,
+  Timer,
   UserPlus,
   UsersRound,
   Weight,
@@ -47,6 +48,7 @@ import {
   setNotifyFriendRequests,
   setNotifyFriendWorkouts,
   setNotifyMessages,
+  setNotifyWorkoutReminders,
   setSchemeColor,
   setShareWorkouts,
   setTrainingCycleDays,
@@ -390,7 +392,7 @@ export function SyncStatusText({ withProblems = false, countsChanges = true }: {
 // MARK: - Notifications
 
 const NOTIFICATIONS_FOOTER =
-  "Friend requests include accepted ones, chat messages the groups you're added to. You can also mute a single chat in its info. Friends working out: when a friend has been training for 5 minutes and you haven't started a workout that day, at most 3 a day.";
+  "Friend requests include accepted ones, chat messages the groups you're added to. You can also mute a single chat in its info. Friends working out: when a friend has been training for 5 minutes and you haven't started a workout that day, at most 3 a day. Workout reminders: when your workout hasn't changed for 20 minutes, in case you forgot to end it.";
 
 function notificationsFooter(state: PushState): string {
   switch (state) {
@@ -487,6 +489,13 @@ export function NotificationsSection({ settings }: { settings: UserSettingsValue
         checked={settings.notifyFriendWorkouts}
         disabled={!settings.isAvailable}
         onChange={setNotifyFriendWorkouts}
+      />
+      <PreferenceRow
+        icon={Timer}
+        title="Workout reminders"
+        checked={settings.notifyWorkoutReminders}
+        disabled={!settings.isAvailable}
+        onChange={setNotifyWorkoutReminders}
       />
       <MessageAlert title="Something went wrong" message={error} onClose={() => setError(null)} />
     </FormSection>

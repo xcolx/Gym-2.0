@@ -162,8 +162,8 @@ see `infra/README.md`, Push notifications).
   most once an hour (`FRIEND_REQUEST_NOTICE_INTERVAL`). One upsert claims the hour, so two requests at once don't both
   notify. Acceptances aren't limited, they need the other user each time.
 - `notification_preferences` and `privacy_preferences`: one row per user and table once one of its preferences was
-  changed (no row: the column defaults, everything on). Notifications: `notify_friend_requests`, `notify_messages` and
-  `notify_friend_workouts`; privacy (more will follow): `share_workouts`. Set with these fields of `PATCH /v1/users/me`
+  changed (no row: the column defaults, everything on). Notifications: `notify_friend_requests`, `notify_messages`,
+  `notify_friend_workouts` and `notify_workout_reminders`; privacy (more will follow): `share_workouts`. Set with these fields of `PATCH /v1/users/me`
   (400 for null) and returned by `GET /v1/users/me` for the current user only, flat like the other settings. `_queue` leaves out the users who turned
   the kind off (`PREFERENCE_OF_KIND`): friend requests also cover their acceptance, messages also being added to a group.
 - Friends working out (`push_service.announce_workouts`, run by the push worker before it sends): a workout that is in
@@ -177,6 +177,17 @@ see `infra/README.md`, Push notifications).
   (`MAX_FRIEND_WORKOUT_NOTICES_PER_DAY`) a day, by the day in the recipient's time zone; recipients without a device
   don't use up the limit. A transaction-level advisory lock (`lock_announcements`) lets one worker at a time announce,
   so the limit holds with several workers. The worker also wakes up when the next workout becomes due.
+- Reminding to end a workout (`push_service.remind_inactive_workouts`, run by the push worker as well): a workout in
+  progress without a change for 20 minutes (`WORKOUT_REMINDER_DELAY`) reminds its user once (`kind`
+  `workout_reminder`, "Did you forget to end your workout?", `workout_id` and `thread` `workout-<id>` for the apps to
+  open the workout). `workout.last_change` is the user's last change: the apps send it with their changes
+  (`last_change` of `POST /v1/workouts` and `PATCH /v1/workouts/{id}`, a time in the future counts as now, null
+  removes it). Apps that don't send it (iOS up to 4.3.0) get the time of the request for a change of a workout in
+  progress, also for deleting one of its exercises. Without a last change the start counts. `workout.inactivity_reminded`
+  marks the workouts that were handled and is set back whenever the last change moves or the workout is continued; the
+  migration V14 set it on the existing ones. A workout inactive for more than 6 hours (`WORKOUT_REMINDER_MAX_AGE`, e.g.
+  a last change synced late) is marked without notifying. Turned off with `notify_workout_reminders`. The apps also ask, when the
+  workout is ended more than 5 minutes after the last change, whether it ended then.
 - `user.timezone`: the IANA time zone of the user's device, `Europe/Zurich` until an app sent one. The apps send it with
   `timezone` of `PUT /v1/users/me/push-subscription` (422 for an unknown zone; older apps leave it out). Days are
   computed in Python (`push_service.local_day`), an unknown stored zone counts as `Europe/Zurich`.

@@ -208,6 +208,10 @@ class Workout(Base):
     in_progress: Mapped[bool] = mapped_column(Boolean, nullable=False)
     # Whether the push worker told the friends about it (or decided not to), see push_service.announce_workouts
     announced: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    # The user's last change while it is in progress, see workout_service._note_change
+    last_change: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Whether the push worker reminded the user to end it since the last change, see push_service.remind_inactive_workouts
+    inactivity_reminded: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -401,6 +405,8 @@ class NotificationPreferences(Base):
     messages: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
     # A friend is working out
     friend_workouts: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    # The reminder to end a workout without a change for 20 minutes
+    workout_reminders: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
 
 
 class PrivacyPreferences(Base):

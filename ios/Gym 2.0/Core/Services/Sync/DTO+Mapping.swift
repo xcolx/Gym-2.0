@@ -120,13 +120,14 @@ extension Workout {
             duration: Limits.duration.clamped(duration),
             inProgress: inProgress,
             notes: serverNotes(notes).isEmpty ? nil : serverNotes(notes),
+            lastChange: lastChange,
             exercises: drafts
         )
     }
 
-    /// The notes are always sent, an empty text removes them
+    /// The notes are always sent, an empty text removes them. The last change is sent once there is one.
     var updateRequest: WorkoutUpdate {
-        WorkoutUpdate(name: serverName(name, fallback: "Workout"), date: date, duration: Limits.duration.clamped(duration), inProgress: inProgress, notes: serverNotes(notes))
+        WorkoutUpdate(name: serverName(name, fallback: "Workout"), date: date, duration: Limits.duration.clamped(duration), inProgress: inProgress, notes: serverNotes(notes), lastChange: lastChange)
     }
 
     var sortedWorkoutExercises: [WorkoutExercise] {
@@ -146,6 +147,7 @@ extension Workout {
         date = dto.date
         duration = dto.duration
         inProgress = dto.inProgress
+        lastChange = dto.lastChange
         // The server trims the notes: notes that only differ by that are kept, e.g. the space just typed
         if (notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines) != (dto.notes ?? "") {
             notes = dto.notes
@@ -349,6 +351,7 @@ extension User {
             notifyFriendRequests: notifyFriendRequests,
             notifyMessages: notifyMessages,
             notifyFriendWorkouts: notifyFriendWorkouts,
+            notifyWorkoutReminders: notifyWorkoutReminders,
             shareWorkouts: shareWorkouts
         )
     }
@@ -371,6 +374,7 @@ extension User {
         notifyFriendRequests = dto.notifyFriendRequests
         notifyMessages = dto.notifyMessages
         notifyFriendWorkouts = dto.notifyFriendWorkouts
+        notifyWorkoutReminders = dto.notifyWorkoutReminders
         shareWorkouts = dto.shareWorkouts
     }
 }

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -63,6 +63,34 @@ def _get_owned_workout_exercise(db: Session, user_id: int, workout_exercise_id: 
     return db_workout, db_workout_exercise
 
 
+def _last_change(sent: datetime | None) -> datetime | None:
+    """The last change an app sent, at most now: a clock ahead would otherwise delay the reminder to end the workout."""
+    if sent is None:
+        return None
+    return min(sent, datetime.now(UTC))
+
+
+def _set_last_change(db_workout: Workout, last_change: datetime | None) -> None:
+    """
+    Stores the user's last change of the workout. A new last change lets the push worker remind the user again 20
+    minutes after it (push_service.remind_inactive_workouts).
+    """
+    if last_change != db_workout.last_change:
+        db_workout.last_change = last_change
+        db_workout.inactivity_reminded = False
+        # In the delta, so the other devices ask with the same last change
+        db_workout.updated_at = func.now()
+
+
+def _note_change(db_workout: Workout) -> None:
+    """
+    A change of an app that doesn't send last_change (e.g. iOS up to 4.3.0): the last change of a workout in progress
+    is the time of the request, the apps send their changes right away while they are online.
+    """
+    if db_workout.in_progress:
+        _set_last_change(db_workout, datetime.now(UTC))
+
+
 def _sets_from_request(values: dict, nullable_sets: bool) -> dict:
     """
     The values of a request with the set arrays as they are stored, where None is a value that wasn't entered. Clients
@@ -98,6 +126,10 @@ def _map_workout_exercise(ex: WorkoutExercise, nullable_sets: bool) -> WorkoutEx
     )
 
 
+def _iso_or_none(value: datetime | None) -> str | None:
+    return to_iso(value) if value is not None else None
+
+
 def _map_workout(workout: Workout, nullable_sets: bool) -> WorkoutResponse:
     return WorkoutResponse(
         id=workout.id,
@@ -107,6 +139,7 @@ def _map_workout(workout: Workout, nullable_sets: bool) -> WorkoutResponse:
         duration=workout.duration,
         in_progress=workout.in_progress,
         notes=workout.notes,
+        last_change=_iso_or_none(workout.last_change),
         # Sorted, since exercises created or moved in this session keep their position in the loaded collection
         exercises=[_map_workout_exercise(ex, nullable_sets) for ex in sorted(workout.exercises, key=lambda ex: ex.index)]
     )
@@ -178,6 +211,7 @@ def get_workout_delta(db: Session, user_id: int, last_sync_time: datetime, nulla
                 duration=workout.duration if action != 2 else None,
                 in_progress=workout.in_progress if action != 2 else None,
                 notes=workout.notes if action != 2 else None,
+                last_change=_iso_or_none(workout.last_change) if action != 2 else None,
                 exercises=mapped_exercises
             )
         )
@@ -214,7 +248,9 @@ def create_workout(db: Session, user_id: int, payload: CreateWorkoutRequest, nul
         duration=payload.duration,
         in_progress=payload.in_progress,
         notes=payload.notes,
-        client_uuid=payload.client_uuid
+        client_uuid=payload.client_uuid,
+        # Without one the start counts, see push_service.remind_inactive_workouts
+        last_change=_last_change(payload.last_change)
     )
     db.flush()
 
@@ -282,14 +318,24 @@ def update_workout(db: Session, user_id: int, workout_id: int, payload: UpdateWo
     changes to the exercise order are serialized.
     """
     db_workout = _get_owned_workout(db, user_id, workout_id, for_update=True)
+    was_in_progress = db_workout.in_progress
 
-    changes = payload.model_dump(exclude_unset=True, exclude={"exercise_changes"})
-    if changes:
+    changes = payload.model_dump(exclude_unset=True, exclude={"exercise_changes", "last_change"})
+    if changes or "last_change" in payload.model_fields_set:
         for field, value in changes.items():
             setattr(db_workout, field, value)
+        if "last_change" in payload.model_fields_set:
+            _set_last_change(db_workout, _last_change(payload.last_change))
+        elif changes or payload.exercise_changes:
+            _note_change(db_workout)
+        if db_workout.in_progress and not was_in_progress:
+            # Continued: reminded again once it isn't changed anymore
+            db_workout.inactivity_reminded = False
 
         db_workout.updated_at = func.now()
         db.flush()
+    elif payload.exercise_changes:
+        _note_change(db_workout)
 
     for change in payload.exercise_changes:
         if isinstance(change, CreateWorkoutExerciseChange):
@@ -370,5 +416,6 @@ def delete_workout_exercise(db: Session, user_id: int, workout_exercise_id: int)
         if ex.index > db_workout_exercise.index:
             ex.index -= 1
 
+    _note_change(db_workout)
     db_workout.updated_at = func.now()
     db.flush()

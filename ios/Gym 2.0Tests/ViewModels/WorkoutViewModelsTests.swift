@@ -51,7 +51,7 @@ extension GlobalStateTests {
             #expect(workout.name == "Chest Day")
             #expect(workout.syncState == .updated)
             #expect(workout.workoutExercises.allSatisfy { $0.syncState == .synced })
-            #expect(WorkoutLastChange.lastChange(of: workout.clientUUID) != nil)
+            #expect(workout.lastChange != nil)
         }
 
         @Test func keepsTheLastNameWhileTheTitleIsEmptyAndShortensLongTitles() {
@@ -149,19 +149,19 @@ extension GlobalStateTests {
         @Test func suggestsTheLastChangeAsEndIfItWasLongAgo() {
             let workout = inProgress([(store.exercise("Bench Press"), Sets(reps: [10]))], startedAgo: 120)
             let lastChange = Date.now.addingTimeInterval(-60 * 60)
-            WorkoutLastChange.record(workout.clientUUID, at: lastChange)
+            workout.lastChange = lastChange
             let model = EndWorkoutViewModel(workout: workout, workouts: workouts)
 
             #expect(model.requestEnd(bodyWeight: 70) == nil)
             #expect(model.suggestedEnd == lastChange)
 
             #expect(model.end(at: lastChange, bodyWeight: 70).duration == 60)
-            #expect(WorkoutLastChange.lastChange(of: workout.clientUUID) == nil)
+            #expect(!workout.inProgress)
         }
 
         @Test func endsAtNowIfTheLastChangeWasJustNow() {
             let workout = inProgress([(store.exercise("Bench Press"), Sets(reps: [10]))], startedAgo: 20)
-            WorkoutLastChange.record(workout.clientUUID, at: .now.addingTimeInterval(-60))
+            workout.lastChange = .now.addingTimeInterval(-60)
             let model = EndWorkoutViewModel(workout: workout, workouts: workouts)
 
             #expect(model.requestEnd(bodyWeight: 70)?.duration == 20)
@@ -171,15 +171,12 @@ extension GlobalStateTests {
         @Test func discardingDeletesTheWorkoutAlsoOnTheServer() throws {
             let workout = inProgress([(store.exercise("Bench Press"), Sets(reps: [nil]))], serverId: 9)
             try store.context.save()
-            WorkoutLastChange.record(workout.clientUUID)
-            let clientUUID = workout.clientUUID
             let model = EndWorkoutViewModel(workout: workout, workouts: workouts)
 
             model.discard()
 
             #expect(try store.context.fetchAll(Workout.self).isEmpty)
             #expect(PendingDeletions.all == [PendingDeletion(kind: .workout, serverId: 9)])
-            #expect(WorkoutLastChange.lastChange(of: clientUUID) == nil)
         }
 
         // MARK: Changes of a workout started from a scheme
@@ -229,7 +226,7 @@ extension GlobalStateTests {
 
         @Test func continuesAPastWorkoutWhereItsTimerStopped() throws {
             let workout = store.workout("Legs", duration: 40, serverId: 3)
-            WorkoutLastChange.record(workout.clientUUID)
+            workout.lastChange = .now.addingTimeInterval(-3 * 24 * 3600)
             try store.context.save()
             let model = PastWorkoutDetailViewModel(workouts: workouts)
 
@@ -238,7 +235,9 @@ extension GlobalStateTests {
             #expect(workout.inProgress)
             #expect(abs(workout.date.timeIntervalSinceNow + 40 * 60) < 5)
             #expect(workout.syncState == .updated)
-            #expect(WorkoutLastChange.lastChange(of: workout.clientUUID) == nil)
+            // Continuing is a change, the reminder and the question when it ends count from now
+            #expect(abs(workout.lastChange?.timeIntervalSinceNow ?? -100) < 5)
+            #expect(workout.updateRequest.lastChange == workout.lastChange)
         }
 
         @Test func doesntContinueOrRepeatWhileAnotherWorkoutIsInProgress() throws {
