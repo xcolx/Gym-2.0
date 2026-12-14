@@ -2,6 +2,9 @@ import hashlib
 from datetime import timedelta
 
 from conftest import DEFAULT_PASSWORD, TEST_EMAIL_DOMAIN, login, new_client, run_sql, signup
+from fastapi.testclient import TestClient
+
+from app.main import app
 
 
 def email_of(username: str) -> str:
@@ -751,6 +754,41 @@ def test_rate_limits_are_counted_per_endpoint(client, rate_limits):
         client.post("/v1/auth/forgot-password", json={"email": email_of("nobody")})
 
     assert client.post("/v1/auth/verify-email/resend", json={"email": email_of("nobody")}).status_code == 200
+
+
+def test_rate_limits_of_logged_in_endpoints_are_counted_per_user(make_user, rate_limits):
+    # Every test client has the same address, like the people on a gym's Wi-Fi
+    alice, bob = make_user("alice"), make_user("bob")
+    rate_limits.reset()
+
+    # GET /workout-schemes allows 10 requests per minute
+    statuses = [alice.client.get("/v1/workout-schemes").status_code for _ in range(11)]
+
+    assert statuses == [200] * 10 + [429]
+    assert bob.client.get("/v1/workout-schemes").status_code == 200
+
+
+def test_rate_limits_of_a_user_are_shared_by_their_devices(make_user, rate_limits):
+    alice = make_user("alice")
+    rate_limits.reset()
+    for _ in range(10):
+        assert alice.client.get("/v1/workout-schemes").status_code == 200
+
+    other_device = TestClient(app, base_url="http://testserver", client=("127.0.0.2", 50000))
+    other_device.cookies.set("session_token", alice.session_token)
+
+    assert other_device.get("/v1/workout-schemes").status_code == 429
+
+
+def test_rate_limits_of_auth_endpoints_are_counted_per_ip_also_when_logged_in(make_user, rate_limits):
+    alice, bob = make_user("alice"), make_user("bob")
+    rate_limits.reset()
+
+    # forgot-password allows 2 requests per minute and IP
+    for _ in range(2):
+        assert alice.client.post("/v1/auth/forgot-password", json={"email": email_of("nobody")}).status_code == 200
+
+    assert bob.client.post("/v1/auth/forgot-password", json={"email": email_of("nobody")}).status_code == 429
 
 
 def ban(email: str) -> None:

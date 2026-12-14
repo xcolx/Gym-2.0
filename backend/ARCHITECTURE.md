@@ -72,6 +72,16 @@ Layers: `endpoints → services → db/queries`. Endpoints don't query the datab
   new tries. Email changes are confirmed with the link only.
 - Static routes are registered before the `/{id}` routes of the same router, otherwise `/{id}` catches them.
 
+## Rate limits
+
+Every endpoint has a `@limiter.limit` (slowapi, counted in memory of the one uvicorn process, so a restart resets
+them). Endpoints with a session count per user (`core.rate_limit.user_or_ip`: `get_current_session` puts the user id
+on `request.state`, and FastAPI resolves the dependencies before slowapi checks), so people behind one address (a gym's
+Wi-Fi) don't share them, and the devices of one user do. The others count per client IP (behind the proxies, see
+`docker-compose.prod.yml`): `/v1/auth/*` always, with `key_func=get_remote_address`, also for a logged in client, and
+the public endpoints because they have no session. A request without a valid session is rejected with 401 before
+its limit is counted. The AI messages have their own per-user limits on top (`AI_MESSAGE_LIMITS`).
+
 ## Batched workout changes
 
 `PATCH /v1/workouts/{workout_id}` takes the workout fields and `exercise_changes`, a list discriminated on `op`:
