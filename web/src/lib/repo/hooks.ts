@@ -10,6 +10,7 @@ import { unitOrMetric } from "@/lib/domain/units";
 import { DEFAULT_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
 import { currentPlateSet, sortPlateSets } from "@/lib/domain/plate-calculator";
 import { sortMessages } from "@/lib/domain/chat";
+import { performedCounts } from "@/lib/domain/exercise-sort";
 import type {
   ChatWithMembers,
   PlateSet,
@@ -68,6 +69,11 @@ export function useExercise(id: LocalId | null | undefined): Exercise | null | u
 /** Whether a workout contains the exercise: it can't be deleted then and its tracked metrics can't be changed */
 export function useExerciseInUse(id: LocalId | null | undefined): boolean | undefined {
   return useDbQuery(async (db) => (id ? (await db.workoutExercises.where("exerciseId").equals(id).count()) > 0 : false), [id]);
+}
+
+/** How often each exercise is part of a workout (in progress ones included), by local id, for the sort of the list */
+export function useExercisePerformedCounts(): Map<LocalId, number> | undefined {
+  return useDbQuery(async (db) => performedCounts((await db.workoutExercises.orderBy("exerciseId").keys()) as LocalId[]));
 }
 
 /** Whether a workout scheme contains the exercise: it can't be deleted then, like on the server */
