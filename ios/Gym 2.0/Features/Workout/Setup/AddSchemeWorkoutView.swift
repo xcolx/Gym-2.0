@@ -16,6 +16,8 @@ struct AddSchemeWorkoutView: View {
     @State var localExercises: [Exercise] = []
     /// Shown as a sheet with its own navigation stack, which has no back button to leave it with
     var showsCancel = false
+    /// Asks before the entered exercises are thrown away by leaving the screen
+    @State private var confirmsDiscard = false
     
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) var context
@@ -32,12 +34,35 @@ struct AddSchemeWorkoutView: View {
             .buttonStyle(PrimaryButtonStyle())
             .disabled(localExercises.isEmpty || localName.trimmingCharacters(in: .whitespaces).isEmpty)
         }
+        // The system back button and its swipe leave without asking, so they're replaced while there are exercises
+        .navigationBarBackButtonHidden(!showsCancel && !localExercises.isEmpty)
         .toolbar {
             if showsCancel {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel", action: close)
+                }
+            } else if !localExercises.isEmpty {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: close) {
+                        Image(systemName: "chevron.left")
+                    }
+                    .accessibilityLabel("Back")
                 }
             }
+        }
+        .confirmationDialog("Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+            Button("Discard workout", role: .destructive) { dismiss() }
+        } message: {
+            Text("The exercises you added are not saved.")
+        }
+    }
+
+    /// Leaves the screen, after asking if exercises would be lost
+    private func close() {
+        if localExercises.isEmpty {
+            dismiss()
+        } else {
+            confirmsDiscard = true
         }
     }
 }
