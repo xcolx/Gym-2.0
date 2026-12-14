@@ -7,10 +7,11 @@ import { ListChecks, Play, Plus } from "lucide-react";
 
 import { ActionSheet } from "@/components/ui/ActionSheet";
 import { HighlightedBody } from "@/components/ui/HighlightedBody";
+import { SearchField } from "@/components/ui/SearchField";
 import { InProgressWorkoutChooser } from "@/components/workout/InProgressWorkoutChooser";
 import { useStartWorkout } from "@/components/workout/start-workout";
 import { useNow } from "@/lib/use-now";
-import { musclesWorked, schemeDetails } from "@/lib/domain/workout-setup";
+import { filterSchemesByName, musclesWorked, SCHEME_SEARCH_THRESHOLD, schemeDetails } from "@/lib/domain/workout-setup";
 import { startWorkoutFromScheme } from "@/lib/repo";
 import type { Muscle, WorkoutSchemeWithExercises } from "@/types/models";
 
@@ -19,7 +20,7 @@ const LONG_PRESS_MS = 500;
 /**
  * Port of WorkoutSchemesView.swift: the user's own workouts on the workout start screen, each opened to change it before
  * it's started, or started right away with its play button. A long press (or right click) opens its menu, to start,
- * edit or duplicate it.
+ * edit or duplicate it. With more than 10 of them a search field below the title filters them by name.
  */
 export function WorkoutSchemes({ schemes, muscles }: { schemes: WorkoutSchemeWithExercises[]; muscles: Muscle[] }) {
   const router = useRouter();
@@ -28,6 +29,9 @@ export function WorkoutSchemes({ schemes, muscles }: { schemes: WorkoutSchemeWit
   const [menuScheme, setMenuScheme] = useState<WorkoutSchemeWithExercises | null>(null);
   const now = useNow(60_000);
   const { start, chooser } = useStartWorkout();
+  const [searchText, setSearchText] = useState("");
+  const showsSearch = schemes.length > SCHEME_SEARCH_THRESHOLD;
+  const shownSchemes = showsSearch ? filterSchemesByName(schemes, searchText) : schemes;
 
   const startScheme = (scheme: WorkoutSchemeWithExercises) =>
     void start(() => startWorkoutFromScheme(scheme.id, scheme.name, scheme.exercises.map((exercise) => exercise.id)));
@@ -48,6 +52,12 @@ export function WorkoutSchemes({ schemes, muscles }: { schemes: WorkoutSchemeWit
         </Link>
       </div>
 
+      {showsSearch && (
+        <div className="card p-1.5">
+          <SearchField value={searchText} onChange={setSearchText} label="Search workouts" placeholder="Search workouts" />
+        </div>
+      )}
+
       {schemes.length === 0 ? (
         <div className="card flex flex-col items-center gap-2.5 p-6 text-center">
           <ListChecks size={34} className="text-app" aria-hidden />
@@ -57,9 +67,11 @@ export function WorkoutSchemes({ schemes, muscles }: { schemes: WorkoutSchemeWit
             Create a workout
           </Link>
         </div>
+      ) : shownSchemes.length === 0 ? (
+        <p className="card p-6 text-center text-subheadline text-secondary-label">No workouts match “{searchText}”</p>
       ) : (
         <ul className="flex flex-col gap-2.5">
-          {schemes.map((scheme) => (
+          {shownSchemes.map((scheme) => (
             <li key={scheme.id}>
               <SchemeCard
                 scheme={scheme}

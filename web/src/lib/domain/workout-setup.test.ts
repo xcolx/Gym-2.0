@@ -5,6 +5,7 @@ import { equipment, makeExercise, muscles, reference } from "@/test/fixtures";
 import {
   exerciseCountText,
   exerciseDetailsText,
+  filterSchemesByName,
   formatWorkoutMinutes,
   isAlwaysAvailable,
   moved,
@@ -76,5 +77,24 @@ describe("picking exercises", () => {
 describe("isAlwaysAvailable", () => {
   it("is only the body", () => {
     expect(equipment.filter(isAlwaysAvailable).map((item) => item.name)).toEqual(["Body"]);
+  });
+});
+
+describe("filterSchemesByName", () => {
+  const schemes = [{ name: "Push Day" }, { name: "Pull" }, { name: "Übungen Beine" }];
+
+  it("keeps all for an empty or blank search", () => {
+    expect(filterSchemesByName(schemes, "")).toEqual(schemes);
+    expect(filterSchemesByName(schemes, "  ")).toEqual(schemes);
+  });
+
+  it("matches part of the name, ignoring case and diacritics", () => {
+    expect(filterSchemesByName(schemes, "pu")).toEqual([{ name: "Push Day" }, { name: "Pull" }]);
+    expect(filterSchemesByName(schemes, " DAY ")).toEqual([{ name: "Push Day" }]);
+    expect(filterSchemesByName(schemes, "ubungen")).toEqual([{ name: "Übungen Beine" }]);
+  });
+
+  it("finds nothing when no name contains the search", () => {
+    expect(filterSchemesByName(schemes, "legs")).toEqual([]);
   });
 });

@@ -27,6 +27,21 @@ export function exerciseCountText(count: number): string {
   return count === 1 ? "1 exercise" : `${count} exercises`;
 }
 
+/** More saved workouts than this show the search field below "Your workouts" */
+export const SCHEME_SEARCH_THRESHOLD = 10;
+
+const folded = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+
+/**
+ * The saved workouts whose name contains the search text, ignoring case and diacritics (`localizedStandardContains`
+ * in WorkoutSchemesView.swift). An empty search keeps all of them.
+ */
+export function filterSchemesByName<Scheme extends { name: string }>(schemes: Scheme[], searchText: string): Scheme[] {
+  const query = folded(searchText.trim());
+  if (query.length === 0) return schemes;
+  return schemes.filter((scheme) => folded(scheme.name).includes(query));
+}
+
 /** The line below the name of a saved workout: "3 exercises · last done yesterday" */
 export function schemeDetails(exerciseCount: number, lastPerformed: Date | null, now: Date, locale: string = appLocale()): string {
   const details = [exerciseCountText(exerciseCount)];
