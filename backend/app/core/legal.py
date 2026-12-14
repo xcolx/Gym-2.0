@@ -11,4 +11,4 @@ everybody again and again until it is reached.
 from datetime import UTC, datetime
 
 TOS_UPDATED_AT = datetime(2026, 11, 17, tzinfo=UTC)
-PRIVACY_UPDATED_AT = datetime(2026, 12, 13, tzinfo=UTC)
+PRIVACY_UPDATED_AT = datetime(2026, 12, 14, tzinfo=UTC)

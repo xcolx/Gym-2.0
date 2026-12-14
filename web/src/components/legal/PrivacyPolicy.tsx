@@ -5,7 +5,7 @@ import { A, H3, LegalPage, List, Section } from "@/components/ui/LegalPage";
 // manifest of the iOS app (PrivacyInfo.xcprivacy).
 
 // Users have to accept the policy again when this changes. Change PRIVACY_UPDATED_AT in backend/app/core/legal.py with it.
-export const LAST_UPDATED = "December 13, 2026";
+export const LAST_UPDATED = "December 14, 2026";
 const CONTACT_EMAIL = "privacy@colinrueegg.com";
 const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
 
