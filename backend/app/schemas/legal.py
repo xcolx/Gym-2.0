@@ -4,12 +4,12 @@ from pydantic import BaseModel, Field
 class LegalDocumentsResponse(BaseModel):
     tos_updated_at: str = Field(
         ...,
-        description="Date and time the terms of use were last updated in ISO 8601 format.",
+        description="Date and time the terms of use were last updated in ISO 8601 format, 1970-01-01 until that time is reached.",
         examples=["2026-11-17T00:00:00+00:00"]
     )
     privacy_updated_at: str = Field(
         ...,
-        description="Date and time the privacy policy was last updated in ISO 8601 format.",
+        description="Date and time the privacy policy was last updated in ISO 8601 format, 1970-01-01 until that time is reached.",
         examples=["2026-12-11T00:00:00+00:00"]
     )
 

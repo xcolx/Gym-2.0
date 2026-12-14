@@ -187,8 +187,9 @@ see `infra/README.md`, Push notifications).
 ## Terms of use and privacy policy
 
 `user.accepted_tos` and `user.accepted_privacy` are the times a user last accepted the documents, NULL if it isn't
-recorded (accounts and app versions from before the columns). `app/core/legal.py` has the dates the documents were last
-updated, which `GET /v1/legal` returns. The apps compare them with `accepted_tos` and `accepted_privacy` of
+recorded (accounts and app versions from before the columns). `app/core/legal.py` has the times the documents were last
+updated, on the full hour after the deploy. `GET /v1/legal` returns them once they're reached, 1970-01-01 before, so
+for up to 59 minutes after a deploy nobody who accepted before is asked. The apps compare them with `accepted_tos` and `accepted_privacy` of
 `GET /v1/users/me`, and while one is older or missing they only show a screen to accept it
 (`PUT /v1/users/me/legal-acceptance`). The API itself doesn't refuse requests of users who haven't accepted, since the
 older iOS apps couldn't ask them. The signup takes the acceptance too (`accepted_tos`, `accepted_privacy`).

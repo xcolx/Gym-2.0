@@ -23,20 +23,28 @@ def signup(client, outbox, **acceptance) -> int:
     return outbox.last("verification", email).user_id
 
 
-def test_the_newest_documents_are_public(client):
+def test_the_documents_in_effect_are_public(client):
     response = client.get("/v1/legal")
 
     assert response.status_code == 200
     assert response.json() == {
-        "tos_updated_at": legal.TOS_UPDATED_AT.isoformat(),
-        "privacy_updated_at": legal.PRIVACY_UPDATED_AT.isoformat(),
+        "tos_updated_at": legal.in_effect(legal.TOS_UPDATED_AT).isoformat(),
+        "privacy_updated_at": legal.in_effect(legal.PRIVACY_UPDATED_AT).isoformat(),
     }
 
 
-def test_the_documents_are_not_from_the_future():
-    # Accepting them would be older than the update, so the apps would ask again right away
-    assert datetime.now(UTC) >= legal.TOS_UPDATED_AT
-    assert datetime.now(UTC) >= legal.PRIVACY_UPDATED_AT
+@pytest.mark.parametrize("updated_at", [legal.TOS_UPDATED_AT, legal.PRIVACY_UPDATED_AT])
+def test_the_documents_are_updated_on_the_hour(updated_at):
+    assert updated_at.tzinfo == UTC
+    assert updated_at == updated_at.replace(minute=0, second=0, microsecond=0)
+
+
+def test_an_update_takes_effect_on_its_hour():
+    updated_at = datetime(2026, 12, 14, 11, tzinfo=UTC)
+
+    assert legal.in_effect(updated_at, now=updated_at - timedelta(microseconds=1)) == legal.NOT_IN_EFFECT
+    assert legal.in_effect(updated_at, now=updated_at) == updated_at
+    assert legal.in_effect(updated_at, now=updated_at + timedelta(days=30)) == updated_at
 
 
 def test_signup_stores_the_acceptance(client, outbox):
@@ -61,8 +69,8 @@ def test_accepting_the_documents_updates_the_profile(make_user):
 
     assert response.status_code == 200
     profile = response.json()
-    assert datetime.fromisoformat(profile["accepted_tos"]) >= legal.TOS_UPDATED_AT
-    assert datetime.fromisoformat(profile["accepted_privacy"]) >= legal.PRIVACY_UPDATED_AT
+    assert datetime.fromisoformat(profile["accepted_tos"]) >= legal.in_effect(legal.TOS_UPDATED_AT)
+    assert datetime.fromisoformat(profile["accepted_privacy"]) >= legal.in_effect(legal.PRIVACY_UPDATED_AT)
     assert alice.client.get("/v1/users/me").json() == profile
     tos, privacy = stored_acceptance(alice.id)
     assert is_now(tos) and is_now(privacy)
