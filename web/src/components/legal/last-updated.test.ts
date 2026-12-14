@@ -8,7 +8,7 @@ import { LAST_UPDATED as TERMS_LAST_UPDATED } from "./TermsOfUse";
 
 const backend = readFileSync(resolve(__dirname, "../../../../backend/app/core/legal.py"), "utf8");
 
-/** The date of a constant like `TOS_UPDATED_AT = datetime(2026, 11, 17, tzinfo=UTC)`, as the documents state it */
+/** The date of a constant like `TOS_UPDATED_AT = datetime(2026, 11, 17, 11, tzinfo=UTC)`, as the documents state it */
 function backendDate(constant: string): string {
   const match = new RegExp(`^${constant} = datetime\\((\\d+), (\\d+), (\\d+)`, "m").exec(backend);
   if (!match) throw new Error(`${constant} not found in backend/app/core/legal.py`);

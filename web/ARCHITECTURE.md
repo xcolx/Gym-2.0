@@ -235,8 +235,8 @@ the 0 in the set arrays of version 1, which meant "not entered", to null. Versio
   `acceptedPrivacy` of the session's user, once the session is confirmed and whenever the page is shown again. While one
   is older or missing the AppShell renders only `LegalUpdateScreen` (and the sync) instead of the app, until the user
   accepts the documents that changed or logs out. Offline nothing is asked. To release a new version of a document,
-  change `LAST_UPDATED` in `TermsOfUse.tsx` or `PrivacyPolicy.tsx` and its date in `backend/app/core/legal.py`, a test
-  compares them.
+  change `LAST_UPDATED` in `TermsOfUse.tsx` or `PrivacyPolicy.tsx` and its time in `backend/app/core/legal.py` (the full
+  hour after the deploy), a test compares their dates.
 - Every 401 of a request (except the login) ends the session (`onUnauthorized` in the client).
 - Email verification: the "Check your email" screen keeps the password of the sign up or login and logs in by itself
   once the email is verified (`useLoginWhenVerified`: when the page is shown again and every 30 seconds, stops after
