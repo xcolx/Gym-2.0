@@ -710,7 +710,8 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   (ProgressView); `ui/AppColorSegmentedPicker.tsx` (AppColorSegmentedPicker.swift); `ui/Page.tsx`: `Page`,
   `PageHeader` (the navigation bar of every screen, large or `inline` title, `back`, `leading`/`trailing` toolbar
   items; back pops with `goBack(router, parentHref)` of `lib/navigation.ts`: history back if the previous entry is the
-  parent, otherwise the parent replaces the screen, so back never leaves the app);
+  parent, otherwise the parent replaces the screen, so back never leaves the app; `onBack` is called instead, e.g. by
+  `AddScheme` to ask before discarding the exercises);
   `ui/PrimaryButton.tsx`: `PrimaryButton` (PrimaryButtonStyle.swift: the filled main button of a screen in the app
   color, `isLoading` shows a spinner), `SecondaryButton` (the one below it), `primaryButtonClass` (e.g. for a link).
 - The `card` utility of globals.css is `.cardBackground()` (CardBackground.swift): the rounded card on `bg-grouped`.
