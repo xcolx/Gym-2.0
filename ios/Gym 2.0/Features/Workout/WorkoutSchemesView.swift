@@ -31,6 +31,18 @@ struct WorkoutSchemesView: View {
     /// Counts the started workouts, the trigger of the haptic
     @State private var startedWorkouts = 0
 
+    /// Filters the workouts by name, offered once there are more than `searchThreshold` of them
+    @State private var searchText = ""
+    private let searchThreshold = 10
+
+    private var showsSearch: Bool { workoutSchemes.count > searchThreshold }
+
+    private var filteredSchemes: [WorkoutScheme] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard showsSearch, !query.isEmpty else { return workoutSchemes }
+        return workoutSchemes.filter { $0.name.localizedStandardContains(query) }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
@@ -49,6 +61,10 @@ struct WorkoutSchemesView: View {
                 .padding(.leading, 8)
             }
             .padding(.horizontal, 4)
+
+            if showsSearch {
+                searchField
+            }
 
             if workoutSchemes.isEmpty {
                 VStack(spacing: 10) {
@@ -70,9 +86,17 @@ struct WorkoutSchemesView: View {
                 .padding(24)
                 .frame(maxWidth: .infinity)
                 .cardBackground()
+            } else if filteredSchemes.isEmpty {
+                Text("No workouts match \u{201C}\(searchText)\u{201D}")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(24)
+                    .frame(maxWidth: .infinity)
+                    .cardBackground()
             } else {
                 VStack(spacing: 10) {
-                    ForEach(workoutSchemes, id: \.persistentModelID) { scheme in
+                    ForEach(filteredSchemes, id: \.persistentModelID) { scheme in
                         schemeCard(scheme)
                     }
                 }
@@ -92,6 +116,30 @@ struct WorkoutSchemesView: View {
         .inProgressWorkoutChooser(isPresented: $showsWorkoutInProgress, title: "A workout is already in progress", message: "Finish or cancel it before you start a new one.") { workout in
             navigationStackPath = [.workout(workout)]
         }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField("Search workouts", text: $searchText)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .cardBackground()
     }
 
     private func schemeCard(_ scheme: WorkoutScheme) -> some View {
