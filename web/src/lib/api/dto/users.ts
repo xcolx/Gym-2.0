@@ -33,6 +33,7 @@ export interface UserDTO {
   notifyFriendRequests?: boolean | null;
   notifyMessages?: boolean | null;
   notifyFriendWorkouts?: boolean | null;
+  notifyWorkoutReminders?: boolean | null;
   shareWorkouts?: boolean | null;
   /** ISO 639-1 code, e.g. "en". */
   language: string | null;
@@ -93,6 +94,8 @@ export interface ProfileUpdate {
   notifyMessages?: boolean;
   /** A friend is working out. Never sent as null. */
   notifyFriendWorkouts?: boolean;
+  /** The reminder to end a workout without a change for 20 minutes. Never sent as null. */
+  notifyWorkoutReminders?: boolean;
   /** The friends are told when the user works out. Never sent as null. */
   shareWorkouts?: boolean;
   /** ISO 639-1 code, e.g. "en". */

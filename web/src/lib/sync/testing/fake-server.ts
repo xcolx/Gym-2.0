@@ -71,6 +71,7 @@ export class FakeServer {
     notifyFriendRequests: true,
     notifyMessages: true,
     notifyFriendWorkouts: true,
+    notifyWorkoutReminders: true,
     shareWorkouts: true,
     language: "en",
     createdAt: "2026-10-01T10:00:00+00:00",
@@ -376,6 +377,7 @@ export class FakeServer {
           date: workout.date,
           duration: workout.duration,
           inProgress: workout.inProgress,
+          lastChange: workout.lastChange ?? null,
           exercises: workout.exercises.map((draft) => this.workoutExerciseFrom(draft)),
         };
         this.workouts.set(dto.id, dto);

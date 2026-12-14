@@ -28,7 +28,7 @@ struct SchemaTests {
     @Test func theMigrationPlanEndsWithTheCurrentSchema() {
         #expect(MyMigrationPlan.schemas.last.map(ObjectIdentifier.init) == ObjectIdentifier(CurrentVersionOfSchema.self))
         #expect(MyMigrationPlan.schemas.count == MyMigrationPlan.stages.count + 1)
-        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(6, 0, 0))
+        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(7, 0, 0))
         #expect(CurrentVersionOfSchema.models.count == 13)
     }
 }
@@ -108,6 +108,37 @@ extension GlobalStateTests {
             let exercise = try #require(try reopened.mainContext.fetchAll(Exercise.self).first)
             #expect(exercise.like == false)
             #expect(exercise.likePending)
+        }
+
+        @Test func migratesAV6StoreToV7AndKeepsTheWorkoutsWithoutALastChange() throws {
+            defer { cleanUp() }
+            try create(VersionedSchemaV6.self) { context in
+                let workout = VersionedSchemaV6.Workout(name: "Legs")
+                workout.notes = "Heavy"
+                context.insert(workout)
+                let user = VersionedSchemaV6.User(serverId: 1, username: "colin", profileImageUrl: "", profileIconUrl: "")
+                user.isCurrentUser = true
+                user.notifyFriendWorkouts = false
+                context.insert(user)
+            }
+
+            let container = try openCurrent()
+            let context = container.mainContext
+            let user = try #require(try context.fetchAll(User.self).first)
+            #expect(user.notifyFriendWorkouts == false)
+            // added in V7, the first sync loads it (shown as on until then)
+            #expect(user.notifyWorkoutReminders == nil)
+            let workout = try #require(try context.fetchAll(Workout.self).first)
+            #expect(workout.name == "Legs")
+            #expect(workout.notes == "Heavy")
+            #expect(workout.inProgress)
+            // added in V7
+            #expect(workout.lastChange == nil)
+
+            let lastChange = Date(timeIntervalSince1970: 1_800_000_000)
+            workout.lastChange = lastChange
+            try context.save()
+            #expect(try context.fetchAll(Workout.self).first?.lastChange == lastChange)
         }
 
         @Test func migratesAV5StoreToV6AndAddsThePlateSetsAndNotificationPreferences() throws {

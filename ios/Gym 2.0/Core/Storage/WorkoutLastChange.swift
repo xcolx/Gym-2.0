@@ -7,59 +7,36 @@
 
 import Foundation
 
-/// The time of the last change of a workout in progress on this device, by client UUID. When the workout is ended long
-/// after it, the user is asked whether it ended then instead of now (`Workout.suggestedEnd`), e.g. after forgetting to
-/// end it. Only stored in the UserDefaults, never synced: on another device the workout has no last change and ends now.
+/// The user's last change of a workout in progress is `Workout.lastChange`, synced with the server like the other
+/// fields. The server reminds the user with a push notification to end a workout that wasn't changed for 20 minutes,
+/// and when the workout is ended long after the last change, the user is asked whether it ended then instead of now
+/// (`Workout.suggestedEnd`), e.g. after forgetting to end it.
 enum WorkoutLastChange {
-    private static let key = "workoutLastChange"
-
     /// Ending the workout more than this after the last change asks whether it ended then
     static let questionAfter: TimeInterval = 5 * 60
 
-    private static var all: [UUID: Date] {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return [:] }
-        return (try? JSONDecoder().decode([UUID: Date].self, from: data)) ?? [:]
-    }
+    /// The last changes were kept in the UserDefaults up to 4.3.0, only on the device. Removed with the logout.
+    private static let legacyKey = "workoutLastChange"
 
-    static func record(_ clientUUID: UUID, at date: Date = .now) {
-        var lastChanges = all
-        lastChanges[clientUUID] = date
-        save(lastChanges)
-    }
-
-    static func lastChange(of clientUUID: UUID) -> Date? {
-        all[clientUUID]
-    }
-
-    /// When the workout is ended, cancelled or continued
-    static func remove(_ clientUUID: UUID) {
-        var lastChanges = all
-        guard lastChanges.removeValue(forKey: clientUUID) != nil else { return }
-        save(lastChanges)
-    }
-
-    static func removeAll() {
-        UserDefaults.standard.removeObject(forKey: key)
-    }
-
-    private static func save(_ lastChanges: [UUID: Date]) {
-        UserDefaults.standard.set(try? JSONEncoder().encode(lastChanges), forKey: key)
+    static func removeLegacyStore() {
+        UserDefaults.standard.removeObject(forKey: legacyKey)
     }
 }
 
 extension Workout {
 
-    /// Called by the changes of the user, records the last change while the workout is in progress (past workouts have none)
-    func noteChange() {
-        if inProgress {
-            WorkoutLastChange.record(clientUUID)
-        }
+    /// Called by the changes of the user, records the last change while the workout is in progress (past workouts keep
+    /// the one they had), which the next sync sends to the server
+    func noteChange(at date: Date = .now) {
+        guard inProgress else { return }
+        lastChange = date
+        markChanged(includingExercises: false)
     }
 
-    /// The end to suggest instead of now: the last change on this device, if it was after the start and more than
-    /// `WorkoutLastChange.questionAfter` ago. Nil without a last change, e.g. on another device.
+    /// The end to suggest instead of now: the last change, if it was after the start and more than
+    /// `WorkoutLastChange.questionAfter` ago. Nil without a last change.
     func suggestedEnd(now: Date = .now) -> Date? {
-        guard let lastChange = WorkoutLastChange.lastChange(of: clientUUID), lastChange > date else { return nil }
+        guard let lastChange, lastChange > date else { return nil }
         return now.timeIntervalSince(lastChange) > WorkoutLastChange.questionAfter ? lastChange : nil
     }
 }

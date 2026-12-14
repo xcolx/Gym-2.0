@@ -442,7 +442,7 @@ final class SyncService {
         try context.fetchAll(User.self).forEach(context.delete)
         PendingDeletions.removeAll()
         PendingSchemePerformances.removeAll()
-        WorkoutLastChange.removeAll()
+        WorkoutLastChange.removeLegacyStore()
         WorkoutSchemeOrigin.removeAll()
         MutedChats.removeAll()
         SyncTime.removeAll()

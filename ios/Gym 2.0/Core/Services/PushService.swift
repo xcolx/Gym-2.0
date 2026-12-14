@@ -27,7 +27,7 @@ extension Logger {
 /// - In the foreground, the notifications of the open chat aren't shown, the others are. Every notification syncs the
 ///   chats, so the list shows the new message right away.
 /// - A tapped notification opens its chat or the friends (`openedRoute`, opened by MainView and ChatsView), that a
-///   friend is working out opens Home (MainView).
+///   friend is working out opens Home and the reminder to end a workout opens the workout in progress (MainView).
 /// - The badge of the app icon is the number of unread messages. The backend sends it with every notification, the
 ///   app sets it whenever it changes locally (AppBadge).
 @MainActor
@@ -39,8 +39,18 @@ final class PushService: NSObject {
         case chat(id: Int)
         case friends
         case home
+        /// The workout in progress the server reminded the user to end, by its server id
+        case workout(id: Int)
 
-        /// From the `kind`, `chat_id` and `user_id` the backend adds to every notification
+        /// Opened by the chat tab (ChatsView), the others by MainView
+        var isChatRoute: Bool {
+            switch self {
+            case .chat, .friends: true
+            case .home, .workout: false
+            }
+        }
+
+        /// From the `kind`, `chat_id`, `user_id` and `workout_id` the backend adds to the notifications
         init?(userInfo: [AnyHashable: Any]) {
             switch userInfo["kind"] as? String {
             case "message", "group_added":
@@ -50,6 +60,9 @@ final class PushService: NSObject {
                 self = .friends
             case "friend_workout":
                 self = .home
+            case "workout_reminder":
+                guard let id = userInfo["workout_id"] as? Int else { return nil }
+                self = .workout(id: id)
             default:
                 return nil
             }

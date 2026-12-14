@@ -16,6 +16,13 @@ MAX_EXERCISES = 100             # Per workout
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=25)]
 
 MAX_NOTES_LENGTH = 1000         # CHECK of workout.notes
+
+LAST_CHANGE_DESCRIPTION = (
+    "Time of the user's last change while the workout is in progress, including a timezone. The push notification that"
+    " reminds the user to end the workout is sent 20 minutes after it, and ending the workout long after it, the apps"
+    " ask whether it ended then. A time in the future counts as now. Without it, a change of a workout in progress"
+    " takes the time of the request, and a new workout has none (its start counts)."
+)
 Notes = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_NOTES_LENGTH)]
 
 
@@ -120,6 +127,11 @@ class CreateWorkoutRequest(BaseModel):
         default=None,
         description=f"Free text about the workout, at most {MAX_NOTES_LENGTH} characters. Leading and trailing whitespace is removed, empty notes are stored as null.",
         examples=["Trained with my friends at summer camp"]
+    )
+    last_change: AwareDatetime | None = Field(
+        default=None,
+        description=LAST_CHANGE_DESCRIPTION,
+        examples=["2024-06-01T19:05:00Z"]
     )
     exercises: list[WorkoutExerciseRequest] = Field(
         ...,
@@ -258,6 +270,11 @@ class UpdateWorkoutRequest(BaseModel):
         description=f"Free text about the workout, at most {MAX_NOTES_LENGTH} characters. Null or an empty text removes the notes.",
         examples=["Trained with my friends at summer camp"]
     )
+    last_change: AwareDatetime | None = Field(
+        default=None,
+        description=LAST_CHANGE_DESCRIPTION + " Null removes it.",
+        examples=["2024-06-01T19:05:00Z"]
+    )
 
     exercise_changes: list[WorkoutExerciseChange] = Field(
         default=[],
@@ -337,6 +354,11 @@ class WorkoutResponse(BaseModel):
         default=None,
         description="Free text about the workout, null if it has none",
         examples=["Trained with my friends at summer camp"]
+    )
+    last_change: str | None = Field(
+        default=None,
+        description="Time of the user's last change while the workout was in progress in ISO 8601 format (UTC), null if it has none. Ending the workout long after it, the apps ask whether it ended then.",
+        examples=["2024-06-01T19:05:00+00:00"]
     )
     exercises: list[WorkoutExerciseResponse] = Field(
         ...,

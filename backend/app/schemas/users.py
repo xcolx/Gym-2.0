@@ -70,6 +70,12 @@ class UpdateUserRequest(BaseModel):
         "started a workout that day. true for new users.",
         examples=[True]
     )
+    notify_workout_reminders: bool | None = Field(
+        None,
+        description="Whether the user gets a push notification asking whether the user forgot to end a workout that "
+        "wasn't changed for 20 minutes. true for new users.",
+        examples=[True]
+    )
     share_workouts: bool | None = Field(
         None,
         description="Whether the user's friends are notified when the user is working out. true for new users.",
@@ -256,6 +262,11 @@ class UserResponse(BaseModel):
     notify_friend_workouts: bool | None = Field( # only if requested user is current user
         None,
         description="Whether the user gets a push notification when a friend is working out.",
+        examples=[True]
+    )
+    notify_workout_reminders: bool | None = Field( # only if requested user is current user
+        None,
+        description="Whether the user gets a push notification asking whether the user forgot to end a workout.",
         examples=[True]
     )
     share_workouts: bool | None = Field( # only if requested user is current user

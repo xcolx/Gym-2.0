@@ -173,6 +173,7 @@ export interface UserSettingsValues {
   notifyFriendRequests: boolean;
   notifyMessages: boolean;
   notifyFriendWorkouts: boolean;
+  notifyWorkoutReminders: boolean;
   /** Whether the friends are told when the user works out, on until turned off */
   shareWorkouts: boolean;
   /** False until the first sync loaded the current user. The settings can't be changed before. */
@@ -193,6 +194,7 @@ export function useUserSettings(): UserSettingsValues | undefined {
       notifyFriendRequests: user?.notifyFriendRequests ?? true,
       notifyMessages: user?.notifyMessages ?? true,
       notifyFriendWorkouts: user?.notifyFriendWorkouts ?? true,
+      notifyWorkoutReminders: user?.notifyWorkoutReminders ?? true,
       shareWorkouts: user?.shareWorkouts ?? true,
       isAvailable: user !== null,
     };

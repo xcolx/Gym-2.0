@@ -51,6 +51,11 @@ import Testing
         #expect(PushService.Route(userInfo: ["kind": "friend_workout", "user_id": 2]) == .home)
     }
 
+    @Test func theReminderToEndAWorkoutOpensIt() {
+        #expect(PushService.Route(userInfo: ["kind": "workout_reminder", "workout_id": 7]) == .workout(id: 7))
+        #expect(PushService.Route(userInfo: ["kind": "workout_reminder"]) == nil)
+    }
+
     @Test func unknownNotificationsOpenNothing() {
         #expect(PushService.Route(userInfo: ["kind": "something new", "chat_id": 4]) == nil)
         #expect(PushService.Route(userInfo: ["kind": "message"]) == nil)

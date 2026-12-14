@@ -39,10 +39,11 @@ final class UserSettings {
     /// it with `PlateSet.current(in:selected:)`.
     private(set) var plateSetSelection: PersistentIdentifier?
     /// Which push notifications the user gets: friend requests and their acceptance, chat messages and being added to a
-    /// group, and friends who are working out. On until the user turns them off.
+    /// group, friends who are working out and the reminder to end a workout. On until the user turns them off.
     private(set) var notifyFriendRequests = true
     private(set) var notifyMessages = true
     private(set) var notifyFriendWorkouts = true
+    private(set) var notifyWorkoutReminders = true
     /// Whether the friends are told when the user works out (a privacy setting). On until the user turns it off.
     private(set) var shareWorkouts = true
     /// False until the first sync loaded the current user. The settings can't be changed before.
@@ -118,6 +119,10 @@ final class UserSettings {
         update { $0.notifyFriendWorkouts = isOn }
     }
 
+    func setNotifyWorkoutReminders(_ isOn: Bool) {
+        update { $0.notifyWorkoutReminders = isOn }
+    }
+
     func setShareWorkouts(_ isOn: Bool) {
         update { $0.shareWorkouts = isOn }
     }
@@ -150,6 +155,7 @@ final class UserSettings {
         assign(\.notifyFriendRequests, user?.notifyFriendRequests ?? true)
         assign(\.notifyMessages, user?.notifyMessages ?? true)
         assign(\.notifyFriendWorkouts, user?.notifyFriendWorkouts ?? true)
+        assign(\.notifyWorkoutReminders, user?.notifyWorkoutReminders ?? true)
         assign(\.shareWorkouts, user?.shareWorkouts ?? true)
         assign(\.schemeColor, user?.schemeColor.flatMap { Color(hex: $0) == nil ? nil : $0 } ?? Self.defaultColorHex)
     }

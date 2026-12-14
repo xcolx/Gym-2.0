@@ -136,8 +136,8 @@ export function musclesTrained(
 const WORKOUT_END_QUESTION_AFTER_MS = 5 * 60_000;
 
 /**
- * The end to suggest instead of now (`Workout.suggestedEnd`): the last change on this device, if it was after the
- * start and more than WORKOUT_END_QUESTION_AFTER_MS ago. Null without a last change, e.g. on another device.
+ * The end to suggest instead of now (`Workout.suggestedEnd`): the last change (`Workout.lastChange`), if it was after
+ * the start and more than WORKOUT_END_QUESTION_AFTER_MS ago. Null without a last change.
  */
 export function suggestedWorkoutEnd(workout: Pick<Workout, "date">, lastChange: Date | null, now: Date = new Date()): Date | null {
   if (!lastChange || lastChange.getTime() <= workout.date.getTime()) return null;

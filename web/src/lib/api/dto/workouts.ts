@@ -20,6 +20,8 @@ export interface WorkoutDTO {
   inProgress: boolean;
   /** Free text about the workout, null if it has none. Missing in the responses of servers before notes. */
   notes?: string | null;
+  /** The user's last change while it was in progress, null if it has none. Missing from servers before it. */
+  lastChange?: ISODateString | null;
   /** Ordered by index. */
   exercises: WorkoutExerciseDTO[];
 }
@@ -79,6 +81,8 @@ export interface NewWorkout {
   inProgress: boolean;
   /** At most 1000 unicode scalars, null or missing for none. */
   notes?: string | null;
+  /** The user's last change while it is in progress. Without it the server reminds the user 20 minutes after the start. */
+  lastChange?: ISODateString;
   /** Their indexes must be exactly 0..<count. */
   exercises: WorkoutExerciseDraft[];
 }
@@ -110,6 +114,11 @@ export interface WorkoutUpdate {
   inProgress?: boolean;
   /** At most 1000 unicode scalars. An empty text removes the notes, undefined leaves them unchanged. */
   notes?: string;
+  /**
+   * The user's last change while it is in progress, undefined leaves it unchanged (the server then takes the time of the
+   * request for a change of a workout in progress).
+   */
+  lastChange?: ISODateString;
   /** At most 2 * MAX_EXERCISES. */
   exerciseChanges?: WorkoutExerciseChange[];
 }

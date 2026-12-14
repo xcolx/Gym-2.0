@@ -113,6 +113,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 "friend_requests": preferences.friend_requests if preferences else True,
                 "chat_messages": preferences.messages if preferences else True,
                 "friend_workouts": preferences.friend_workouts if preferences else True,
+                "workout_reminders": preferences.workout_reminders if preferences else True,
             },
             "privacy_preferences": {
                 "share_workouts_with_friends": privacy.share_workouts if privacy else True,
@@ -277,6 +278,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 "duration": workout.duration,
                 "in_progress": workout.in_progress,
                 "notes": workout.notes,
+                "last_change": _iso(workout.last_change),
                 "created_at": _iso(workout.created_at),
                 "updated_at": _iso(workout.updated_at),
                 "deleted_at": _iso(workout.deleted_at),

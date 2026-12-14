@@ -71,6 +71,13 @@ describe("push", () => {
     expect(shown.map((notification) => notification.options.data.url)).toEqual(["/home"]);
   });
 
+  it("opens the workout of the reminder to end it", async () => {
+    await push({ kind: "workout_reminder", title: "Did you forget to end your workout?", body: "Tap to end it.", thread: "workout-7", workout_id: 7 });
+
+    expect(shown.map((notification) => notification.options.data.url)).toEqual(["/workout?reminded=7"]);
+    expect(shown[0].options.tag).toBe("workout-7");
+  });
+
   it("opens the friends for friend requests and the chats for anything else", async () => {
     await push({ kind: "friend_request", title: "New friend request", body: "anna wants to be your friend.", thread: "friends", user_id: 2 });
     await push({ kind: "something new" });

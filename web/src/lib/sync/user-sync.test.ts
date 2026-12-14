@@ -213,6 +213,7 @@ describe("pushSettings", () => {
       notifyFriendRequests: true,
       notifyMessages: true,
       notifyFriendWorkouts: true,
+      notifyWorkoutReminders: true,
       shareWorkouts: true,
     });
     expect((await db.users.get(USER_ID))?.syncState).toBe("synced");

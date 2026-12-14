@@ -120,7 +120,6 @@ struct WhilstWorkoutView: View {
                 // finished on another device while it was open here, ending it here clears the path as well
                 .onChange(of: workout.inProgress) {
                     if !workout.inProgress {
-                        WorkoutLastChange.remove(workout.clientUUID)
                         WorkoutSchemeOrigin.remove(workout.clientUUID)
                         navigationStackPath = []
                     }
@@ -168,7 +167,6 @@ struct WhilstWorkoutView: View {
     }
     
     func cancelWorkout() {
-        WorkoutLastChange.remove(workout.clientUUID)
         WorkoutSchemeOrigin.remove(workout.clientUUID)
         do {
             try WorkoutRepository(context: context).delete(workout)

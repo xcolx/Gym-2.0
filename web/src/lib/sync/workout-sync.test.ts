@@ -34,15 +34,24 @@ describe("workouts", () => {
     expect(dto.exercises).toHaveLength(1);
     expect(local.workoutExercises[0]).toMatchObject({ serverId: dto.exercises[0].id, syncState: "synced" });
 
+    expect(dto.lastChange).toBeNull();
+
     await setSetValue(local.workoutExercises[0].id, "reps", 0, 8);
+    const lastChange = (await db.workouts.get(workout.id))!.lastChange!;
+    expect(Date.now() - lastChange.getTime()).toBeLessThan(5000);
     await service.sync();
-    // one request with only the changed exercise, the workout itself is unchanged
+    // one request with the changed exercise and the workout with its last change
     expect(server.api.workouts.update).toHaveBeenCalledTimes(1);
     expect(vi.mocked(server.api.workouts.update).mock.calls[0]).toEqual([
       local.serverId,
-      { exerciseChanges: [expect.objectContaining({ op: "update", id: dto.exercises[0].id, index: 0, reps: [8] })] },
+      expect.objectContaining({
+        inProgress: true,
+        lastChange: lastChange.toISOString(),
+        exerciseChanges: [expect.objectContaining({ op: "update", id: dto.exercises[0].id, index: 0, reps: [8] })],
+      }),
     ]);
     expect(server.workouts.get(local.serverId!)!.exercises[0].reps).toEqual([8]);
+    expect(server.workouts.get(local.serverId!)!.lastChange).toBe(lastChange.toISOString());
 
     await finishWorkout(workout.id);
     await service.sync();

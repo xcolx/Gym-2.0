@@ -147,6 +147,22 @@ describe("workouts", () => {
     expect(newWorkoutRequest({ ...workout, notes: " Camp " }, [], new Map())!.notes).toBe("Camp");
   });
 
+  it("sends the last change once there is one and takes the one of the server", () => {
+    const lastChange = new Date("2026-10-15T09:12:30.250Z");
+    expect(workoutUpdateRequest(workout)).not.toHaveProperty("lastChange");
+    expect(newWorkoutRequest(workout, [], new Map())).not.toHaveProperty("lastChange");
+    expect(workoutUpdateRequest({ ...workout, lastChange }).lastChange).toBe("2026-10-15T09:12:30.250Z");
+    expect(newWorkoutRequest({ ...workout, lastChange }, [], new Map())!.lastChange).toBe("2026-10-15T09:12:30.250Z");
+
+    const dto: WorkoutDTO = { id: 1, clientUuid: null, name: "Legs", date: "2026-10-15T08:00:00+00:00", duration: 30, inProgress: true, exercises: [] };
+    const applied = (serverLastChange: string | null | undefined) =>
+      applyWorkoutDTO({ ...dto, lastChange: serverLastChange }, { ...workout, lastChange }, [], new Map()).workout.lastChange;
+    expect(applied("2026-10-15T09:12:30.25+00:00")).toEqual(lastChange);
+    expect(applied(null)).toBeNull();
+    // servers before it
+    expect(applied(undefined)).toBeNull();
+  });
+
   it("takes the notes of the server but keeps local ones that only differ by whitespace", () => {
     const dto: WorkoutDTO = { id: 1, clientUuid: null, name: "Legs", date: "2026-10-15T08:00:00+00:00", duration: 30, inProgress: true, notes: "Felt good", exercises: [] };
     const notesAfter = (local: string | null | undefined, notes?: string | null) =>
@@ -259,6 +275,13 @@ describe("users and chats", () => {
     const overwritten = userFromDTO(dto, existing, true);
     expect(overwritten).toMatchObject({ bodyweight: 80, syncState: "synced" });
     expect(profileUpdate(overwritten)).toEqual({ bodyweight: 80, schemeColor: "#00FF00", weightUnit: 1, distanceUnit: 0, trainingCycleDays: 5 });
+  });
+
+  it("sends the workout reminder preference once the server sent it", () => {
+    const user = userFromDTO({ ...dto, notifyWorkoutReminders: false });
+    expect(user.notifyWorkoutReminders).toBe(false);
+    expect(profileUpdate(user)).toMatchObject({ notifyWorkoutReminders: false });
+    expect(profileUpdate({ ...user, notifyWorkoutReminders: null })).not.toHaveProperty("notifyWorkoutReminders");
   });
 
   it("keeps the local input of a chat and only returns changed members", () => {

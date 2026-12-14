@@ -35,6 +35,7 @@ struct UserDTO: Decodable, Identifiable, Equatable {
     let notifyFriendRequests: Bool?
     let notifyMessages: Bool?
     let notifyFriendWorkouts: Bool?
+    var notifyWorkoutReminders: Bool? = nil
     let shareWorkouts: Bool?
     /// ISO 639-1 code, e.g. "en".
     let language: String?
@@ -100,6 +101,8 @@ struct ProfileUpdate: Encodable, Equatable {
     var notifyMessages: Bool?
     /// A friend is working out
     var notifyFriendWorkouts: Bool?
+    /// The reminder to end a workout without a change for 20 minutes
+    var notifyWorkoutReminders: Bool?
     /// The friends are told when the user works out
     var shareWorkouts: Bool?
 }

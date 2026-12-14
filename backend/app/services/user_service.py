@@ -43,6 +43,7 @@ NOTIFICATION_PREFERENCE_FIELDS = {
     "notify_friend_requests": "friend_requests",
     "notify_messages": "messages",
     "notify_friend_workouts": "friend_workouts",
+    "notify_workout_reminders": "workout_reminders",
 }
 PRIVACY_PREFERENCE_FIELDS = {
     "share_workouts": "share_workouts",
@@ -284,6 +285,7 @@ def get_user_profile(db: Session, current_user: User, target_id: int) -> UserRes
             notify_friend_requests=preferences.friend_requests if preferences else True,
             notify_messages=preferences.messages if preferences else True,
             notify_friend_workouts=preferences.friend_workouts if preferences else True,
+            notify_workout_reminders=preferences.workout_reminders if preferences else True,
             share_workouts=privacy.share_workouts if privacy else True,
             language=target_user.language,
             created_at=to_iso(target_user.created_at),

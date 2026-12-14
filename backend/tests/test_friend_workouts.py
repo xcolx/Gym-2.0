@@ -313,6 +313,7 @@ def test_preferences_are_on_by_default(make_user):
     assert body["notify_friend_requests"] is True
     assert body["notify_messages"] is True
     assert body["notify_friend_workouts"] is True
+    assert body["notify_workout_reminders"] is True
     assert body["share_workouts"] is True
 
 
@@ -410,7 +411,7 @@ def test_takeout_contains_the_preferences_timezone_and_notices(friends):
 
     assert takeout["account"]["timezone"] == "Europe/Zurich"
     assert takeout["account"]["notification_preferences"] == {
-        "friend_requests": True, "chat_messages": False, "friend_workouts": True
+        "friend_requests": True, "chat_messages": False, "friend_workouts": True, "workout_reminders": True
     }
     assert takeout["account"]["privacy_preferences"] == {"share_workouts_with_friends": True}
     sent = takeout["friend_workout_notifications"]

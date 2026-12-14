@@ -20,7 +20,9 @@ import type { Workout } from "@/types/models";
 
 /**
  * Port of WorkoutView.swift and the workout part of MainView.swift: shows the workout in progress again if it was
- * open, otherwise opens the only workout in progress or asks which one to continue, and then the setup.
+ * open, otherwise opens the only workout in progress or asks which one to continue, and then the setup. A tapped
+ * reminder to end a workout (`?reminded=<server id>`, see scripts/sw/worker.js) opens that workout if it is in progress
+ * here, otherwise the workout in progress as usual.
  */
 export default function WorkoutPage() {
   const router = useRouter();
@@ -38,6 +40,19 @@ export default function WorkoutPage() {
   useEffect(() => {
     if (!inProgress || evaluated.current) return;
     evaluated.current = true;
+
+    // Read here instead of with useSearchParams, which would need a Suspense boundary for the static export
+    const reminded = Number(new URLSearchParams(window.location.search).get("reminded"));
+    if (reminded) {
+      window.history.replaceState(null, "", "/workout");
+      const workout = inProgress.find((candidate) => candidate.serverId === reminded);
+      if (workout) {
+        setShownWorkout(workout.id);
+        router.replace(activeWorkoutRoute(workout.id));
+        return;
+      }
+      setOpenedSinceTabEntered(false);
+    }
 
     // the workout the tab showed before, as long as it is in progress (the navigation path on iOS)
     const shown = getShownWorkout();

@@ -67,6 +67,18 @@ struct MainView: View {
         }
     }
 
+    // The workout of a tapped reminder to end it. If it isn't in progress here (anymore, or not synced yet), the workout
+    // tab opens as usual.
+    private func openRemindedWorkout(serverId: Int) {
+        if let workout = workouts.first(where: { $0.serverId == serverId }) {
+            workoutNavigationStackPath = [.workout(workout)]
+        } else if tabSelection == "Workout" && !isShowingWorkout {
+            // Selecting the tab again wouldn't open it, see onChange(of: tabSelection)
+            openWorkoutInProgress()
+        }
+        tabSelection = "Workout"
+    }
+
     var body: some View {
         TabView(selection: $tabSelection){
             
@@ -144,12 +156,16 @@ struct MainView: View {
                 tabSelection = "Chats"
             }
         }
-        // and the chat or the friends of a tapped notification. That a friend is working out opens Home.
+        // and the chat or the friends of a tapped notification. That a friend is working out opens Home, the reminder to
+        // end a workout opens it.
         .onChange(of: pushService.openedRoute, initial: true) { _, route in
             switch route {
             case .home:
                 pushService.openedRoute = nil
                 tabSelection = "Home"
+            case .workout(let id):
+                pushService.openedRoute = nil
+                openRemindedWorkout(serverId: id)
             case .chat, .friends:
                 tabSelection = "Chats"
             case nil:

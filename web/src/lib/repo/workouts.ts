@@ -1,6 +1,6 @@
 // Every change of a workout, also while it is in progress, marks the changed rows (syncState), so the sync pushes
 // them and the workout can be continued on another device. The changes of a workout in progress also record its last
-// change on this device (lib/workout-last-change.ts).
+// change (`Workout.lastChange`), which is synced as well.
 
 import { celebrationBadges } from "@/lib/domain/celebration";
 import { exerciseUsesBodyweight } from "@/lib/domain/exercise";
@@ -17,7 +17,6 @@ import {
 } from "@/lib/domain/workout-exercise";
 import { addPendingDeletion, requireDb, type GymDB } from "@/lib/db";
 import { newUUID } from "@/lib/uuid";
-import { clearWorkoutLastChange, recordWorkoutChange } from "@/lib/workout-last-change";
 import { clearWorkoutSchemeOrigin, recordWorkoutSchemeOrigin, workoutSchemeOrigin } from "@/lib/workout-scheme-origin";
 import type {
   Equipment,
@@ -77,10 +76,14 @@ function workoutExercisesOf(db: GymDB, workoutId: LocalId): Promise<WorkoutExerc
   return db.workoutExercises.where("workoutId").equals(workoutId).toArray();
 }
 
-/** Records the change as last change of the workout if it is in progress, past workouts have none */
+/**
+ * Records the change as last change of the workout if it is in progress (past workouts keep the one they had), which
+ * the next sync sends to the server (`Workout.noteChange`)
+ */
 async function noteChangeIn(db: GymDB, workoutId: LocalId): Promise<void> {
   const workout = await db.workouts.get(workoutId);
-  if (workout?.inProgress) recordWorkoutChange(workoutId);
+  if (!workout?.inProgress) return;
+  await db.workouts.put({ ...workout, lastChange: new Date(), syncState: changedState(workout.syncState) });
 }
 
 const workoutTables = (db: GymDB) => [db.workouts, db.workoutExercises, db.exercises, db.equipment, db.users];
@@ -223,7 +226,6 @@ export async function finishWorkout(id: LocalId, end: Date = new Date()): Promis
       return { duration: plan.duration, deleted: false };
     },
   );
-  clearWorkoutLastChange(id);
   clearWorkoutSchemeOrigin(id);
   return result;
 }
@@ -272,7 +274,6 @@ export async function deleteWorkout(id: LocalId): Promise<void> {
     (db) => [db.workouts, db.workoutExercises, db.pendingDeletions],
     async (db) => deleteWorkoutIn(db, await getOrThrow(db.workouts, id, "workout")),
   );
-  clearWorkoutLastChange(id);
   clearWorkoutSchemeOrigin(id);
 }
 
@@ -288,8 +289,6 @@ async function deleteWorkoutIn(db: GymDB, workout: Workout): Promise<void> {
  * the time already trained counts. Returns false (and changes nothing) if another workout is in progress.
  */
 export async function continueWorkout(id: LocalId): Promise<boolean> {
-  // e.g. left from a time it was in progress before and ended on another device
-  clearWorkoutLastChange(id);
   return write(
     (db) => [db.workouts],
     async (db) => {
@@ -300,6 +299,8 @@ export async function continueWorkout(id: LocalId): Promise<boolean> {
         ...workout,
         inProgress: true,
         date: new Date(Date.now() - workout.duration * 60_000),
+        // Continuing is a change: the reminder to end it and the question when it ends count from now
+        lastChange: new Date(),
         syncState: changedState(workout.syncState),
       });
       return true;

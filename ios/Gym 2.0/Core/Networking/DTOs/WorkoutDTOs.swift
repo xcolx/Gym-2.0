@@ -26,6 +26,8 @@ struct WorkoutDTO: Decodable, Identifiable, Equatable {
     let inProgress: Bool
     /// Free text about the workout, nil if it has none.
     var notes: String? = nil
+    /// The user's last change while it was in progress, nil if it has none.
+    var lastChange: Date? = nil
     /// Ordered by index.
     let exercises: [WorkoutExerciseDTO]
 }
@@ -98,6 +100,8 @@ struct NewWorkout: Encodable, Equatable {
     var inProgress: Bool
     /// At most 1000 characters (Unicode scalars), nil for none.
     var notes: String? = nil
+    /// The user's last change while it is in progress. Without it the server reminds the user 20 minutes after the start.
+    var lastChange: Date? = nil
     /// Their indexes must be exactly 0..<count.
     var exercises: [WorkoutExerciseDraft]
 }
@@ -126,6 +130,9 @@ struct WorkoutUpdate: Codable, Equatable {
     var inProgress: Bool?
     /// At most 1000 characters (Unicode scalars). An empty text removes the notes, nil leaves them unchanged.
     var notes: String?
+    /// The user's last change while it is in progress, nil leaves it unchanged (the server then takes the time of the
+    /// request for a change of a workout in progress)
+    var lastChange: Date? = nil
 }
 
 /// Only the fields that are set are changed. When the exercise changes, the sets have to fit the new exercise.
