@@ -12,6 +12,7 @@ import SwiftData
 /// by NavigationLink(destination:), the toolbar of a pushed screen updated the screen below it, which created the
 /// destination again, in an endless loop that froze the app.
 enum StatsRoute: Hashable {
+    case totals(TotalsMetric)
     case distribution
     case exercises
     case exercise(Exercise)
@@ -76,6 +77,8 @@ struct StatsView: View {
             .navigationTitle("Statistics")
             .navigationDestination(for: StatsRoute.self) { route in
                 switch route {
+                case .totals(let metric):
+                    TotalsView(metric: metric)
                 case .distribution:
                     DistributionByMuscleView()
                 case .exercises:
@@ -101,13 +104,14 @@ struct StatsView: View {
     private var totals: some View {
         let summary = workoutTotals.summary ?? StatsSummary()
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-            TotalTile(systemImage: "figure.strengthtraining.traditional", value: "\(summary.workouts)", label: "Workouts")
-            TotalTile(systemImage: "clock", value: StatsSummary.formatHours(minutes: summary.duration), label: "Trained")
-            TotalTile(systemImage: "square.stack.3d.up", value: "\(summary.sets)", label: "Sets")
-            TotalTile(systemImage: "repeat", value: "\(Int(summary.reps.total))", label: "Reps")
-            TotalTile(systemImage: "scalemass", value: userSettings.weightUnit.formatVolume(kilograms: summary.volume), label: "Volume")
-            TotalTile(systemImage: "figure.run", value: userSettings.distanceUnit.formatDistance(meters: summary.distance.total), label: "Distance")
+            TotalTile(systemImage: "figure.strengthtraining.traditional", value: "\(summary.workouts)", metric: .workouts)
+            TotalTile(systemImage: "clock", value: StatsSummary.formatHours(minutes: summary.duration), metric: .trained)
+            TotalTile(systemImage: "square.stack.3d.up", value: "\(summary.sets)", metric: .sets)
+            TotalTile(systemImage: "repeat", value: "\(Int(summary.reps.total))", metric: .reps)
+            TotalTile(systemImage: "scalemass", value: userSettings.weightUnit.formatVolume(kilograms: summary.volume), metric: .volume)
+            TotalTile(systemImage: "figure.run", value: userSettings.distanceUnit.formatDistance(meters: summary.distance.total), metric: .distance)
         }
+        .buttonStyle(.plain)
         .redacted(reason: workoutTotals.summary == nil ? .placeholder : [])
     }
 
@@ -223,20 +227,32 @@ struct StatsView: View {
 
 // MARK: - Parts
 
-/// One of the totals at the top
+/// One of the totals at the top, opens how it grew
 private struct TotalTile: View {
     let systemImage: String
     let value: String
-    let label: String
+    let metric: TotalsMetric
 
     @Environment(UserSettings.self) private var userSettings
 
     var body: some View {
+        NavigationLink(value: StatsRoute.totals(metric)) {
+            tile
+        }
+    }
+
+    private var tile: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: systemImage)
-                .font(.subheadline)
-                .foregroundStyle(userSettings.appColor)
-                .accessibilityHidden(true)
+            HStack {
+                Image(systemName: systemImage)
+                    .font(.subheadline)
+                    .foregroundStyle(userSettings.appColor)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .accessibilityHidden(true)
             Text(value)
                 .font(.title3.bold())
                 .fontDesign(.rounded)
@@ -244,7 +260,7 @@ private struct TotalTile: View {
                 // large numbers shrink instead of wrapping out of the tile
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-            Text(label)
+            Text(metric.title)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

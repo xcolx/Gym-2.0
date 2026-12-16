@@ -1,0 +1,181 @@
+//
+//  TotalsView.swift
+//  Gym 2.0
+//
+//  Created by Colin Rüegg on 17.12.2026.
+//
+
+import SwiftUI
+
+/// How one of the totals at the top of the stats overview grew: a running total over the workouts, with what the
+/// chosen period added
+struct TotalsView: View {
+
+    let metric: TotalsMetric
+
+    @Environment(WorkoutTotals.self) private var workoutTotals
+    @Environment(UserSettings.self) private var userSettings
+    @State private var range: ExerciseChartRange = .sixMonths
+
+    var body: some View {
+        let sums = workoutTotals.overview?.workoutSums ?? []
+        let weightUnit = userSettings.weightUnit
+        let distanceUnit = userSettings.distanceUnit
+        let total = sums.reduce(0) { $0 + metric.amount(of: $1) }
+        let start = range.start(from: .now)
+        let points = metric.points(of: sums, from: start, weightUnit: weightUnit, distanceUnit: distanceUnit)
+        let growth: String? = if let start, let period = range.periodText {
+            metric.formatAdded(metric.added(in: sums, since: start), weightUnit: weightUnit, distanceUnit: distanceUnit) + " " + period
+        } else {
+            sums.first.map { "Since " + formatDate(date: $0.date) }
+        }
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Total")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Text(metric.format(total, weightUnit: weightUnit, distanceUnit: distanceUnit))
+                            .font(.title.bold())
+                            .fontDesign(.rounded)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                        if let growth {
+                            Text(growth)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(userSettings.appColor)
+                        }
+                    }
+                    Spacer()
+                    Text(metric.chartUnit(weightUnit: weightUnit, distanceUnit: distanceUnit))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+
+                ProgressLineChart(points: points, valueTitle: metric.title)
+
+                AppColorSegmentedPicker(options: ExerciseChartRange.allCases, selection: $range) { $0.rawValue }
+            }
+            .padding()
+            .cardBackground()
+            .padding()
+            .redacted(reason: workoutTotals.overview == nil ? .placeholder : [])
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(metric.title)
+    }
+}
+
+/// One of the totals at the top of the stats overview, in the order of the tiles
+enum TotalsMetric: String, Hashable, CaseIterable {
+    case workouts
+    case trained
+    case sets
+    case reps
+    case volume
+    case distance
+
+    var title: String {
+        switch self {
+        case .workouts: "Workouts"
+        case .trained: "Trained"
+        case .sets: "Sets"
+        case .reps: "Reps"
+        case .volume: "Volume"
+        case .distance: "Distance"
+        }
+    }
+
+    /// What one workout adds to the total, in the units it is stored in: minutes, kg and m
+    func amount(of sums: StatsOverview.WorkoutSums) -> Double {
+        switch self {
+        case .workouts: 1
+        case .trained: Double(sums.minutes)
+        case .sets: Double(sums.sets)
+        case .reps: sums.reps
+        case .volume: sums.volume
+        case .distance: sums.distance
+        }
+    }
+
+    /// The total as on its tile, e.g. "12", "2.5 h" or "12.5k kg"
+    func format(_ amount: Double, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> String {
+        switch self {
+        case .workouts, .sets, .reps: "\(Int(amount))"
+        case .trained: StatsSummary.formatHours(minutes: Int(amount))
+        case .volume: weightUnit.formatVolume(kilograms: amount)
+        case .distance: distanceUnit.formatDistance(meters: amount)
+        }
+    }
+
+    /// With a plus, and the unit for a count, e.g. "+12 workouts" or "+2.5 h"
+    func formatAdded(_ amount: Double, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> String {
+        let text = "+" + format(amount, weightUnit: weightUnit, distanceUnit: distanceUnit)
+        let one = Int(amount) == 1
+        switch self {
+        case .workouts: return text + (one ? " workout" : " workouts")
+        case .sets: return text + (one ? " set" : " sets")
+        case .reps: return text + (one ? " rep" : " reps")
+        case .trained, .volume, .distance: return text
+        }
+    }
+
+    /// The unit of the chart: totals get large, so the time is in hours and the distance in km or miles
+    func chartUnit(weightUnit: UnitSystem, distanceUnit: UnitSystem) -> String {
+        switch self {
+        case .workouts: "workouts"
+        case .trained: "h"
+        case .sets: "sets"
+        case .reps: "reps"
+        case .volume: weightUnit.weightSymbol
+        case .distance: distanceUnit == .metric ? "km" : "mi"
+        }
+    }
+
+    private func chartValue(_ amount: Double, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> Double {
+        switch self {
+        case .trained: amount / 60
+        case .volume: weightUnit.weight(fromKilograms: amount)
+        case .distance: amount / (distanceUnit == .metric ? 1000 : 1609.344)
+        case .workouts, .sets, .reps: amount
+        }
+    }
+
+    /// The total after each workout that added to it, oldest first, in the unit of the chart. Only from `start` on, but
+    /// the workouts before count too, so the line keeps growing from where it was.
+    func points(of sums: [StatsOverview.WorkoutSums], from start: Date?, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> [(date: Date, value: Double)] {
+        var total = 0.0
+        return sums
+            .sorted { $0.date < $1.date }
+            .compactMap { sums -> (date: Date, value: Double)? in
+                let amount = amount(of: sums)
+                // a workout without it, e.g. without distance, would only repeat the last point
+                guard amount > 0 else { return nil }
+                total += amount
+                return (sums.date, chartValue(total, weightUnit: weightUnit, distanceUnit: distanceUnit))
+            }
+            .filter { point in start.map { point.date >= $0 } ?? true }
+    }
+
+    /// What the workouts since `start` added, in the units it is stored in
+    func added(in sums: [StatsOverview.WorkoutSums], since start: Date) -> Double {
+        sums.filter { $0.date >= start }.reduce(0) { $0 + amount(of: $1) }
+    }
+}
+
+extension ExerciseChartRange {
+
+    /// e.g. "in the last 6 months", nil for all
+    var periodText: String? {
+        switch self {
+        case .threeMonths: "in the last 3 months"
+        case .sixMonths: "in the last 6 months"
+        case .year: "in the last year"
+        case .all: nil
+        }
+    }
+}

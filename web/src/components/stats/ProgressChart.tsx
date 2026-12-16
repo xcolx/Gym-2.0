@@ -64,7 +64,7 @@ export function ProgressChart({ points, label }: { points: readonly { date: Date
         <div className="relative w-9 shrink-0 text-[11px] text-secondary-label tabular-nums" aria-hidden>
           {ticks.map((tick) => (
             <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: `${y(tick)}%` }}>
-              {formatNumber(tick, tick < 10 ? 1 : 0)}
+              {formatTick(tick)}
             </span>
           ))}
         </div>
@@ -75,4 +75,11 @@ export function ProgressChart({ points, label }: { points: readonly { date: Date
       </div>
     </figure>
   );
+}
+
+/** Short enough for the scale, also for large totals: "7.5", "850", "12.5k" or "1.2M" */
+function formatTick(value: number): string {
+  if (value >= 1_000_000) return `${formatNumber(value / 1_000_000, 1)}M`;
+  if (value >= 10_000) return `${formatNumber(value / 1000, value >= 100_000 ? 0 : 1)}k`;
+  return formatNumber(value, value < 10 ? 1 : 0);
 }

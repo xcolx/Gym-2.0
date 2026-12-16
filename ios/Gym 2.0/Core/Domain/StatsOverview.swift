@@ -20,6 +20,20 @@ struct StatsOverview: Sendable {
     /// The different exercises done in the finished workouts
     var exerciseCount = 0
     var facts: [InterestingFact] = []
+    /// What each workout added to the totals, oldest first, for how the totals grew
+    var workoutSums: [WorkoutSums] = []
+
+    /// The totals of one workout, in the units they are stored in
+    struct WorkoutSums: Sendable, Equatable {
+        var date: Date
+        var minutes = 0
+        var sets = 0
+        var reps = 0.0
+        /// In kg
+        var volume = 0.0
+        /// In meters
+        var distance = 0.0
+    }
 
     /// The share of a set that a secondary muscle gets
     static let secondaryMuscleShare = 0.33
@@ -35,6 +49,15 @@ struct StatsOverview: Sendable {
 
         for workout in workouts {
             overview.minutesByDay[calendar.startOfDay(for: workout.date), default: 0] += workout.duration
+            let summary = StatsCalculator.summary(of: workout.workoutExercises)
+            overview.workoutSums.append(WorkoutSums(
+                date: workout.date,
+                minutes: workout.duration,
+                sets: summary.sets,
+                reps: summary.reps.total,
+                volume: summary.volume,
+                distance: summary.distance.total
+            ))
             for workoutExercise in workout.workoutExercises {
                 guard let exercise = workoutExercise.exercise else { continue }
                 exerciseIds.insert(exercise.persistentModelID)
@@ -48,6 +71,7 @@ struct StatsOverview: Sendable {
             }
         }
         overview.exerciseCount = exerciseIds.count
+        overview.workoutSums.sort { $0.date < $1.date }
 
         overview.facts = InterestingFactsCalculator.facts(
             of: workouts,

@@ -5,7 +5,6 @@
 //  Created by Colin Rüegg on 10.09.2024.
 //
 
-import Charts
 import SwiftUI
 import SwiftData
 
@@ -194,24 +193,7 @@ struct ExercisesStatsDetailView: View {
                 ) { $0.title }
             }
 
-            Group {
-                if points.isEmpty {
-                    Text("No values in this period.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    Chart(Array(points.enumerated()), id: \.offset) { _, point in
-                        LineMark(x: .value("Date", point.date), y: .value(metric.title, point.value))
-                            .interpolationMethod(.monotone)
-                        PointMark(x: .value("Date", point.date), y: .value(metric.title, point.value))
-                            .symbolSize(points.count > 30 ? 12 : 30)
-                    }
-                    .foregroundStyle(userSettings.appColor)
-                    .chartYScale(domain: .automatic(includesZero: false))
-                }
-            }
-            .frame(height: 180)
+            ProgressLineChart(points: points, valueTitle: metric.title)
 
             AppColorSegmentedPicker(options: ExerciseChartRange.allCases, selection: $chartRange) { $0.rawValue }
         }

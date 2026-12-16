@@ -90,12 +90,22 @@ export default function StatsPage() {
       {/* a tap anywhere else than on a day of the activity board clears it */}
       <div className="flex flex-col gap-6 px-4 pb-6" onClick={() => setSelectedDay(null)}>
         <div className="grid grid-cols-3 gap-2.5">
-          <TotalTile icon={Dumbbell} value={String(summary.workouts)} label="Workouts" />
-          <TotalTile icon={Clock} value={timeWorkedOutShort(workouts)} label="Trained" />
-          <TotalTile icon={Layers} value={String(summary.sets)} label="Sets" />
-          <TotalTile icon={Repeat} value={String(Math.trunc(summary.reps.total))} label="Reps" />
-          <TotalTile icon={Weight} value={formatVolume(summary.volume, settings.weightUnit)} label="Volume" />
-          <TotalTile icon={Footprints} value={formatDistance(summary.distance.total, settings.distanceUnit)} label="Distance" />
+          <TotalTile icon={Dumbbell} value={String(summary.workouts)} label="Workouts" href="/stats/totals/workouts" />
+          <TotalTile icon={Clock} value={timeWorkedOutShort(workouts)} label="Trained" href="/stats/totals/trained" />
+          <TotalTile icon={Layers} value={String(summary.sets)} label="Sets" href="/stats/totals/sets" />
+          <TotalTile icon={Repeat} value={String(Math.trunc(summary.reps.total))} label="Reps" href="/stats/totals/reps" />
+          <TotalTile
+            icon={Weight}
+            value={formatVolume(summary.volume, settings.weightUnit)}
+            label="Volume"
+            href="/stats/totals/volume"
+          />
+          <TotalTile
+            icon={Footprints}
+            value={formatDistance(summary.distance.total, settings.distanceUnit)}
+            label="Distance"
+            href="/stats/totals/distance"
+          />
         </div>
 
         <ActivityBoard minutesByDay={overview.minutesByDay} now={now} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
