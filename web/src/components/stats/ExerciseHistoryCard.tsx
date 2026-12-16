@@ -1,4 +1,9 @@
+"use client";
+
 import { Trophy } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { useLongPressMenu } from "@/components/ui/use-long-press-menu";
 
 import { formatDate } from "@/lib/domain/format";
 import type { PersonalRecords, RecordSet } from "@/lib/domain/personal-record";
@@ -14,19 +19,23 @@ function isInSet(set: RecordSet | null, workoutExerciseId: string, index: number
  * Port of ExerciseHistoryCard.swift: the past times an exercise was done as a card, the newest first: the date, the
  * workout and every set. The set of the personal record has a trophy in the app color, the set of the highest
  * estimated one-rep max a silver one, unless it's the same set. With `scrolls` (while the exercise is done in a
- * workout) the card takes at most the space it gets and its rows scroll inside it.
+ * workout) the card takes at most the space it gets and its rows scroll inside it, and with `onOpenMenu` a long press
+ * on a row opens its menu (the context menu of the row on iOS).
  */
 export function ExerciseHistoryCard({
   history,
   records,
   units,
   scrolls = false,
+  onOpenMenu,
 }: {
   /** The newest first */
   history: readonly HistoryEntry[];
   records: PersonalRecords | null;
   units: { weightUnit: UnitSystem; distanceUnit: UnitSystem };
   scrolls?: boolean;
+  /** In the workout in progress: offers to take the sets of the row over */
+  onOpenMenu?: (entry: HistoryEntry) => void;
 }) {
   const best = records?.best ?? null;
   const oneRepMax = records?.oneRepMax ?? null;
@@ -36,10 +45,7 @@ export function ExerciseHistoryCard({
     <div className={`card ${scrolls ? "min-h-0 overflow-y-auto overscroll-y-contain" : "overflow-hidden"}`}>
       <ul>
         {history.map((entry) => (
-          <li
-            key={entry.id}
-            className="mx-4 flex items-start gap-2 border-b border-separator py-3 text-subheadline last:border-b-0"
-          >
+          <Row key={entry.id} onOpenMenu={onOpenMenu && (() => onOpenMenu(entry))}>
             <span className="shrink-0 text-secondary-label">{formatDate(entry.workout.date)}</span>
             <span className="min-w-0 flex-1 break-words text-center">{entry.workout.name}</span>
             <span className="flex shrink-0 flex-col items-end">
@@ -64,9 +70,26 @@ export function ExerciseHistoryCard({
                 );
               })}
             </span>
-          </li>
+          </Row>
         ))}
       </ul>
     </div>
+  );
+}
+
+const ROW = "mx-4 flex items-start gap-2 border-b border-separator py-3 text-subheadline last:border-b-0";
+
+function Row({ onOpenMenu, children }: { onOpenMenu?: () => void; children: ReactNode }) {
+  if (!onOpenMenu) return <li className={ROW}>{children}</li>;
+  return <RowWithMenu onOpenMenu={onOpenMenu}>{children}</RowWithMenu>;
+}
+
+/** No text selection and no callout of Safari on the long press, the row is highlighted while pressed */
+function RowWithMenu({ onOpenMenu, children }: { onOpenMenu: () => void; children: ReactNode }) {
+  const menu = useLongPressMenu(onOpenMenu);
+  return (
+    <li className={`${ROW} select-none [-webkit-touch-callout:none] active:opacity-60`} {...menu}>
+      {children}
+    </li>
   );
 }

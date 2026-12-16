@@ -128,6 +128,37 @@ extension WorkoutExercise {
         workout?.noteChange()
     }
 
+    // Takes the sets of a past workout of the exercise over: as many sets, unilateral if they were, and the values of the
+    // metrics tracked now. A metric that wasn't tracked then stays empty, the weight of a bodyweight exercise starts with
+    // the bodyweight as in a new set. At least one set is kept.
+    func copySets(from past: WorkoutExercise, bodyWeight: Double) {
+        let unilateral = past.unilateral
+        var count = max(past.entryCount, 1)
+        // A set of a unilateral exercise has two entries, an imported one can have an odd count
+        if unilateral && count % 2 == 1 {
+            count += 1
+        }
+        let emptyWeight = exercise?.usesBodyweight == true && bodyWeight != 0 ? bodyWeight : nil
+
+        func copy<T>(_ current: [T?]?, _ values: [T?]?, empty: T? = nil) -> [T?]? {
+            guard current != nil else { return nil }
+            return (0..<count).map { (values?[safe: $0] ?? nil) ?? empty }
+        }
+        reps = copy(reps, past.reps)
+        weights = copy(weights, past.weights, empty: emptyWeight)
+        time = copy(time, past.time)
+        intensity = copy(intensity, past.intensity)
+        distance = copy(distance, past.distance)
+        self.unilateral = unilateral
+        markChanged()
+        workout?.noteChange()
+    }
+
+    // A value was entered in a set, the unchanged bodyweight of a bodyweight exercise doesn't count
+    func hasEnteredValues(bodyWeight: Double) -> Bool {
+        (0..<entryCount).contains { !isEntryEmpty(at: $0, bodyWeight: bodyWeight) }
+    }
+
     // Doubles every entry (right and left) when switching to unilateral, keeps only the right side when switching back
     private func convertEntries(toUnilateral unilateral: Bool) {
         func convert<T: Numeric>(_ values: [T?]?) -> [T?]? {

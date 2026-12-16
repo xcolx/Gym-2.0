@@ -3,13 +3,20 @@
 // Port of ios/Gym 2.0/Features/Workout/ActiveWorkout/PerformingExerciseView.swift
 
 import { Info } from "lucide-react";
+import { useState } from "react";
 
 import { ExerciseHistoryCard } from "@/components/stats/ExerciseHistoryCard";
+import { ActionSheet } from "@/components/ui/ActionSheet";
+import { Alert } from "@/components/ui/Alert";
 import { ExerciseName } from "@/components/ui/ExerciseName";
 import { EditWorkoutExercise } from "@/components/workout/EditWorkoutExercise";
+import { exerciseUsesBodyweight } from "@/lib/domain/exercise";
+import { formatDate } from "@/lib/domain/format";
 import { personalRecords } from "@/lib/domain/personal-record";
-import { useUserSettings } from "@/lib/repo/hooks";
-import { useExerciseHistory } from "@/lib/repo";
+import type { HistoryEntry } from "@/lib/domain/stats-screens";
+import { hasEnteredValues } from "@/lib/domain/workout-exercise";
+import { useReferenceData, useUserSettings } from "@/lib/repo/hooks";
+import { copySets, useExerciseHistory } from "@/lib/repo";
 import { UnitSystem, type LocalId, type WorkoutExerciseWithExercise } from "@/types/models";
 
 /**
@@ -35,6 +42,21 @@ export function PerformingExercise({
   const settings = useUserSettings();
   const units = { weightUnit: settings?.weightUnit ?? UnitSystem.metric, distanceUnit: settings?.distanceUnit ?? UnitSystem.metric };
   const records = exercise && history ? personalRecords(exercise, history) : null;
+  const reference = useReferenceData();
+
+  // The long-pressed past workout, and the one whose sets replace the values entered once the user confirmed it
+  const [menuEntry, setMenuEntry] = useState<HistoryEntry | null>(null);
+  const [setsToCopy, setSetsToCopy] = useState<HistoryEntry | null>(null);
+
+  /** Takes the sets of a past workout over, asks first if values were entered already */
+  const takeSetsOver = (past: HistoryEntry) => {
+    const usesBodyweight = !!exercise && !!reference && exerciseUsesBodyweight(exercise, reference);
+    if (hasEnteredValues(workoutExercise, usesBodyweight, settings?.bodyweight ?? 0)) {
+      setSetsToCopy(past);
+    } else {
+      void copySets(workoutExercise.id, past);
+    }
+  };
 
   return (
     <div className="flex h-full flex-col gap-3 px-4 pb-2">
@@ -81,8 +103,33 @@ export function PerformingExercise({
             You have never done this exercise. You will see your past workouts with this exercise here.
           </p>
         )}
-        {history && history.length > 0 && <ExerciseHistoryCard history={history} records={records} units={units} scrolls />}
+        {history && history.length > 0 && (
+          <ExerciseHistoryCard history={history} records={records} units={units} scrolls onOpenMenu={setMenuEntry} />
+        )}
       </div>
+
+      <ActionSheet
+        open={menuEntry !== null}
+        title={menuEntry ? `${formatDate(menuEntry.workout.date)} · ${menuEntry.workout.name}` : ""}
+        buttons={menuEntry ? [{ label: "Use these sets", onSelect: () => takeSetsOver(menuEntry) }] : []}
+        onClose={() => setMenuEntry(null)}
+      />
+      <Alert
+        open={setsToCopy !== null}
+        title="Replace your sets?"
+        message={setsToCopy ? `The values you entered are replaced with the sets of ${formatDate(setsToCopy.workout.date)}.` : undefined}
+        onClose={() => setSetsToCopy(null)}
+        buttons={[
+          { label: "Cancel", role: "cancel" },
+          {
+            label: "Replace",
+            role: "destructive",
+            onSelect: () => {
+              if (setsToCopy) void copySets(workoutExercise.id, setsToCopy);
+            },
+          },
+        ]}
+      />
     </div>
   );
 }

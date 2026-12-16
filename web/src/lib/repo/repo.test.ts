@@ -21,6 +21,7 @@ import {
   addExercisesToWorkout,
   addSet,
   continueWorkout,
+  copySets,
   deleteWorkout,
   finishWorkout,
   moveWorkoutExercise,
@@ -124,6 +125,16 @@ describe("workouts", () => {
     await removeLastSet(we.id);
     // one set (two entries) always stays
     expect((await db.workoutExercises.get(we.id))!.reps).toEqual([null, null]);
+  });
+
+  it("copies the sets of a past workout, the bodyweight where the weight wasn't tracked", async () => {
+    const workout = await startWorkout("Pull", ["pullUps"]);
+    const [we] = (await workoutWithExercises(db, workout.id))!.workoutExercises;
+    await db.workoutExercises.update(we.id, { syncState: "synced", serverId: 9 });
+
+    await copySets(we.id, { reps: [8, 7, 6, 5], weights: null, time: [30], intensity: null, distance: null, unilateral: true });
+    const row = (await db.workoutExercises.get(we.id))!;
+    expect(row).toMatchObject({ unilateral: true, reps: [8, 7, 6, 5], weights: [80, 80, 80, 80], time: null, syncState: "updated" });
   });
 
   it("stores 0 as a value and removes a value", async () => {

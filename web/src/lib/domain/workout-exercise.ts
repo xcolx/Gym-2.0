@@ -113,6 +113,31 @@ export function convertEntries(sets: SetArrays, toUnilateral: boolean): SetArray
   };
 }
 
+/**
+ * The sets of a past workout of the exercise taken over (copySets): as many sets, unilateral if they were, and the values
+ * of the metrics tracked now. A metric that wasn't tracked then stays empty, the weight starts with `weight` (see
+ * `defaultWeight`) as in a new set. At least one set is kept.
+ */
+export function copiedSets(
+  sets: SetArrays,
+  past: SetArrays & Pick<WorkoutExercise, "unilateral">,
+  weight: number | null,
+): SetArrays & Pick<WorkoutExercise, "unilateral"> {
+  let count = Math.max(entryCount(past), 1);
+  // A set of a unilateral exercise has two entries, an imported one can have an odd count
+  if (past.unilateral && count % 2 === 1) count += 1;
+  const copy = (current: SetValues | null, values: SetValues | null, empty: number | null = null) =>
+    current && Array.from({ length: count }, (_, index) => values?.[index] ?? empty);
+  return {
+    reps: copy(sets.reps, past.reps),
+    weights: copy(sets.weights, past.weights, weight),
+    time: copy(sets.time, past.time),
+    intensity: copy(sets.intensity, past.intensity),
+    distance: copy(sets.distance, past.distance),
+    unilateral: past.unilateral,
+  };
+}
+
 /** Reps and time are stored as integers, all metrics are read as numbers. Null if not entered, not tracked or out of range. */
 export function valueOf(sets: SetArrays, metric: SetMetric, index: number): number | null {
   return sets[metric]?.[index] ?? null;
@@ -140,6 +165,13 @@ export function isEntryEmpty(sets: SetArrays, index: number, usesBodyweight: boo
     const value = valueOf(sets, metric, index);
     return value === null || (metric === "weights" && usesBodyweight && value === bodyweight);
   });
+}
+
+/** A value was entered in a set, the unchanged bodyweight of a bodyweight exercise doesn't count (hasEnteredValues) */
+export function hasEnteredValues(sets: SetArrays, usesBodyweight: boolean, bodyweight: number): boolean {
+  return Array.from({ length: entryCount(sets) }, (_, index) => index).some(
+    (index) => !isEntryEmpty(sets, index, usesBodyweight, bodyweight),
+  );
 }
 
 /**

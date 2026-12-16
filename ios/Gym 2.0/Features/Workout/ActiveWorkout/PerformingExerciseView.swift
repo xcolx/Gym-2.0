@@ -22,6 +22,12 @@ struct PerformingExerciseView: View {
     @State var filteredPastWorkoutExercises: [WorkoutExercise] = []
     @State private var records: PersonalRecords?
 
+    /// The past sets to take over once the user confirmed that the values entered are replaced
+    @State private var setsToCopy: WorkoutExercise?
+    @State private var asksToReplaceSets = false
+    /// Recreates the set table, its fields show the copied values, and plays the haptic
+    @State private var copiedSets = 0
+
     // Sorted in onAppear: a SortDescriptor through the optional relationship (\WorkoutExercise.workout?.date)
     // crashes in release builds, SwiftData can't find the optimized key path
     @Query(
@@ -37,6 +43,7 @@ struct PerformingExerciseView: View {
                 title
 
                 EditWorkoutExerciseView(workoutExercise: workoutExercise)
+                    .id(copiedSets)
                     .padding()
                     .cardBackground()
 
@@ -45,6 +52,15 @@ struct PerformingExerciseView: View {
             }
             .padding(.horizontal)
             .padding(.bottom, 8)
+            .sensoryFeedback(.success, trigger: copiedSets)
+            .alert("Replace your sets?", isPresented: $asksToReplaceSets, presenting: setsToCopy) { past in
+                Button("Cancel", role: .cancel) {}
+                Button("Replace", role: .destructive) {
+                    copySets(from: past)
+                }
+            } message: { past in
+                Text("The values you entered are replaced with the sets of \(formatDate(date: past.workout?.date ?? .now)).")
+            }
             .onAppear {
                 // Computed once: as a computed property, cancelling updates the view again for a workout that doesn't
                 // exist anymore
@@ -111,10 +127,30 @@ struct PerformingExerciseView: View {
                     .cardBackground()
                 Spacer(minLength: 0)
             } else {
-                ExerciseHistoryCard(workoutExercises: filteredPastWorkoutExercises, records: records, scrolls: true)
+                ExerciseHistoryCard(workoutExercises: filteredPastWorkoutExercises, records: records, scrolls: true, onUseSets: useSets)
                     .scrollDismissesKeyboard(.interactively)
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// Takes the sets of a past workout over, asks first if values were entered already
+    private func useSets(of past: WorkoutExercise) {
+        if workoutExercise.hasEnteredValues(bodyWeight: userSettings.bodyweight ?? 0) {
+            setsToCopy = past
+            asksToReplaceSets = true
+        } else {
+            copySets(from: past)
+        }
+    }
+
+    private func copySets(from past: WorkoutExercise) {
+        // The exercise or the past workout can be gone while the menu or the alert was open
+        guard !workoutExercise.isGone, !past.isGone else { return }
+        withAnimation(.snappy(duration: 0.2)) {
+            workoutExercise.copySets(from: past, bodyWeight: userSettings.bodyweight ?? 0)
+        }
+        setsToCopy = nil
+        copiedSets += 1
     }
 }
