@@ -123,8 +123,8 @@ struct ExercisesView: View {
     }
 }
 
-/// The list of all exercises of the exercise picker and the exercise library: searched, filtered by the chips above
-/// it, split by first letter, with "+" to create an exercise. `row` makes a row of an exercise from its label, the
+/// The list of all exercises of the exercise picker and the exercise library: searched, filtered and sorted by the
+/// chips above it, split into sections (by first letter for the sort by name), with "+" to create an exercise. `row` makes a row of an exercise from its label, the
 /// picker one that picks it and the library one that opens its details.
 struct ExerciseBrowser<Row: View>: View {
 
@@ -135,6 +135,8 @@ struct ExerciseBrowser<Row: View>: View {
     @State private var selectedMuscleGroup: MuscleGroup?
     @State private var selectedPrimaryMuscle: Muscle?
     @State private var selectedEquipment: Equipment?
+    /// Kept per device, like the sort of the web app (localStorage "exerciseSort")
+    @AppStorage("exerciseSort") private var sort: ExerciseSort = .name
 
     @Query(
         sort: [SortDescriptor(\Exercise.name, order: .forward)]
@@ -164,6 +166,38 @@ struct ExerciseBrowser<Row: View>: View {
         return filteredExercises
     }
 
+    /// The exercises in sections for the sort (exerciseSections in exercise-sort.ts). The order of `exercises` (by name,
+    /// or by how well they match the search) is kept inside a section, apart from "performed", which puts the most
+    /// performed first. Searched and sorted by name, they stay in one section without a title in the order of the match.
+    private func sections(_ exercises: [Exercise], performedCounts: [PersistentIdentifier: Int]) -> [(title: String, exercises: [Exercise])] {
+        switch sort {
+        case .name:
+            if !searchText.isEmpty { return exercises.isEmpty ? [] : [("", exercises)] }
+            return exercisesByLetter(exercises).map { ($0.letter, $0.exercises) }
+        case .equipment:
+            let names = Dictionary(equipment.map { ($0.serverId, $0.name) }, uniquingKeysWith: { first, _ in first })
+            let groups = Dictionary(grouping: exercises) { names[$0.equipmentId] ?? "Other" }
+            return groups.keys
+                .sorted { ($0 == "Other") != ($1 == "Other") ? $1 == "Other" : $0.localizedStandardCompare($1) == .orderedAscending }
+                .map { ($0, groups[$0] ?? []) }
+        case .performed:
+            let count = { (exercise: Exercise) in performedCounts[exercise.persistentModelID] ?? 0 }
+            // by the index on equal counts, since sorted(by:) isn't guaranteed to be stable
+            let performed = exercises.enumerated()
+                .filter { count($0.element) > 0 }
+                .sorted { count($0.element) != count($1.element) ? count($0.element) > count($1.element) : $0.offset < $1.offset }
+                .map(\.element)
+            let never = exercises.filter { count($0) == 0 }
+            return [("Performed", performed), ("Never performed", never)].filter { !$0.1.isEmpty }
+        case .like:
+            return [
+                ("Liked", exercises.filter { $0.like == true }),
+                ("Neutral", exercises.filter { $0.like == nil }),
+                ("Disliked", exercises.filter { $0.like == false }),
+            ].filter { !$0.1.isEmpty }
+        }
+    }
+
     // The exercises grouped by their first letter, "#" for names starting with something else
     private func exercisesByLetter(_ exercises: [Exercise]) -> [(letter: String, exercises: [Exercise])] {
         let groups = Dictionary(grouping: exercises) { exercise -> String in
@@ -184,26 +218,21 @@ struct ExerciseBrowser<Row: View>: View {
     var body: some View {
         let filtered = filteredExercises
         let details = RowDetails(muscleGroups: muscleGroups, equipment: equipment)
+        // only counted for the sort by them, since it loads the workout exercises of every exercise
+        let performedCounts = sort == .performed
+            ? Dictionary(filtered.map { ($0.persistentModelID, $0.workoutExercises.count) }, uniquingKeysWith: { first, _ in first })
+            : [:]
         List {
-            if searchText.isEmpty {
-                ForEach(Array(exercisesByLetter(filtered).enumerated()), id: \.element.letter) { index, group in
-                    Section {
-                        ForEach(group.exercises) { exercise in
-                            row(exercise, label(exercise, details: details))
-                        }
-                    } header: {
-                        if index == 0 {
-                            Text("\(countText(filtered.count)) · \(group.letter)")
-                        } else {
-                            Text(group.letter)
-                        }
+            ForEach(Array(sections(filtered, performedCounts: performedCounts).enumerated()), id: \.element.title) { index, section in
+                Section {
+                    ForEach(section.exercises) { exercise in
+                        row(exercise, label(exercise, details: details, performedCount: performedCounts[exercise.persistentModelID]))
                     }
-                }
-            } else {
-                // Ranked by how well they match, so not split by letter
-                Section(countText(filtered.count)) {
-                    ForEach(filtered) { exercise in
-                        row(exercise, label(exercise, details: details))
+                } header: {
+                    if index == 0 {
+                        Text([countText(filtered.count), section.title].filter { !$0.isEmpty }.joined(separator: " · "))
+                    } else {
+                        Text(section.title)
                     }
                 }
             }
@@ -239,9 +268,14 @@ struct ExerciseBrowser<Row: View>: View {
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always))
     }
 
-    private func label(_ exercise: Exercise, details: RowDetails) -> ExerciseRowLabel {
+    /// `performedCount` is shown after the details ("Chest · Barbell · 12×") while sorted by it
+    private func label(_ exercise: Exercise, details: RowDetails, performedCount: Int?) -> ExerciseRowLabel {
         let worked = [exercise].musclesWorked(in: muscles)
-        return ExerciseRowLabel(exercise: exercise, details: details.text(for: exercise), primaryMuscles: worked.primary, secondaryMuscles: worked.secondary)
+        var text = details.text(for: exercise)
+        if let performedCount, performedCount > 0 {
+            text = [text, "\(performedCount)×"].filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+        return ExerciseRowLabel(exercise: exercise, details: text, primaryMuscles: worked.primary, secondaryMuscles: worked.secondary)
     }
 
     private func countText(_ count: Int) -> String {
@@ -265,6 +299,7 @@ struct ExerciseBrowser<Row: View>: View {
                     }
                     .buttonStyle(.plain)
                 }
+                SortChip(selection: $sort)
                 FilterChip(title: "Muscle group", options: muscleGroups, name: \.name, selection: $selectedMuscleGroup)
                 FilterChip(title: "Muscle", options: muscles, name: \.name, selection: $selectedPrimaryMuscle)
                 FilterChip(title: "Equipment", options: equipment, name: \.name, selection: $selectedEquipment)
@@ -337,6 +372,53 @@ private struct PickedBadge: View {
         .background(userSettings.appColor, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(positions.count == 1 ? "Added at position \(positions[0])" : "Added at positions \(positions.map(String.init).joined(separator: ", "))")
+    }
+}
+
+/// The sorts of the exercise list (ExerciseSort in exercise-sort.ts), stored by their raw value
+enum ExerciseSort: String, CaseIterable {
+    case name, equipment, performed, like
+
+    var title: String {
+        switch self {
+        case .name: "Name"
+        case .equipment: "Equipment"
+        case .performed: "Most performed"
+        case .like: "Liked"
+        }
+    }
+}
+
+/// The sort of the list as a chip with a menu of the options, filled in the app color while it isn't by name
+private struct SortChip: View {
+
+    @Binding var selection: ExerciseSort
+
+    @Environment(UserSettings.self) private var userSettings
+
+    var body: some View {
+        Menu {
+            Picker("Sort by", selection: $selection) {
+                ForEach(ExerciseSort.allCases, id: \.self) { sort in
+                    Text(sort.title).tag(sort)
+                }
+            }
+        } label: {
+            let isActive = selection != .name
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.caption2.weight(.bold))
+                Text(selection.title)
+                    .lineLimit(1)
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(isActive ? userSettings.appColorForeground : Color.primary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(isActive ? userSettings.appColor : Color(.secondarySystemGroupedBackground), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Sort by, \(selection.title)")
     }
 }
 

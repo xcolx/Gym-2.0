@@ -1,15 +1,15 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Check, CircleMinus, Info, Plus } from "lucide-react";
 
 import { CreateExercise } from "@/components/workout/CreateExercise";
-import { ExerciseCatalog, ExerciseRowSeparator } from "@/components/workout/ExerciseCatalog";
+import { ExerciseCatalog, ExerciseRowSeparator, type PersonalExerciseData } from "@/components/workout/ExerciseCatalog";
 import { ExerciseDetail } from "@/components/workout/ExerciseDetail";
 import { BottomActionBar, PrimaryButton } from "@/components/ui/PrimaryButton";
 import { Sheet, SheetButton, useBackToClose } from "@/components/ui/overlay";
 import { pickedPositions, withoutLastPick } from "@/lib/domain/workout-setup";
-import { useEquipment, useExercises, useMuscleGroups, useMuscles, useReferenceData } from "@/lib/repo/hooks";
+import { useEquipment, useExercisePerformedCounts, useExercises, useMuscleGroups, useMuscles, useReferenceData } from "@/lib/repo/hooks";
 import type { Exercise, LocalId } from "@/types/models";
 
 /**
@@ -151,7 +151,8 @@ export function CreateExerciseButton({ onClick }: { onClick: () => void }) {
 
 /**
  * ExerciseBrowser of ExercisesView.swift: the list of all exercises of the exercise picker and the exercise library
- * (ExerciseCatalog) with the reference data of the local database and "Create exercise". `header` is the bar above it
+ * (ExerciseCatalog) with the reference data of the local database, the sorts by the workouts and likes of the user and
+ * "Create exercise". `header` is the bar above it
  * with the "+" that calls `create`, `row` makes the row of an exercise from its label (the picker one picks it, the
  * library one opens its details), `bottomBar` is below it.
  */
@@ -171,6 +172,11 @@ export function ExerciseBrowser({
   const muscles = useMuscles();
   const equipment = useEquipment();
   const reference = useReferenceData();
+  const counts = useExercisePerformedCounts();
+  const personal = useMemo<PersonalExerciseData<Exercise>>(
+    () => ({ performedCount: (exercise) => counts?.get(exercise.id) ?? 0, like: (exercise) => exercise.like }),
+    [counts],
+  );
 
   return (
     <>
@@ -183,6 +189,7 @@ export function ExerciseBrowser({
         header={header(() => setCreating(true))}
         row={row}
         bottomBar={bottomBar}
+        personal={personal}
         emptyAction={
           <button type="button" className="font-medium text-app active:opacity-50" onClick={() => setCreating(true)}>
             Create exercise
