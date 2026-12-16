@@ -6,6 +6,8 @@ import {
   activityLevel,
   activityWeeks,
   chartMetrics,
+  chartMetricsFor,
+  chartPoints,
   chartRangeStart,
   chartValue,
   dayKey,
@@ -169,6 +171,31 @@ describe("progress chart (ExerciseChartMetric)", () => {
     expect(chartValue(makeWorkoutExercise({ reps: [0], weights: [120] }), "heaviest", metric)).toBeNull();
     expect(chartValue(makeWorkoutExercise({ reps: [null], weights: [120] }), "heaviest", metric)).toBe(120);
     expect(chartValue(makeWorkoutExercise({ intensity: [0, 6] }), "intensity", metric)).toBe(3);
+  });
+
+  it("offers only the metrics that add up in the cumulative mode", () => {
+    expect(chartMetricsFor(bench, "cumulative")).toEqual(["volume", "reps"]);
+    expect(chartMetricsFor(rowing, "cumulative")).toEqual(["time", "distance"]);
+    expect(chartMetricsFor(rowing, "single")).toEqual(["time", "intensity", "distance"]);
+    expect(chartMetricsFor(makeExercise({ tracksReps: false, tracksWeights: true }), "cumulative")).toEqual([]);
+  });
+
+  it("sums the times up to each point in the cumulative mode, also those before the period", () => {
+    const entry = (date: Date, reps: (number | null)[]) => ({ ...makeWorkoutExercise({ reps }), workout: { date } });
+    // newest first, like the history
+    const history = [
+      entry(new Date(2026, 10, 3), [10, 10]),
+      entry(new Date(2026, 10, 2), [null]),
+      entry(new Date(2026, 10, 1), [5]),
+      entry(new Date(2026, 9, 1), [8]),
+    ];
+    const start = new Date(2026, 9, 15);
+    expect(chartPoints(history, "reps", "single", start, metric).map((point) => point.value)).toEqual([5, 20]);
+    expect(chartPoints(history, "reps", "cumulative", start, metric)).toEqual([
+      { date: new Date(2026, 10, 1), value: 13 },
+      { date: new Date(2026, 10, 3), value: 33 },
+    ]);
+    expect(chartPoints(history, "reps", "cumulative", null, metric).map((point) => point.value)).toEqual([8, 13, 33]);
   });
 
   it("starts the periods months or a year back", () => {

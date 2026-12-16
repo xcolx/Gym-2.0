@@ -287,6 +287,56 @@ export function chartValue(
   return value > 0 ? value : null;
 }
 
+/**
+ * Whether the progress chart shows the value of each time the exercise was done, or the total of all times up to it
+ * (ExerciseChartMode)
+ */
+export const CHART_MODES = ["cumulative", "single"] as const;
+export type ExerciseChartMode = (typeof CHART_MODES)[number];
+
+export const CHART_MODE_TITLES: Record<ExerciseChartMode, string> = {
+  cumulative: "Cumulative",
+  single: "Single",
+};
+
+/** The metrics that add up over the workouts, so they make sense as a running total */
+export function cumulativeChartMetrics(exercise: Exercise): ExerciseChartMetric[] {
+  return chartMetrics(exercise).filter((metric) => metric !== "heaviest" && metric !== "intensity");
+}
+
+/** The metrics the chart offers in the mode */
+export function chartMetricsFor(exercise: Exercise, mode: ExerciseChartMode): ExerciseChartMetric[] {
+  return mode === "cumulative" ? cumulativeChartMetrics(exercise) : chartMetrics(exercise);
+}
+
+/**
+ * The points of the chart, oldest first, only from `start` on. In the cumulative mode each point is the total up to
+ * that time, the times before the period included, so the line keeps growing from where it was.
+ */
+export function chartPoints(
+  history: readonly (WorkoutExercise & { workout: { date: Date } })[],
+  metric: ExerciseChartMetric,
+  mode: ExerciseChartMode,
+  start: Date | null,
+  units: { weightUnit: UnitSystem; distanceUnit: UnitSystem },
+): { date: Date; value: number }[] {
+  const values = history
+    .flatMap((entry) => {
+      const value = chartValue(entry, metric, units);
+      return value === null ? [] : [{ date: entry.workout.date, value }];
+    })
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  let total = 0;
+  const points =
+    mode === "cumulative"
+      ? values.map((point) => {
+          total += point.value;
+          return { date: point.date, value: total };
+        })
+      : values;
+  return start ? points.filter((point) => point.date >= start) : points;
+}
+
 /** The period the progress chart shows (ExerciseChartRange) */
 export const CHART_RANGES = ["3M", "6M", "1Y", "All"] as const;
 export type ExerciseChartRange = (typeof CHART_RANGES)[number];
