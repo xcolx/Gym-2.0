@@ -14,12 +14,17 @@ import { formatDate } from "@/lib/domain/format";
 import { formatRecord, personalRecords, type RecordSet } from "@/lib/domain/personal-record";
 import {
   CHART_METRIC_TITLES,
+  CHART_MODE_TITLES,
+  CHART_MODES,
   CHART_RANGES,
   chartMetrics,
+  chartMetricsFor,
+  chartPoints,
   chartRangeStart,
   chartUnit,
-  chartValue,
+  cumulativeChartMetrics,
   type ExerciseChartMetric,
+  type ExerciseChartMode,
   type ExerciseChartRange,
 } from "@/lib/domain/stats-overview";
 import { exerciseStatsLines, type HistoryEntry } from "@/lib/domain/stats-screens";
@@ -134,19 +139,18 @@ function ProgressCard({
   history: readonly HistoryEntry[];
   settings: UserSettingsValues;
 }) {
-  const metrics = chartMetrics(exercise);
-  const [chosenMetric, setMetric] = useState<ExerciseChartMetric>(metrics[0]);
+  // without a metric that adds up, there is only the single mode
+  const canAccumulate = cumulativeChartMetrics(exercise).length > 0;
+  const [chosenMode, setMode] = useState<ExerciseChartMode>("cumulative");
+  const mode = canAccumulate ? chosenMode : "single";
+  const metrics = chartMetricsFor(exercise, mode);
+  // the first metric of the single mode, like on iOS: switching to it shows the heaviest weight
+  const [chosenMetric, setMetric] = useState<ExerciseChartMetric>(chartMetrics(exercise)[0]);
+  // heaviest or intensity stay chosen for the single mode, the cumulative one shows its first metric meanwhile
   const metric = metrics.includes(chosenMetric) ? chosenMetric : metrics[0];
   const [range, setRange] = useState<ExerciseChartRange>("6M");
 
-  const start = chartRangeStart(range, new Date());
-  const points = history
-    .flatMap((entry) => {
-      if (start && entry.workout.date < start) return [];
-      const value = chartValue(entry, metric, settings);
-      return value === null ? [] : [{ date: entry.workout.date, value }];
-    })
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  const points = chartPoints(history, metric, mode, chartRangeStart(range, new Date()), settings);
 
   return (
     <section className="card flex flex-col gap-3 p-4" aria-label="Progress">
@@ -156,6 +160,15 @@ function ProgressCard({
           {chartUnit(metric, weightSymbol(settings.weightUnit), distanceSymbol(settings.distanceUnit))}
         </span>
       </div>
+      {canAccumulate && (
+        <AppColorSegmentedPicker
+          label="Mode"
+          options={CHART_MODES}
+          selection={mode}
+          title={(option) => CHART_MODE_TITLES[option]}
+          onChange={setMode}
+        />
+      )}
       {metrics.length > 1 && (
         <AppColorSegmentedPicker
           label="Value"
@@ -165,7 +178,10 @@ function ProgressCard({
           onChange={setMetric}
         />
       )}
-      <ProgressChart points={points} label={`${CHART_METRIC_TITLES[metric]} per workout`} />
+      <ProgressChart
+        points={points}
+        label={mode === "cumulative" ? `Total ${CHART_METRIC_TITLES[metric].toLowerCase()} over time` : `${CHART_METRIC_TITLES[metric]} per workout`}
+      />
       <AppColorSegmentedPicker label="Period" options={CHART_RANGES} selection={range} onChange={setRange} />
     </section>
   );

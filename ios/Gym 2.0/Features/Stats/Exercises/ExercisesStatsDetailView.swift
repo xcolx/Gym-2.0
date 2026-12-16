@@ -16,6 +16,7 @@ struct ExercisesStatsDetailView: View {
     @Environment(UserSettings.self) var userSettings
 
     @State var filteredPastWorkoutExercises: [WorkoutExercise] = []
+    @State private var chartMode: ExerciseChartMode = .cumulative
     @State private var chartMetric: ExerciseChartMetric = .heaviest
     @State private var chartRange: ExerciseChartRange = .sixMonths
 
@@ -156,29 +157,41 @@ struct ExercisesStatsDetailView: View {
     // MARK: - Progress
 
     private var chartCard: some View {
-        let metrics = ExerciseChartMetric.metrics(for: exercise)
-        let start = chartRange.start(from: .now)
-        let points = filteredPastWorkoutExercises
-            .compactMap { workoutExercise -> (date: Date, value: Double)? in
-                guard let date = workoutExercise.workout?.date, start.map({ date >= $0 }) ?? true,
-                      let value = chartMetric.value(of: workoutExercise, weightUnit: userSettings.weightUnit, distanceUnit: userSettings.distanceUnit)
-                else { return nil }
-                return (date, value)
-            }
-            .sorted { $0.date < $1.date }
+        // without a metric that adds up, there is only the single mode
+        let canAccumulate = !ExerciseChartMetric.cumulativeMetrics(for: exercise).isEmpty
+        let mode = canAccumulate ? chartMode : .single
+        let metrics = ExerciseChartMetric.metrics(for: exercise, mode: mode)
+        // heaviest or intensity stay chosen for the single mode, the cumulative one shows its first metric meanwhile
+        let metric = metrics.contains(chartMetric) ? chartMetric : (metrics.first ?? chartMetric)
+        let points = ExerciseChartMetric.points(
+            of: filteredPastWorkoutExercises,
+            metric: metric,
+            mode: mode,
+            from: chartRange.start(from: .now),
+            weightUnit: userSettings.weightUnit,
+            distanceUnit: userSettings.distanceUnit
+        )
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Progress")
                     .font(.headline)
                 Spacer()
-                Text(chartMetric.unit(weightUnit: userSettings.weightUnit, distanceUnit: userSettings.distanceUnit))
+                Text(metric.unit(weightUnit: userSettings.weightUnit, distanceUnit: userSettings.distanceUnit))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
+            if canAccumulate {
+                AppColorSegmentedPicker(options: ExerciseChartMode.allCases, selection: $chartMode) { $0.title }
+            }
+
             if metrics.count > 1 {
-                AppColorSegmentedPicker(options: metrics, selection: $chartMetric) { $0.title }
+                // the shown metric, which is not the chosen one if that doesn't add up in the cumulative mode
+                AppColorSegmentedPicker(
+                    options: metrics,
+                    selection: Binding(get: { metric }, set: { chartMetric = $0 })
+                ) { $0.title }
             }
 
             Group {
@@ -189,9 +202,9 @@ struct ExercisesStatsDetailView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     Chart(Array(points.enumerated()), id: \.offset) { _, point in
-                        LineMark(x: .value("Date", point.date), y: .value(chartMetric.title, point.value))
+                        LineMark(x: .value("Date", point.date), y: .value(metric.title, point.value))
                             .interpolationMethod(.monotone)
-                        PointMark(x: .value("Date", point.date), y: .value(chartMetric.title, point.value))
+                        PointMark(x: .value("Date", point.date), y: .value(metric.title, point.value))
                             .symbolSize(points.count > 30 ? 12 : 30)
                     }
                     .foregroundStyle(userSettings.appColor)
@@ -321,6 +334,66 @@ enum ExerciseChartMetric: String, Hashable, CaseIterable {
             value = distanceUnit.distance(fromMeters: (workoutExercise.distance ?? []).reduce(0) { $0 + ($1 ?? 0) })
         }
         return value > 0 ? value : nil
+    }
+}
+
+extension ExerciseChartMetric {
+
+    /// The metrics that add up over the workouts, so they make sense as a running total
+    static func cumulativeMetrics(for exercise: Exercise) -> [ExerciseChartMetric] {
+        metrics(for: exercise).filter { $0 != .heaviest && $0 != .intensity }
+    }
+
+    /// The metrics the chart offers in the mode
+    static func metrics(for exercise: Exercise, mode: ExerciseChartMode) -> [ExerciseChartMetric] {
+        switch mode {
+        case .cumulative: cumulativeMetrics(for: exercise)
+        case .single: metrics(for: exercise)
+        }
+    }
+
+    /// The points of the chart, oldest first, only from `start` on. In the cumulative mode each point is the total up
+    /// to that time, the times before the period included, so the line keeps growing from where it was.
+    static func points(
+        of workoutExercises: [WorkoutExercise],
+        metric: ExerciseChartMetric,
+        mode: ExerciseChartMode,
+        from start: Date?,
+        weightUnit: UnitSystem,
+        distanceUnit: UnitSystem
+    ) -> [(date: Date, value: Double)] {
+        let values = workoutExercises
+            .compactMap { workoutExercise -> (date: Date, value: Double)? in
+                guard let date = workoutExercise.workout?.date,
+                      let value = metric.value(of: workoutExercise, weightUnit: weightUnit, distanceUnit: distanceUnit)
+                else { return nil }
+                return (date, value)
+            }
+            .sorted { $0.date < $1.date }
+        var total = 0.0
+        let points = switch mode {
+        case .cumulative:
+            values.map { point in
+                total += point.value
+                return (date: point.date, value: total)
+            }
+        case .single:
+            values
+        }
+        return points.filter { point in start.map { point.date >= $0 } ?? true }
+    }
+}
+
+/// Whether the progress chart shows the value of each time the exercise was done, or the total of all times up to it
+enum ExerciseChartMode: String, Hashable, CaseIterable {
+    case cumulative
+    case single
+
+    var title: String {
+        switch self {
+        case .cumulative: "Cumulative"
+        case .single: "Single"
+        }
     }
 }
 
