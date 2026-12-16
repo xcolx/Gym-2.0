@@ -34,7 +34,8 @@ export type ExerciseDetailFields = Pick<
 
 /**
  * The images, the name, the muscles, the description and the tracked values of an exercise. `imageSrc` is the URL of
- * an uploaded image (default: the one that needs a login).
+ * an uploaded image (default: the one that needs a login). `afterName` is shown between the name and the muscles, the
+ * app puts the note of the user there.
  */
 export function ExerciseDetailContent({
   exercise,
@@ -42,12 +43,14 @@ export function ExerciseDetailContent({
   muscles,
   reference,
   imageSrc,
+  afterName,
 }: {
   exercise: ExerciseDetailFields;
   images: readonly ExerciseImageItem[];
   muscles: readonly Muscle[];
   reference: Pick<ReferenceData, "muscleGroups" | "equipment"> | undefined;
   imageSrc?: (hash: string | null | undefined) => string | null;
+  afterName?: ReactNode;
 }) {
   const worked = musclesWorked([exercise], muscles);
   const description = exercise.exerciseDescription?.trim();
@@ -88,6 +91,8 @@ export function ExerciseDetailContent({
           </div>
         )}
       </div>
+
+      {afterName}
 
       <DetailCard title="Muscles">
         <div className="flex items-center gap-4">

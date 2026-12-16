@@ -16,9 +16,10 @@ import SwiftData
 // References to server-only data (users, muscles, equipment, muscle groups) are stored as fix server ids,
 // so a complete resync never breaks relationships.
 
-// V7: the user's last change of a workout in progress (Workout.lastChange), synced with the server, and whether the
-// current user gets the reminder to end a workout (User.notifyWorkoutReminders), both new and optional. Everything else
-// is the same as in V6. See MyMigrationPlan.migrateV6toV7.
+// V7: the user's last change of a workout in progress (Workout.lastChange), synced with the server, whether the
+// current user gets the reminder to end a workout (User.notifyWorkoutReminders) and the notes of the user on the
+// exercises (Exercise.note and notePending), all new and optional or with a default. Everything else is the same as in
+// V6. See MyMigrationPlan.migrateV6toV7.
 
 enum VersionedSchemaV7: VersionedSchema {
 
@@ -167,6 +168,12 @@ extension VersionedSchemaV7 {
         // whether the like was changed and still has to be sent to the server. It isn't part of syncState, since
         // verified exercises can be liked but not changed.
         var likePending: Bool = false
+
+        // the note of the user on the exercise, e.g. the settings of the machine. Trimmed and never empty, nil if there
+        // is none. At most Exercise.maxNoteLength characters on the server.
+        var note: String?
+        // whether the note was changed and still has to be sent to the server, like likePending
+        var notePending: Bool = false
 
         // which values are tracked per set
         var tracksReps: Bool

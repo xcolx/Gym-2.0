@@ -52,6 +52,17 @@ struct DTODecodingTests {
         #expect(try await decode(ExerciseListDTO.self, #"{"exercises": [], "sync_time": "t"}"#).likes == nil)
     }
 
+    @Test func decodesTheNotesOfTheExercises() async throws {
+        let notes = #"[{"exercise_id": 7, "note": "Seat 4\nMore weight"}]"#
+        let expected = [ExerciseNoteDTO(exerciseId: 7, note: "Seat 4\nMore weight")]
+        let list = try await decode(ExerciseListDTO.self, #"{"exercises": [], "notes": \#(notes), "sync_time": "t"}"#)
+        #expect(list.notes == expected)
+        let delta = try await decode(ExerciseDeltaDTO.self, #"{"updates": [], "notes": \#(notes), "sync_time": "t"}"#)
+        #expect(delta.notes == expected)
+        // a server before notes
+        #expect(try await decode(ExerciseListDTO.self, #"{"exercises": [], "sync_time": "t"}"#).notes == nil)
+    }
+
     @Test func decodesExerciseChangesWithTheActionNextToTheFields() async throws {
         let delta = try await decode(ExerciseDeltaDTO.self, #"{"updates": [{"action": 2, \#(Self.exerciseJSON)}, {"action": 0, \#(Self.exerciseJSON)}], "sync_time": "t"}"#)
         #expect(delta.updates.map(\.action) == [.deleted, .created])

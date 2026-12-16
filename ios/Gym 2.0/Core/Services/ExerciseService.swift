@@ -53,6 +53,15 @@ final class ExerciseService {
         }
     }
 
+    /// Sets the note of the current user on the exercise, nil deletes it.
+    func setNote(_ note: String?, id: Int) async throws {
+        if let note {
+            try await api.send(.setExerciseNote(note, id: id))
+        } else {
+            try await api.send(.deleteExerciseNote(id: id))
+        }
+    }
+
     func equipment() async throws -> [EquipmentDTO] {
         try await api.send(.equipment)
     }
@@ -94,6 +103,14 @@ private extension Endpoint {
 
     static func deleteExerciseLike(id: Int) -> Endpoint {
         Endpoint(method: .delete, path: "/exercises/\(id)/like")
+    }
+
+    static func setExerciseNote(_ note: String, id: Int) -> Endpoint {
+        Endpoint(method: .put, path: "/exercises/\(id)/note", body: .json(UpdateExerciseNoteRequest(note: note)))
+    }
+
+    static func deleteExerciseNote(id: Int) -> Endpoint {
+        Endpoint(method: .delete, path: "/exercises/\(id)/note")
     }
 
     private static func form(for draft: ExerciseDraft, images: [ImageUpload], isUpdate: Bool) -> MultipartFormData {

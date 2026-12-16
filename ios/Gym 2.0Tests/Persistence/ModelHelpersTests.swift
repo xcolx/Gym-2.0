@@ -359,6 +359,33 @@ struct ExerciseAndSchemeHelpersTests {
         #expect(!custom.canChangeTrackedMetrics)
     }
 
+    @Test func storesTheNoteTrimmedAndCutToTheLimitOfTheServer() {
+        #expect(Exercise.note(from: "  Seat 4\nMore weight next time \n") == "Seat 4\nMore weight next time")
+        #expect(Exercise.note(from: " \n ") == nil)
+        #expect(Exercise.note(from: String(repeating: "x", count: 300)) == String(repeating: "x", count: 256))
+        // counted in Unicode scalars like the server, and not cut to a trailing space
+        #expect(Exercise.note(from: String(repeating: "💪", count: 300)) == String(repeating: "💪", count: 256))
+        #expect(Exercise.note(from: String(repeating: "x", count: 255) + " y") == String(repeating: "x", count: 255))
+    }
+
+    @Test func marksAChangedNoteOnlyAndAlsoOfAVerifiedExercise() {
+        let squat = store.exercise("Squat", verified: true)
+        squat.syncState = .synced
+        #expect(squat.setNote(" Seat 4 "))
+        #expect(squat.note == "Seat 4")
+        #expect(squat.notePending)
+        // the exercise itself didn't change
+        #expect(squat.syncState == .synced)
+
+        squat.notePending = false
+        #expect(!squat.setNote("Seat 4\n"))
+        #expect(!squat.notePending)
+
+        #expect(squat.setNote(""))
+        #expect(squat.note == nil)
+        #expect(squat.notePending)
+    }
+
     @Test func replacesTheExercisesOfASchemeInPlace() throws {
         let a = store.exercise("A"), b = store.exercise("B"), c = store.exercise("C")
         let scheme = WorkoutScheme(name: "Pull")

@@ -94,8 +94,9 @@ enum MyMigrationPlan: SchemaMigrationPlan {
         toVersion: VersionedSchemaV6.self
     )
 
-    // Only Workout.lastChange and User.notifyWorkoutReminders were added, optional, so the store is migrated by SwiftData
-    // itself. The workouts of V6 have none until the next change or pull: ending one asks nothing, the server reminds 20
+    // Only Workout.lastChange, User.notifyWorkoutReminders, Exercise.note (all optional) and Exercise.notePending (with a
+    // default) were added, so the store is migrated by SwiftData itself. The exercises of V6 have no notes until the
+    // next pull. The workouts of V6 have none until the next change or pull: ending one asks nothing, the server reminds 20
     // minutes after its start. The settings show the reminders as on until the first sync loads the preference.
     static let migrateV6toV7 = MigrationStage.lightweight(
         fromVersion: VersionedSchemaV6.self,

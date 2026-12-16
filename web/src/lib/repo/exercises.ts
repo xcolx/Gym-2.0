@@ -1,4 +1,5 @@
 import { addPendingDeletion, type GymDB } from "@/lib/db";
+import { exerciseNote } from "@/lib/domain/exercise";
 import { newUUID } from "@/lib/uuid";
 import type { Exercise, LocalId } from "@/types/models";
 import { changedState, getOrThrow, write } from "./write";
@@ -96,6 +97,22 @@ export async function setExerciseLike(id: LocalId, like: boolean | null): Promis
     async (db) => {
       const exercise = await getOrThrow(db.exercises, id, "exercise");
       await db.exercises.put({ ...exercise, like, likePending: true });
+    },
+  );
+}
+
+/**
+ * Sets the note of the user on an exercise, also a verified one: trimmed and cut to the limit of the server
+ * (`exerciseNote`), an empty note deletes it. Sent by the next sync, nothing changes if the note stays the same.
+ */
+export async function setExerciseNote(id: LocalId, text: string): Promise<void> {
+  const note = exerciseNote(text);
+  await write(
+    (db) => [db.exercises],
+    async (db) => {
+      const exercise = await getOrThrow(db.exercises, id, "exercise");
+      if ((exercise.note ?? null) === note) return;
+      await db.exercises.put({ ...exercise, note, notePending: true });
     },
   );
 }

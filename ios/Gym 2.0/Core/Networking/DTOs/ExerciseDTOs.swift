@@ -97,10 +97,22 @@ struct UpdateExerciseLikeRequest: Encodable {
     let like: Bool
 }
 
+/// The note of the current user on an exercise, never empty.
+struct ExerciseNoteDTO: Decodable, Equatable {
+    let exerciseId: Int
+    let note: String
+}
+
+struct UpdateExerciseNoteRequest: Encodable {
+    let note: String
+}
+
 struct ExerciseListDTO: Decodable {
     let exercises: [ExerciseDTO]
     /// All likes and dislikes of the current user, every other exercise is neutral. Missing on servers before likes.
     let likes: [ExerciseLikeDTO]?
+    /// All notes of the current user, every other exercise has none. Missing on servers before notes.
+    let notes: [ExerciseNoteDTO]?
     /// Pass to `ExerciseService.changes(since:)` for the next sync. Kept as the server sent it to not lose precision.
     let syncTime: String
 }
@@ -109,6 +121,8 @@ struct ExerciseDeltaDTO: Decodable {
     let updates: [ExerciseChangeDTO]
     /// All likes and dislikes of the current user like in the list, not only the changes.
     let likes: [ExerciseLikeDTO]?
+    /// All notes of the current user like in the list, not only the changes.
+    let notes: [ExerciseNoteDTO]?
     let syncTime: String
 }
 

@@ -9,8 +9,8 @@ import Foundation
 import OSLog
 import SwiftData
 
-/// Pushes the exercises the user created or changed, with their new images, and the changed likes, and pulls the
-/// exercises and the likes of the server.
+/// Pushes the exercises the user created or changed, with their new images, and the changed likes and notes, and
+/// pulls the exercises, the likes and the notes of the server.
 /// Used by `SyncService`.
 @MainActor
 final class ExerciseSync {
@@ -56,6 +56,7 @@ final class ExerciseSync {
             }
         }
         try await pushLikes()
+        try await pushNotes()
     }
 
     /// After the exercises, so that a new one can be liked. One the server doesn't have yet keeps its like pending.
@@ -76,6 +77,28 @@ final class ExerciseSync {
             // Changed again while it was being sent: it stays pending
             if !exercise.isGone && exercise.like == sent {
                 exercise.likePending = false
+            }
+        }
+    }
+
+    /// After the exercises like the likes. One the server doesn't have yet keeps its note pending.
+    private func pushNotes() async throws {
+        for exercise in try context.fetchAll(Exercise.self) where !exercise.isGone && exercise.notePending {
+            guard let serverId = exercise.serverId else { continue }
+            let sent = exercise.note
+            let name = exercise.name
+            do {
+                try await exerciseService.setNote(sent, id: serverId)
+            } catch {
+                guard error.isRejection else { throw error }
+                Logger.sync.error("The server rejected the note of the exercise \(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                rejections.report("Your note on the exercise “\(name)” could not be saved: \(error.localizedDescription)")
+                // The full pull restores the server's note, and removes the exercise if it doesn't exist anymore
+                SyncTime.remove(.exercises)
+            }
+            // Changed again while it was being sent: it stays pending
+            if !exercise.isGone && exercise.note == sent {
+                exercise.notePending = false
             }
         }
     }
@@ -131,6 +154,7 @@ final class ExerciseSync {
                     }
                 }
                 try applyLikes(delta.likes)
+                try applyNotes(delta.notes)
                 SyncTime.set(delta.syncTime, for: .exercises)
                 return
             } catch {
@@ -149,6 +173,7 @@ final class ExerciseSync {
             context.delete(exercise)
         }
         try applyLikes(list.likes)
+        try applyNotes(list.notes)
         SyncTime.set(list.syncTime, for: .exercises)
     }
 
@@ -161,6 +186,19 @@ final class ExerciseSync {
             let like = likeOf[serverId]
             if exercise.like != like {
                 exercise.like = like
+            }
+        }
+    }
+
+    /// `notes` are all of the user, the exercises that aren't listed have none. Nil from a server before notes.
+    private func applyNotes(_ notes: [ExerciseNoteDTO]?) throws {
+        guard let notes else { return }
+        let noteOf = Dictionary(notes.map { ($0.exerciseId, $0.note) }, uniquingKeysWith: { first, _ in first })
+        for exercise in try context.fetchAll(Exercise.self) where !exercise.isGone && !exercise.notePending {
+            guard let serverId = exercise.serverId else { continue }
+            let note = noteOf[serverId]
+            if exercise.note != note {
+                exercise.note = note
             }
         }
     }

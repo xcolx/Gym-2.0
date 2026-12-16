@@ -149,6 +149,14 @@ export interface Exercise {
    */
   likePending?: boolean;
 
+  /**
+   * The note of the current user on the exercise (e.g. the settings of the machine), trimmed and never empty: null if
+   * there is none. Missing (undefined) in the exercises stored before notes, which have none either.
+   */
+  note?: string | null;
+  /** Whether `note` was changed and still has to be sent to the server, like `likePending`. */
+  notePending?: boolean;
+
   // which values are tracked per set
   tracksReps: boolean;
   tracksWeights: boolean;

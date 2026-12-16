@@ -3,7 +3,15 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPendingDeletions } from "@/lib/db";
-import { createExercise, createScheme, deleteExercise, setExerciseLike, updateExercise, updateScheme } from "@/lib/repo";
+import {
+  createExercise,
+  createScheme,
+  deleteExercise,
+  setExerciseLike,
+  setExerciseNote,
+  updateExercise,
+  updateScheme,
+} from "@/lib/repo";
 import { hasUnpushedChanges } from "@/lib/repo/queries";
 import { notFound, offline, rejected } from "./testing/fake-server";
 import {
@@ -351,5 +359,118 @@ describe("likes", () => {
     expect(await db.exercises.get(squat.id)).toMatchObject({ like: null, likePending: false });
     await service.sync();
     expect(server.api.exercises.setLike).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("notes", () => {
+  beforeEach(() => service.sync());
+
+  it("sends the note of a verified exercise once, without changing the exercise", async () => {
+    const squat = (await localExercise("Squat"))!;
+    expect(squat.note).toBeNull();
+
+    await setExerciseNote(squat.id, "  Seat 4\nMore weight next time ");
+    expect(await db.exercises.get(squat.id)).toMatchObject({
+      note: "Seat 4\nMore weight next time",
+      notePending: true,
+      syncState: "synced",
+    });
+    expect(await hasUnpushedChanges(db)).toBe(true);
+    await service.sync();
+    await service.sync();
+
+    expect(vi.mocked(server.api.exercises.setNote).mock.calls).toEqual([[squat.serverId, "Seat 4\nMore weight next time"]]);
+    expect(server.api.exercises.update).not.toHaveBeenCalled();
+    expect(await db.exercises.get(squat.id)).toMatchObject({ note: "Seat 4\nMore weight next time", notePending: false });
+    expect(await hasUnpushedChanges(db)).toBe(false);
+
+    // the same note again changes nothing
+    await setExerciseNote(squat.id, "Seat 4\nMore weight next time");
+    expect(await hasUnpushedChanges(db)).toBe(false);
+
+    // an empty note deletes it
+    await setExerciseNote(squat.id, "  ");
+    await service.sync();
+    expect(server.notes.size).toBe(0);
+    expect(vi.mocked(server.api.exercises.setNote).mock.calls.at(-1)).toEqual([squat.serverId, null]);
+    expect(await localExercise("Squat")).toMatchObject({ note: null, notePending: false });
+  });
+
+  it("pulls the notes of another device, also the deleted ones, and with the first sync", async () => {
+    const id = serverExercise("Squat")!.id;
+    server.notes.set(id, "Seat 4");
+    await service.sync();
+    expect((await localExercise("Squat"))?.note).toBe("Seat 4");
+    expect((await localExercise("Bench Press"))?.note).toBeNull();
+
+    server.notes.delete(id);
+    await service.sync();
+    expect((await localExercise("Squat"))?.note).toBeNull();
+
+    server.notes.set(id, "Seat 5");
+    await service.resync();
+    expect((await localExercise("Squat"))?.note).toBe("Seat 5");
+  });
+
+  it("keeps the notes if the server doesn't send any", async () => {
+    server.notes.set(serverExercise("Squat")!.id, "Seat 4");
+    await service.sync();
+    vi.mocked(server.api.exercises.changes).mockResolvedValueOnce({ updates: [], syncTime: "1" });
+    await service.sync();
+    expect(status().state).toBe("idle");
+    expect((await localExercise("Squat"))?.note).toBe("Seat 4");
+  });
+
+  it("keeps a note written offline until it's sent, the pull doesn't overwrite it", async () => {
+    const squat = (await localExercise("Squat"))!;
+    server.notes.set(squat.serverId!, "Seat 4");
+    await setExerciseNote(squat.id, "Seat 5");
+    vi.mocked(server.api.exercises.setNote).mockRejectedValueOnce(offline());
+    await service.sync();
+    expect(status().state).toBe("failed");
+    expect(await db.exercises.get(squat.id)).toMatchObject({ note: "Seat 5", notePending: true });
+
+    await service.sync();
+    expect(server.notes.get(squat.serverId!)).toBe("Seat 5");
+    expect(await db.exercises.get(squat.id)).toMatchObject({ note: "Seat 5", notePending: false });
+  });
+
+  it("sends a note that was changed while it was being sent again", async () => {
+    const squat = (await localExercise("Squat"))!;
+    await setExerciseNote(squat.id, "Seat 4");
+    vi.mocked(server.api.exercises.setNote).mockImplementationOnce(async (id, note) => {
+      server.notes.set(id, note!);
+      await setExerciseNote(squat.id, "Seat 4, bar at 6");
+    });
+    await service.sync();
+    // The pull of the same sync didn't overwrite it with the first one
+    expect(await db.exercises.get(squat.id)).toMatchObject({ note: "Seat 4, bar at 6", notePending: true });
+
+    await service.sync();
+    expect(server.notes.get(squat.serverId!)).toBe("Seat 4, bar at 6");
+    expect(await db.exercises.get(squat.id)).toMatchObject({ note: "Seat 4, bar at 6", notePending: false });
+  });
+
+  it("sends the note of a new exercise after creating it", async () => {
+    const created = await createExercise(input);
+    await setExerciseNote(created.id, "Slowly");
+    await service.sync();
+
+    expect(server.notes.get(serverExercise("Cable Fly")!.id)).toBe("Slowly");
+    expect(await db.exercises.get(created.id)).toMatchObject({ syncState: "synced", note: "Slowly", notePending: false });
+  });
+
+  it("reports a rejected note and restores the one of the server", async () => {
+    const squat = (await localExercise("Squat"))!;
+    server.notes.set(squat.serverId!, "Seat 4");
+    await service.sync();
+    await setExerciseNote(squat.id, "Seat 5");
+    vi.mocked(server.api.exercises.setNote).mockRejectedValueOnce(rejected());
+    await service.sync();
+
+    expect(status().rejectedChanges).toEqual([expect.stringContaining("“Squat”")]);
+    expect(await db.exercises.get(squat.id)).toMatchObject({ note: "Seat 4", notePending: false });
+    await service.sync();
+    expect(server.api.exercises.setNote).toHaveBeenCalledTimes(1);
   });
 });

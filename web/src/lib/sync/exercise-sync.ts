@@ -14,6 +14,7 @@ import {
   type ExerciseDeltaDTO,
   type ExerciseDraft,
   type ExerciseLikeDTO,
+  type ExerciseNoteDTO,
   type ImageUpload,
 } from "@/lib/api";
 import { addPendingDeletion, getSyncTime, removeSyncTime, setSyncTime } from "@/lib/db";
@@ -57,6 +58,7 @@ export class ExerciseSync {
       }
     }
     await this.pushLikes();
+    await this.pushNotes();
   }
 
   /** After the exercises, so that a new one can be liked. One the server doesn't have yet keeps its like pending. */
@@ -79,6 +81,31 @@ export class ExerciseSync {
         // Changed again while it was being sent: it stays pending
         if (current && (current.like ?? null) === like) await this.db.exercises.put({ ...current, likePending: false });
         // The full pull restores the server's like, and removes the exercise if it doesn't exist anymore
+        if (rejected) await removeSyncTime(this.db, "exercises");
+      });
+    }
+  }
+
+  /** After the exercises like the likes. One the server doesn't have yet keeps its note pending. */
+  private async pushNotes(): Promise<void> {
+    const pending = await this.db.exercises.filter((exercise) => exercise.notePending === true).toArray();
+    for (const { id, serverId, name, note = null } of pending) {
+      if (serverId === null) continue;
+      this.ctx.ensureRunning();
+      let rejected = false;
+      try {
+        await this.api.exercises.setNote(serverId, note);
+      } catch (error) {
+        if (!isRejection(error)) throw error;
+        rejected = true;
+        logSync.error(`The server rejected the note of the exercise ${name}: ${errorMessage(error)}`);
+        this.ctx.report(`Your note on the exercise “${name}” could not be saved: ${errorMessage(error)}`);
+      }
+      await this.ctx.transaction(async () => {
+        const current = await this.db.exercises.get(id);
+        // Changed again while it was being sent: it stays pending
+        if (current && (current.note ?? null) === note) await this.db.exercises.put({ ...current, notePending: false });
+        // The full pull restores the server's note, and removes the exercise if it doesn't exist anymore
         if (rejected) await removeSyncTime(this.db, "exercises");
       });
     }
@@ -168,6 +195,7 @@ export class ExerciseSync {
             }
           }
           if (delta.likes) await this.applyLikes(delta.likes);
+          if (delta.notes) await this.applyNotes(delta.notes);
           await setSyncTime(this.db, "exercises", delta.syncTime);
         });
         return;
@@ -185,6 +213,7 @@ export class ExerciseSync {
         if (exercise.syncState === "synced" && !kept.has(exercise.id)) await deleteLocally(this.ctx, "exercise", exercise.id);
       }
       if (list.likes) await this.applyLikes(list.likes);
+      if (list.notes) await this.applyNotes(list.notes);
       await setSyncTime(this.db, "exercises", list.syncTime);
     });
   }
@@ -197,6 +226,18 @@ export class ExerciseSync {
       if (exercise.serverId === null || exercise.likePending) continue;
       const like = likeOf.get(exercise.serverId) ?? null;
       if ((exercise.like ?? null) !== like) changed.push({ ...exercise, like });
+    }
+    await this.db.exercises.bulkPut(changed);
+  }
+
+  /** Inside a transaction. `notes` are all of the user, the exercises that aren't listed have none. */
+  private async applyNotes(notes: readonly ExerciseNoteDTO[]): Promise<void> {
+    const noteOf = new Map(notes.map(({ exerciseId, note }) => [exerciseId, note]));
+    const changed: Exercise[] = [];
+    for (const exercise of await this.db.exercises.toArray()) {
+      if (exercise.serverId === null || exercise.notePending) continue;
+      const note = noteOf.get(exercise.serverId) ?? null;
+      if ((exercise.note ?? null) !== note) changed.push({ ...exercise, note });
     }
     await this.db.exercises.bulkPut(changed);
   }

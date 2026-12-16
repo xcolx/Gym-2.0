@@ -61,10 +61,18 @@ export interface ExerciseLikeDTO {
   like: boolean;
 }
 
+/** The note of the current user on an exercise, never empty. */
+export interface ExerciseNoteDTO {
+  exerciseId: number;
+  note: string;
+}
+
 export interface ExerciseListDTO {
   exercises: ExerciseDTO[];
   /** All likes and dislikes of the current user, every other exercise is neutral. Missing on servers before likes. */
   likes?: ExerciseLikeDTO[];
+  /** All notes of the current user, every other exercise has none. Missing on servers before notes. */
+  notes?: ExerciseNoteDTO[];
   /** Pass to `exerciseApi.changes()` for the next sync. Kept as the server sent it to not lose precision. */
   syncTime: string;
 }
@@ -76,6 +84,8 @@ export interface ExerciseDeltaDTO {
   updates: ExerciseChangeDTO[];
   /** All likes and dislikes of the current user like in the list, not only the changes. */
   likes?: ExerciseLikeDTO[];
+  /** All notes of the current user like in the list, not only the changes. */
+  notes?: ExerciseNoteDTO[];
   syncTime: string;
 }
 

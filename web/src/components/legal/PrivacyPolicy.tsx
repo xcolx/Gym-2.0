@@ -83,9 +83,9 @@ export function PrivacyPolicy() {
         <p>
           Your workouts (name, date, duration, notes, exercises and sets with repetitions, weights, times, intensities
           and distances), your workout schemes, the exercises you create (name, description, images, muscles and
-          equipment), and which exercises you like or dislike. Notes are free text you choose to add, such as how a
-          workout went or that you were ill. Workouts, their notes and bodyweight can say something about your health,
-          see section 3.
+          equipment), which exercises you like or dislike, and your notes on exercises. Notes are free text you choose
+          to add, such as how a workout went, that you were ill or the settings of a machine. Workouts, notes and
+          bodyweight can say something about your health, see section 3.
         </p>
 
         <H3>Friends, chats and moderation</H3>
@@ -199,7 +199,7 @@ export function PrivacyPolicy() {
             to provide the service you signed up for.
           </li>
           <li>
-            <b>Health-related data</b> (workouts with their notes, and bodyweight): only processed because you enter
+            <b>Health-related data</b> (workouts with their notes, your notes on exercises, and bodyweight): only processed because you enter
             it, to show it to you and sync it. By entering it you explicitly consent to this. You can delete individual
             entries or your account at any time, which withdraws the consent for the future.
           </li>
@@ -248,7 +248,10 @@ export function PrivacyPolicy() {
             purposes.
           </li>
         </List>
-        <p>Your workouts, workout schemes, bodyweight, email address and Gym-AI conversations are never shown to other users.</p>
+        <p>
+          Your workouts, workout schemes, notes on exercises, bodyweight, email address and Gym-AI conversations are never
+          shown to other users.
+        </p>
       </Section>
 
       <Section title="5. Gym-AI">

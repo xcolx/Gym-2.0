@@ -45,6 +45,8 @@ export class FakeServer {
   workouts = new Map<number, WorkoutDTO>();
   /** The likes (true) and dislikes (false) of the user by exercise id */
   likes = new Map<number, boolean>();
+  /** The notes of the user by exercise id */
+  notes = new Map<number, string>();
   schemes = new Map<number, WorkoutSchemeDTO>();
   /** Empty like on a server from before the plate sets, see `addPublicPlateSet()` */
   plateSets = new Map<number, PlateSetDTO>();
@@ -229,6 +231,10 @@ export class FakeServer {
     return [...this.likes].map(([exerciseId, like]) => ({ exerciseId, like }));
   }
 
+  private noteDTOs() {
+    return [...this.notes].map(([exerciseId, note]) => ({ exerciseId, note }));
+  }
+
   private checkExercise(id: number) {
     if (!this.exercises.has(id)) throw notFound("ExerciseNotFoundError");
   }
@@ -309,14 +315,14 @@ export class FakeServer {
 
   readonly api: SyncApi = {
     exercises: {
-      all: vi.fn(async () => ({ exercises: clone([...this.exercises.values()]), likes: this.likeDTOs(), syncTime: this.now() })),
+      all: vi.fn(async () => ({ exercises: clone([...this.exercises.values()]), likes: this.likeDTOs(), notes: this.noteDTOs(), syncTime: this.now() })),
       changes: vi.fn(async (syncTime: string) => {
         const updates = this.changedSince("exercises", syncTime, this.exercises).map(({ id, deleted, current }) =>
           current
             ? { ...clone(current), action: 1 as const }
             : { ...clone(deleted as ExerciseDTO), id, action: 2 as const },
         );
-        return { updates, likes: this.likeDTOs(), syncTime: this.now() };
+        return { updates, likes: this.likeDTOs(), notes: this.noteDTOs(), syncTime: this.now() };
       }),
       create: vi.fn(async (draft: ExerciseDraft, images?: readonly unknown[]) => {
         const existing = [...this.exercises.values()].find((entry) => entry.clientUuid === draft.clientUuid);
@@ -350,6 +356,16 @@ export class FakeServer {
         }
         this.checkExercise(id);
         this.likes.set(id, like);
+      }),
+      setNote: vi.fn(async (id: number, note: string | null) => {
+        // Like the backend: trimmed, an empty note deletes it
+        const trimmed = note?.trim() ?? "";
+        if (trimmed === "") {
+          this.notes.delete(id);
+          return;
+        }
+        this.checkExercise(id);
+        this.notes.set(id, trimmed);
       }),
       equipment: vi.fn(async () => [
         { id: 1, name: "Barbell" },

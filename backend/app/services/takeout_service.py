@@ -50,6 +50,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
     rejected_message_reports = crud.get_rejected_message_reports(db, user.id)
     exercises = crud.get_exercises(db, user.id)
     likes = crud.get_exercise_likes(db, user.id)
+    notes = crud.get_exercise_notes(db, user.id)
     workouts = crud.get_workouts(db, user.id)
     schemes = crud.get_workout_schemes(db, user.id)
     plate_sets = plate_set_crud.get_plate_sets_of_user(db, user.id)
@@ -68,7 +69,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
     exercise_names = crud.get_exercise_names(
         db,
         {ex.exercise_id for w in workouts for ex in w.exercises} | {ex.exercise_id for s in schemes for ex in s.exercises}
-        | {like.exercise_id for like in likes},
+        | {like.exercise_id for like in likes} | {note.exercise_id for note in notes},
     )
 
     members_by_chat: dict[int, list] = {}
@@ -269,6 +270,10 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
         "exercise_likes": [
             {"exercise_id": like.exercise_id, "exercise_name": exercise_names.get(like.exercise_id), "like": like.like}
             for like in likes
+        ],
+        "exercise_notes": [
+            {"exercise_id": note.exercise_id, "exercise_name": exercise_names.get(note.exercise_id), "note": note.note}
+            for note in notes
         ],
         "workouts": [
             {

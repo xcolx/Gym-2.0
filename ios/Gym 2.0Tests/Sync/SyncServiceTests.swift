@@ -575,6 +575,106 @@ extension GlobalStateTests {
             #expect(!squat.likePending)
         }
 
+        // MARK: - Notes
+
+        /// Serves the exercises with these notes, with the list and the delta
+        func serveNotes(_ notes: [Int: String]) {
+            let json = notes.map { #"{"exercise_id": \#($0.key), "note": "\#($0.value)"}"# }.joined(separator: ",")
+            backend.on("GET", "/exercises") { _ in .json(#"{"exercises": [\#(FakeBackend.exerciseJSON(id: 7, name: "Squat"))], "notes": [\#(json)], "sync_time": "t1"}"#) }
+            backend.on("GET", "/exercises/delta") { _ in .json(#"{"updates": [], "notes": [\#(json)], "sync_time": "t1"}"#) }
+        }
+
+        @Test func sendsTheNoteOfAVerifiedExerciseOnce() async throws {
+            let squat = store.exercise("Squat", serverId: 7, verified: true)
+            backend.on("PUT", "/exercises/7/note") { _ in
+                serveNotes([7: "Seat 4"])
+                return .json("")
+            }
+            let sync = try await makeSync()
+            squat.setNote(" Seat 4 ")
+            #expect(sync.hasUnpushedChanges)
+            // the exercise itself didn't change
+            #expect(squat.syncState == .synced)
+
+            await sync.sync()
+            await sync.sync()
+
+            #expect(sync.state == .idle)
+            #expect(backend.requests("PUT", "/exercises/7/note").map { $0.json?["note"] as? String } == ["Seat 4"])
+            #expect(backend.requests("PUT", "/exercises/7").isEmpty)
+            #expect(squat.note == "Seat 4")
+            #expect(!sync.hasUnpushedChanges)
+        }
+
+        @Test func deletesANoteOnTheServer() async throws {
+            let squat = store.exercise("Squat", serverId: 7, verified: true)
+            serveNotes([7: "Seat 4"])
+            backend.on("DELETE", "/exercises/7/note") { _ in
+                serveNotes([:])
+                return .json("")
+            }
+            let sync = try await makeSync()
+            await sync.sync()
+            #expect(squat.note == "Seat 4")
+            squat.setNote("")
+
+            await sync.sync()
+
+            #expect(sync.state == .idle)
+            #expect(backend.requests("DELETE", "/exercises/7/note").count == 1)
+            #expect(squat.note == nil)
+            #expect(!squat.notePending)
+        }
+
+        @Test func pullsTheNotesAndTheDeletedOnes() async throws {
+            let squat = store.exercise("Squat", serverId: 7, verified: true)
+            let sync = try await makeSync()
+
+            serveNotes([7: "Seat 4"])
+            await sync.sync()
+            #expect(squat.note == "Seat 4")
+
+            serveNotes([:])
+            await sync.sync()
+            #expect(squat.note == nil)
+        }
+
+        @Test func keepsANoteWrittenOfflineUntilItIsSent() async throws {
+            let squat = store.exercise("Squat", serverId: 7, verified: true)
+            serveNotes([7: "Seat 4"])
+            let sync = try await makeSync()
+            squat.setNote("Seat 5")
+            backend.offline = true
+
+            await sync.sync()
+            #expect(squat.note == "Seat 5")
+            #expect(squat.notePending)
+
+            backend.offline = false
+            backend.on("PUT", "/exercises/7/note") { _ in
+                serveNotes([7: "Seat 5"])
+                return .json("")
+            }
+            await sync.sync()
+            #expect(sync.state == .idle)
+            #expect(squat.note == "Seat 5")
+            #expect(!squat.notePending)
+        }
+
+        @Test func reportsARejectedNoteAndRestoresTheOneOfTheServer() async throws {
+            let squat = store.exercise("Squat", serverId: 7, verified: true)
+            serveNotes([7: "Seat 4"])
+            backend.on("PUT", "/exercises/7/note") { _ in .json(#"{"detail": "Invalid"}"#, status: 422) }
+            let sync = try await makeSync()
+            squat.setNote("Seat 5")
+
+            await sync.sync()
+
+            #expect(sync.rejectedChanges.count == 1)
+            #expect(squat.note == "Seat 4")
+            #expect(!squat.notePending)
+        }
+
         @Test func dropsALocationTheServerRejects() async throws {
             let chat = Chat(serverId: 4, groupChat: false, createdAt: isoDate("2026-10-01T08:00:00Z"))
             store.context.insert(chat)

@@ -136,7 +136,7 @@ export async function countUnpushedChanges(db: GymDB): Promise<number> {
   const [deletions, performances, exercises, schemes, workouts, workoutExercises, user, chats, plateSets] = await Promise.all([
     db.pendingDeletions.count(),
     db.pendingSchemePerformances.count(),
-    db.exercises.filter((exercise) => exercise.syncState !== "synced" || exercise.likePending === true).count(),
+    db.exercises.filter((exercise) => exercise.syncState !== "synced" || exercise.likePending === true || exercise.notePending === true).count(),
     db.workoutSchemes.where("syncState").notEqual("synced").count(),
     db.workouts.where("syncState").notEqual("synced").primaryKeys(),
     db.workoutExercises.where("syncState").notEqual("synced").toArray(),

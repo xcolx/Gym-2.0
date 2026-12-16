@@ -110,6 +110,21 @@ extension GlobalStateTests {
             #expect(exercise.likePending)
         }
 
+        @Test func storesTheNoteOfAnExercise() throws {
+            defer { cleanUp() }
+            do {
+                let container = try openCurrent()
+                let exercise = Exercise(name: "Squat", muscleGroupId: 1, equipmentId: 1, verified: true)
+                container.mainContext.insert(exercise)
+                exercise.setNote("Seat 4")
+                try container.mainContext.save()
+            }
+            let reopened = try openCurrent()
+            let exercise = try #require(try reopened.mainContext.fetchAll(Exercise.self).first)
+            #expect(exercise.note == "Seat 4")
+            #expect(exercise.notePending)
+        }
+
         @Test func migratesAV6StoreToV7AndKeepsTheWorkoutsWithoutALastChange() throws {
             defer { cleanUp() }
             try create(VersionedSchemaV6.self) { context in
@@ -120,10 +135,18 @@ extension GlobalStateTests {
                 user.isCurrentUser = true
                 user.notifyFriendWorkouts = false
                 context.insert(user)
+                let squat = VersionedSchemaV6.Exercise(name: "Squat", muscleGroupId: 1, equipmentId: 1, verified: true)
+                squat.like = true
+                context.insert(squat)
             }
 
             let container = try openCurrent()
             let context = container.mainContext
+            // added in V7, no note until the next pull
+            let squat = try #require(try context.fetchAll(Exercise.self).first)
+            #expect(squat.like == true)
+            #expect(squat.note == nil)
+            #expect(!squat.notePending)
             let user = try #require(try context.fetchAll(User.self).first)
             #expect(user.notifyFriendWorkouts == false)
             // added in V7, the first sync loads it (shown as on until then)

@@ -10,6 +10,7 @@ from app.db.models import (
     Exercise,
     ExerciseLike,
     ExerciseMuscle,
+    ExerciseNote,
     Muscle,
     MuscleGroup,
     Workout,
@@ -175,6 +176,39 @@ def merge_exercise_likes(db: Session, from_exercise_id: int, into_exercise_id: i
             .where(ExerciseLike.exercise_id == from_exercise_id)
         )
         .on_conflict_do_nothing(index_elements=[ExerciseLike.exercise_id, ExerciseLike.user_id])
+    )
+
+
+def set_exercise_note(db: Session, exercise_id: int, user_id: int, note: str) -> None:
+    db.execute(
+        insert(ExerciseNote)
+        .values(exercise_id=exercise_id, user_id=user_id, note=note)
+        .on_conflict_do_update(index_elements=[ExerciseNote.exercise_id, ExerciseNote.user_id], set_={"note": note})
+    )
+
+
+def delete_exercise_note(db: Session, exercise_id: int, user_id: int) -> None:
+    db.execute(delete(ExerciseNote).where(ExerciseNote.exercise_id == exercise_id, ExerciseNote.user_id == user_id))
+
+
+def get_exercise_notes(db: Session, user_id: int) -> list[ExerciseNote]:
+    return list(db.scalars(
+        select(ExerciseNote).where(ExerciseNote.user_id == user_id).order_by(ExerciseNote.exercise_id)
+    ).all())
+
+
+def merge_exercise_notes(db: Session, from_exercise_id: int, into_exercise_id: int) -> None:
+    """
+    Copies the notes of an exercise to the one that replaces it. Users who already have a note on that one keep theirs.
+    """
+    db.execute(
+        insert(ExerciseNote)
+        .from_select(
+            ["exercise_id", "user_id", "note"],
+            select(literal(into_exercise_id), ExerciseNote.user_id, ExerciseNote.note)
+            .where(ExerciseNote.exercise_id == from_exercise_id)
+        )
+        .on_conflict_do_nothing(index_elements=[ExerciseNote.exercise_id, ExerciseNote.user_id])
     )
 
 

@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+MAX_EXERCISE_NOTE_LENGTH = 256  # CHECK of exercise_note.note
+
 
 class CreateExerciseRequest(BaseModel):
     """
@@ -259,6 +261,29 @@ class ExerciseLikeResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class UpdateExerciseNoteRequest(BaseModel):
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_EXERCISE_NOTE_LENGTH)] = Field(
+        ...,
+        description=f"The note of the current user on the exercise, at most {MAX_EXERCISE_NOTE_LENGTH} characters. Leading and trailing whitespace is removed, an empty note deletes it.",
+        examples=["Seat 4, backrest 2. More weight next time"]
+    )
+
+
+class ExerciseNoteResponse(BaseModel):
+    exercise_id: int = Field(
+        ...,
+        description="The ID of the exercise",
+        examples=[123]
+    )
+    note: str = Field(
+        ...,
+        description="The note of the current user on the exercise, never empty",
+        examples=["Seat 4, backrest 2. More weight next time"]
+    )
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class SingleExerciseDeltaResponse(ExerciseResponse):
     """
     action: 0: created, 1: updated, 2: deleted
@@ -283,6 +308,10 @@ class ExerciseDeltaResponse(BaseModel):
         ...,
         description="All exercises the current user likes or dislikes, not only the changes. Every other exercise is neutral."
     )
+    notes: list[ExerciseNoteResponse] = Field(
+        ...,
+        description="All notes of the current user on exercises, not only the changes. Every other exercise has none."
+    )
     sync_time: str = Field(
         ...,
         description="Database timestamp of this response in ISO 8601 format. Pass it as last_sync_time for the next sync.",
@@ -298,6 +327,10 @@ class ExerciseListResponse(BaseModel):
     likes: list[ExerciseLikeResponse] = Field(
         ...,
         description="All exercises the current user likes or dislikes. Every other exercise is neutral."
+    )
+    notes: list[ExerciseNoteResponse] = Field(
+        ...,
+        description="All notes of the current user on exercises. Every other exercise has none."
     )
     sync_time: str = Field(
         ...,

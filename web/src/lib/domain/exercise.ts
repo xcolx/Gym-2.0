@@ -2,6 +2,7 @@
 // `ReferenceData` (see `useReferenceData()` in lib/repo).
 
 import type { Equipment, Exercise, Muscle, ReferenceData } from "@/types/models";
+import { prefixUnicodeScalars } from "./format";
 
 export { exerciseTrackedMetrics } from "./set-metric";
 
@@ -15,7 +16,15 @@ export const EXERCISE_LIMITS = {
   alias: 50,
   /** Images, e.g. one per keyframe of the movement (MAX_EXERCISE_IMAGES of the server) */
   images: 10,
+  /** Characters (code points) of the note of the user on an exercise */
+  note: 256,
 } as const;
+
+/** The note to store of the text of the note field: trimmed and cut to the limit of the server, null if empty */
+export function exerciseNote(text: string): string | null {
+  const limited = prefixUnicodeScalars(text.trim(), EXERCISE_LIMITS.note).trim();
+  return limited === "" ? null : limited;
+}
 
 /** Names of the equipment for which the bodyweight is the default weight of a set */
 export const BODYWEIGHT_EQUIPMENT_NAMES: ReadonlySet<string> = new Set(["Body", "Pull Up Bar"]);

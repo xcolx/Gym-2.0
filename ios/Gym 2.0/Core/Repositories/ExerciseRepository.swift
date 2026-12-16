@@ -36,6 +36,12 @@ struct ExerciseRepository: Repository {
         saveLoggingErrors("the like of an exercise")
     }
 
+    /// The note of the user on the exercise, see `Exercise.setNote`. Only saved if it changed.
+    func setNote(_ text: String, of exercise: Exercise) {
+        guard exercise.setNote(text) else { return }
+        saveLoggingErrors("the note of an exercise")
+    }
+
     /// Deleted here and, with the next sync, on the server
     func delete(_ exercise: Exercise) {
         context.deleteSynced(exercise)

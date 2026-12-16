@@ -201,6 +201,82 @@ def test_like_validation(client, make_user, catalog, make_exercise):
     assert get_likes(alice) == {}
 
 
+def set_note(user, exercise_id, note):
+    return user.client.put(f"/v1/exercises/{exercise_id}/note", json={"note": note})
+
+
+def get_notes(user) -> dict[int, str]:
+    return {note["exercise_id"]: note["note"] for note in user.client.get("/v1/exercises").json()["notes"]}
+
+
+def test_write_and_change_exercise_notes(make_user, catalog, make_exercise):
+    alice, bob = make_user(), make_user()
+    squat, bench = make_exercise("Squat"), make_exercise("Bench Press")
+    own = create_exercise(alice, catalog).json()["id"]
+    assert get_notes(alice) == {}
+
+    assert set_note(alice, squat, "  Seat 4\nMore weight next time  ").status_code == 204
+    assert set_note(alice, bench, "Bar at 5").status_code == 204
+    assert set_note(alice, bench, "Bar at 6").status_code == 204
+    assert set_note(alice, own, "x" * 256).status_code == 204
+    assert set_note(bob, squat, "Wide stance").status_code == 204
+
+    assert get_notes(alice) == {squat: "Seat 4\nMore weight next time", bench: "Bar at 6", own: "x" * 256}
+    assert get_notes(bob) == {squat: "Wide stance"}
+
+
+def test_delete_exercise_notes(make_user, make_exercise):
+    alice, bob = make_user(), make_user()
+    squat, bench, deadlift = make_exercise("Squat"), make_exercise("Bench Press"), make_exercise("Deadlift")
+    for exercise_id in (squat, bench, deadlift):
+        set_note(alice, exercise_id, "Note")
+    set_note(bob, squat, "Note of Bob")
+
+    # The second time there is nothing to delete anymore
+    for _ in range(2):
+        assert alice.client.delete(f"/v1/exercises/{squat}/note").status_code == 204
+    # An empty note deletes it as well
+    assert set_note(alice, bench, " \n ").status_code == 204
+
+    assert get_notes(alice) == {deadlift: "Note"}
+    assert get_notes(bob) == {squat: "Note of Bob"}
+    assert run_sql("SELECT count(*) FROM exercise_note")[0][0] == 2
+
+
+def test_exercise_delta_contains_all_notes(make_user, make_exercise):
+    user = make_user()
+    squat, bench = make_exercise("Squat"), make_exercise("Bench Press")
+    set_note(user, squat, "Seat 4")
+    since = user.client.get("/v1/exercises").json()["sync_time"]
+    set_note(user, bench, "Bar at 6")
+
+    delta = user.client.get("/v1/exercises/delta", params={"last_sync_time": since}).json()
+
+    assert delta["updates"] == []
+    assert delta["notes"] == sorted(
+        [{"exercise_id": squat, "note": "Seat 4"}, {"exercise_id": bench, "note": "Bar at 6"}],
+        key=lambda note: note["exercise_id"]
+    )
+
+
+def test_note_validation(client, make_user, catalog, make_exercise):
+    alice, bob = make_user(), make_user()
+    exercise_id = make_exercise()
+    others = create_exercise(bob, catalog).json()["id"]
+    deleted = create_exercise(alice, catalog).json()["id"]
+    alice.client.delete(f"/v1/exercises/{deleted}")
+
+    for invalid in ("x" * 257, None, 2):
+        assert set_note(alice, exercise_id, invalid).status_code == 422
+    for not_found in (others, deleted, 999999):
+        response = set_note(alice, not_found, "Note")
+        assert response.status_code == 404
+        assert response.json()["error"] == "ExerciseNotFoundError"
+    assert client.put(f"/v1/exercises/{exercise_id}/note", json={"note": "Note"}).status_code == 401
+    assert client.delete(f"/v1/exercises/{exercise_id}/note").status_code == 401
+    assert get_notes(alice) == {}
+
+
 def test_catalog_endpoints(make_user, catalog):
     user = make_user()
 

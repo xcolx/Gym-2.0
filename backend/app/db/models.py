@@ -43,6 +43,13 @@ class ExerciseLike(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
     like: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
+class ExerciseNote(Base):
+    """The note of a user on an exercise, e.g. the settings of the machine. No row means no note."""
+    __tablename__ = "exercise_note"
+    exercise_id: Mapped[int] = mapped_column(ForeignKey("exercise.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    note: Mapped[str] = mapped_column(Text, nullable=False)
+
 class ChatUser(Base):
     __tablename__ = "chat_user"
     chat_id: Mapped[int] = mapped_column(ForeignKey("chat.id", ondelete="CASCADE"), primary_key=True)

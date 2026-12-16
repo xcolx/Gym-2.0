@@ -11,6 +11,7 @@ import {
   exerciseTrackedMetrics,
   exerciseUsesBodyweight,
   musclesWithIds,
+  exerciseNote,
   toggledLike,
 } from "./exercise";
 
@@ -40,6 +41,15 @@ describe("reference data of an exercise", () => {
 describe("exercise rules", () => {
   it("searches the name and then the aliases", () => {
     expect(exerciseSearchNames({ name: "Cable Fly", aliases: ["Fly", "Pec Fly"] })).toEqual(["Cable Fly", "Fly", "Pec Fly"]);
+  });
+
+  it("stores a note trimmed and cut to the limit of the server, an empty one as null", () => {
+    expect(exerciseNote("  Seat 4\nMore weight next time \n")).toBe("Seat 4\nMore weight next time");
+    expect(exerciseNote(" \n ")).toBeNull();
+    expect(exerciseNote("x".repeat(300))).toBe("x".repeat(256));
+    // counted in code points like the server, and not trimmed to a trailing space
+    expect(exerciseNote("💪".repeat(300))).toBe("💪".repeat(256));
+    expect(exerciseNote(`${"x".repeat(255)} y`)).toBe("x".repeat(255));
   });
 
   it("takes a like back with a second tap and switches between like and dislike", () => {

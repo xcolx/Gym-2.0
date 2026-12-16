@@ -52,6 +52,28 @@ extension Exercise {
         likePending = true
     }
 
+    /// The limit of the server for the note of the user, in Unicode scalars
+    static let maxNoteLength = 256
+
+    /// The note to store of the text of the note field: trimmed and cut to the limit of the server, nil if empty
+    static func note(from text: String) -> String? {
+        let limited = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .prefix(unicodeScalars: maxNoteLength)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return limited.isEmpty ? nil : limited
+    }
+
+    /// Sets the note of the user, also on a verified exercise, sent to the server by the next sync. Returns false if
+    /// the note stays the same.
+    @discardableResult
+    func setNote(_ text: String) -> Bool {
+        let newNote = Self.note(from: text)
+        guard newNote != note else { return false }
+        note = newNote
+        notePending = true
+        return true
+    }
+
     // The metrics tracked per set, in the order they are shown
     var trackedMetrics: [SetMetric] {
         SetMetric.allCases.filter(tracks)
