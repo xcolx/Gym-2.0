@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp } from "lucide-react";
-import { useLayoutEffect, useRef, type ComponentProps, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, type ComponentProps } from "react";
 
 import { ServerImage } from "@/components/ui/ServerImage";
 import { LocationCard } from "@/components/chat/LocationCard";
@@ -9,6 +9,7 @@ import { formatDaySeparator, formatMessageTime } from "@/lib/domain/chat-feature
 import { messageLocation } from "@/lib/domain/location";
 import type { Message } from "@/types/models";
 import { Spinner } from "@/components/ui/controls";
+import { useLongPressMenu } from "@/components/ui/use-long-press-menu";
 
 const ROUND = 18;
 /** The corners where the bubbles of a run meet */
@@ -103,58 +104,6 @@ export function DaySeparator({ date }: { date: Date }) {
       </span>
     </p>
   );
-}
-
-const LONG_PRESS_MS = 500;
-/** A finger that moves further scrolls the list instead */
-const LONG_PRESS_TOLERANCE_PX = 10;
-
-/**
- * Opens a menu with a long press or the context menu event. Android's Chrome fires `contextmenu` on a long press,
- * Safari on iOS doesn't, so touches also get a timer; the menu opens once per press. A tap right after the long
- * press (the photo, the location) is ignored.
- */
-function useLongPressMenu(open: () => void) {
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const opened = useRef(false);
-
-  const cancel = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    start.current = null;
-  };
-  const openOnce = () => {
-    if (opened.current) return;
-    opened.current = true;
-    cancel();
-    open();
-  };
-
-  return {
-    onPointerDown: (event: PointerEvent) => {
-      opened.current = false;
-      cancel();
-      if (event.pointerType === "mouse") return;
-      start.current = { x: event.clientX, y: event.clientY };
-      timer.current = setTimeout(openOnce, LONG_PRESS_MS);
-    },
-    onPointerMove: (event: PointerEvent) => {
-      if (!start.current) return;
-      if (Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y) > LONG_PRESS_TOLERANCE_PX) cancel();
-    },
-    onPointerUp: cancel,
-    onPointerCancel: cancel,
-    onContextMenu: (event: React.MouseEvent) => {
-      event.preventDefault();
-      openOnce();
-    },
-    onClickCapture: (event: React.MouseEvent) => {
-      if (!opened.current) return;
-      event.preventDefault();
-      event.stopPropagation();
-    },
-  };
 }
 
 /** A TextField with `axis: .vertical` and `lineLimit(1...5)`: grows with the text up to five lines */

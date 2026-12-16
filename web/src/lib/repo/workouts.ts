@@ -8,6 +8,7 @@ import { planFinishWorkout, trimmedNotes } from "@/lib/domain/workout";
 import {
   appendEntry,
   convertEntries,
+  copiedSets,
   defaultWeight,
   entryCount,
   removeEntry,
@@ -554,6 +555,14 @@ export function setUnilateral(workoutExerciseId: LocalId, unilateral: boolean): 
     if (we.unilateral === unilateral) return null;
     return { ...convertEntries(we, unilateral), unilateral };
   });
+}
+
+/**
+ * Takes the sets of a past workout of the exercise over: as many sets, unilateral if they were, the values of the
+ * metrics tracked now (PerformingExerciseView "Use these sets", see `copiedSets`).
+ */
+export function copySets(workoutExerciseId: LocalId, past: SetArrays & Pick<WorkoutExercise, "unilateral">): Promise<void> {
+  return changeSets(workoutExerciseId, (we, weight) => copiedSets(we, past, weight));
 }
 
 // MARK: - Import

@@ -5,9 +5,11 @@ import { UnitSystem } from "@/types/models";
 import {
   appendEntry,
   convertEntries,
+  copiedSets,
   defaultWeight,
   entryCount,
   entryDescription,
+  hasEnteredValues,
   isEntryEmpty,
   isFailedAttempt,
   numberOfSets,
@@ -51,6 +53,44 @@ describe("set arrays", () => {
     const unilateral = convertEntries(bilateral, true);
     expect(unilateral).toEqual(sets({ reps: [10, null, 8, null], weights: [50, null, 60, null] }));
     expect(convertEntries(unilateral, false)).toEqual(bilateral);
+  });
+
+  it("copies the sets of a past workout", () => {
+    const past = { ...sets({ reps: [10, 8, 6], weights: [50, 60, 70] }), unilateral: false };
+    expect(copiedSets(sets({ reps: [12], weights: [null] }), past, null)).toEqual({ ...past });
+    // fewer sets than now
+    const fewer = { ...sets({ reps: [5], weights: [80] }), unilateral: false };
+    expect(copiedSets(sets({ reps: [1, 2], weights: [3, 4] }), fewer, null)).toEqual(fewer);
+    // at least one set
+    const none = { ...sets({ reps: [], weights: [] }), unilateral: false };
+    expect(copiedSets(sets({ reps: [1], weights: [2] }), none, null)).toEqual({ ...sets({ reps: [null], weights: [null] }), unilateral: false });
+  });
+
+  it("copies unilateral from the past workout", () => {
+    const start = sets({ reps: [null], weights: [null] });
+    const unilateral = { ...sets({ reps: [10, 9], weights: [20, 20] }), unilateral: true };
+    expect(copiedSets(start, unilateral, null)).toEqual(unilateral);
+    // an odd count is filled up to whole sets
+    expect(copiedSets(sets({ reps: [null] }), { ...sets({ reps: [10, 9, 8] }), unilateral: true }, null)).toEqual({
+      ...sets({ reps: [10, 9, 8, null] }),
+      unilateral: true,
+    });
+    expect(copiedSets(sets({ reps: [1, 2] }), { ...sets({ reps: [10] }), unilateral: false }, null).unilateral).toBe(false);
+  });
+
+  it("copies only the metrics tracked now", () => {
+    const past = { ...sets({ reps: [8, 6], time: [30, 30] }), unilateral: false };
+    // not tracked then: the weight starts with the bodyweight like a new set
+    expect(copiedSets(sets({ reps: [null], weights: [80] }), past, 80)).toEqual({
+      ...sets({ reps: [8, 6], weights: [80, 80] }),
+      unilateral: false,
+    });
+  });
+
+  it("knows whether values were entered", () => {
+    expect(hasEnteredValues(sets({ reps: [null, null], weights: [80, 80] }), true, 80)).toBe(false);
+    expect(hasEnteredValues(sets({ reps: [null, 0], weights: [80, 80] }), true, 80)).toBe(true);
+    expect(hasEnteredValues(sets({ reps: [null], weights: [50] }), false, 80)).toBe(true);
   });
 
   it("rounds reps and time and ignores untracked metrics", () => {

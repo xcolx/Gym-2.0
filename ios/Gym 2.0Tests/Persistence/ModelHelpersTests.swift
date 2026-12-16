@@ -82,6 +82,59 @@ struct WorkoutExerciseHelpersTests {
         #expect(entry.weights == [50, 60])
     }
 
+    @Test func copiesTheSetsOfAPastWorkout() {
+        let past = workoutExercise(Sets(reps: [10, 8, 6], weights: [50, 60, 70]))
+        let entry = workoutExercise(Sets(reps: [12], weights: [nil]))
+        entry.syncState = .synced
+        entry.copySets(from: past, bodyWeight: 0)
+        #expect(entry.reps == [10, 8, 6])
+        #expect(entry.weights == [50, 60, 70])
+        #expect(entry.syncState == .updated)
+
+        // fewer sets than now
+        entry.copySets(from: workoutExercise(Sets(reps: [5], weights: [80])), bodyWeight: 0)
+        #expect(entry.reps == [5])
+        #expect(entry.weights == [80])
+
+        // at least one set
+        entry.copySets(from: workoutExercise(Sets(reps: [], weights: [])), bodyWeight: 0)
+        #expect(entry.reps == [nil])
+        #expect(entry.weights == [nil])
+    }
+
+    @Test func copiesUnilateralFromThePastWorkout() {
+        let entry = workoutExercise(Sets(reps: [nil], weights: [nil]))
+        entry.copySets(from: workoutExercise(Sets(reps: [10, 9], weights: [20, 20], unilateral: true)), bodyWeight: 0)
+        #expect(entry.unilateral)
+        #expect(entry.reps == [10, 9])
+        #expect(entry.getNumberOfSets() == 1)
+
+        // an odd count is filled up to whole sets
+        entry.copySets(from: workoutExercise(Sets(reps: [10, 9, 8], unilateral: true)), bodyWeight: 0)
+        #expect(entry.reps == [10, 9, 8, nil])
+
+        entry.copySets(from: workoutExercise(Sets(reps: [10], weights: [20])), bodyWeight: 0)
+        #expect(!entry.unilateral)
+        #expect(entry.reps == [10])
+    }
+
+    @Test func copiesOnlyTheMetricsTrackedNow() {
+        let pullUp = store.exercise("Pull Up", equipmentId: 3)
+        let entry = workoutExercise(Sets(reps: [nil], weights: [80]), exercise: pullUp)
+        entry.copySets(from: workoutExercise(Sets(reps: [8, 6], time: [30, 30])), bodyWeight: 80)
+        #expect(entry.reps == [8, 6])
+        // not tracked then: starts with the bodyweight like a new set
+        #expect(entry.weights == [80, 80])
+        #expect(entry.time == nil)
+    }
+
+    @Test func knowsWhetherValuesWereEntered() {
+        let pullUp = store.exercise("Pull Up", equipmentId: 3)
+        #expect(!workoutExercise(Sets(reps: [nil, nil], weights: [80, 80]), exercise: pullUp).hasEnteredValues(bodyWeight: 80))
+        #expect(workoutExercise(Sets(reps: [nil, 0], weights: [80, 80]), exercise: pullUp).hasEnteredValues(bodyWeight: 80))
+        #expect(workoutExercise(Sets(reps: [nil], weights: [50])).hasEnteredValues(bodyWeight: 80))
+    }
+
     @Test func roundsWeightsToTwoDecimalsLikeTheServer() {
         let entry = workoutExercise(Sets(reps: [nil], weights: [nil]))
         entry.setValue(45.359237, of: .weights, at: 0)
