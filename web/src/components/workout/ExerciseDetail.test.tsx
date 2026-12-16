@@ -44,4 +44,36 @@ describe("ExerciseDetail", () => {
     expect((await db.exercises.get("squat"))?.like).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   });
+
+  it("writes, changes and deletes the note without the edit mode", async () => {
+    await db.exercises.add(makeExercise({ id: "squat", name: "Squat", serverId: 7, syncState: "synced", verified: true }));
+    render(<ExerciseDetail exerciseId="squat" backLabel="Exercises" onBack={() => {}} />);
+    const user = userEvent.setup();
+
+    const field = await screen.findByRole("textbox", { name: "Notes" });
+    expect(field).toHaveProperty("value", "");
+    await user.type(field, "Seat 4 ");
+    // saved when leaving the field, trimmed
+    await user.tab();
+    await waitFor(async () => expect(await db.exercises.get("squat")).toMatchObject({ note: "Seat 4", notePending: true }));
+
+    await user.clear(field);
+    await user.tab();
+    await waitFor(async () => expect((await db.exercises.get("squat"))?.note).toBeNull());
+  });
+
+  it("saves the note shortly after typing and shows the note of another device", async () => {
+    await db.exercises.add(makeExercise({ id: "squat", name: "Squat", serverId: 7, syncState: "synced", note: "Seat 4" }));
+    render(<ExerciseDetail exerciseId="squat" backLabel="Exercises" onBack={() => {}} />);
+    const user = userEvent.setup();
+
+    const field = await screen.findByRole("textbox", { name: "Notes" });
+    expect(field).toHaveProperty("value", "Seat 4");
+    await user.type(field, ", bar at 6");
+    await waitFor(async () => expect((await db.exercises.get("squat"))?.note).toBe("Seat 4, bar at 6"));
+
+    await user.tab();
+    await db.exercises.update("squat", { note: "Seat 5" });
+    await waitFor(() => expect(field).toHaveProperty("value", "Seat 5"));
+  });
 });

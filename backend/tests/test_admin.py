@@ -275,6 +275,34 @@ def test_merge_moves_likes_to_the_kept_exercise(admin, make_user, make_exercise)
     assert dict(run_sql('SELECT user_id, "like" FROM exercise_like WHERE exercise_id = :id', id=kept)) == expected
 
 
+def test_merge_moves_notes_to_the_kept_exercise(admin, make_user, make_exercise):
+    kept, duplicate = make_exercise("Bench Press"), make_exercise("Bench press")
+    # The note of each user on the kept exercise and on the duplicate before, and on the kept one afterwards
+    expected = {}
+    for of_kept, of_duplicate, merged in [(None, "Bar at 6", "Bar at 6"), ("Bar at 5", "Bar at 6", "Bar at 5")]:
+        user = make_user()
+        for exercise_id, note in [(kept, of_kept), (duplicate, of_duplicate)]:
+            if note is not None:
+                assert user.client.put(f"/v1/exercises/{exercise_id}/note", json={"note": note}).status_code == 204
+        expected[user.id] = merged
+
+    action(admin, "exercise", "merge", duplicate, into=kept)
+
+    assert dict(run_sql("SELECT user_id, note FROM exercise_note WHERE exercise_id = :id", id=kept)) == expected
+
+
+def test_exercise_notes_are_listed(admin, make_user, make_exercise):
+    user = make_user("alice")
+    exercise_id = make_exercise("Bench Press")
+    user.client.put(f"/v1/exercises/{exercise_id}/note", json={"note": "Bar at 6"})
+
+    response = admin.get("/exercise-note/list", params={"exercise_id": exercise_id})
+
+    assert response.status_code == 200, response.text
+    assert "alice" in response.text and "Bench Press" in response.text and "Bar at 6" in response.text
+    assert "Bar at 6" in admin.get("/exercise-note/list", params={"search": "Bar"}).text
+
+
 def test_exercise_likes_are_listed(admin, make_user, make_exercise):
     user = make_user("alice")
     exercise_id = make_exercise("Bench Press")

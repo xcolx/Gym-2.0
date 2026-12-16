@@ -60,6 +60,12 @@ export const exerciseApi = {
       ? sendVoid({ method: "DELETE", path: `/exercises/${id}/like` })
       : sendVoid({ method: "PUT", path: `/exercises/${id}/like`, json: { like } }),
 
+  /** Sets the note of the current user on the exercise, null deletes it. */
+  setNote: (id: number, note: string | null) =>
+    note === null
+      ? sendVoid({ method: "DELETE", path: `/exercises/${id}/note` })
+      : sendVoid({ method: "PUT", path: `/exercises/${id}/note`, json: { note } }),
+
   equipment: () => send<EquipmentDTO[]>({ method: "GET", path: "/exercises/equipment" }),
 
   muscleGroups: () => send<MuscleGroupDTO[]>({ method: "GET", path: "/exercises/muscle-groups" }),

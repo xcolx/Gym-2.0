@@ -536,6 +536,8 @@ def test_takeout_contains_the_users_data_without_secrets(make_user, make_exercis
 
     alice.client.put(f"/v1/exercises/{exercise_id}/like", json={"like": True})
     bob.client.put(f"/v1/exercises/{exercise_id}/like", json={"like": False})
+    alice.client.put(f"/v1/exercises/{exercise_id}/note", json={"note": "Bar at 6"})
+    bob.client.put(f"/v1/exercises/{exercise_id}/note", json={"note": "Bar at 4"})
 
     response = alice.client.get("/v1/users/me/takeout")
 
@@ -554,6 +556,7 @@ def test_takeout_contains_the_users_data_without_secrets(make_user, make_exercis
     assert takeout["workouts"][0]["exercises"][0]["weights"] == [52.5, None]
     assert takeout["workouts"][0]["notes"] == "Felt strong"
     assert takeout["exercise_likes"] == [{"exercise_id": exercise_id, "exercise_name": "Bench Press", "like": True}]
+    assert takeout["exercise_notes"] == [{"exercise_id": exercise_id, "exercise_name": "Bench Press", "note": "Bar at 6"}]
     assert len(takeout["sessions"]) == 1
 
     raw = json.dumps(takeout)

@@ -8,8 +8,8 @@
 import SwiftUI
 import SwiftData
 
-/// An exercise with its images, muscles, description and what's tracked per set. From the exercise list it can be
-/// added to the picked exercises, again if it's already picked.
+/// An exercise with its images, the note of the user, muscles, description and what's tracked per set. From the
+/// exercise list it can be added to the picked exercises, again if it's already picked.
 struct ExerciseDetailView: View {
 
     @State var exercise: Exercise
@@ -18,6 +18,10 @@ struct ExerciseDetailView: View {
 
     @State private var deletedExercise: Bool = false
     @State private var showSheet: Bool = false
+    /// The text of the note field, saved shortly after typing (`noteEdited`), see `noteCard`
+    @State private var noteText: String = ""
+    @State private var noteEdited: Bool = false
+    @FocusState private var noteFocused: Bool
 
     @Query(sort: \Muscle.name) private var muscles: [Muscle]
 
@@ -44,6 +48,8 @@ struct ExerciseDetailView: View {
                     }
                 }
                 .padding(.horizontal, 4)
+
+                noteCard
 
                 card("Muscles") {
                     HStack(alignment: .center, spacing: 16) {
@@ -87,6 +93,7 @@ struct ExerciseDetailView: View {
             .padding(.horizontal)
             .padding(.bottom)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(Color(.systemGroupedBackground))
         .navigationTitle(exercise.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -120,6 +127,83 @@ struct ExerciseDetailView: View {
         .onChange(of: deletedExercise) {
             dismiss()
         }
+        .onAppear {
+            noteText = exercise.note ?? ""
+        }
+        // a note of the sync is shown while the user isn't writing
+        .onChange(of: exercise.note) {
+            if !noteFocused && !noteEdited {
+                noteText = exercise.note ?? ""
+            }
+        }
+        .onChange(of: noteFocused) {
+            if !noteFocused {
+                saveNote()
+                noteText = exercise.note ?? ""
+            }
+        }
+        // saved shortly after the last keystroke
+        .task(id: noteText) {
+            guard noteEdited else { return }
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            saveNote()
+        }
+        .onDisappear {
+            saveNote()
+        }
+    }
+
+    /// The note of the user, e.g. the settings of the machine: a text field of two lines that can always be changed,
+    /// without the edit mode. An empty note deletes it.
+    private var noteCard: some View {
+        let length = noteText.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label {
+                    Text("Notes")
+                } icon: {
+                    Image(systemName: "note.text")
+                        .foregroundStyle(userSettings.appColor)
+                }
+                .font(.headline)
+                Spacer()
+                // only close to the limit
+                if length > Exercise.maxNoteLength - 50 {
+                    Text(verbatim: "\(length)/\(Exercise.maxNoteLength)")
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
+            TextField("Machine settings, more weight next time, …", text: noteBinding, axis: .vertical)
+                .font(.subheadline)
+                .lineLimit(2, reservesSpace: true)
+                .focused($noteFocused)
+                .accessibilityLabel("Notes")
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground()
+    }
+
+    private var noteBinding: Binding<String> {
+        Binding {
+            noteText
+        } set: { newValue in
+            let limited = newValue.prefix(unicodeScalars: Exercise.maxNoteLength)
+            guard limited != noteText else { return }
+            noteText = limited
+            noteEdited = true
+        }
+    }
+
+    /// Stores what the user wrote, trimmed, if the exercise still exists
+    private func saveNote() {
+        guard noteEdited else { return }
+        noteEdited = false
+        guard !exercise.isGone else { return }
+        ExerciseRepository(context: context).setNote(noteText, of: exercise)
     }
 
     /// The thumbs up (true) or down (false), filled while it's active. A tap on the active one takes the like or dislike back.

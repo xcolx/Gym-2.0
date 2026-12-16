@@ -109,6 +109,15 @@ and `GET /v1/exercises/delta` both return `likes`, the complete list of the user
 short. So the table needs no timestamps or soft deletes for the delta, and the clients treat every exercise that isn't
 in the list as neutral.
 
+## Notes of exercises
+
+`exercise_note` has one row per user and exercise with `note`, free text of 1 to 256 characters that only the user sees,
+e.g. the settings of a machine. No row means no note. `PUT /v1/exercises/{id}/note` sets it (trimmed, an empty note
+deletes it) and `DELETE /v1/exercises/{id}/note` deletes it. Like the likes, `GET /v1/exercises` and
+`GET /v1/exercises/delta` both return `notes`, the complete list of the user's notes, so the table needs no timestamps
+or soft deletes either. Merging a duplicate exercise in the admin carries its likes and notes over to the kept one,
+users who already have one there keep theirs.
+
 ## Public exercise library
 
 `/v1/public` needs no login, it's for the exercise library of the website (gym2.app/exercises).

@@ -13,6 +13,7 @@ from app.db.models import (
     ChatUser,
     Exercise,
     ExerciseLike,
+    ExerciseNote,
     Friend,
     FriendRequest,
     Message,
@@ -139,6 +140,10 @@ def get_exercises(db: Session, user_id: int) -> list[Exercise]:
 
 def get_exercise_likes(db: Session, user_id: int) -> list[ExerciseLike]:
     return list(db.scalars(select(ExerciseLike).where(ExerciseLike.user_id == user_id).order_by(ExerciseLike.exercise_id)).all())
+
+
+def get_exercise_notes(db: Session, user_id: int) -> list[ExerciseNote]:
+    return list(db.scalars(select(ExerciseNote).where(ExerciseNote.user_id == user_id).order_by(ExerciseNote.exercise_id)).all())
 
 
 def get_workouts(db: Session, user_id: int) -> list[Workout]:

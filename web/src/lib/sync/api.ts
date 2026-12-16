@@ -5,7 +5,7 @@ import { chatApi, exerciseApi, friendApi, plateSetApi, userApi, workoutApi, work
 export interface SyncApi {
   exercises: Pick<
     typeof exerciseApi,
-    "all" | "changes" | "create" | "update" | "delete" | "setLike" | "equipment" | "muscleGroups" | "muscles"
+    "all" | "changes" | "create" | "update" | "delete" | "setLike" | "setNote" | "equipment" | "muscleGroups" | "muscles"
   >;
   workouts: Pick<
     typeof workoutApi,

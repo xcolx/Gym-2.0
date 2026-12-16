@@ -12,6 +12,7 @@ from app.admin.views import (
     ExerciseAdmin,
     ExerciseLikeAdmin,
     ExerciseMuscleAdmin,
+    ExerciseNoteAdmin,
     FriendAdmin,
     FriendRequestAdmin,
     MessageAdmin,
@@ -29,7 +30,7 @@ from app.admin.views import (
 __all__ = ["GymAdmin", "all_admin_views"]
 
 all_admin_views = [
-    EquipmentAdmin, MuscleGroupAdmin, MuscleAdmin, ExerciseAdmin, ExerciseMuscleAdmin, ExerciseLikeAdmin,
+    EquipmentAdmin, MuscleGroupAdmin, MuscleAdmin, ExerciseAdmin, ExerciseMuscleAdmin, ExerciseLikeAdmin, ExerciseNoteAdmin,
     UserAdmin, SessionAdmin, FriendAdmin, FriendRequestAdmin, BlockedUserAdmin, ReportAdmin, BannedEmailAdmin,
     WorkoutAdmin, WorkoutExerciseAdmin, WorkoutSchemeAdmin, WorkoutSchemeExerciseAdmin,
     ChatAdmin, ChatUserAdmin, MessageAdmin, AIConversationAdmin, AIMessageAdmin,

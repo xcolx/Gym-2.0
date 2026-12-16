@@ -17,6 +17,7 @@ from app.schemas import (
     MuscleGroupResponse,
     MuscleResponse,
     UpdateExerciseLikeRequest,
+    UpdateExerciseNoteRequest,
 )
 from app.services import exercise_service, image_service
 
@@ -204,3 +205,31 @@ def delete_exercise_like(
     Takes back the like or dislike of the current user, so that the exercise is neutral. Also succeeds if there is none.
     """
     exercise_service.delete_exercise_like(db, exercise_id, user.id)
+
+@router.put("/{exercise_id}/note", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("100/minute")
+def update_exercise_note(
+    request: Request,
+    exercise_id: int,
+    payload: UpdateExerciseNoteRequest,
+    db: Session = DbSession,
+    user = Depends(get_current_user)
+):
+    """
+    Sets the note of the current user on an exercise that is verified or their own, e.g. the settings of the machine.
+    An empty note deletes it. The notes are returned by GET /exercises and GET /exercises/delta.
+    """
+    exercise_service.update_exercise_note(db, exercise_id, payload, user.id)
+
+@router.delete("/{exercise_id}/note", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("100/minute")
+def delete_exercise_note(
+    request: Request,
+    exercise_id: int,
+    db: Session = DbSession,
+    user = Depends(get_current_user)
+):
+    """
+    Deletes the note of the current user on an exercise. Also succeeds if there is none.
+    """
+    exercise_service.delete_exercise_note(db, exercise_id, user.id)

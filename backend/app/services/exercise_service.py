@@ -20,6 +20,7 @@ from app.schemas import (
     ExerciseDeltaResponse,
     ExerciseLikeResponse,
     ExerciseListResponse,
+    ExerciseNoteResponse,
     ExerciseResponse,
     MuscleGroupResponse,
     MuscleResponse,
@@ -28,6 +29,7 @@ from app.schemas import (
     PublicMuscleResponse,
     SingleExerciseDeltaResponse,
     UpdateExerciseLikeRequest,
+    UpdateExerciseNoteRequest,
 )
 from app.services import image_service
 from app.util.time import to_iso
@@ -116,6 +118,10 @@ def _get_likes(db: Session, user_id: int) -> list[ExerciseLikeResponse]:
     return [ExerciseLikeResponse.model_validate(like) for like in crud.get_exercise_likes(db, user_id)]
 
 
+def _get_notes(db: Session, user_id: int) -> list[ExerciseNoteResponse]:
+    return [ExerciseNoteResponse.model_validate(note) for note in crud.get_exercise_notes(db, user_id)]
+
+
 def get_all_exercises(db: Session, user_id: int) -> ExerciseListResponse:
     # Taken before the query so that changes made while the query runs are included in the next delta
     sync_time = crud.get_sync_time(db)
@@ -124,6 +130,7 @@ def get_all_exercises(db: Session, user_id: int) -> ExerciseListResponse:
     return ExerciseListResponse(
         exercises=[_map_exercise(exercise, user_id) for exercise in exercises],
         likes=_get_likes(db, user_id),
+        notes=_get_notes(db, user_id),
         sync_time=to_iso(sync_time)
     )
 
@@ -157,6 +164,8 @@ def get_exercise_delta(db, user_id: int, last_sync_time: datetime) -> ExerciseDe
         updates=response_list,
         # All of them, a user only has a few. So the likes need no timestamps of their own.
         likes=_get_likes(db, user_id),
+        # All of them as well, like the likes
+        notes=_get_notes(db, user_id),
         sync_time=to_iso(current_sync_time)
     )
 
@@ -313,6 +322,20 @@ def update_exercise_like(db: Session, exercise_id: int, payload: UpdateExerciseL
 
 def delete_exercise_like(db: Session, exercise_id: int, user_id: int) -> None:
     crud.delete_exercise_like(db, exercise_id, user_id)
+
+
+def update_exercise_note(db: Session, exercise_id: int, payload: UpdateExerciseNoteRequest, user_id: int) -> None:
+    """An empty note deletes it, also of an exercise the user can't use anymore."""
+    if not payload.note:
+        crud.delete_exercise_note(db, exercise_id, user_id)
+        return
+    if crud.get_usable_exercise_by_id(db, exercise_id, user_id) is None:
+        raise ExerciseNotFoundError(f"Exercise with ID {exercise_id} not found.")
+    crud.set_exercise_note(db, exercise_id, user_id, payload.note)
+
+
+def delete_exercise_note(db: Session, exercise_id: int, user_id: int) -> None:
+    crud.delete_exercise_note(db, exercise_id, user_id)
 
 
 def get_all_equipment(db: Session) -> list[EquipmentResponse]:
