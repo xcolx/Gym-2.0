@@ -7,7 +7,16 @@ from sqlalchemy.exc import IntegrityError
 from test_push_notifications import clear_queue, create_direct, create_group, queued, register_iphone, send
 
 from app.core.config import settings
-from app.i18n import DEFAULT_LANGUAGE, LANGUAGES, en, format_date, resolve_language, translate, translate_plural
+from app.i18n import (
+    DEFAULT_LANGUAGE,
+    LANGUAGES,
+    catalog_language,
+    en,
+    format_date,
+    resolve_language,
+    translate,
+    translate_plural,
+)
 from app.services import mail_service
 from app.services.mail_service import send_password_reset_email
 
@@ -172,3 +181,65 @@ def test_the_data_language_is_english_by_default_and_changed_separately(make_use
     friend = make_user()
     make_friends(user, friend)
     assert friend.client.get(f"/v1/users/{user.id}").json().get("data_language") is None
+
+
+def test_the_catalog_language_is_the_data_language_if_translated():
+    assert catalog_language("de") == "de"
+    assert catalog_language("en") == "en"
+    # Not translated (yet)
+    assert catalog_language("fr") == "en"
+
+
+def test_the_exercise_catalog_is_sent_in_the_data_language_of_the_user(make_user, catalog, make_exercise):
+    user = make_user()
+    exercise_id = make_exercise()
+    untranslated_id = make_exercise("Deadlift")
+    own_id = make_exercise("My Press", verified=False, user_id=user.id)
+    run_sql("UPDATE exercise SET description = 'Lie on a bench.', aliases = '{Flat Bench, Bankdrücken}' WHERE id = :id", id=exercise_id)
+    run_sql("INSERT INTO equipment_translations VALUES (:id, 'de', 'Langhantel')", id=catalog.equipment_id)
+    run_sql("INSERT INTO muscle_group_translations VALUES (:id, 'de', 'Brust')", id=catalog.muscle_group_id)
+    run_sql("INSERT INTO muscle_translations VALUES (:id, 'de', 'Brustmuskel')", id=catalog.muscle_ids[0])
+    # Only verified exercises are translated, a translation of the own exercise is ignored
+    run_sql(
+        "INSERT INTO exercise_translations (exercise_id, language, name, aliases) VALUES (:id, 'de', 'Bankdrücken', "
+        "'{Flachbank}'), (:own, 'de', 'Mein Drücken', '{}')", id=exercise_id, own=own_id,
+    )
+    def names(path: str) -> dict[int, str]:
+        return {item["id"]: item["name"] for item in user.client.get(path).json()}
+
+    def set_data_language(language: str) -> None:
+        assert user.client.patch("/v1/users/me", json={"data_language": language}).status_code == 200
+
+    # English by default, also for the apps in German
+    user.client.patch("/v1/users/me", json={"language": "de"})
+    assert names("/v1/exercises/equipment") == {catalog.equipment_id: "Barbell"}
+    assert user.client.get("/v1/exercises").json()["language"] == "en"
+    # Not translated into French
+    set_data_language("fr")
+    assert names("/v1/exercises/equipment") == {catalog.equipment_id: "Barbell"}
+    assert user.client.get("/v1/exercises").json()["language"] == "en"
+
+    set_data_language("de")
+    assert names("/v1/exercises/equipment") == {catalog.equipment_id: "Langhantel"}
+    assert names("/v1/exercises/muscle-groups") == {catalog.muscle_group_id: "Brust"}
+    assert names("/v1/exercises/muscles") == {catalog.muscle_ids[0]: "Brustmuskel", catalog.muscle_ids[1]: "Triceps"}
+
+    response = user.client.get("/v1/exercises").json()
+    assert response["language"] == "de"
+    exercises = {exercise["id"]: exercise for exercise in response["exercises"]}
+    # Without a translated description the English one, the English names are aliases for the search
+    translated = exercises[exercise_id]
+    assert (translated["name"], translated["description"]) == ("Bankdrücken", "Lie on a bench.")
+    assert translated["aliases"] == ["Flachbank", "Bench Press", "Flat Bench"]
+    assert exercises[untranslated_id]["name"] == "Deadlift"
+    assert exercises[own_id]["name"] == "My Press"
+
+    # A changed translation reaches the deltas as an update of its exercise (like the admin saves it)
+    since = response["sync_time"]
+    run_sql(
+        "UPDATE exercise_translations SET description = 'Auf eine Bank legen.' WHERE exercise_id = :id;"
+        "UPDATE exercise SET updated_at = now() WHERE id = :id", id=exercise_id,
+    )
+    delta = user.client.get("/v1/exercises/delta", params={"last_sync_time": since}).json()
+    assert delta["language"] == "de"
+    assert [(e["id"], e["action"], e["description"]) for e in delta["updates"]] == [(exercise_id, 1, "Auf eine Bank legen.")]

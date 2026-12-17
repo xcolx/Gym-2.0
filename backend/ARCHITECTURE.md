@@ -241,7 +241,12 @@ the exercise catalog the server delivers, so a user can use the apps in German a
   and outdated ones, and a CSV file of the missing ones with the English texts in place to replace and upload) or in
   the tables of the Translations menu; the dashboard counts the missing ones per language (`app/admin/translations.py`).
   An exercise translation is outdated when the exercise changed after it; saving it updates the exercise, like its
-  muscles. The API doesn't send them yet.
+  muscles. The API sends the verified exercises, the equipment, the muscle groups and the muscles in the
+  `data_language` of the user (`catalog_language`: English where it isn't translated): the translated name, the
+  translated description or else the English one, and as aliases the translated ones followed by the English name and
+  aliases, so the search still finds the English names. `GET /exercises` and the deltas state the
+  `language`; a client whose language changed since its last sync loads everything again, the deltas only contain the
+  exercises that changed. Users' own exercises stay as they wrote them.
 
 ## Terms of use and privacy policy
 

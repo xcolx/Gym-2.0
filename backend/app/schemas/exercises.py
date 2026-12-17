@@ -123,7 +123,10 @@ class ExerciseResponse(BaseModel):
     )
     aliases: list[str] = Field(
         default_factory=list,
-        description="Other names of the exercise, only used by the search of the clients and not meant to be shown",
+        description=(
+            "Other names of the exercise, only used by the search of the clients and not meant to be shown. A translated "
+            "exercise has its translated aliases, then the English name and aliases."
+        ),
         examples=[["Military Press", "Overhead Press"], []]
     )
     image_urls: list[str] = Field(
@@ -317,6 +320,15 @@ class ExerciseDeltaResponse(BaseModel):
         description="Database timestamp of this response in ISO 8601 format. Pass it as last_sync_time for the next sync.",
         examples=["2024-06-01T18:30:00.123456+00:00"]
     )
+    language: str = Field(
+        "en",
+        description=(
+            "The language of the names, descriptions and aliases of the verified exercises (ISO 639-1): the data "
+            "language of the user, English if the catalog isn't translated into it. A client that synced in another "
+            "language loads everything again with GET /exercises, the deltas only contain changed exercises."
+        ),
+        examples=["en", "de"],
+    )
 
 
 class ExerciseListResponse(BaseModel):
@@ -336,6 +348,15 @@ class ExerciseListResponse(BaseModel):
         ...,
         description="Database timestamp of this response in ISO 8601 format. Pass it as last_sync_time to /exercises/delta for the next sync.",
         examples=["2024-06-01T18:30:00.123456+00:00"]
+    )
+    language: str = Field(
+        "en",
+        description=(
+            "The language of the names, descriptions and aliases of the verified exercises (ISO 639-1): the data "
+            "language of the user, English if the catalog isn't translated into it. A client that synced in another "
+            "language loads everything again with GET /exercises, the deltas only contain changed exercises."
+        ),
+        examples=["en", "de"],
     )
 
 

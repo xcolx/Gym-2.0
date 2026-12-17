@@ -11,9 +11,10 @@ from app.core.errors import (
     ImageNotFoundError,
     PermissionDeniedError,
 )
-from app.db.models import Exercise
+from app.db.models import Exercise, ExerciseTranslation
 from app.db.queries.sync import check_last_sync_time
 from app.db.queries.workouts import lock_user
+from app.i18n import DEFAULT_LANGUAGE, catalog_language
 from app.schemas import (
     CreateExerciseRequest,
     EquipmentResponse,
@@ -90,16 +91,36 @@ def _get_editable_exercise(db: Session, exercise_id: int, user_id: int, action: 
     return exercise
 
 
-def _map_exercise(exercise: Exercise, user_id: int) -> ExerciseResponse:
+def _translated_aliases(exercise: Exercise, translation: ExerciseTranslation) -> list[str]:
     """
-    The client UUID is only included for exercises of the user.
+    The aliases of the translation, then the English name and aliases, so that the search of the apps also finds an
+    exercise by its English names. Without the translated name and duplicates (regardless of case).
     """
+    aliases: list[str] = []
+    seen = {translation.name.casefold()}
+    for alias in [*translation.aliases, exercise.name, *exercise.aliases]:
+        if alias.casefold() not in seen:
+            seen.add(alias.casefold())
+            aliases.append(alias)
+    return aliases
+
+
+def _map_exercise(exercise: Exercise, user_id: int, translation: ExerciseTranslation | None = None) -> ExerciseResponse:
+    """
+    The client UUID is only included for exercises of the user. A verified exercise has the texts of its translation
+    into the language of the request, if there is one (a missing description is the English one).
+    """
+    name, description, aliases = exercise.name, exercise.description, exercise.aliases
+    if translation is not None and exercise.verified:
+        name = translation.name
+        description = translation.description or exercise.description
+        aliases = _translated_aliases(exercise, translation)
     return ExerciseResponse(
         id=exercise.id,
         client_uuid=exercise.client_uuid if exercise.user_id == user_id else None,
-        name=exercise.name,
-        description=exercise.description,
-        aliases=exercise.aliases,
+        name=name,
+        description=description,
+        aliases=aliases,
         image_urls=exercise.image_urls,
         muscle_group_id=exercise.muscle_group_id,
         equipment_id=exercise.equipment_id,
@@ -122,25 +143,40 @@ def _get_notes(db: Session, user_id: int) -> list[ExerciseNoteResponse]:
     return [ExerciseNoteResponse.model_validate(note) for note in crud.get_exercise_notes(db, user_id)]
 
 
-def get_all_exercises(db: Session, user_id: int) -> ExerciseListResponse:
+def _get_translations(db: Session, exercises: list[Exercise], language: str) -> dict[int, ExerciseTranslation]:
+    """The translations of the verified exercises into the language, none for English (the exercises themselves)."""
+    if language == DEFAULT_LANGUAGE:
+        return {}
+    return crud.get_exercise_translations(db, language, [exercise.id for exercise in exercises if exercise.verified])
+
+
+def get_all_exercises(db: Session, user_id: int, data_language: str = DEFAULT_LANGUAGE) -> ExerciseListResponse:
+    language = catalog_language(data_language)
     # Taken before the query so that changes made while the query runs are included in the next delta
     sync_time = crud.get_sync_time(db)
     exercises = crud.get_all_exercises_for_user(db, user_id)
+    translations = _get_translations(db, exercises, language)
 
     return ExerciseListResponse(
-        exercises=[_map_exercise(exercise, user_id) for exercise in exercises],
+        exercises=[_map_exercise(exercise, user_id, translations.get(exercise.id)) for exercise in exercises],
         likes=_get_likes(db, user_id),
         notes=_get_notes(db, user_id),
-        sync_time=to_iso(sync_time)
+        sync_time=to_iso(sync_time),
+        language=language,
     )
 
 
-def get_exercise_delta(db, user_id: int, last_sync_time: datetime) -> ExerciseDeltaResponse:
+def get_exercise_delta(db, user_id: int, last_sync_time: datetime, data_language: str = DEFAULT_LANGUAGE) -> ExerciseDeltaResponse:
+    """
+    A translation that changed reaches the clients as an update of its exercise (the admin updates the exercise too).
+    """
+    language = catalog_language(data_language)
     # Taken before the query so that changes made while the query runs are included in the next delta
     current_sync_time = crud.get_sync_time(db)
     last_sync_time = check_last_sync_time(db, last_sync_time)
 
     exercises = crud.get_exercise_delta(db, user_id, last_sync_time)
+    translations = _get_translations(db, [exercise for exercise in exercises if not exercise.deleted_at], language)
 
     response_list = []
 
@@ -156,7 +192,7 @@ def get_exercise_delta(db, user_id: int, last_sync_time: datetime) -> ExerciseDe
         response_list.append(
             SingleExerciseDeltaResponse(
                 action=action,
-                **_map_exercise(exercise, user_id).model_dump()
+                **_map_exercise(exercise, user_id, translations.get(exercise.id)).model_dump()
             )
         )
 
@@ -166,7 +202,8 @@ def get_exercise_delta(db, user_id: int, last_sync_time: datetime) -> ExerciseDe
         likes=_get_likes(db, user_id),
         # All of them as well, like the likes
         notes=_get_notes(db, user_id),
-        sync_time=to_iso(current_sync_time)
+        sync_time=to_iso(current_sync_time),
+        language=language,
     )
 
 
@@ -338,16 +375,31 @@ def delete_exercise_note(db: Session, exercise_id: int, user_id: int) -> None:
     crud.delete_exercise_note(db, exercise_id, user_id)
 
 
-def get_all_equipment(db: Session) -> list[EquipmentResponse]:
-    return [EquipmentResponse.model_validate(equipment) for equipment in crud.get_all_equipment(db)]
+# The reference data is sent in the data language of the user where it's translated, in English otherwise (English has
+# no translations, so its names are empty)
+
+def get_all_equipment(db: Session, data_language: str = DEFAULT_LANGUAGE) -> list[EquipmentResponse]:
+    names = crud.get_equipment_names(db, catalog_language(data_language))
+    return [
+        EquipmentResponse(id=equipment.id, name=names.get(equipment.id, equipment.name))
+        for equipment in crud.get_all_equipment(db)
+    ]
 
 
-def get_all_muscle_groups(db: Session) -> list[MuscleGroupResponse]:
-    return [MuscleGroupResponse.model_validate(muscle_group) for muscle_group in crud.get_all_muscle_groups(db)]
+def get_all_muscle_groups(db: Session, data_language: str = DEFAULT_LANGUAGE) -> list[MuscleGroupResponse]:
+    names = crud.get_muscle_group_names(db, catalog_language(data_language))
+    return [
+        MuscleGroupResponse(id=muscle_group.id, name=names.get(muscle_group.id, muscle_group.name))
+        for muscle_group in crud.get_all_muscle_groups(db)
+    ]
 
 
-def get_all_muscles(db: Session) -> list[MuscleResponse]:
-    return [MuscleResponse.model_validate(muscle) for muscle in crud.get_all_muscles(db)]
+def get_all_muscles(db: Session, data_language: str = DEFAULT_LANGUAGE) -> list[MuscleResponse]:
+    names = crud.get_muscle_names(db, catalog_language(data_language))
+    return [
+        MuscleResponse(id=muscle.id, name=names.get(muscle.id, muscle.name), image_url=muscle.image_url)
+        for muscle in crud.get_all_muscles(db)
+    ]
 
 
 def get_public_library(db: Session) -> PublicExerciseLibraryResponse:

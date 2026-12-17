@@ -26,6 +26,14 @@ LANGUAGES: dict[str, ModuleType] = {"en": en, "de": de}
 TRANSLATED_LANGUAGES = [language for language in LANGUAGES if language != DEFAULT_LANGUAGE]
 
 
+def catalog_language(data_language: str) -> str:
+    """
+    The language the exercise catalog is delivered in for a user's data_language: English if it isn't translated into
+    it (yet), e.g. "fr".
+    """
+    return data_language if data_language in TRANSLATED_LANGUAGES else DEFAULT_LANGUAGE
+
+
 def language_name(language: str) -> str:
     """The name of the language in English, e.g. "German"."""
     return str(LANGUAGES[language].NAME)
