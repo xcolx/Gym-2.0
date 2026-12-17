@@ -89,6 +89,7 @@ function PastWorkoutRow({ workout }: { workout: WorkoutWithExercises }) {
   return (
     <Link
       href={`/stats/past-workouts/${workout.id}`}
+      prefetch={false}
       aria-label={`${workout.name}, ${workout.date.toLocaleDateString(locale, { dateStyle: "full" })}`}
       className="flex items-center gap-3.5 border-b border-separator py-2.5 pr-4 active:opacity-50"
     >

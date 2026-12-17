@@ -50,6 +50,7 @@ export function PublicExerciseLibrary({ library }: { library: PublicLibrary }) {
           <li key={exercise.serverId} className="group/row relative">
             <Link
               href={`${PUBLIC_EXERCISES_ROUTE}/${exercise.slug}`}
+              prefetch={false}
               className="flex w-full items-center gap-3 py-2 pl-4 pr-3 text-left active:bg-field/30"
             >
               {label}

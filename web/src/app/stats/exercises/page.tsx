@@ -71,6 +71,7 @@ export default function ExercisesStatsPage() {
                 <li key={exercise.id} className="pl-4 [&:last-child>a]:border-b-0">
                   <Link
                     href={`/stats/exercises/${exercise.id}`}
+                    prefetch={false}
                     className="flex items-center gap-2 border-b border-separator py-2.5 pr-4 active:opacity-50"
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
