@@ -13,11 +13,11 @@ enum SetMetric: CaseIterable, Hashable {
 
     var name: String {
         switch self {
-        case .reps: "Reps"
-        case .weights: "Weight"
-        case .time: "Time"
-        case .intensity: "Intensity"
-        case .distance: "Distance"
+        case .reps: String(localized: "Reps")
+        case .weights: String(localized: "Weight")
+        case .time: String(localized: "Time")
+        case .intensity: String(localized: "Intensity")
+        case .distance: String(localized: "Distance")
         }
     }
 

@@ -67,7 +67,7 @@ private struct EndWorkoutContentView: View {
                 VStack(spacing: 4) {
                     Text(doneExercises == 0 ? "Ready to finish?" : "Nice work")
                         .font(.title.bold())
-                    Text("\(doneExercises) of \(exercises.count) \(exercises.count == 1 ? "exercise has" : "exercises have") sets")
+                    Text("\(doneExercises) of \(exercises.count) exercises have sets")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -210,7 +210,7 @@ private struct EndWorkoutContentView: View {
 private struct SummaryTile: View {
 
     let value: String
-    let label: String
+    let label: LocalizedStringKey
 
     var body: some View {
         VStack(spacing: 2) {

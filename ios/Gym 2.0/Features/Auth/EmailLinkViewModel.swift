@@ -28,7 +28,7 @@ final class EmailLinkViewModel {
         self.auth = auth
         self.link = link
         if link == .incomplete {
-            errorMessage = "This link is incomplete. Please open the link of the email again."
+            errorMessage = String(localized: "This link is incomplete. Please open the link of the email again.")
         }
     }
 

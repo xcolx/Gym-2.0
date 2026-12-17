@@ -171,12 +171,12 @@ struct StatsView: View {
         let exerciseCount = workoutTotals.overview?.exerciseCount ?? 0
         return VStack(spacing: 0) {
             NavigationLink(value: StatsRoute.exercises) {
-                LinkRow(systemImage: "dumbbell", title: "Exercises", subtitle: exerciseCount == 1 ? "1 exercise done" : "\(exerciseCount) exercises done")
+                LinkRow(systemImage: "dumbbell", title: "Exercises", subtitle: String(localized: "\(exerciseCount) exercises done"))
             }
             Divider()
                 .padding(.leading, 56)
             NavigationLink(value: StatsRoute.pastWorkouts) {
-                LinkRow(systemImage: "calendar", title: "Past workouts", subtitle: lastWorkouts.first.map { "Last: \($0.name) · \(Self.relativeDay($0.date))" } ?? "No workouts yet")
+                LinkRow(systemImage: "calendar", title: "Past workouts", subtitle: lastWorkouts.first.map { String(localized: "Last: \($0.name) · \(Self.relativeDay($0.date))") } ?? String(localized: "No workouts yet"))
             }
         }
         .buttonStyle(.plain)
@@ -186,8 +186,8 @@ struct StatsView: View {
     // "today", "yesterday" or the date
     private static func relativeDay(_ date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "today" }
-        if calendar.isDateInYesterday(date) { return "yesterday" }
+        if calendar.isDateInToday(date) { return String(localized: "today") }
+        if calendar.isDateInYesterday(date) { return String(localized: "yesterday") }
         return date.formatted(.dateTime.day().month())
     }
 
@@ -207,7 +207,7 @@ struct StatsView: View {
                             .font(.headline)
                             .labelStyle(TintedIconLabelStyle(color: userSettings.appColor))
                         Spacer()
-                        ShareLink(item: "Look at this cool fact the Gym 2.0 app told me about my workouts: \n \n" + fact.text) {
+                        ShareLink(item: String(localized: "Look at this cool fact the Gym 2.0 app told me about my workouts:") + "\n \n" + fact.text) {
                             Image(systemName: "square.and.arrow.up")
                                 .accessibilityLabel("Share fact")
                         }
@@ -273,7 +273,7 @@ private struct TotalTile: View {
 
 /// The title of a part of the overview, with a link to all of it
 private struct SectionHeader: View {
-    let title: String
+    let title: LocalizedStringKey
     let route: StatsRoute?
 
     var body: some View {
@@ -295,7 +295,7 @@ private struct SectionHeader: View {
 /// A row that opens one of the lists of the stats
 private struct LinkRow: View {
     let systemImage: String
-    let title: String
+    let title: LocalizedStringKey
     let subtitle: String
 
     @Environment(UserSettings.self) private var userSettings

@@ -17,8 +17,8 @@ enum ExportFormat: String, CaseIterable {
 
     var explanation: String {
         switch self {
-        case .csv: "One row per set, for spreadsheets like Excel or Numbers."
-        case .json: "All workouts with their exercises and sets, for other apps and backups."
+        case .csv: String(localized: "One row per set, for spreadsheets like Excel or Numbers.")
+        case .json: String(localized: "All workouts with their exercises and sets, for other apps and backups.")
         }
     }
 }
@@ -85,7 +85,7 @@ struct WorkoutExportView: View {
             }
             fileURL = url
         } catch {
-            errorMessage = "The file could not be created: \(error.localizedDescription)"
+            errorMessage = String(localized: "The file could not be created: \(error.localizedDescription)")
         }
     }
 }

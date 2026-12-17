@@ -197,7 +197,7 @@ final class ChatViewModel {
 
     func loadPhoto(_ item: PhotosPickerItem) async {
         guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
-            errorMessage = "The photo could not be loaded."
+            errorMessage = String(localized: "The photo could not be loaded.")
             return
         }
         photoToSend = PickedPhoto(image: image)
@@ -205,7 +205,7 @@ final class ChatViewModel {
 
     func sendPhoto(_ image: UIImage, caption: String?) async {
         guard let upload = Self.photoUpload(from: image) else {
-            errorMessage = "The photo could not be loaded."
+            errorMessage = String(localized: "The photo could not be loaded.")
             return
         }
         isSendingPhoto = true
@@ -213,7 +213,7 @@ final class ChatViewModel {
         do {
             try await syncService.sendPhoto(upload, caption: caption, in: chat)
         } catch {
-            errorMessage = "The photo could not be sent: \(error.localizedDescription)"
+            errorMessage = String(localized: "The photo could not be sent: \(error.localizedDescription)")
         }
     }
 

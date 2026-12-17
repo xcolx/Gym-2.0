@@ -76,7 +76,7 @@ private struct PastWorkoutDetailContentView: View {
                     HighlightedBodyView(primaryMuscles: musclesTrained.0, secondaryMuscles: musclesTrained.1)
                         .frame(width: 130)
                     LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 14) {
-                        ForEach(summaryLines().filter { $0.title != "Date" }, id: \.title) { line in
+                        ForEach(summaryLines().filter { $0.title != String(localized: "Date") }, id: \.title) { line in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(line.title)
                                     .font(.caption)
@@ -264,24 +264,24 @@ private struct PastWorkoutDetailContentView: View {
     func summaryLines() -> [(title: String, value: String)] {
         let summary = StatsCalculator.summary(of: [workout])
         var lines: [(title: String, value: String)] = [
-            ("Date", formatDate(date: workout.date)),
-            ("Time trained", StatsSummary.formatDuration(minutes: summary.duration)),
-            ("Sets", "\(summary.sets)")
+            (String(localized: "Date"), formatDate(date: workout.date)),
+            (String(localized: "Time trained"), StatsSummary.formatDuration(minutes: summary.duration)),
+            (String(localized: "Sets"), "\(summary.sets)")
         ]
         if summary.reps.isTracked {
-            lines.append(("Reps", "\(Int(summary.reps.total))"))
+            lines.append((String(localized: "Reps"), "\(Int(summary.reps.total))"))
         }
         if workout.workoutExercises.contains(where: { $0.reps != nil && $0.weights != nil }) {
-            lines.append(("Volume", userSettings.weightUnit.formatVolume(kilograms: summary.volume)))
+            lines.append((String(localized: "Volume"), userSettings.weightUnit.formatVolume(kilograms: summary.volume)))
         }
         if summary.time.isTracked {
-            lines.append(("Exercise time", StatsSummary.formatTime(seconds: summary.time.total)))
+            lines.append((String(localized: "Exercise time"), StatsSummary.formatTime(seconds: summary.time.total)))
         }
         if summary.intensity.isTracked {
-            lines.append(("Avg intensity", summary.intensity.average.map(StatsSummary.formatIntensity) ?? "–"))
+            lines.append((String(localized: "Avg intensity"), summary.intensity.average.map(StatsSummary.formatIntensity) ?? "–"))
         }
         if summary.distance.isTracked {
-            lines.append(("Distance", userSettings.distanceUnit.formatDistance(meters: summary.distance.total)))
+            lines.append((String(localized: "Distance"), userSettings.distanceUnit.formatDistance(meters: summary.distance.total)))
         }
         return lines
     }

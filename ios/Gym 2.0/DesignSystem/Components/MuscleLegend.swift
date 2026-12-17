@@ -15,7 +15,7 @@ struct MuscleLegend: View {
     static let secondaryColor = Color.orange
 
     let color: Color
-    let title: String
+    let title: LocalizedStringKey
     let muscles: [Muscle]
 
     var body: some View {
@@ -28,7 +28,7 @@ struct MuscleLegend: View {
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(.secondary)
-            Text(muscles.isEmpty ? "None" : muscles.map(\.name).joined(separator: ", "))
+            Text(muscles.isEmpty ? String(localized: "None") : muscles.map(\.name).joined(separator: ", "))
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
         }

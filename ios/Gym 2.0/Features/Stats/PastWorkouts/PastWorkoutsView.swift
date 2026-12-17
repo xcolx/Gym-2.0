@@ -44,7 +44,7 @@ struct PastWorkoutsView: View {
                         }
                     }
                 } header: {
-                    Text("\(month.month.formatted(.dateTime.month(.wide).year())) · \(month.workouts.count == 1 ? "1 workout" : "\(month.workouts.count) workouts")")
+                    Text(month.month.formatted(.dateTime.month(.wide).year()) + " · " + String(localized: "\(month.workouts.count) workouts"))
                 }
             }
         }
@@ -105,7 +105,7 @@ private struct PastWorkoutRow: View {
                 Text(workout.name)
                     .font(.body.weight(.medium))
                     .lineLimit(1)
-                Text("\(StatsSummary.formatDuration(minutes: workout.duration)) · \(sets == 1 ? "1 set" : "\(sets) sets") · \(exercises == 1 ? "1 exercise" : "\(exercises) exercises")")
+                Text([StatsSummary.formatDuration(minutes: workout.duration), String(localized: "\(sets) sets"), String(localized: "\(exercises) exercises")].joined(separator: " · "))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

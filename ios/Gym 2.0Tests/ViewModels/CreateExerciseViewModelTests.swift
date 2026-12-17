@@ -89,7 +89,8 @@ import UIKit
         #expect(model.nameProblem == "The name can be at most 50 characters long.")
         model.name = "Fine"
         model.exerciseDescription = String(repeating: "a", count: 1001)
-        #expect(model.problem == "The description can be at most 1000 characters long.")
+        // The limit is formatted like every number of a localized text, e.g. "1,000" or "1'000"
+        #expect(model.problem == "The description can be at most \(1000.formatted()) characters long.")
     }
 
     // MARK: - Creating

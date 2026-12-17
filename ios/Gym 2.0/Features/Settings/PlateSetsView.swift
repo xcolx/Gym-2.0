@@ -111,7 +111,7 @@ struct PlateSetsView: View {
     /// All plates of the set, e.g. "20 plates" for the Olympic sets with 2 of each
     private func plateCountText(_ plateSet: PlateSet) -> String {
         let total = plateSet.plates.reduce(0) { $0 + $1.count }
-        return total == 1 ? "1 plate" : "\(total) plates"
+        return String(localized: "\(total) plates")
     }
 
     /// Opens the editor with a new set filled in like this one, e.g. the Olympic set without the plates missing at home
@@ -285,7 +285,7 @@ struct PlateSetEditor: View {
                 } header: {
                     Text("Plates")
                 } footer: {
-                    Text(platesProblem ?? "The count is how many of a plate you have for both sides together, each side gets half of them. Swipe a plate to remove it.")
+                    Text(platesProblem ?? String(localized: "The count is how many of a plate you have for both sides together, each side gets half of them. Swipe a plate to remove it."))
                         .foregroundStyle(platesProblem == nil ? Color.secondary : Color.red)
                 }
 
@@ -337,14 +337,14 @@ struct PlateSetEditor: View {
 
     private var platesProblem: String? {
         if plates.isEmpty {
-            return "Add at least one plate."
+            return String(localized: "Add at least one plate.")
         }
         let weights = plates.map { plateKilograms($0.weight) }
         if weights.contains(nil) {
-            return "Enter a weight above 0 and up to \(format(unit.weight(fromKilograms: PlateSet.plateWeightRange.upperBound))) \(unit.weightSymbol) for every plate."
+            return String(localized: "Enter a weight above 0 and up to \(format(unit.weight(fromKilograms: PlateSet.plateWeightRange.upperBound))) \(unit.weightSymbol) for every plate.")
         }
         if Set(weights).count != weights.count {
-            return "Every weight can only be in the set once."
+            return String(localized: "Every weight can only be in the set once.")
         }
         return nil
     }
@@ -367,7 +367,7 @@ struct PlateSetEditor: View {
         switch mode {
         case .new(let from):
             source = from
-            name = "My barbell"
+            name = String(localized: "My barbell")
         case .duplicate(let plateSet):
             source = plateSet
             name = PlateSet.duplicateName(of: plateSet.name)

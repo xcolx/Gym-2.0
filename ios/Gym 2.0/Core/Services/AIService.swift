@@ -63,7 +63,7 @@ final class AIService {
                 return try api.decode(from: event)
             case "error":
                 let body = try api.decode(APIErrorBody.self, from: event)
-                throw APIError.server(status: 503, code: body.code, message: body.message ?? "The AI is currently unavailable. Please try again later.")
+                throw APIError.server(status: 503, code: body.code, message: body.message ?? String(localized: "The AI is currently unavailable. Please try again later."))
             default:
                 break
             }

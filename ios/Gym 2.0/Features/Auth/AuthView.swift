@@ -121,8 +121,8 @@ private struct WelcomeView: View {
 
 private struct FeatureRow: View {
     let systemImage: String
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 14) {
@@ -273,7 +273,7 @@ struct SignUpView: View {
 
 /// A rule of a new password, ticked off once it is met
 struct PasswordRule: View {
-    let title: String
+    let title: LocalizedStringKey
     let isMet: Bool
 
     var body: some View {
@@ -509,8 +509,8 @@ private struct AppMark: View {
 struct AuthPage<Content: View, Bottom: View>: View {
 
     var systemImage: String? = nil
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
     @ViewBuilder let content: Content
     @ViewBuilder let bottom: Bottom
 
@@ -561,7 +561,7 @@ struct AuthTextField: View {
     enum Kind { case email, username, password, newPassword }
 
     let systemImage: String
-    let placeholder: String
+    let placeholder: LocalizedStringKey
     @Binding var text: String
     let kind: Kind
 
@@ -667,8 +667,8 @@ struct AuthMessage: View {
 
 /// The link between logging in and creating an account
 private struct AuthSwitchLink: View {
-    let question: String
-    let action: String
+    let question: LocalizedStringKey
+    let action: LocalizedStringKey
     let perform: () -> Void
 
     var body: some View {
@@ -683,7 +683,7 @@ private struct AuthSwitchLink: View {
 }
 
 struct AuthButtonLabel: View {
-    let title: String
+    let title: LocalizedStringKey
     let isLoading: Bool
 
     var body: some View {

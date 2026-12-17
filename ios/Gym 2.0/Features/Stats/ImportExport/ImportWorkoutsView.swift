@@ -114,27 +114,27 @@ private struct ImportWorkoutsContentView: View {
     @ViewBuilder
     private var results: some View {
         if let importedCount {
-            resultRow(importedCount == 1 ? "1 workout imported" : "\(importedCount) workouts imported", systemImage: "checkmark.circle.fill", color: .green)
+            resultRow(String(localized: "\(importedCount) workouts imported"), systemImage: "checkmark.circle.fill", color: .green)
         }
         if let error = viewModel.importError {
             resultRow(error, systemImage: "xmark.octagon.fill", color: .red)
         }
         if viewModel.numExisting > 0 {
-            resultRow(viewModel.numExisting == 1 ? "1 workout exists already and is skipped." : "\(viewModel.numExisting) workouts exist already and are skipped.", systemImage: "equal.circle.fill", color: .secondary)
+            resultRow(String(localized: "\(viewModel.numExisting) workouts exist already and are skipped."), systemImage: "equal.circle.fill", color: .secondary)
         }
         if let legacyResult = viewModel.legacyResult {
             if !legacyResult.renamedExercises.isEmpty {
-                resultRow("Matched: \(legacyResult.renamedExercises.map { "\($0.legacyName) → \($0.exerciseName)" }.joined(separator: ", "))", systemImage: "arrow.left.arrow.right.circle.fill", color: .secondary)
+                resultRow(String(localized: "Matched: \(legacyResult.renamedExercises.map { "\($0.legacyName) → \($0.exerciseName)" }.joined(separator: ", "))"), systemImage: "arrow.left.arrow.right.circle.fill", color: .secondary)
             }
             if !legacyResult.unmatchedExerciseNames.isEmpty {
-                resultRow("\(legacyResult.unmatchedWorkoutCount) workouts are skipped, these exercises could not be matched: \(legacyResult.unmatchedExerciseNames.joined(separator: ", "))", systemImage: "exclamationmark.triangle.fill", color: .orange)
+                resultRow(String(localized: "\(legacyResult.unmatchedWorkoutCount) workouts are skipped, these exercises could not be matched: \(legacyResult.unmatchedExerciseNames.joined(separator: ", "))"), systemImage: "exclamationmark.triangle.fill", color: .orange)
             }
         }
         if !viewModel.missingExerciseNames.isEmpty {
-            resultRow("Skipped, these exercises don't exist: \(viewModel.missingExerciseNames.joined(separator: ", "))", systemImage: "exclamationmark.triangle.fill", color: .orange)
+            resultRow(String(localized: "Skipped, these exercises don't exist: \(viewModel.missingExerciseNames.joined(separator: ", "))"), systemImage: "exclamationmark.triangle.fill", color: .orange)
         }
         if !viewModel.invalidWorkouts.isEmpty {
-            resultRow("Skipped, values out of range or more than 100 sets or exercises: \(viewModel.invalidWorkouts.joined(separator: ", "))", systemImage: "exclamationmark.triangle.fill", color: .orange)
+            resultRow(String(localized: "Skipped, values out of range or more than 100 sets or exercises: \(viewModel.invalidWorkouts.joined(separator: ", "))"), systemImage: "exclamationmark.triangle.fill", color: .orange)
         }
     }
 
@@ -150,9 +150,9 @@ private struct ImportWorkoutsContentView: View {
 
     private var confirmationTitle: String {
         if let legacyResult = viewModel.legacyResult {
-            "Import \(viewModel.numImported) of \(legacyResult.totalCount) workouts?"
+            String(localized: "Import \(viewModel.numImported) of \(legacyResult.totalCount) workouts?")
         } else {
-            viewModel.numImported == 1 ? "Import 1 workout?" : "Import \(viewModel.numImported) workouts?"
+            String(localized: "Import \(viewModel.numImported) workouts?")
         }
     }
 }

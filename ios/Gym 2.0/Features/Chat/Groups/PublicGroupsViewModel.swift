@@ -91,7 +91,9 @@ final class PublicGroupsViewModel {
         let memberIds = Set(group.members.map(\.userId))
         let names = blockedUsers.filter { memberIds.contains($0.serverId) }.map(\.username)
         guard !names.isEmpty else { return nil }
-        let list = names.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
-        return "\(list), who you blocked, \(names.count == 1 ? "is a member" : "are members") of this group. In a group you see each other's messages."
+        let list = names.formatted(.list(type: .and))
+        return names.count == 1
+            ? String(localized: "\(list), who you blocked, is a member of this group. In a group you see each other's messages.")
+            : String(localized: "\(list), who you blocked, are members of this group. In a group you see each other's messages.")
     }
 }

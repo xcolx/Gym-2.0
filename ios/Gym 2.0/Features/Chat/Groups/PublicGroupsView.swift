@@ -61,7 +61,7 @@ private struct PublicGroupsContentView: View {
                     .opensPhotoViewer(hash: group.imageUrl)
 
                     VStack(alignment: .leading) {
-                        Text(group.name ?? "Group")
+                        Text(group.name ?? String(localized: "Group"))
                             .foregroundStyle(.primary)
                         Text(group.members.count == 1 ? "1 member" : "\(group.members.count) members")
                             .font(.caption)
@@ -82,7 +82,7 @@ private struct PublicGroupsContentView: View {
             .disabled(model.joiningId != nil)
             .contextMenu {
                 Button("Report…", systemImage: "exclamationmark.bubble", role: .destructive) {
-                    model.reportTarget = .chat(id: group.id, name: group.name ?? "Group")
+                    model.reportTarget = .chat(id: group.id, name: group.name ?? String(localized: "Group"))
                 }
             }
         }

@@ -16,14 +16,15 @@ struct PendingDeletion: Codable, Hashable {
     enum Kind: String, Codable {
         case exercise, workout, workoutExercise, workoutScheme, plateSet
 
-        /// For messages to the user
-        var displayName: String {
+        /// For the user when the server refused the deletion. Written out per kind, because the languages differ in
+        /// more than the noun (e.g. the gender of the article in German).
+        func restoredMessage(reason: String) -> String {
             switch self {
-            case .exercise: "exercise"
-            case .workout: "workout"
-            case .workoutExercise: "exercise of a workout"
-            case .workoutScheme: "workout scheme"
-            case .plateSet: "plate set"
+            case .exercise: String(localized: "A deleted exercise was restored, because it could not be deleted: \(reason)")
+            case .workout: String(localized: "A deleted workout was restored, because it could not be deleted: \(reason)")
+            case .workoutExercise: String(localized: "A deleted exercise of a workout was restored, because it could not be deleted: \(reason)")
+            case .workoutScheme: String(localized: "A deleted workout scheme was restored, because it could not be deleted: \(reason)")
+            case .plateSet: String(localized: "A deleted plate set was restored, because it could not be deleted: \(reason)")
             }
         }
     }

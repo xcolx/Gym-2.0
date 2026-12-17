@@ -27,11 +27,11 @@ enum APIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .transport:
-            return "Could not reach the server. Please check your internet connection."
+            return String(localized: "Could not reach the server. Please check your internet connection.")
         case .unauthorized(let message), .server(_, _, let message), .rateLimited(_, let message, _), .updateRequired(let message):
             return message
         case .decoding, .invalidResponse:
-            return "Received an unexpected response from the server."
+            return String(localized: "Received an unexpected response from the server.")
         }
     }
 

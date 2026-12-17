@@ -204,7 +204,7 @@ struct BarbellSideView: View {
         }
         .frame(height: maxPlateHeight + 18)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(plates.isEmpty ? "Empty bar" : "On each side: " + plates.map { "\(label($0)) \(unit.weightSymbol)" }.joined(separator: ", "))
+        .accessibilityLabel(plates.isEmpty ? String(localized: "Empty bar") : String(localized: "On each side: \(plates.map { "\(label($0)) \(unit.weightSymbol)" }.joined(separator: ", "))"))
     }
 
     private func plateView(_ plate: Plate) -> some View {

@@ -126,7 +126,7 @@ struct ProfileCameraView: View {
         .padding(.vertical, 20)
     }
 
-    private func message(_ text: String, showsSettings: Bool) -> some View {
+    private func message(_ text: LocalizedStringKey, showsSettings: Bool) -> some View {
         VStack(spacing: 16) {
             Text(text)
                 .multilineTextAlignment(.center)

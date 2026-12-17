@@ -48,7 +48,7 @@ final class UserSync {
             guard error.isRejection else { throw error }
             Logger.sync.error("The server rejected the settings: \(error.localizedDescription, privacy: .public)")
             user.syncState = .synced
-            return "Your settings could not be saved: \(error.localizedDescription)"
+            return String(localized: "Your settings could not be saved: \(error.localizedDescription)")
         }
     }
 

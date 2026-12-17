@@ -184,7 +184,7 @@ struct LegacyImportView: View {
             exportedFiles = try legacyImportService.exportFiles()
             exportError = nil
         } catch {
-            exportError = "The download couldn't be prepared: \(error.localizedDescription)"
+            exportError = String(localized: "The download couldn't be prepared: \(error.localizedDescription)")
         }
     }
 

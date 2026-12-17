@@ -44,6 +44,26 @@ AppEnvironment and use the repositories for the store; views keep `@Query` for t
 SwiftData models need a new `VersionedSchemaV<n>` in `Core/Persistence/Schema`, a stage in `MigrationPlan.swift` and
 the `CurrentVersionOfSchema` typealias pointing to it.
 
+## Localization
+
+The app is in English (the source language) and German. Its texts are in the String Catalog
+[Localizable.xcstrings](Gym%202.0/Resources/Localizable.xcstrings), the permission texts of the Info.plist in
+[InfoPlist.xcstrings](Gym%202.0/Resources/InfoPlist.xcstrings). Xcode adds new texts to the catalog when it builds;
+translate them in the catalog editor (or export with Product → Export Localizations). Users pick the language per app
+in the Settings app, the "Language" row in the settings of the app opens it.
+
+- A literal passed to SwiftUI (`Text("…")`, `Button("…")`, `.navigationTitle("…")`) is localized automatically. Own
+  views that only show a fixed title take a `LocalizedStringKey`, like `SettingsLabel`.
+- A text built as a `String` (view models, enums, alerts, errors) needs `String(localized: "…")`, otherwise it stays
+  English. `Text(someString)` shows a `String` as it is.
+- Counts use one key with plural variations (`String(localized: "\(count) sets")`), not `count == 1 ? … : …`.
+- Whole sentences are keys, not pieces glued together: the languages differ in word order and grammar (see
+  `SyncRejections.Kind`).
+- Exercise, muscle, muscle group and equipment names come from the server and aren't translated yet.
+
+The tests run with the app language English (Test action of the scheme), so they can check English texts on a
+machine in any language.
+
 ## Push notifications
 
 New messages, friend requests, groups the user was added to and friends who are working out come as push

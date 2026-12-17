@@ -176,9 +176,10 @@ struct ExerciseBrowser<Row: View>: View {
             return exercisesByLetter(exercises).map { ($0.letter, $0.exercises) }
         case .equipment:
             let names = Dictionary(equipment.map { ($0.serverId, $0.name) }, uniquingKeysWith: { first, _ in first })
-            let groups = Dictionary(grouping: exercises) { names[$0.equipmentId] ?? "Other" }
+            let other = String(localized: "Other")
+            let groups = Dictionary(grouping: exercises) { names[$0.equipmentId] ?? other }
             return groups.keys
-                .sorted { ($0 == "Other") != ($1 == "Other") ? $1 == "Other" : $0.localizedStandardCompare($1) == .orderedAscending }
+                .sorted { ($0 == other) != ($1 == other) ? $1 == other : $0.localizedStandardCompare($1) == .orderedAscending }
                 .map { ($0, groups[$0] ?? []) }
         case .performed:
             let count = { (exercise: Exercise) in performedCounts[exercise.persistentModelID] ?? 0 }
@@ -188,12 +189,12 @@ struct ExerciseBrowser<Row: View>: View {
                 .sorted { count($0.element) != count($1.element) ? count($0.element) > count($1.element) : $0.offset < $1.offset }
                 .map(\.element)
             let never = exercises.filter { count($0) == 0 }
-            return [("Performed", performed), ("Never performed", never)].filter { !$0.1.isEmpty }
+            return [(String(localized: "Performed"), performed), (String(localized: "Never performed"), never)].filter { !$0.1.isEmpty }
         case .like:
             return [
-                ("Liked", exercises.filter { $0.like == true }),
-                ("Neutral", exercises.filter { $0.like == nil }),
-                ("Disliked", exercises.filter { $0.like == false }),
+                (String(localized: "Liked"), exercises.filter { $0.like == true }),
+                (String(localized: "Neutral"), exercises.filter { $0.like == nil }),
+                (String(localized: "Disliked"), exercises.filter { $0.like == false }),
             ].filter { !$0.1.isEmpty }
         }
     }
@@ -279,7 +280,7 @@ struct ExerciseBrowser<Row: View>: View {
     }
 
     private func countText(_ count: Int) -> String {
-        count == 1 ? "1 exercise" : "\(count) exercises"
+        String(localized: "\(count) exercises")
     }
 
     // MARK: - Filters
@@ -295,14 +296,14 @@ struct ExerciseBrowser<Row: View>: View {
                             selectedEquipment = nil
                         }
                     } label: {
-                        FilterChipLabel(title: "Clear", isActive: false, systemImage: "xmark")
+                        FilterChipLabel(title: String(localized: "Clear"), isActive: false, systemImage: "xmark")
                     }
                     .buttonStyle(.plain)
                 }
                 SortChip(selection: $sort)
-                FilterChip(title: "Muscle group", options: muscleGroups, name: \.name, selection: $selectedMuscleGroup)
-                FilterChip(title: "Muscle", options: muscles, name: \.name, selection: $selectedPrimaryMuscle)
-                FilterChip(title: "Equipment", options: equipment, name: \.name, selection: $selectedEquipment)
+                FilterChip(title: String(localized: "Muscle group"), options: muscleGroups, name: \.name, selection: $selectedMuscleGroup)
+                FilterChip(title: String(localized: "Muscle"), options: muscles, name: \.name, selection: $selectedPrimaryMuscle)
+                FilterChip(title: String(localized: "Equipment"), options: equipment, name: \.name, selection: $selectedEquipment)
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 2)
@@ -381,10 +382,10 @@ enum ExerciseSort: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .name: "Name"
-        case .equipment: "Equipment"
-        case .performed: "Most performed"
-        case .like: "Liked"
+        case .name: String(localized: "Name")
+        case .equipment: String(localized: "Equipment")
+        case .performed: String(localized: "Most performed")
+        case .like: String(localized: "Liked")
         }
     }
 }

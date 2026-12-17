@@ -281,10 +281,10 @@ struct NumberInsertView: View {
 
     func header(_ metric: SetMetric) -> String {
         switch metric {
-        case .reps: "Reps"
+        case .reps: String(localized: "Reps")
         case .weights: userSettings.weightUnit.weightSymbol
-        case .time: "Time"
-        case .intensity: "Level"
+        case .time: String(localized: "Time")
+        case .intensity: String(localized: "Level")
         case .distance: userSettings.distanceUnit.distanceSymbol
         }
     }

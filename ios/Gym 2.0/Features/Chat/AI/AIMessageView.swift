@@ -62,7 +62,7 @@ struct AIMessageView: View {
                         let canRetry = retryAt <= context.date
                         let wait = formatRetryWait(retryAt.timeIntervalSince(context.date))
                         VStack(alignment: .trailing, spacing: 4) {
-                            Label("Not sent. \(limit) \(canRetry ? "You can send it now." : "You can send it again in \(wait).")", systemImage: "hourglass")
+                            Label(canRetry ? "Not sent. \(limit) You can send it now." : "Not sent. \(limit) You can send it again in \(wait).", systemImage: "hourglass")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.trailing)
@@ -79,7 +79,7 @@ struct AIMessageView: View {
         }
     }
 
-    private func unsentActions(retryTitle: String = "Retry", canRetry: Bool = true) -> some View {
+    private func unsentActions(retryTitle: LocalizedStringKey = "Retry", canRetry: Bool = true) -> some View {
         HStack(spacing: 16) {
             Button("Delete", role: .destructive, action: onDiscard)
             Button(retryTitle, action: onRetry)

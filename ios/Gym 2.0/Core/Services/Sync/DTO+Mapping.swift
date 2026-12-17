@@ -115,7 +115,7 @@ extension Workout {
         }
         return NewWorkout(
             clientUuid: clientUUID,
-            name: serverName(name, fallback: "Workout"),
+            name: serverName(name, fallback: String(localized: "Workout")),
             date: date,
             duration: Limits.duration.clamped(duration),
             inProgress: inProgress,
@@ -127,7 +127,7 @@ extension Workout {
 
     /// The notes are always sent, an empty text removes them. The last change is sent once there is one.
     var updateRequest: WorkoutUpdate {
-        WorkoutUpdate(name: serverName(name, fallback: "Workout"), date: date, duration: Limits.duration.clamped(duration), inProgress: inProgress, notes: serverNotes(notes), lastChange: lastChange)
+        WorkoutUpdate(name: serverName(name, fallback: String(localized: "Workout")), date: date, duration: Limits.duration.clamped(duration), inProgress: inProgress, notes: serverNotes(notes), lastChange: lastChange)
     }
 
     var sortedWorkoutExercises: [WorkoutExercise] {
@@ -236,13 +236,13 @@ extension WorkoutScheme {
     /// Nil while an exercise of the scheme has no server id yet.
     var newSchemeRequest: NewWorkoutScheme? {
         guard let drafts = exerciseDrafts else { return nil }
-        return NewWorkoutScheme(clientUuid: clientUUID, name: serverName(name, fallback: "Workout"), exercises: drafts)
+        return NewWorkoutScheme(clientUuid: clientUUID, name: serverName(name, fallback: String(localized: "Workout")), exercises: drafts)
     }
 
     /// Replaces the name and the complete exercise list. Nil while an exercise has no server id yet.
     var updateRequest: WorkoutSchemeUpdate? {
         guard let drafts = exerciseDrafts else { return nil }
-        return WorkoutSchemeUpdate(name: serverName(name, fallback: "Workout"), exercises: drafts)
+        return WorkoutSchemeUpdate(name: serverName(name, fallback: String(localized: "Workout")), exercises: drafts)
     }
 
     private var exerciseDrafts: [WorkoutSchemeExerciseDraft]? {
@@ -298,12 +298,12 @@ extension PlateSet {
 
     /// Creates it on the server with the client UUID, so that a create sent again returns the existing set
     var newPlateSetRequest: PlateSetRequest {
-        PlateSetRequest(clientUuid: clientUUID, name: serverName(name, fallback: "Barbell"), deadweight: PlateSet.serverWeight(deadweight), plates: serverPlates)
+        PlateSetRequest(clientUuid: clientUUID, name: serverName(name, fallback: String(localized: "Barbell")), deadweight: PlateSet.serverWeight(deadweight), plates: serverPlates)
     }
 
     /// Replaces the name, deadweight and plates
     var updateRequest: PlateSetRequest {
-        PlateSetRequest(name: serverName(name, fallback: "Barbell"), deadweight: PlateSet.serverWeight(deadweight), plates: serverPlates)
+        PlateSetRequest(name: serverName(name, fallback: String(localized: "Barbell")), deadweight: PlateSet.serverWeight(deadweight), plates: serverPlates)
     }
 
     /// Like the server: rounded to grams, each weight once, 2 to 100 of every plate

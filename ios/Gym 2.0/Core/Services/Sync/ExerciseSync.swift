@@ -52,7 +52,7 @@ final class ExerciseSync {
             } catch {
                 guard error.isRejection else { throw error }
                 guard !exercise.isGone else { continue }
-                rejections.didReject(exercise, kind: "exercise", name: exercise.name, error: error, notFound: "ExerciseNotFoundError", syncTime: .exercises)
+                rejections.didReject(exercise, kind: .exercise, name: exercise.name, error: error, notFound: "ExerciseNotFoundError", syncTime: .exercises)
             }
         }
         try await pushLikes()
@@ -70,7 +70,7 @@ final class ExerciseSync {
             } catch {
                 guard error.isRejection else { throw error }
                 Logger.sync.error("The server rejected the like of the exercise \(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
-                rejections.report("Your like or dislike of the exercise “\(name)” could not be saved: \(error.localizedDescription)")
+                rejections.report(String(localized: "Your like or dislike of the exercise “\(name)” could not be saved: \(error.localizedDescription)"))
                 // The full pull restores the server's like, and removes the exercise if it doesn't exist anymore
                 SyncTime.remove(.exercises)
             }
@@ -92,7 +92,7 @@ final class ExerciseSync {
             } catch {
                 guard error.isRejection else { throw error }
                 Logger.sync.error("The server rejected the note of the exercise \(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
-                rejections.report("Your note on the exercise “\(name)” could not be saved: \(error.localizedDescription)")
+                rejections.report(String(localized: "Your note on the exercise “\(name)” could not be saved: \(error.localizedDescription)"))
                 // The full pull restores the server's note, and removes the exercise if it doesn't exist anymore
                 SyncTime.remove(.exercises)
             }

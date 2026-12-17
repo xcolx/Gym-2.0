@@ -90,7 +90,7 @@ struct SettingsView: View {
         }
     }
 
-    private func unitPicker(_ title: String, systemImage: String, metric: String, imperial: String, selection: Binding<UnitSystem>) -> some View {
+    private func unitPicker(_ title: LocalizedStringKey, systemImage: String, metric: String, imperial: String, selection: Binding<UnitSystem>) -> some View {
         LabeledContent {
             AppColorSegmentedPicker(options: [UnitSystem.metric, .imperial], selection: selection) { $0 == .metric ? metric : imperial }
                 .frame(width: 120)
@@ -143,6 +143,8 @@ struct SettingsView: View {
             } label: {
                 SettingsLabel("Theme", systemImage: "circle.lefthalf.filled")
             }
+
+            LanguageRow()
         } header: {
             Text("Appearance")
         }
@@ -445,7 +447,7 @@ private struct AboutSection: View {
 }
 
 private struct LinkRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
 
     var body: some View {
@@ -455,6 +457,36 @@ private struct LinkRow: View {
             Image(systemName: "arrow.up.right")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.tertiary)
+        }
+    }
+}
+
+// MARK: - Language
+
+/// The language of the app, chosen per app in the Settings app: opens the page of Gym 2.0 there, whose "Language" row
+/// lists the languages of the app. iOS restarts the app when it's changed.
+private struct LanguageRow: View {
+
+    @Environment(\.openURL) private var openURL
+
+    /// The name of the language the app is shown in, in that language, e.g. "Deutsch"
+    private var language: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        let name = Locale(identifier: code).localizedString(forLanguageCode: code) ?? code
+        return name.capitalized(with: Locale(identifier: code))
+    }
+
+    var body: some View {
+        Button {
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                openURL(url)
+            }
+        } label: {
+            LabeledContent {
+                Text(language)
+            } label: {
+                SettingsLabel("Language", systemImage: "globe")
+            }
         }
     }
 }
@@ -469,8 +501,8 @@ private struct NotificationsRow: View {
 
     private var status: String {
         switch pushService.authorization {
-        case .authorized, .provisional, .ephemeral: "On"
-        case .denied: "Off"
+        case .authorized, .provisional, .ephemeral: String(localized: "On")
+        case .denied: String(localized: "Off")
         default: ""
         }
     }

@@ -27,7 +27,7 @@ struct ChatLocation: Equatable, Hashable {
         var components = URLComponents(string: "https://maps.apple.com/")!
         components.queryItems = [
             URLQueryItem(name: "ll", value: "\(latitude),\(longitude)"),
-            URLQueryItem(name: "q", value: "Location"),
+            URLQueryItem(name: "q", value: String(localized: "Location")),
         ]
         return components.url!
     }

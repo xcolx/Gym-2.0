@@ -26,7 +26,7 @@ struct FreeWorkoutView: View {
     @State private var startedWorkouts = 0
 
     var body: some View {
-        EditWorkoutView(navStackTitle: "Free workout", workoutTitle: $workoutTitle, exerciseList: $exerciseList) {
+        EditWorkoutView(navStackTitle: String(localized: "Free workout"), workoutTitle: $workoutTitle, exerciseList: $exerciseList) {
             Button(action: start) {
                 Label("Start workout", systemImage: "play.fill")
             }
@@ -45,7 +45,7 @@ struct FreeWorkoutView: View {
             return
         }
         if workoutTitle == "" {
-            workoutTitle = "Free workout"
+            workoutTitle = String(localized: "Free workout")
         }
         let workout = Workout.create(name: workoutTitle, exercises: exerciseList, bodyWeight: userSettings.bodyweight ?? 0)
         WorkoutRepository(context: context).start(workout)
