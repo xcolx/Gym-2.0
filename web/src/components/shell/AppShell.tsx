@@ -1,12 +1,13 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { PushNotifications } from "./PushNotifications";
 import { TabBar } from "./TabBar";
 import { UpdateNotice, UpdateRequired } from "./UpdateScreens";
 import { LegalUpdateScreen } from "@/components/legal/LegalUpdateScreen";
+import { Onboarding } from "@/components/onboarding/Onboarding";
 import { useLegalUpdate } from "@/components/legal/use-legal-update";
 import { OpenWorkoutAtLaunch } from "@/components/workout/OpenWorkoutAtLaunch";
 import { useAppUpdate } from "@/lib/api/app-update";
@@ -32,6 +33,7 @@ if (typeof window !== "undefined") listenForInstallPrompt();
  * - retired API version (410): only the update screen (UpdateRequiredView.swift)
  * - the terms of use or the privacy policy changed since the user accepted them: only the screen to accept them
  *   (LegalUpdateView.swift), while the sync keeps running
+ * - then the welcome tutorial (OnboardingView.swift) instead of the app, while the sync keeps running
  * Everywhere: the appearance of this device (AppTheme), the service worker (offline app, updates) and the update
  * notice.
  */
@@ -42,6 +44,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const dbState = useDbState();
   const { isUpdateRequired } = useAppUpdate();
   const outdatedDocuments = useLegalUpdate();
+  // TODO: Show the tutorial only once per account, with the tutorial_seen field of the user on the backend. Until
+  // then it's shown after every launch and login, to test and debug it.
+  const [finishedOnboarding, setFinishedOnboarding] = useState(false);
+  // The next login shows it again (RootView.swift)
+  if (session.status === "signedOut" && finishedOnboarding) setFinishedOnboarding(false);
 
   useEffect(() => startSession(), []);
   useEffect(() => registerServiceWorker(), []);
@@ -95,6 +102,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         <AppColor />
         <SyncRunner />
         <LegalUpdateScreen outdated={outdatedDocuments} />
+      </>
+    );
+
+  if (!finishedOnboarding)
+    return (
+      <>
+        <AppColor />
+        <SyncRunner />
+        <Onboarding onFinish={() => setFinishedOnboarding(true)} />
       </>
     );
 

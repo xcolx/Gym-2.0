@@ -98,6 +98,7 @@ web/
         past-workout/       PastWorkoutDetailScreen.tsx, PastWorkoutExerciseList.tsx, use-past-workout-detail.ts,
                             EditPastWorkoutScreen.tsx, use-edit-past-workout.ts (the draft of EditPastWorkoutView)
       home/, settings/      components of one tab
+      onboarding/           Onboarding.tsx (OnboardingView.swift): the welcome tutorial, see "New terms" below
     lib/
       store.ts              createStore/useStore: tiny observable value (the web @Observable)
       uuid.ts               newUUID(), also outside secure contexts
@@ -236,6 +237,10 @@ the 0 in the set arrays of version 1, which meant "not entered", to null. Versio
   accepts the documents that changed or logs out. Offline nothing is asked. To release a new version of a document,
   change `LAST_UPDATED` in `TermsOfUse.tsx` or `PrivacyPolicy.tsx` and its time in `backend/app/core/legal.py` (the full
   hour after the deploy), a test compares their dates.
+- Welcome tutorial: after the new terms, the AppShell renders only `Onboarding` (and the sync) instead of the app until
+  the user finishes or skips it. For now it is shown after every load and login, to test it; it will be shown once per
+  account with a field of the user on the backend. The pages are a horizontal scroll snap container (swipe, trackpad,
+  Continue, the dots, the arrow keys), the last one has the app color, the units and the training cycle of the settings.
 - Every 401 of a request (except the login) ends the session (`onUnauthorized` in the client).
 - Email verification: the "Check your email" screen keeps the password of the sign up or login and logs in by itself
   once the email is verified (`useLoginWhenVerified`: when the page is shown again and every 30 seconds, stops after
@@ -859,6 +864,7 @@ backend, also offline. What is still different from iOS or left to do:
 | Core/Services/AuthService.swift, Core/Storage/KeychainStore.swift | lib/auth/session.ts, lib/api/services/auth.ts |
 | Core/Services/ImageService.swift | lib/api/services/images.ts |
 | Core/Services/LegalService.swift, Features/Auth/LegalUpdateView.swift | lib/api/services/legal.ts, lib/domain/legal.ts, components/legal/use-legal-update.ts, LegalUpdateScreen.tsx |
+| Features/Onboarding/OnboardingView.swift | components/onboarding/Onboarding.tsx |
 | Core/Services/AppUpdateService.swift | lib/api/app-update.ts, lib/pwa/service-worker.ts |
 | Core/Persistence/UserSettings.swift | lib/repo/user.ts, `useUserSettings()`, lib/app-color.ts |
 | Core/Storage/AppTheme.swift | lib/theme.ts, lib/use-app-theme.ts |
