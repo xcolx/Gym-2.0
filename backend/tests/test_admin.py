@@ -857,7 +857,8 @@ def test_push_devices_hide_the_web_push_keys(admin, make_user):
 
     for response in pages:
         assert response.status_code == 200, response.text
-        assert "fcm.googleapis.com" in response.text
+        # The list shows the first 48 characters of the endpoint, the details and the export all of it
+        assert push.FCM_ENDPOINT[:48] in response.text
         assert p256dh not in response.text and auth not in response.text
     assert f"/push-outbox/list?subscription_id={subscription_id}" in pages[1].text
     assert "/push-outbox/details/" in admin.get("/push-outbox/list", params={"subscription_id": subscription_id}).text
