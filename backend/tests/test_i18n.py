@@ -1,0 +1,118 @@
+import re
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from conftest import make_friends, run_sql
+from test_push_notifications import clear_queue, create_direct, create_group, queued, register_iphone, send
+
+from app.core.config import settings
+from app.i18n import DEFAULT_LANGUAGE, LANGUAGES, en, format_date, resolve_language, translate, translate_plural
+from app.services import mail_service
+from app.services.mail_service import send_password_reset_email
+
+PLACEHOLDER = re.compile(r"{(\w+)}")
+
+
+@pytest.fixture(autouse=True)
+def push_keys(monkeypatch):
+    monkeypatch.setattr(settings, "APNS_PRIVATE_KEY", "apns-test-key")
+    monkeypatch.setattr(settings, "VAPID_PRIVATE_KEY", "vapid-test-key")
+
+
+@pytest.mark.parametrize("language", list(LANGUAGES))
+def test_every_language_has_every_text_with_its_placeholders(language):
+    module = LANGUAGES[language]
+    assert module.TEXTS.keys() == en.TEXTS.keys()
+    for key, text in module.TEXTS.items():
+        assert set(PLACEHOLDER.findall(text)) == set(PLACEHOLDER.findall(en.TEXTS[key])), key
+    assert len(module.MONTHS) == 12
+    assert set(PLACEHOLDER.findall(module.DATE_FORMAT)) == {"day", "month", "year"}
+
+
+def test_a_language_without_texts_gets_english():
+    assert resolve_language("fr") == DEFAULT_LANGUAGE
+    assert resolve_language(None) == DEFAULT_LANGUAGE
+    assert translate("push.friend_request.title", "fr") == "Friend request"
+    assert translate("push.friend_request.title", "de") == "Freundschaftsanfrage"
+
+
+def test_plural_and_dates():
+    assert translate_plural("push.workout_reminder.body", 1, "en", name="Push") == (
+        "You haven't changed “Push” for 1 minute. Tap to open it."
+    )
+    assert translate_plural("push.workout_reminder.body", 25, "de", name="Push") == (
+        "Du hast „Push“ seit 25 Minuten nicht geändert. Tippe, um es zu öffnen."
+    )
+    assert format_date(date(2026, 12, 17), "en") == "December 17, 2026"
+    assert format_date(date(2026, 3, 1), "de") == "1. März 2026"
+
+
+def test_the_language_is_english_and_required(make_user):
+    alice = make_user("alice")
+    assert run_sql('SELECT language FROM "user" WHERE id = :id', id=alice.id) == [("en",)]
+    assert alice.client.patch("/v1/users/me", json={"language": None}).status_code == 400
+    assert alice.client.patch("/v1/users/me", json={"language": "de"}).status_code == 200
+    assert alice.client.get("/v1/users/me").json()["language"] == "de"
+
+
+def set_language(user, language: str) -> None:
+    run_sql('UPDATE "user" SET language = :language WHERE id = :id', language=language, id=user.id)
+
+
+def test_push_notifications_are_in_the_language_of_each_recipient(make_user):
+    alice, bob, carol = make_user("alice"), make_user("bob"), make_user("carol")
+    make_friends(alice, bob)
+    make_friends(alice, carol)
+    for user in (alice, bob, carol):
+        register_iphone(user)
+    set_language(bob, "de")
+    set_language(carol, "fr")
+    clear_queue()
+
+    group = create_group(alice, [bob, carol], name="Gym Crew")
+    assert [(p["title"], p["body"]) for p in queued(bob)] == [("Gym Crew", "alice hat dich zur Gruppe hinzugefügt.")]
+    assert [(p["title"], p["body"]) for p in queued(carol)] == [("Gym Crew", "alice added you to the group.")]
+    clear_queue()
+
+    # A group without a name is called "Group" in the language of the recipient
+    run_sql("UPDATE chat SET name = NULL WHERE id = :id", id=group["id"])
+    send(alice, group["id"], "Leg day!")
+    assert [(p["title"], p["body"]) for p in queued(bob)] == [("Gruppe", "alice: Leg day!")]
+    assert [(p["title"], p["body"]) for p in queued(carol)] == [("Group", "alice: Leg day!")]
+
+    clear_queue()
+    send(bob, create_direct(bob, alice)["id"], "Hi")
+    # A direct message is the sender and the message, in every language
+    assert [(p["title"], p["body"]) for p in queued(alice)] == [("bob", "Hi")]
+
+
+def test_the_already_registered_email_is_in_the_language_of_the_account_with_the_address(make_user, outbox):
+    alice, bob = make_user("alice"), make_user("bob")
+    set_language(bob, "de")
+
+    response = alice.client.patch("/v1/users/me/email", json={"email": bob.email, "password": alice.password})
+
+    assert response.status_code == 200
+    mail = outbox.last("already_registered")
+    assert (mail.email, mail.language) == (bob.email, "de")
+
+
+def test_emails_tell_the_mailserver_the_language_and_the_date_in_it(monkeypatch):
+    sent: list[dict] = []
+
+    class Response:
+        def raise_for_status(self) -> None:
+            pass
+
+    def post(url, json, timeout):
+        sent.append(json)
+        return Response()
+
+    monkeypatch.setattr(mail_service.httpx, "post", post)
+    expires_at = datetime.now(UTC) + timedelta(hours=1)
+
+    assert send_password_reset_email("a@example.com", 1, "token", expires_at, date(2027, 1, 16), "de")
+    assert send_password_reset_email("a@example.com", 1, "token", expires_at, None, "fr")
+
+    assert (sent[0]["language"], sent[0]["removal_date"]) == ("de", "16. Januar 2027")
+    assert sent[1]["language"] == "en" and "removal_date" not in sent[1]

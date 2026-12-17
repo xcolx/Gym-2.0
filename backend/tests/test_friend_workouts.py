@@ -11,7 +11,6 @@ from app.core.config import settings
 from app.db.session import SessionLocal
 from app.jobs import push as job
 from app.services import maintenance_service, push_service
-from app.services.push_service import FRIEND_WORKOUT_BODY
 
 
 @pytest.fixture(autouse=True)
@@ -68,7 +67,7 @@ def test_friends_are_told_after_five_minutes(friends):
 
     assert announce() == 1
 
-    expected = {"kind": "friend_workout", "title": "alice is working out", "body": FRIEND_WORKOUT_BODY, "badge": 0,
+    expected = {"kind": "friend_workout", "title": "alice is working out", "body": "Perfect timing to get your own workout in today. Let's go!", "badge": 0,
                 "thread": "friends", "user_id": alice.id}
     assert queued(bob) == [expected]
     assert queued(carol) == [expected]

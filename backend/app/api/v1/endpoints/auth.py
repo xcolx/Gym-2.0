@@ -59,19 +59,19 @@ def signup_with_email(
         assert verification is not None and user.email_verify_expire is not None  # Set with the token
         background_tasks.add_task(
             mail_service.send_verification_email, user.email, user.id, verification.token, user.email_verify_expire,
-            "signup", verification.code
+            "signup", verification.code, user.language
         )
     elif result and result.outcome == "registered":
         user = result.user
         background_tasks.add_task(
             mail_service.send_account_notice_email, user.email, user.id, "signup_registered",
-            result.raw_token, user.pw_reset_expire if result.raw_token else None
+            result.raw_token, user.pw_reset_expire if result.raw_token else None, language=user.language
         )
     elif result:
         user = result.user
         background_tasks.add_task(
             mail_service.send_account_notice_email, user.email, user.id, "signup_deleted",
-            removal_date=auth_service.removal_date(user)
+            removal_date=auth_service.removal_date(user), language=user.language
         )
 
     return {"success": True, "message": SIGNUP_MESSAGE}
@@ -97,7 +97,7 @@ def resend_verification_email(
         assert user.email_verify_expire is not None  # Set with the token
         background_tasks.add_task(
             mail_service.send_verification_email, auth_service.verification_address(user), user.id, verification.token,
-            user.email_verify_expire, mail_service.verification_reason(user), verification.code
+            user.email_verify_expire, mail_service.verification_reason(user), verification.code, user.language
         )
 
     return {"success": True, "message": RESEND_MESSAGE}
@@ -196,7 +196,7 @@ def forgot_password(
         assert user.pw_reset_expire is not None  # Set with the token
         background_tasks.add_task(
             mail_service.send_password_reset_email, user.email, user.id, raw_token, user.pw_reset_expire,
-            auth_service.removal_date(user)
+            auth_service.removal_date(user), user.language
         )
 
     return {"success": True, "message": FORGOT_PASSWORD_MESSAGE}
@@ -267,7 +267,8 @@ def login_with_email(
 
     if reenabled_user:
         background_tasks.add_task(
-            mail_service.send_account_notice_email, reenabled_user.email, reenabled_user.id, "reenabled"
+            mail_service.send_account_notice_email, reenabled_user.email, reenabled_user.id, "reenabled",
+            language=reenabled_user.language
         )
         return {"success": True, "message": "Welcome back! Your account has been reenabled."}
 

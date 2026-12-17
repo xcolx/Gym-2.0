@@ -36,6 +36,7 @@ backend/
     db/queries/         the queries (crud), no business rules
     db/session.py       get_db: one session per request, committed before the response, rolled back on any error
     schemas/            Pydantic request and response models, the value limits (e.g. MAX_EXERCISES)
+    i18n/               the texts sent to users in their language (push notifications, dates of emails)
     core/               config, errors (AppException subclasses → JSON {error, detail}), deps (DbSession,
                         get_current_user), cookies, security, rate_limit, request_stats, content and nudity filters
     admin/              the sqladmin interface (dashboard, traffic, image moderation)
@@ -213,6 +214,23 @@ see `infra/README.md`, Push notifications).
 - `chat_user.muted`: a muted chat sends the member no notifications of its messages (`PUT` and
   `DELETE /v1/chats/{id}/mute`). `GET /v1/chats` and `GET /v1/chats/delta` return `muted_chat_ids`, the complete list,
   like the likes of exercises. Only the member sees it, `members` doesn't include it.
+
+## Languages (`app/i18n`, `user.language`)
+
+`user.language` (ISO 639-1, `en` for new users, never null) is the language of what the server sends a user. The apps
+show their own texts in the language of the device; the messages of the API responses stay English.
+
+- Push notifications: `push_service` builds the title and body per recipient language (`_queue` takes a function of the
+  language) from the keys of `app/i18n/<language>.py`. Names (users, groups, workouts) and message previews stay as they
+  are.
+- Emails: the texts are in the mailserver (`infra/mailserver/emails/<language>.js`). `mail_service` sends the language
+  of the account the email is about (for the "already registered" email the account that has the address) and formats
+  the dates in it (`format_date`).
+- A language the server has no texts for gets English ones (`resolve_language`). To add a language, copy
+  `app/i18n/en.py` and `infra/mailserver/emails/en.js`, translate them and register them in `LANGUAGES` of
+  `app/i18n/__init__.py` and `emails/index.js`. `tests/test_i18n.py` and `emails.test.js` check that every language has
+  every text with the same placeholders.
+- Plurals are a key per CLDR category (`<key>.one`, `<key>.other`), picked by `translate_plural`.
 
 ## Terms of use and privacy policy
 

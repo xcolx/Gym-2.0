@@ -67,6 +67,8 @@ def update_user_profile(db: Session, user: User, payload: UpdateUserRequest) -> 
         raise InvalidUserActionError("Distance unit cannot be empty.")
     if "training_cycle_days" in update_data and update_data["training_cycle_days"] is None:
         raise InvalidUserActionError("Training cycle cannot be empty.")
+    if "language" in update_data and update_data["language"] is None:
+        raise InvalidUserActionError("Language cannot be empty.")
 
     notification_preferences = {
         column: update_data.pop(field) for field, column in NOTIFICATION_PREFERENCE_FIELDS.items() if field in update_data
@@ -202,7 +204,7 @@ def _email_change_requested(email: str) -> UserUpdateResponse:
     )
 
 
-def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[UserUpdateResponse, str | None, bool]:
+def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[UserUpdateResponse, str | None, str | None]:
     """
     Requests a change of the user's email after validating the password. The new email is stored in email_change and
     only replaces the email once it is verified, so a typo doesn't lock the user out: until then the user keeps
@@ -210,8 +212,9 @@ def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[
     requesting the current email cancels the pending change.
     An email of another account isn't reported to the user, so it doesn't reveal which emails are registered: the
     response is the same as for a change, nothing is changed, and the address is told that it already has an account.
-    Returns the response, the raw email verification token for the new email (None if no link has to be sent) and
-    whether the new email has to be told that it is already registered. A banned email is refused.
+    Returns the response, the raw email verification token for the new email (None if no link has to be sent) and,
+    if the new email has to be told that it is already registered, the language of the account that has it.
+    A banned email is refused.
     """
     if not user.pw_hash:
         raise PermissionDeniedError("This account uses an external sign-in provider and has no password.")
@@ -221,16 +224,17 @@ def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[
 
     if payload.email == user.email:
         if not user.email_change:
-            return UserUpdateResponse(success=False, message="No changes were made."), None, False
+            return UserUpdateResponse(success=False, message="No changes were made."), None, None
         user.email_change = None
         clear_email_verification(user)
         db.flush()
-        return UserUpdateResponse(success=True, message="The pending email change was cancelled."), None, False
+        return UserUpdateResponse(success=True, message="The pending email change was cancelled."), None, None
 
     check_email_not_banned(db, payload.email)
 
-    if crud.get_user_by_email(db, payload.email, include_deleted=True):
-        return _email_change_requested(payload.email), None, True
+    registered = crud.get_user_by_email(db, payload.email, include_deleted=True)
+    if registered:
+        return _email_change_requested(payload.email), None, registered.language
 
     if payload.email == user.email_change:
         raw_token = get_or_issue_email_verification(user).token
@@ -241,7 +245,7 @@ def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[
     # Committed before the email is sent, so the link never points to an uncommitted token
     db.commit()
 
-    return _email_change_requested(payload.email), raw_token, False
+    return _email_change_requested(payload.email), raw_token, None
 
 
 def resend_email_change(db: Session, user: User) -> tuple[UserUpdateResponse, str]:

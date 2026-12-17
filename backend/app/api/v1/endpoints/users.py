@@ -143,16 +143,17 @@ def update_email(
     Sending the current email cancels a pending change, sending the pending one again resends the link.
     An email of another account gets the same response, but changes nothing: that address is told it already has an account.
     """
-    result, raw_token, already_registered = user_service.update_email(db, user, payload)
+    result, raw_token, registered_language = user_service.update_email(db, user, payload)
 
     if raw_token:
         # If sending fails, the user can request the email again via POST /me/email/verification
         background_tasks.add_task(
-            mail_service.send_verification_email, user.email_change, user.id, raw_token, user.email_verify_expire, "email_change"
+            mail_service.send_verification_email, user.email_change, user.id, raw_token, user.email_verify_expire,
+            "email_change", language=user.language
         )
-    elif already_registered:
+    elif registered_language:
         # Sent after the response like the link, so the response time doesn't reveal the account either
-        background_tasks.add_task(mail_service.send_already_registered_email, payload.email, user.id)
+        background_tasks.add_task(mail_service.send_already_registered_email, payload.email, user.id, registered_language)
 
     return result
 
@@ -173,7 +174,8 @@ def resend_email_change(
     result, raw_token = user_service.resend_email_change(db, user)
 
     background_tasks.add_task(
-        mail_service.send_verification_email, user.email_change, user.id, raw_token, user.email_verify_expire, "email_change"
+        mail_service.send_verification_email, user.email_change, user.id, raw_token, user.email_verify_expire,
+        "email_change", language=user.language
     )
 
     return result

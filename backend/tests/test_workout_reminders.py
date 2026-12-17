@@ -11,7 +11,7 @@ from test_push_notifications import clear_queue, queued, register_iphone
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.services import push_service
-from app.services.push_service import WORKOUT_REMINDER_DELAY, WORKOUT_REMINDER_TITLE
+from app.services.push_service import WORKOUT_REMINDER_DELAY
 
 
 @pytest.fixture(autouse=True)
@@ -128,7 +128,7 @@ def test_reminded_after_20_minutes_without_a_change(alice):
     assert remind() == 1
 
     assert queued(alice) == [{
-        "kind": "workout_reminder", "title": WORKOUT_REMINDER_TITLE,
+        "kind": "workout_reminder", "title": "Did you forget to end your workout?",
         "body": "You haven't changed “Push Day” for 21 minutes. Tap to open it.", "badge": 0,
         "thread": f"workout-{workout['id']}", "workout_id": workout["id"],
     }]

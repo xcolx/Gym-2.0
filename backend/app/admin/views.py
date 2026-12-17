@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
-from wtforms.validators import NumberRange
+from wtforms.validators import NumberRange, Regexp
 
 import app.db.queries.chat as chat_crud
 import app.db.queries.exercises as exercise_crud
@@ -424,6 +424,10 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
             "label": "Training cycle (days)",
             "validators": [NumberRange(MIN_TRAINING_CYCLE_DAYS, MAX_TRAINING_CYCLE_DAYS)],
         },
+        "language": {
+            "label": "Language (push notifications, emails)",
+            "validators": [Regexp(r"^[a-z]{2}$", message="An ISO 639-1 code like en or de.")],
+        },
     }
 
     def soft_delete(self, session: Session, obj: User) -> None:
@@ -460,7 +464,7 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
 
     @action("send-verification", "Send verification email", "Send a new verification email to the selected unverified users or pending email changes?")
     async def send_verification_action(self, request: Request) -> RedirectResponse:
-        emails: list[tuple[str, int, str, datetime, mail_service.VerificationReason, str | None]] = []
+        emails: list[tuple[str, int, str, datetime, mail_service.VerificationReason, str | None, str]] = []
 
         def run(session: Session, user: User) -> None:
             if (user.active and not user.email_change) or not user.email or user.deleted_at is not None:
@@ -469,7 +473,7 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
             assert user.email_verify_expire is not None  # Set with the token
             emails.append((
                 auth_service.verification_address(user), user.id, verification.token, user.email_verify_expire,
-                mail_service.verification_reason(user), verification.code
+                mail_service.verification_reason(user), verification.code, user.language
             ))
 
         def send() -> RedirectResponse | None:

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal, NamedTuple, NoReturn
 
 from sqlalchemy.exc import IntegrityError
@@ -126,12 +126,11 @@ class Signup(NamedTuple):
     verification: VerificationSecrets | None = None
 
 
-def removal_date(user: User) -> str | None:
-    """The day a deleted account is removed permanently by the prune job, as the emails state it, e.g. "December 17, 2026"."""
+def removal_date(user: User) -> date | None:
+    """The day a deleted account is removed permanently by the prune job, which the emails state."""
     if user.deleted_at is None:
         return None
-    removed_at = user.deleted_at + RETENTION
-    return f"{removed_at:%B} {removed_at.day}, {removed_at.year}"
+    return (user.deleted_at + RETENTION).date()
 
 
 def _is_unverified_signup(user: User) -> bool:
@@ -265,7 +264,7 @@ def _renew_expired_verification(db: Session, user: User, expired: Literal["link"
     what = "verification link" if expired == "link" else "code"
     if mail_service.send_verification_email(
         verification_address(user), user.id, verification.token, user.email_verify_expire,
-        mail_service.verification_reason(user), verification.code
+        mail_service.verification_reason(user), verification.code, user.language
     ):
         raise EmailVerificationError(f"This {what} has expired. A new one has been sent to your email.")
     raise EmailVerificationError(f"This {what} has expired. Please request a new verification email.")

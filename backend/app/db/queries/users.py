@@ -391,5 +391,13 @@ def get_user_ids_with_preference_off(db: Session, user_ids: list[int], preferenc
     ).all())
 
 
+def get_languages(db: Session, user_ids: list[int]) -> dict[int, str]:
+    """The language of each of the users, by id."""
+    if not user_ids:
+        return {}
+    rows = db.execute(select(User.id, User.language).where(User.id.in_(user_ids))).all()
+    return {user_id: language for user_id, language in rows}
+
+
 def set_timezone(db: Session, user_id: int, timezone: str) -> None:
     db.execute(update(User).where(User.id == user_id, User.timezone != timezone).values(timezone=timezone))
