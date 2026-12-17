@@ -52,7 +52,8 @@ test("logs a workout that reaches the server and the user's other devices", asyn
   // The other device loads it with its first sync
   const phone = await deviceOf(browser, user);
   await phone.goto("/stats");
-  const total = (label: string) => phone.getByRole("group", { name: label, exact: true });
+  // the tiles are links named by their value and label, e.g. "1 Workouts", not "Past workouts"
+  const total = (label: string) => phone.getByRole("link", { name: new RegExp(`${label}$`) });
   await expect(total("Workouts")).toContainText("1");
   await expect(total("Reps")).toContainText("18");
 });

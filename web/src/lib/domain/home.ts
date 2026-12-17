@@ -4,11 +4,15 @@ import type { Muscle, Workout } from "@/types/models";
 
 /** The total time of the workouts, compact for the home screen cards: "45 min", "2.5 h" or "12 h" */
 export function timeWorkedOutShort(workouts: readonly Workout[]): string {
-  const totalTime = workouts.reduce((sum, workout) => sum + workout.duration, 0);
-  if (totalTime < 60) return `${totalTime} min`;
+  return formatHours(workouts.reduce((sum, workout) => sum + workout.duration, 0));
+}
+
+/** Short for the totals, e.g. "45 min", "2.5 h" or "168 h" (StatsSummary.formatHours) */
+export function formatHours(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
   // 598 and 599 would be rounded up to 10.0, which is ugly
-  if (totalTime < 598) return `${(totalTime / 60).toFixed(1)} h`;
-  return `${(totalTime / 60).toFixed(0)} h`;
+  if (minutes < 598) return `${(minutes / 60).toFixed(1)} h`;
+  return `${(minutes / 60).toFixed(0)} h`;
 }
 
 /**
