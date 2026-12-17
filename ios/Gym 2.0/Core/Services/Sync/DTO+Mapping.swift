@@ -352,7 +352,8 @@ extension User {
             notifyMessages: notifyMessages,
             notifyFriendWorkouts: notifyFriendWorkouts,
             notifyWorkoutReminders: notifyWorkoutReminders,
-            shareWorkouts: shareWorkouts
+            shareWorkouts: shareWorkouts,
+            dataLanguage: dataLanguage
         )
     }
 
@@ -376,6 +377,7 @@ extension User {
         notifyFriendWorkouts = dto.notifyFriendWorkouts
         notifyWorkoutReminders = dto.notifyWorkoutReminders
         shareWorkouts = dto.shareWorkouts
+        dataLanguage = dto.dataLanguage
     }
 }
 

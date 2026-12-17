@@ -192,6 +192,7 @@
         "other": "%@ Änderungen"
       }
     },
-    "Language, %@": "Sprache, %@"
+    "App language, %@": "App-Sprache, %@",
+    "Exercise language, %@": "Übungssprache, %@"
   }
 }

@@ -85,6 +85,11 @@ export interface User {
   notifyFriendWorkouts?: boolean | null;
   notifyWorkoutReminders?: boolean | null;
   shareWorkouts?: boolean | null;
+  /**
+   * The language of the exercise catalog the server delivers (ISO 639-1), independent of the language of the app. Can
+   * be changed offline. Null (or missing in the rows stored before it was added) until the server sent it, English then.
+   */
+  dataLanguage?: string | null;
 
   isCurrentUser: boolean;
   isFriend: boolean;

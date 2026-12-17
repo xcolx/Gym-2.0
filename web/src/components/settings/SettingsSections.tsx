@@ -3,10 +3,11 @@
 import {
   ArrowUpRight,
   Bell,
+  BookA,
   CalendarSync,
-  CircleDot,
   ChevronRight,
   ChevronsUpDown,
+  CircleDot,
   Code,
   Contrast,
   Download,
@@ -47,6 +48,7 @@ import { promptInstall, useInstallPrompt } from "@/lib/pwa/install-prompt";
 import { disablePush, enablePush, loadPushState, usePushState, type PushState } from "@/lib/pwa/push";
 import {
   setBodyweight,
+  setDataLanguage,
   setDistanceUnit,
   setNotifyFriendRequests,
   setNotifyFriendWorkouts,
@@ -60,7 +62,7 @@ import {
 import { useCurrentPlateSet, useUnpushedChangeCount, type UserSettingsValues } from "@/lib/repo/hooks";
 import { DEFAULT_PLATE_SET_NAME } from "@/lib/domain/plate-calculator";
 import { APP_THEMES } from "@/lib/theme";
-import { useSyncProblems, useSyncState } from "@/lib/sync";
+import { sync, useSyncProblems, useSyncState } from "@/lib/sync";
 import { useAppTheme } from "@/lib/use-app-theme";
 import { useOnline } from "@/lib/use-online";
 import { UnitSystem, type User } from "@/types/models";
@@ -277,16 +279,32 @@ export function AppearanceSection({ settings }: { settings: UserSettingsValues }
           className="w-[190px]"
         />
       </FormRow>
-      <LanguageRow />
     </FormSection>
   );
 }
 
+// MARK: - Language
+
 /**
- * LanguageRow of SettingsView.swift: on iOS the language is picked in the Settings app, here in a menu. Stored on this
- * device, picking one reloads the page in it (lib/i18n).
+ * The language section of SettingsView.swift: the language of the app, stored on this device, and the language of the
+ * exercise catalog, stored on the server like the other settings
  */
-function LanguageRow() {
+export function LanguageSection({ settings }: { settings: UserSettingsValues }) {
+  return (
+    <FormSection
+      header={t`Language`}
+      footer={t`The app language is the language of the app, its notifications and emails. The exercise language is the language of the names and descriptions of the exercises, muscles and equipment, e.g. English if you know them from the gym in English.`}
+    >
+      <AppLanguageRow />
+      <fieldset disabled={!settings.isAvailable} className={`min-w-0 ${settings.isAvailable ? "" : "opacity-40"}`}>
+        <DataLanguageRow language={settings.dataLanguage} />
+      </fieldset>
+    </FormSection>
+  );
+}
+
+/** AppLanguagePicker of SettingsView.swift. Stored on this device, picking one reloads the page in it (lib/i18n). */
+function AppLanguageRow() {
   const stored = storedLanguage();
   const current = stored ? LANGUAGE_NAMES[stored] : t`System`;
   const options: { label: string; language: Language | null }[] = [
@@ -296,15 +314,45 @@ function LanguageRow() {
   return (
     <FormRow className="py-1.5">
       <span className="flex-1">
-        <SettingsLabel icon={Languages} title={t`Language`} />
+        <SettingsLabel icon={Languages} title={t`App language`} />
       </span>
       <Menu
-        label={t`Language, ${current}`}
+        label={t`App language, ${current}`}
         items={options.map(({ label, language }) => ({
           label,
           checked: language === stored,
           onSelect: () => {
             if (language !== stored) setLanguage(language);
+          },
+        }))}
+      >
+        <span className="flex items-center gap-1 py-1.5 text-secondary-label">
+          {current}
+          <ChevronsUpDown size={14} aria-hidden />
+        </span>
+      </Menu>
+    </FormRow>
+  );
+}
+
+/**
+ * DataLanguagePicker of SettingsView.swift. A change is pushed by the sync, which then loads the exercises, muscles and
+ * equipment again in it: started right away, so they don't stay in the old language until the next pull.
+ */
+function DataLanguageRow({ language }: { language: string }) {
+  const current = LANGUAGE_NAMES[language as Language] ?? language;
+  return (
+    <FormRow className="py-1.5">
+      <span className="flex-1">
+        <SettingsLabel icon={BookA} title={t`Exercise language`} />
+      </span>
+      <Menu
+        label={t`Exercise language, ${current}`}
+        items={LANGUAGES.map((option) => ({
+          label: LANGUAGE_NAMES[option],
+          checked: option === language,
+          onSelect: () => {
+            if (option !== language) void setDataLanguage(option).then(() => sync());
           },
         }))}
       >

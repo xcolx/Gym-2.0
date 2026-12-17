@@ -749,6 +749,33 @@ extension GlobalStateTests {
             #expect(user.language == "en")
         }
 
+        @Test func pushesTheDataLanguageAndLoadsTheExercisesInIt() async throws {
+            let sync = try await makeSync()
+            await sync.sync()
+            let settings = UserSettings(context: store.context)
+            #expect(settings.dataLanguage == "en")
+
+            // Like the server: the user and the exercises are in German once it's changed
+            backend.on("PATCH", "/users/me") { _ in
+                let germanUser = FakeBackend.userJSON.replacingOccurrences(of: #""language": "en""#, with: #""language": "en", "data_language": "de""#)
+                backend.on("GET", "/users/me") { _ in .json(germanUser) }
+                backend.on("GET", "/exercises/delta") { _ in .json(#"{"updates": [], "sync_time": "t2", "language": "de"}"#) }
+                backend.on("GET", "/exercises") { _ in
+                    .json(#"{"exercises": [\#(FakeBackend.exerciseJSON(id: 7, name: "Kniebeuge"))], "sync_time": "t3", "language": "de"}"#)
+                }
+                return .json(#"{"success": true, "message": "Profile updated successfully."}"#)
+            }
+            settings.setDataLanguage("de")
+            #expect(settings.dataLanguage == "de")
+            await sync.sync()
+
+            let sent = backend.requests("PATCH", "/users/me").compactMap { $0.json?["data_language"] as? String }
+            #expect(sent == ["de"])
+            #expect(try store.context.fetchAll(Exercise.self).map(\.name) == ["Kniebeuge"])
+            #expect(settings.dataLanguage == "de")
+            #expect(!sync.hasUnpushedChanges)
+        }
+
         @Test func sendsNoLanguageWhenTheServerHasTheOneOfTheApp() async throws {
             let sync = try await makeSync()
 

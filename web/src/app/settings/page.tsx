@@ -7,6 +7,7 @@ import {
   AccountCard,
   AppearanceSection,
   InstallSection,
+  LanguageSection,
   NotificationsSection,
   PrivacySection,
   TrainingCycleSection,
@@ -33,6 +34,7 @@ export default function SettingsPage() {
       </fieldset>
       <NotificationsSection settings={settings} />
       <AppearanceSection settings={settings} />
+      <LanguageSection settings={settings} />
       <PrivacySection blockedUsersCount={blockedUsers.length} settings={settings} />
       <InstallSection />
       <AboutSection />

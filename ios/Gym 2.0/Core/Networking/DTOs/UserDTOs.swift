@@ -39,6 +39,8 @@ struct UserDTO: Decodable, Identifiable, Equatable {
     let shareWorkouts: Bool?
     /// ISO 639-1 code, e.g. "en".
     let language: String?
+    /// The language of the exercise catalog the server delivers, only for the current user. Nil from older servers.
+    var dataLanguage: String? = nil
     let createdAt: Date?
     /// When the user last accepted the terms of use and the privacy policy. Nil if it isn't recorded.
     let acceptedTos: Date?
@@ -107,6 +109,8 @@ struct ProfileUpdate: Encodable, Equatable {
     var shareWorkouts: Bool?
     /// The language of the push notifications and emails (ISO 639-1), sent by itself when it differs from the app's
     var language: String?
+    /// The language of the exercise catalog the server delivers (ISO 639-1), chosen in the settings
+    var dataLanguage: String?
 }
 
 struct UsernameUpdate: Encodable {

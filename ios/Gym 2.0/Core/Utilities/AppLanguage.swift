@@ -8,10 +8,41 @@
 import Foundation
 
 /// The language the app is shown in, as an ISO 639-1 code ("en", "de"): the first of the user's languages (chosen for
-/// the app in the Settings app, otherwise the device's) that the app has. The server sends the push notifications and
+/// the app in its settings or the Settings app, otherwise the device's) that the app has. The server sends the push notifications and
 /// emails in it (`user.language`), so they match the app: the signup sends it, and the sync updates it when the user
 /// changes the language.
 enum AppLanguage {
+
+    static let english = "en"
+
+    /// The languages the app is translated into, e.g. ["de", "en"]. The server translates the exercise catalog into the
+    /// same ones, so they are also the data languages.
+    static var available: [String] {
+        Bundle.main.localizations.filter { $0 != "Base" }.sorted { name(of: $0) < name(of: $1) }
+    }
+
+    /// The name of a language in that language, e.g. "Deutsch"
+    static func name(of code: String) -> String {
+        let locale = Locale(identifier: code)
+        return locale.localizedString(forLanguageCode: code)?.capitalized(with: locale) ?? code
+    }
+
+    /// The language chosen for the app, in the app or in the Settings app (both store it in the app's AppleLanguages),
+    /// nil if it follows the device
+    static var chosen: String? {
+        let domain = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) }
+        guard let languages = domain?["AppleLanguages"] as? [String], let first = languages.first else { return nil }
+        return Locale(identifier: first).language.languageCode?.identifier
+    }
+
+    /// iOS reads the language when the app starts, so the app is shown in it after the next start
+    static func choose(_ code: String?) {
+        if let code {
+            UserDefaults.standard.set([code], forKey: "AppleLanguages")
+        } else {
+            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        }
+    }
 
     static var code: String {
         let localization = Bundle.main.preferredLocalizations.first ?? "en"

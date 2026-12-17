@@ -488,6 +488,7 @@ export function userFromDTO(dto: UserDTO, existing?: User | null, includingSetti
     notifyFriendWorkouts: dto.notifyFriendWorkouts ?? null,
     notifyWorkoutReminders: dto.notifyWorkoutReminders ?? null,
     shareWorkouts: dto.shareWorkouts ?? null,
+    dataLanguage: dto.dataLanguage ?? null,
   };
 }
 
@@ -506,6 +507,7 @@ export function profileUpdate(user: User): ProfileUpdate {
     ...definedPreference("notifyFriendWorkouts", user.notifyFriendWorkouts),
     ...definedPreference("notifyWorkoutReminders", user.notifyWorkoutReminders),
     ...definedPreference("shareWorkouts", user.shareWorkouts),
+    ...(user.dataLanguage ? { dataLanguage: user.dataLanguage } : {}),
   };
 }
 

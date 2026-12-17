@@ -4,6 +4,66 @@
     "" : {
       "shouldTranslate" : false
     },
+    "App language" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Sprache"
+          }
+        }
+      }
+    },
+    "Device language" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerätesprache"
+          }
+        }
+      }
+    },
+    "Exercise language" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übungssprache"
+          }
+        }
+      }
+    },
+    "Restart Gym 2.0" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gym 2.0 neu starten"
+          }
+        }
+      }
+    },
+    "The app is shown in %@ the next time you open it. Close it in the app switcher to restart it now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App wird beim nächsten Öffnen auf %@ angezeigt. Schließe sie im App-Umschalter, um sie jetzt neu zu starten."
+          }
+        }
+      }
+    },
+    "The app language is the language of the app, its notifications and emails. The exercise language is the language of the names and descriptions of the exercises, muscles and equipment, e.g. English if you know them from the gym in English." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App-Sprache ist die Sprache der App, ihrer Mitteilungen und E-Mails. Die Übungssprache ist die Sprache der Namen und Beschreibungen der Übungen, Muskeln und des Equipments, z. B. Englisch, wenn du sie aus dem Gym auf Englisch kennst."
+          }
+        }
+      }
+    },
     "–" : {
       "shouldTranslate" : false
     },

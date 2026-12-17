@@ -37,6 +37,8 @@ export interface UserDTO {
   shareWorkouts?: boolean | null;
   /** ISO 639-1 code, e.g. "en". */
   language: string | null;
+  /** The language of the exercise catalog the server delivers, only for the current user. Missing on older servers. */
+  dataLanguage?: string | null;
   createdAt: ISODateString | null;
   /** When the user last accepted the terms of use and the privacy policy. Null if it isn't recorded. */
   acceptedTos: ISODateString | null;
@@ -100,4 +102,6 @@ export interface ProfileUpdate {
   shareWorkouts?: boolean;
   /** The language of the push notifications and emails (ISO 639-1), sent by itself when it differs from the app's. */
   language?: string;
+  /** The language of the exercise catalog the server delivers (ISO 639-1), chosen in the settings. Never sent as null. */
+  dataLanguage?: string;
 }

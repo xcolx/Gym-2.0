@@ -182,6 +182,8 @@ export interface UserSettingsValues {
   notifyWorkoutReminders: boolean;
   /** Whether the friends are told when the user works out, on until turned off */
   shareWorkouts: boolean;
+  /** The language of the exercise catalog the server delivers, English until the user chooses another one */
+  dataLanguage: string;
   /** False until the first sync loaded the current user. The settings can't be changed before. */
   isAvailable: boolean;
 }
@@ -202,6 +204,7 @@ export function useUserSettings(): UserSettingsValues | undefined {
       notifyFriendWorkouts: user?.notifyFriendWorkouts ?? true,
       notifyWorkoutReminders: user?.notifyWorkoutReminders ?? true,
       shareWorkouts: user?.shareWorkouts ?? true,
+      dataLanguage: user?.dataLanguage ?? "en",
       isAvailable: user !== null,
     };
   }, [user]);
