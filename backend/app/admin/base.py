@@ -23,6 +23,7 @@ from app.db.models import (
     ExerciseMuscle,
     Muscle,
     MuscleGroup,
+    PlateSet,
     User,
     Workout,
     WorkoutExercise,
@@ -110,6 +111,7 @@ NAME_COLUMNS = {
     "workout-scheme": WorkoutScheme.name,
     "chat": Chat.name,
     "ai-conversation": AIConversation.title,
+    "plate-set": PlateSet.name,
 }
 
 
