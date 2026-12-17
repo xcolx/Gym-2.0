@@ -35,7 +35,8 @@ def _map_plate_set(plate_set: PlateSet) -> PlateSetResponse:
     )
 
 
-def _stored_plates(plates: list[PlateRequest]) -> list[dict]:
+def stored_plates(plates: list[PlateRequest]) -> list[dict]:
+    """The plates as they are stored, heaviest first. Also used by the admin."""
     return [
         {"color": plate.color, "weight": plate.weight, "count": plate.count}
         for plate in sorted(plates, key=lambda p: p.weight, reverse=True)
@@ -95,7 +96,7 @@ def create_plate_set(db: Session, user_id: int, payload: CreatePlateSetRequest) 
         user_id=user_id,
         name=payload.name,
         deadweight=payload.deadweight,
-        plates=_stored_plates(payload.plates),
+        plates=stored_plates(payload.plates),
         client_uuid=payload.client_uuid
     )
     db.flush()
@@ -108,7 +109,7 @@ def update_plate_set(db: Session, user_id: int, plate_set_id: int, payload: Plat
 
     plate_set.name = payload.name
     plate_set.deadweight = payload.deadweight
-    plate_set.plates = _stored_plates(payload.plates)
+    plate_set.plates = stored_plates(payload.plates)
     plate_set.updated_at = func.now()
     db.flush()
     db.refresh(plate_set)

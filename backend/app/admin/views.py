@@ -1,7 +1,10 @@
+import json
 from datetime import datetime
 from difflib import SequenceMatcher
 from typing import Any
 
+from markupsafe import Markup
+from pydantic import ValidationError
 from sqladmin import action
 from sqladmin.filters import BooleanFilter, ForeignKeyFilter
 from sqlalchemy import Select, func, select
@@ -47,17 +50,27 @@ from app.db.models import (
     Message,
     Muscle,
     MuscleGroup,
+    NotificationPreferences,
+    PlateSet,
+    PrivacyPreferences,
+    PushFriendRequestNotice,
+    PushFriendWorkoutNotice,
+    PushOutbox,
+    PushSubscription,
     Report,
+    RequestStat,
     User,
+    UserPlateSet,
     Workout,
     WorkoutExercise,
     WorkoutScheme,
     WorkoutSchemeExercise,
 )
 from app.db.models import Session as UserSession
+from app.schemas.plate_sets import PlateSetRequest
 from app.schemas.users import MAX_TRAINING_CYCLE_DAYS, MIN_TRAINING_CYCLE_DAYS
 from app.schemas.workouts import MAX_NOTES_LENGTH, normalize_notes
-from app.services import auth_service, chat_service, image_service, mail_service, user_service
+from app.services import auth_service, chat_service, image_service, mail_service, plate_set_service, user_service
 from app.services.chat_service import CHAT_IMAGE_MAX_DIMENSION, CHAT_IMAGE_QUALITY
 from app.services.exercise_service import EXERCISE_IMAGE_MAX_DIMENSION, EXERCISE_IMAGE_QUALITY, MAX_EXERCISE_IMAGES
 
@@ -391,6 +404,11 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
             ("Blocked by", "blocked-user", "blocked_id"),
             ("Reports sent", "report", "reporter_id"),
             ("Reported", "report", "reported_user_id"),
+            ("Plate sets", "plate-set", "user_id"),
+            ("Selected plate set", "user-plate-set", "user_id"),
+            ("Notification settings", "notification-preferences", "user_id"),
+            ("Privacy settings", "privacy-preferences", "user_id"),
+            ("Push devices", "push-subscription", "user_id"),
         ),
         "profile_image_url": image_preview(300),
         "profile_icon_url": image_preview(64),
@@ -771,14 +789,18 @@ class ChatAdmin(SoftDeleteMixin, ImageUploadMixin, AdminView, model=Chat):
 class ChatUserAdmin(AdminView, model=ChatUser):
     """
     Chat memberships. Deleting a row removes the user from the chat, a group chat without admins then gets a random
-    member as admin. Admin is empty for direct chats.
+    member as admin. Admin is empty for direct chats. A muted chat sends the member no push notifications of its
+    messages, which only the member changes in the apps.
     """
     name = "Chat member"
     category = "Chats"
-    column_list = ["chat_id", "user_id", "admin", "last_read_message_id", "joined_at"]
-    column_sortable_list = ["chat_id", "user_id", "admin", "last_read_message_id", "joined_at"]
-    column_details_list = ["chat_id", "user_id", "admin", "last_read_message_id", "joined_at"]
-    column_filters = [ValueFilter(ChatUser.chat_id, "Chat ID"), ValueFilter(ChatUser.user_id, "User ID"), BooleanFilter(ChatUser.admin)]
+    column_list = ["chat_id", "user_id", "admin", "muted", "last_read_message_id", "joined_at"]
+    column_sortable_list = ["chat_id", "user_id", "admin", "muted", "last_read_message_id", "joined_at"]
+    column_details_list = ["chat_id", "user_id", "admin", "muted", "last_read_message_id", "joined_at"]
+    column_filters = [
+        ValueFilter(ChatUser.chat_id, "Chat ID"), ValueFilter(ChatUser.user_id, "User ID"), BooleanFilter(ChatUser.admin),
+        BooleanFilter(ChatUser.muted),
+    ]
     column_formatters = {"chat_id": link_to("chat"), "user_id": link_to("user"), "last_read_message_id": link_to("message")}
     column_formatters_detail = column_formatters
     form_columns = ["chat_id", "user_id", "admin", "last_read_message_id"]
@@ -897,6 +919,264 @@ class SessionAdmin(AdminView, model=UserSession):
     column_default_sort = ("last_active_at", True)
     column_filters = [ValueFilter(UserSession.user_id, "User ID")]
     column_formatters = {"user_id": link_to("user")}
-    column_formatters_detail = column_formatters
+    column_formatters_detail = {
+        "id": related_links(("Push devices", "push-subscription", "session_id")),
+        "user_id": link_to("user"),
+    }
     column_details_exclude_list = ["session_token_hash"]
     column_export_exclude_list = ["session_token_hash"]
+
+
+def _plates(model: Any, attribute: str) -> Any:
+    """Shows the plates of a plate set as color swatches with their weight and count, e.g. "■ 25 kg × 2"."""
+    plates = getattr(model, attribute) or []
+    return Markup(" &nbsp; ").join(
+        Markup(
+            '<span style="white-space:nowrap"><span style="display:inline-block;width:.8em;height:.8em;'
+            'background:{};border:1px solid #888;border-radius:2px;vertical-align:middle"></span> {} kg × {}</span>'
+        ).format(plate.get("color", ""), _number(plate.get("weight")), plate.get("count", "?"))
+        for plate in plates
+        if isinstance(plate, dict)
+    )
+
+
+def _number(value: Any) -> str:
+    """A weight without trailing zeros, e.g. 25 instead of 25.0."""
+    try:
+        return f"{float(value):g}"
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def _weight(model: Any, attribute: str) -> str:
+    return _number(getattr(model, attribute))
+
+
+def _json(length: int) -> Any:
+    """Shows a JSON column as compact text, cut after length characters."""
+    def formatter(model: Any, attribute: str) -> Any:
+        text = json.dumps(getattr(model, attribute), ensure_ascii=False)
+        return text if len(text) <= length else text[:length] + "…"
+    return formatter
+
+
+class PlateSetAdmin(AdminView, model=PlateSet):
+    """
+    The barbells of the plate calculator. Sets without a user are public: every user sees them, and the first public
+    one is the default. Sets of a user are only shown to that user. The apps load the complete list on every sync, so
+    changes are visible right away. Deleting a set deletes it for good, the users who selected it get the default again.
+    """
+    category = "Plate Calculator"
+    column_list = ["id", "name", "public", "user_id", "deadweight", "plates", "created_at", "updated_at"]
+    column_searchable_list = ["name"]
+    column_sortable_list = ["id", "name", "public", "user_id", "deadweight", "created_at", "updated_at"]
+    column_default_sort = [("public", True), ("id", False)]
+    column_filters = [BooleanFilter(PlateSet.public), ValueFilter(PlateSet.user_id, "User ID")]
+    column_labels = {"user_id": "User", "deadweight": "Bar (kg)"}
+    column_formatters = {"user_id": link_to("user"), "deadweight": _weight, "plates": _plates}
+    column_formatters_detail = {
+        "id": related_links(("Selected by", "user-plate-set", "plate_set_id")),
+        "user_id": link_to("user"),
+        "deadweight": _weight,
+        "plates": _plates,
+    }
+    form_columns = ["name", "user_id", "deadweight", "plates"]
+    form_args = {
+        "user_id": {"description": "The user whose set it is. Empty for a public set, which every user sees."},
+        "deadweight": {"label": "Bar (kg)", "description": "The weight of the empty bar in kg."},
+        "plates": {
+            "description": 'A JSON list of the plates, each weight once: [{"color": "#E31B23", "weight": 25, '
+            '"count": 2}, ...]. The weight is in kg, the count is for both sides together.',
+        },
+    }
+
+    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> None:
+        # Checked and stored like the API does it (plate_set_service), public is whether the set has no user
+        try:
+            plate_set = PlateSetRequest.model_validate(
+                {"name": data.get("name"), "deadweight": data.get("deadweight"), "plates": data.get("plates")}
+            )
+        except ValidationError as exc:
+            raise ValueError("; ".join(
+                f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}" for error in exc.errors()
+            )) from exc
+        data["name"] = plate_set.name
+        data["deadweight"] = plate_set.deadweight
+        data["plates"] = plate_set_service.stored_plates(plate_set.plates)
+        data["public"] = not data.get("user_id")
+        await super().on_model_change(data, model, is_created, request)
+
+
+class UserPlateSetAdmin(AdminView, model=UserPlateSet):
+    """The plate set each user selected. Users without a row use the default, the first public set. Deleting a row selects the default."""
+    name = "Selected plate set"
+    category = "Plate Calculator"
+    can_create = False
+    can_edit = False
+    column_list = ["user_id", "plate_set_id"]
+    column_sortable_list = ["user_id", "plate_set_id"]
+    column_details_list = ["user_id", "plate_set_id"]
+    column_filters = [ValueFilter(UserPlateSet.user_id, "User ID"), ValueFilter(UserPlateSet.plate_set_id, "Plate set ID")]
+    column_labels = {"user_id": "User", "plate_set_id": "Plate set"}
+    column_formatters = {"user_id": link_to("user"), "plate_set_id": link_to("plate-set")}
+    column_formatters_detail = column_formatters
+
+
+class NotificationPreferencesAdmin(AdminView, model=NotificationPreferences):
+    """
+    Which push notifications the users get. Only users who changed one of them have a row, everything is on for the
+    others. Read only: only the users change them, in the apps.
+    """
+    name = "Notification settings"
+    name_plural = "Notification settings"
+    category = "Users & Social"
+    can_create = False
+    can_edit = False
+    can_delete = False
+    column_list = ["user_id", "friend_requests", "messages", "friend_workouts", "workout_reminders"]
+    column_sortable_list = column_list
+    column_details_list = column_list
+    column_filters = [
+        ValueFilter(NotificationPreferences.user_id, "User ID"),
+        BooleanFilter(NotificationPreferences.friend_requests),
+        BooleanFilter(NotificationPreferences.messages),
+        BooleanFilter(NotificationPreferences.friend_workouts),
+        BooleanFilter(NotificationPreferences.workout_reminders),
+    ]
+    column_labels = {"user_id": "User", "friend_workouts": "Friend is working out", "workout_reminders": "Reminder to end a workout"}
+    column_formatters = {"user_id": link_to("user")}
+    column_formatters_detail = column_formatters
+
+
+class PrivacyPreferencesAdmin(AdminView, model=PrivacyPreferences):
+    """
+    What the users share with others. Only users who changed one of them have a row, the defaults (everything shared)
+    apply to the others. Read only: only the users change them, in the apps.
+    """
+    name = "Privacy settings"
+    name_plural = "Privacy settings"
+    category = "Users & Social"
+    can_create = False
+    can_edit = False
+    can_delete = False
+    column_list = ["user_id", "share_workouts"]
+    column_sortable_list = column_list
+    column_details_list = column_list
+    column_filters = [ValueFilter(PrivacyPreferences.user_id, "User ID"), BooleanFilter(PrivacyPreferences.share_workouts)]
+    column_labels = {"user_id": "User", "share_workouts": "Friends are told about workouts"}
+    column_formatters = {"user_id": link_to("user")}
+    column_formatters_detail = column_formatters
+
+
+class PushSubscriptionAdmin(AdminView, model=PushSubscription):
+    """
+    The devices (iOS app, APNs) and browsers (Web Push) that receive the push notifications of a user, one per login
+    session. Deleting a row stops the notifications to the device until the app registers it again, logging the
+    session out stops them for good. The encryption keys of Web Push are not shown.
+    """
+    name = "Push device"
+    category = "Push Notifications"
+    can_create = False
+    can_edit = False
+    column_list = ["id", "user_id", "session_id", "platform", "apns_sandbox", "apns_token", "web_endpoint", "created_at", "last_seen_at"]
+    column_sortable_list = ["id", "user_id", "session_id", "platform", "created_at", "last_seen_at"]
+    column_details_list = column_list
+    column_default_sort = ("last_seen_at", True)
+    column_filters = [
+        ValueFilter(PushSubscription.platform, "Platform"),
+        BooleanFilter(PushSubscription.apns_sandbox, title="Development build"),
+        ValueFilter(PushSubscription.user_id, "User ID"),
+        ValueFilter(PushSubscription.session_id, "Session ID"),
+    ]
+    column_labels = {
+        "user_id": "User", "session_id": "Session", "apns_sandbox": "Development build", "apns_token": "APNs token",
+        "web_endpoint": "Web Push endpoint",
+    }
+    column_formatters = {
+        "user_id": link_to("user"), "session_id": link_to("session"),
+        "apns_token": truncate(16), "web_endpoint": truncate(48),
+    }
+    column_formatters_detail = {
+        "id": related_links(("Waiting notifications", "push-outbox", "subscription_id")),
+        "user_id": link_to("user"), "session_id": link_to("session"),
+    }
+    column_export_list = column_list
+
+
+class PushOutboxAdmin(AdminView, model=PushOutbox):
+    """
+    Push notifications waiting to be sent: the push worker sends and removes them, and tries the ones that failed for a
+    temporary reason again later (next attempt). Deleting a row cancels the notification.
+    """
+    name = "Waiting notification"
+    category = "Push Notifications"
+    can_create = False
+    can_edit = False
+    column_list = ["id", "subscription_id", "payload", "attempts", "created_at", "next_attempt_at"]
+    column_sortable_list = ["id", "subscription_id", "attempts", "created_at", "next_attempt_at"]
+    column_details_list = column_list
+    column_default_sort = ("next_attempt_at", False)
+    column_filters = [ValueFilter(PushOutbox.subscription_id, "Push device ID")]
+    column_labels = {"subscription_id": "Push device"}
+    column_formatters = {"subscription_id": link_to("push-subscription"), "payload": _json(100)}
+    column_formatters_detail = {"subscription_id": link_to("push-subscription"), "payload": _json(10_000)}
+
+
+class PushFriendRequestNoticeAdmin(AdminView, model=PushFriendRequestNotice):
+    """When a friend request of the sender last notified the receiver: a new request notifies again only after a while."""
+    name = "Friend request notice"
+    category = "Push Notifications"
+    can_create = False
+    can_edit = False
+    column_list = ["sender_id", "receiver_id", "notified_at"]
+    column_sortable_list = column_list
+    column_details_list = column_list
+    column_default_sort = ("notified_at", True)
+    column_filters = [ValueFilter(PushFriendRequestNotice.sender_id, "Sender ID"), ValueFilter(PushFriendRequestNotice.receiver_id, "Receiver ID")]
+    column_labels = {"sender_id": "Sender", "receiver_id": "Receiver"}
+    column_formatters = {"sender_id": link_to("user"), "receiver_id": link_to("user")}
+    column_formatters_detail = column_formatters
+
+
+class PushFriendWorkoutNoticeAdmin(AdminView, model=PushFriendWorkoutNotice):
+    """
+    The notifications that a friend is working out, per day in the recipient's time zone: at most one per friend and
+    three in all a day.
+    """
+    name = "Friend workout notice"
+    category = "Push Notifications"
+    can_create = False
+    can_edit = False
+    column_list = ["recipient_id", "friend_id", "day", "notified_at"]
+    column_sortable_list = column_list
+    column_details_list = column_list
+    column_default_sort = ("notified_at", True)
+    column_filters = [ValueFilter(PushFriendWorkoutNotice.recipient_id, "Recipient ID"), ValueFilter(PushFriendWorkoutNotice.friend_id, "Friend ID")]
+    column_labels = {"recipient_id": "Recipient", "friend_id": "Friend"}
+    column_formatters = {"recipient_id": link_to("user"), "friend_id": link_to("user")}
+    column_formatters_detail = column_formatters
+
+
+class RequestStatAdmin(AdminView, model=RequestStat):
+    """
+    The raw rows of the Traffic page: the requests the API answered in one hour with the same route, method, status,
+    API version and platform. Read only, the prune job removes the old ones. duration_buckets counts the requests per
+    duration bucket (app/core/request_stats.py).
+    """
+    name = "Request stat"
+    icon = "fa-solid fa-table"
+    can_create = False
+    can_edit = False
+    can_delete = False
+    column_list = ["hour", "method", "route", "status", "api_version", "platform", "requests", "duration_ms_sum", "duration_ms_max"]
+    column_sortable_list = column_list
+    column_details_list = [*column_list, "duration_buckets"]
+    column_default_sort = [("hour", True), ("requests", True)]
+    column_searchable_list = ["route"]
+    column_filters = [
+        ValueFilter(RequestStat.method, "Method"),
+        ValueFilter(RequestStat.status, "Status"),
+        ValueFilter(RequestStat.api_version, "API version"),
+        ValueFilter(RequestStat.platform, "Platform"),
+    ]
+    column_labels = {"duration_ms_sum": "Total duration (ms)", "duration_ms_max": "Max duration (ms)", "duration_buckets": "Requests per duration bucket"}

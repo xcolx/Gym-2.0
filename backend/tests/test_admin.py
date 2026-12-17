@@ -1,8 +1,10 @@
+import json
 import re
 from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
+import test_push as push
 import test_workouts as workouts
 from conftest import image_file_exists, login, make_friends, new_client, png_bytes, run_sql, signup
 from fastapi.testclient import TestClient
@@ -771,3 +773,132 @@ def test_workout_notes_are_trimmed_and_empty_notes_removed(admin, make_user, mak
 
     response = admin.post(f"/workout/edit/{workout['id']}", data={**data, "notes": "x" * 1001})
     assert "at most 1000 characters" in response.text
+
+
+def test_chat_members_show_whether_they_muted_the_chat(admin, friends):
+    alice, bob = friends
+    chat_id = create_direct(alice, bob)["id"]
+    assert alice.client.put(f"/v1/chats/{chat_id}/mute").status_code == 204
+
+    def listed(muted: str) -> str:
+        response = admin.get("/chat-user/list", params={"chat_id": chat_id, "muted": muted})
+        assert response.status_code == 200, response.text
+        return response.text
+
+    assert "Muted" in listed("__all")
+    assert f"alice ({alice.id})" in listed("true") and f"bob ({bob.id})" not in listed("true")
+    assert f"bob ({bob.id})" in listed("false") and f"alice ({alice.id})" not in listed("false")
+
+
+def plate_set_form(**fields) -> dict:
+    plates = [{"color": "#e31b23", "weight": 20, "count": 4}, {"color": "#0066CC", "weight": 25}]
+    return {"name": " Garage ", "user_id": "", "deadweight": "15", "plates": json.dumps(plates), **fields}
+
+
+def test_plate_sets_created_in_the_admin_are_stored_like_the_api_does(admin, make_user):
+    user = make_user()
+
+    response = admin.post("/plate-set/create", data=plate_set_form(), follow_redirects=False)
+    assert response.status_code == 302, response.text
+    garage = next(s for s in user.client.get("/v1/plate-sets").json()["plate_sets"] if s["name"] == "Garage")
+    assert garage["public"] is True and garage["deadweight"] == 15
+    assert garage["plates"] == [{"color": "#0066CC", "weight": 25, "count": 2}, {"color": "#E31B23", "weight": 20, "count": 4}]
+
+    response = admin.post(f"/plate-set/edit/{garage['id']}", data=plate_set_form(user_id=user.id), follow_redirects=False)
+    assert response.status_code == 302, response.text
+    assert run_sql("SELECT user_id, public FROM plate_sets WHERE id = :id", id=garage["id"]) == [(user.id, False)]
+    assert [s["public"] for s in user.client.get("/v1/plate-sets").json()["plate_sets"] if s["name"] == "Garage"] == [False]
+
+    page = admin.get("/plate-set/list", params={"user_id": user.id}).text
+    assert "Garage" in page and "25 kg × 2" in page and "background:#0066CC" in page
+
+
+@pytest.mark.parametrize(("fields", "error"), [
+    ({"plates": "[]"}, "plates: List should have at least 1 item"),
+    ({"plates": json.dumps([{"color": "red", "weight": 20}])}, "plates.0.color"),
+    ({"deadweight": "250"}, "deadweight: Input should be less than or equal to 200"),
+    ({"name": "  "}, "name: String should have at least 1 character"),
+])
+def test_invalid_plate_sets_are_rejected(admin, fields, error):
+    before = run_sql("SELECT count(*) FROM plate_sets")
+
+    response = admin.post("/plate-set/create", data=plate_set_form(**fields), follow_redirects=False)
+
+    assert response.status_code != 302
+    assert error in response.text
+    assert run_sql("SELECT count(*) FROM plate_sets") == before
+
+
+def test_selected_plate_sets_are_listed(admin, make_user):
+    user = make_user()
+    response = user.client.post("/v1/plate-sets", json={"name": "Home", "deadweight": 10, "plates": [{"color": "#FFFFFF", "weight": 5}]})
+    assert response.status_code == 201, response.text
+    plate_set_id = response.json()["id"]
+    assert user.client.patch("/v1/users/me", json={"plate_set_id": plate_set_id}).status_code == 200
+
+    page = admin.get("/user-plate-set/list", params={"user_id": user.id}).text
+
+    assert f"/plate-set/details/{plate_set_id}" in page and f"Home ({plate_set_id})" in page
+    assert f"/user-plate-set/list?plate_set_id={plate_set_id}" in admin.get(f"/plate-set/details/{plate_set_id}").text
+
+
+def test_push_devices_hide_the_web_push_keys(admin, make_user):
+    user = make_user("alice")
+    p256dh, auth = push.b64url(b"\x04" + bytes(range(64))), push.b64url(bytes(range(16)))
+    assert push.register(user, push.web(p256dh=p256dh, auth=auth)).status_code == 204
+    subscription_id = run_sql("SELECT id FROM push_subscription")[0][0]
+    push.add_outbox_row()
+
+    pages = [
+        admin.get("/push-subscription/list", params={"user_id": user.id}),
+        admin.get(f"/push-subscription/details/{subscription_id}"),
+        admin.get("/push-subscription/export/csv"),
+    ]
+
+    for response in pages:
+        assert response.status_code == 200, response.text
+        assert "fcm.googleapis.com" in response.text
+        assert p256dh not in response.text and auth not in response.text
+    assert f"/push-outbox/list?subscription_id={subscription_id}" in pages[1].text
+    assert "/push-outbox/details/" in admin.get("/push-outbox/list", params={"subscription_id": subscription_id}).text
+
+
+def test_preferences_and_push_notices_are_listed_read_only(admin, make_user):
+    alice, bob = make_user("alice"), make_user("bob")
+    run_sql("INSERT INTO notification_preferences (user_id, messages) VALUES (:id, false)", id=alice.id)
+    run_sql("INSERT INTO privacy_preferences (user_id, share_workouts) VALUES (:id, false)", id=alice.id)
+    run_sql("INSERT INTO push_friend_request_notice (sender_id, receiver_id) VALUES (:a, :b)", a=alice.id, b=bob.id)
+    run_sql(
+        "INSERT INTO push_friend_workout_notice (recipient_id, day, friend_id) VALUES (:b, CURRENT_DATE, :a)",
+        a=alice.id, b=bob.id,
+    )
+
+    for identity in ["notification-preferences", "privacy-preferences", "push-friend-request-notice", "push-friend-workout-notice"]:
+        response = admin.get(f"/{identity}/list")
+        assert response.status_code == 200, response.text
+        assert f"alice ({alice.id})" in response.text
+        assert f"/{identity}/edit/" not in response.text
+    assert admin.get(f"/notification-preferences/details/{alice.id}").status_code == 200
+    assert admin.get(f"/privacy-preferences/edit/{alice.id}").status_code == 403
+    for identity in ["notification-preferences", "privacy-preferences"]:
+        response = admin.request("DELETE", f"/{identity}/delete", params={"pks": alice.id})
+        assert response.status_code == 403
+    assert run_sql("SELECT messages FROM notification_preferences WHERE user_id = :id", id=alice.id) == [(False,)]
+
+
+def test_request_stats_are_listed_with_their_details(admin):
+    hour = datetime(2026, 5, 4, 13, tzinfo=UTC)
+    run_sql(
+        "INSERT INTO request_stats (hour, route, method, status, api_version, platform, requests, duration_ms_sum, "
+        "duration_ms_max, duration_buckets) VALUES (:hour, '/v1/workouts', 'GET', 503, 'v1', 'ios', 7, 70, 15, :buckets)",
+        hour=hour, buckets=[7, 0, 0, 0, 0, 0, 0, 0],
+    )
+
+    page = admin.get("/request-stat/list", params={"status": 503}).text
+
+    assert "/v1/workouts" in page
+    details = re.search(r'href="([^"]*/request-stat/details/[^"]+)"', page)
+    assert details, page
+    response = admin.get(details.group(1).replace("&amp;", "&"))
+    assert response.status_code == 200, response.text
+    assert "Requests per duration bucket" in response.text and "/v1/workouts" in response.text
