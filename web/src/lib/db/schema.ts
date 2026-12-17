@@ -66,6 +66,11 @@ export interface MetaValues {
   "syncTime.workoutSchemes": string;
   "syncTime.workouts": string;
   "syncTime.chats": string;
+  /**
+   * The language of the texts of the stored exercises, the data language of the user when they were loaded (English
+   * if missing). When it changes, every exercise is loaded again: the deltas only contain the exercises that changed.
+   */
+  "syncTime.exercises.language": string;
   /** When the last sync finished successfully (SyncService.lastSyncDate) */
   lastSyncDate: Date;
   /** When the last pull finished (SyncService.lastPullDate), a sync started by a local change only pulls after 60 s */

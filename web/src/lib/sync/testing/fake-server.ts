@@ -42,6 +42,8 @@ export class FakeServer {
   private expiredBefore = 0;
   private nextId = 1000;
   exercises = new Map<number, ExerciseDTO>();
+  /** The language GET /exercises and the deltas state, none like a server before translations */
+  dataLanguage: string | undefined;
   workouts = new Map<number, WorkoutDTO>();
   /** The likes (true) and dislikes (false) of the user by exercise id */
   likes = new Map<number, boolean>();
@@ -315,14 +317,26 @@ export class FakeServer {
 
   readonly api: SyncApi = {
     exercises: {
-      all: vi.fn(async () => ({ exercises: clone([...this.exercises.values()]), likes: this.likeDTOs(), notes: this.noteDTOs(), syncTime: this.now() })),
+      all: vi.fn(async () => ({
+        exercises: clone([...this.exercises.values()]),
+        likes: this.likeDTOs(),
+        notes: this.noteDTOs(),
+        syncTime: this.now(),
+        ...(this.dataLanguage && { language: this.dataLanguage }),
+      })),
       changes: vi.fn(async (syncTime: string) => {
         const updates = this.changedSince("exercises", syncTime, this.exercises).map(({ id, deleted, current }) =>
           current
             ? { ...clone(current), action: 1 as const }
             : { ...clone(deleted as ExerciseDTO), id, action: 2 as const },
         );
-        return { updates, likes: this.likeDTOs(), notes: this.noteDTOs(), syncTime: this.now() };
+        return {
+          updates,
+          likes: this.likeDTOs(),
+          notes: this.noteDTOs(),
+          syncTime: this.now(),
+          ...(this.dataLanguage && { language: this.dataLanguage }),
+        };
       }),
       create: vi.fn(async (draft: ExerciseDraft, images?: readonly unknown[]) => {
         const existing = [...this.exercises.values()].find((entry) => entry.clientUuid === draft.clientUuid);

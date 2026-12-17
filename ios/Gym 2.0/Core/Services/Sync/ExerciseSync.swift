@@ -144,6 +144,9 @@ final class ExerciseSync {
         if let syncTime = SyncTime.get(.exercises) {
             do {
                 let delta = try await exerciseService.changes(since: syncTime)
+                guard (delta.language ?? ExerciseLanguage.english) == ExerciseLanguage.stored else {
+                    throw DataLanguageChanged()
+                }
                 let local = try context.fetchAll(Exercise.self)
                 for change in delta.updates {
                     let match = local.matching(serverId: change.exercise.id, clientUuid: change.exercise.clientUuid)
@@ -157,6 +160,8 @@ final class ExerciseSync {
                 try applyNotes(delta.notes)
                 SyncTime.set(delta.syncTime, for: .exercises)
                 return
+            } catch is DataLanguageChanged {
+                Logger.sync.info("The data language changed, loading every exercise again")
             } catch {
                 // e.g. a sync time the server doesn't accept anymore, load everything instead
                 guard error.isRejection else { throw error }
@@ -175,7 +180,11 @@ final class ExerciseSync {
         try applyLikes(list.likes)
         try applyNotes(list.notes)
         SyncTime.set(list.syncTime, for: .exercises)
+        ExerciseLanguage.set(list.language)
     }
+
+    /// The delta is in another language than the stored exercises
+    private struct DataLanguageChanged: Error {}
 
     /// `likes` are all of the user, the exercises that aren't listed are neutral. Nil from a server before likes.
     private func applyLikes(_ likes: [ExerciseLikeDTO]?) throws {

@@ -115,6 +115,9 @@ struct ExerciseListDTO: Decodable {
     let notes: [ExerciseNoteDTO]?
     /// Pass to `ExerciseService.changes(since:)` for the next sync. Kept as the server sent it to not lose precision.
     let syncTime: String
+    /// The language of the texts of the verified exercises, the data language of the user (English where it isn't
+    /// translated). Missing on servers before translations, whose texts are English.
+    var language: String?
 }
 
 struct ExerciseDeltaDTO: Decodable {
@@ -124,6 +127,9 @@ struct ExerciseDeltaDTO: Decodable {
     /// All notes of the current user like in the list, not only the changes.
     let notes: [ExerciseNoteDTO]?
     let syncTime: String
+    /// Like in the list. Only the changed exercises are in it, so a delta in another language than the stored
+    /// exercises is not applied but everything loaded again.
+    var language: String?
 }
 
 /// One changed exercise. The backend sends the exercise fields and the action in the same object.

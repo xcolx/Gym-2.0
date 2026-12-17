@@ -172,6 +172,28 @@ describe("exercises", () => {
     expect(await localExercise("Romanian Deadlift")).toBeUndefined();
   });
 
+  it("loads every exercise again when the data language changed", async () => {
+    // The user changed the data language: the exercises didn't change, so the delta doesn't contain them
+    server.dataLanguage = "de";
+    for (const exercise of server.exercises.values()) {
+      if (exercise.name === "Bench Press") exercise.name = "Bankdrücken";
+    }
+    const lists = vi.mocked(server.api.exercises.all).mock.calls.length;
+    await service.sync();
+    expect(server.api.exercises.all).toHaveBeenCalledTimes(lists + 1);
+    expect(await localExercise("Bankdrücken")).toBeDefined();
+    expect(await localExercise("Bench Press")).toBeUndefined();
+
+    // In the same language the deltas are applied again
+    await service.sync();
+    expect(server.api.exercises.all).toHaveBeenCalledTimes(lists + 1);
+
+    // Back to English, like a server without languages
+    server.dataLanguage = undefined;
+    await service.sync();
+    expect(server.api.exercises.all).toHaveBeenCalledTimes(lists + 2);
+  });
+
   it("doesn't overwrite an exercise with a local change that isn't pushed yet", async () => {
     const created = await createExercise(input);
     await service.sync();

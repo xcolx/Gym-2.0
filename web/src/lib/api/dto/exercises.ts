@@ -75,6 +75,11 @@ export interface ExerciseListDTO {
   notes?: ExerciseNoteDTO[];
   /** Pass to `exerciseApi.changes()` for the next sync. Kept as the server sent it to not lose precision. */
   syncTime: string;
+  /**
+   * The language of the texts of the verified exercises, the data language of the user (English where it isn't
+   * translated). Missing on servers before translations, whose texts are English.
+   */
+  language?: string;
 }
 
 /** One changed exercise. The backend sends the exercise fields and the action in the same object, also for deletions. */
@@ -87,6 +92,8 @@ export interface ExerciseDeltaDTO {
   /** All notes of the current user like in the list, not only the changes. */
   notes?: ExerciseNoteDTO[];
   syncTime: string;
+  /** Like in the list. A delta in another language than the stored exercises isn't applied, everything is loaded. */
+  language?: string;
 }
 
 export interface EquipmentDTO {
