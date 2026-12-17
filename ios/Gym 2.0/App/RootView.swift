@@ -7,11 +7,11 @@
 
 import SwiftUI
 
-/// Login first, then the import of the V2 data if there is any, then the app. Only the update screen once the
-/// backend no longer supports this app version, and only the screen to accept the terms of use or the privacy policy
-/// once they changed since the user accepted them. The links of the emails that open the app (EmailLink) show their sheet
-/// on top, signed in or not. A friend link (FriendLink) opens the friends in the chat tab once signed in, a tapped push
-/// notification its chat (PushService).
+/// Login first, then the import of the V2 data if there is any, then the welcome tutorial (OnboardingView), then the
+/// app. Only the update screen once the backend no longer supports this app version, and only the screen to accept
+/// the terms of use or the privacy policy once they changed since the user accepted them. The links of the emails that
+/// open the app (EmailLink) show their sheet on top, signed in or not. A friend link (FriendLink) opens the friends in
+/// the chat tab once signed in, a tapped push notification its chat (PushService).
 struct RootView: View {
 
     /// Shown once after the launch, see CustomContainer
@@ -19,6 +19,9 @@ struct RootView: View {
     @State private var showsContainerProblem = true
     @State private var emailLink: EmailLink?
     @State private var openedFriendLink = OpenedFriendLink()
+    // TODO: Show the tutorial only once per account, with the tutorial_seen field of the user on the backend. Until
+    // then it's shown after every launch and login, to test and debug it.
+    @State private var showsOnboarding = true
 
     @Environment(AuthService.self) private var authService
     @Environment(LegacyImportService.self) private var legacyImportService
@@ -44,6 +47,8 @@ struct RootView: View {
                         LegalUpdateView(outdated: outdated)
                     } else if legacyImportService.isPending {
                         LegacyImportView()
+                    } else if showsOnboarding {
+                        OnboardingView { showsOnboarding = false }
                     } else {
                         MainView()
                     }
@@ -65,6 +70,7 @@ struct RootView: View {
                 await legalService.check()
             case .signedOut:
                 pushService.didSignOut()
+                showsOnboarding = true
             case .restoring:
                 break
             }
@@ -85,6 +91,7 @@ struct RootView: View {
         .animation(.default, value: legacyImportService.isPending)
         .animation(.default, value: appUpdateService.isUpdateRequired)
         .animation(.default, value: legalService.outdatedDocuments)
+        .animation(.default, value: showsOnboarding)
         .alert("Update available", isPresented: $appUpdateService.showsUpdateNotice) {
             Button("Later", role: .cancel) {}
             Button("Open the App Store") {

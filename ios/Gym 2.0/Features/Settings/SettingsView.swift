@@ -240,8 +240,9 @@ private struct BodyweightRow: View {
 
 // MARK: - App color
 
-/// A choice of colors that work as the app color, and the color picker for any other
-private struct AppColorSwatches: View {
+/// A choice of colors that work as the app color, and the color picker for any other. Also on the last page of the
+/// tutorial (OnboardingView).
+struct AppColorSwatches: View {
 
     private static let presets = ["#FF0000", "#FF9500", "#FFCC00", "#34C759", "#00C7BE", "#007AFF", "#5856D6", "#AF52DE", "#FF2D55"]
 

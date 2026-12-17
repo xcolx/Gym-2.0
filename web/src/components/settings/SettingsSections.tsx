@@ -136,25 +136,31 @@ function PlateSetRow() {
  * Below the training section, with the explanation as its footer.
  */
 export function TrainingCycleSection({ settings }: { settings: UserSettingsValues }) {
-  const days = settings.trainingCycleDays;
   return (
     <FormSection footer={TRAINING_CYCLE_FOOTER}>
-      <FormRow className="py-1.5">
-        <span className="flex-1">
-          <SettingsLabel icon={CalendarSync} title="Training cycle" />
-        </span>
-        <span className="text-secondary-label tabular-nums" aria-live="polite">
-          {days === 1 ? "1 day" : `${days} days`}
-        </span>
-        <Stepper
-          label="Training cycle"
-          value={days}
-          min={MIN_TRAINING_CYCLE_DAYS}
-          max={MAX_TRAINING_CYCLE_DAYS}
-          onChange={(next) => void setTrainingCycleDays(next)}
-        />
-      </FormRow>
+      <TrainingCycleRow days={settings.trainingCycleDays} />
     </FormSection>
+  );
+}
+
+/** The stepper of the training cycle, also on the last page of the tutorial (Onboarding.tsx) */
+export function TrainingCycleRow({ days }: { days: number }) {
+  return (
+    <FormRow className="py-1.5">
+      <span className="flex-1">
+        <SettingsLabel icon={CalendarSync} title="Training cycle" />
+      </span>
+      <span className="text-secondary-label tabular-nums" aria-live="polite">
+        {days === 1 ? "1 day" : `${days} days`}
+      </span>
+      <Stepper
+        label="Training cycle"
+        value={days}
+        min={MIN_TRAINING_CYCLE_DAYS}
+        max={MAX_TRAINING_CYCLE_DAYS}
+        onChange={(next) => void setTrainingCycleDays(next)}
+      />
+    </FormRow>
   );
 }
 
@@ -210,7 +216,8 @@ function BodyweightRow({ settings }: { settings: UserSettingsValues }) {
   );
 }
 
-function UnitRow({
+/** A unit in the app color picker, also on the last page of the tutorial (Onboarding.tsx) */
+export function UnitRow({
   title,
   icon,
   metric,
@@ -278,8 +285,11 @@ export function AppearanceSection({ settings }: { settings: UserSettingsValues }
   );
 }
 
-/** The presets and the color picker of the browser for any other color, with a ring around the chosen one */
-function AppColorSwatches({ color }: { color: string }) {
+/**
+ * The presets and the color picker of the browser for any other color, with a ring around the chosen one. Also on the
+ * last page of the tutorial (Onboarding.tsx).
+ */
+export function AppColorSwatches({ color }: { color: string }) {
   const selected = color.toUpperCase();
   const isCustom = !APP_COLOR_PRESETS.includes(selected);
   const ring = "ring-2 ring-foreground/80 ring-inset";
