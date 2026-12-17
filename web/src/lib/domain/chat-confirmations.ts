@@ -2,6 +2,7 @@
 
 import type { UserDTO } from "@/lib/api/dto";
 import type { ChatWithMembers } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { leaveGroupConfirmation } from "./chat-feature";
 
 export interface ConfirmationButton {
@@ -46,19 +47,19 @@ export function chatInfoConfirmation(
       return null;
     case "remove":
       return {
-        title: `Remove ${confirmation.username} as a friend?`,
-        message: "You can't send each other messages in your direct chat anymore until you're friends again.",
-        buttons: [{ label: "Remove friend", destructive: true, onSelect: () => actions.removeFriend(confirmation.id) }],
+        title: t`Remove ${confirmation.username} as a friend?`,
+        message: t`You can't send each other messages in your direct chat anymore until you're friends again.`,
+        buttons: [{ label: t`Remove friend`, destructive: true, onSelect: () => actions.removeFriend(confirmation.id) }],
       };
     case "block":
       return {
-        title: `Block ${confirmation.username}?`,
+        title: t`Block ${confirmation.username}?`,
         message:
-          "They can't send you friend requests or direct messages anymore, and your direct chat with them is hidden. You can unblock them in the settings.",
+          t`They can't send you friend requests or direct messages anymore, and your direct chat with them is hidden. You can unblock them in the settings.`,
         buttons: [
-          { label: "Block", destructive: true, onSelect: () => actions.block(confirmation.id) },
+          { label: t`Block`, destructive: true, onSelect: () => actions.block(confirmation.id) },
           {
-            label: "Block and report…",
+            label: t`Block and report…`,
             destructive: true,
             onSelect: () => actions.blockAndReport(confirmation.id, confirmation.username),
           },
@@ -66,21 +67,21 @@ export function chatInfoConfirmation(
       };
     case "removeFromGroup":
       return {
-        title: `Remove ${confirmation.username} from the group?`,
-        message: "They can't see the group anymore. An admin can add them again.",
-        buttons: [{ label: "Remove from group", destructive: true, onSelect: () => actions.removeFromGroup(confirmation.id) }],
+        title: t`Remove ${confirmation.username} from the group?`,
+        message: t`They can't see the group anymore. An admin can add them again.`,
+        buttons: [{ label: t`Remove from group`, destructive: true, onSelect: () => actions.removeFromGroup(confirmation.id) }],
       };
     case "leave": {
       const { title, message } = leaveGroupConfirmation(chat, currentUserId);
-      return { title, message, buttons: [{ label: "Leave group", destructive: true, onSelect: actions.leave }] };
+      return { title, message, buttons: [{ label: t`Leave group`, destructive: true, onSelect: actions.leave }] };
     }
     case "delete":
       return {
-        title: chat.groupChat ? "Delete the group?" : "Delete the chat?",
+        title: chat.groupChat ? t`Delete the group?` : t`Delete the chat?`,
         message: chat.groupChat
-          ? "The group and all its messages are deleted for all members."
-          : "The chat and all its messages are deleted for both of you.",
-        buttons: [{ label: chat.groupChat ? "Delete group" : "Delete chat", destructive: true, onSelect: actions.delete }],
+          ? t`The group and all its messages are deleted for all members.`
+          : t`The chat and all its messages are deleted for both of you.`,
+        buttons: [{ label: chat.groupChat ? t`Delete group` : t`Delete chat`, destructive: true, onSelect: actions.delete }],
       };
   }
 }
@@ -107,19 +108,19 @@ export function friendsConfirmation(
       return null;
     case "remove":
       return {
-        title: `Remove ${confirmation.username} as a friend?`,
-        message: "You can't send each other messages in your direct chat anymore until you're friends again.",
-        buttons: [{ label: "Remove friend", destructive: true, onSelect: () => actions.removeFriend(confirmation.id) }],
+        title: t`Remove ${confirmation.username} as a friend?`,
+        message: t`You can't send each other messages in your direct chat anymore until you're friends again.`,
+        buttons: [{ label: t`Remove friend`, destructive: true, onSelect: () => actions.removeFriend(confirmation.id) }],
       };
     case "block":
       return {
-        title: `Block ${confirmation.username}?`,
+        title: t`Block ${confirmation.username}?`,
         message:
-          "They can't send you friend requests or messages anymore, and your chat with them is hidden. You can unblock them in the settings.",
+          t`They can't send you friend requests or messages anymore, and your chat with them is hidden. You can unblock them in the settings.`,
         buttons: [
-          { label: "Block", destructive: true, onSelect: () => actions.block(confirmation.id, confirmation.profile) },
+          { label: t`Block`, destructive: true, onSelect: () => actions.block(confirmation.id, confirmation.profile) },
           {
-            label: "Block and report…",
+            label: t`Block and report…`,
             destructive: true,
             onSelect: () => actions.blockAndReport(confirmation.id, confirmation.username, confirmation.profile),
           },

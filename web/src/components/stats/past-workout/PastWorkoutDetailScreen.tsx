@@ -16,6 +16,7 @@ import { workoutShareImageContent } from "@/lib/domain/workout-share-image";
 import { musclesTrainedInWorkout } from "@/lib/domain/workout";
 
 import { WorkoutNotesCard } from "@/components/workout/WorkoutNotes";
+import { t } from "@/lib/i18n";
 import { PastWorkoutExerciseList } from "./PastWorkoutExerciseList";
 import { usePastWorkoutDetail } from "./use-past-workout-detail";
 
@@ -45,24 +46,24 @@ export function PastWorkoutDetailScreen({ workoutId }: { workoutId: string }) {
     <Page className="bg-grouped">
       <PageHeader
         title={workout.name}
-        back={{ href: "/stats/past-workouts", label: "Past workouts" }}
+        back={{ href: "/stats/past-workouts", label: t`Past workouts` }}
         trailing={
           <>
             <ShareImageButton
               image={() => renderWorkoutShareImage(workoutShareImageContent(workout, settings), { primary, secondary })}
-              label="Share workout"
+              label={t`Share workout`}
             />
             <Menu
-              label="More"
+              label={t`More`}
               items={[
-                { label: "Continue workout", icon: Play, onSelect: () => showAlert("continue") },
-                { label: "Edit workout", icon: Pencil, onSelect: () => router.push(`/stats/past-workouts/${workout.id}/edit`) },
+                { label: t`Continue workout`, icon: Play, onSelect: () => showAlert("continue") },
+                { label: t`Edit workout`, icon: Pencil, onSelect: () => router.push(`/stats/past-workouts/${workout.id}/edit`) },
                 {
-                  label: "Save to your workouts",
+                  label: t`Save to your workouts`,
                   icon: ListPlus,
                   onSelect: () => router.push(`/stats/past-workouts/${workout.id}/scheme`),
                 },
-                { label: "Delete workout", icon: Trash, destructive: true, onSelect: () => showAlert("delete") },
+                { label: t`Delete workout`, icon: Trash, destructive: true, onSelect: () => showAlert("delete") },
               ]}
             >
               <Ellipsis size={24} />
@@ -97,41 +98,41 @@ export function PastWorkoutDetailScreen({ workoutId }: { workoutId: string }) {
       <BottomActionBar>
         <PrimaryButton onClick={() => void onRepeat()} className="min-h-[50px]">
           <RotateCcw size={19} strokeWidth={2.5} className="mr-2" aria-hidden />
-          Repeat workout
+          {t`Repeat workout`}
         </PrimaryButton>
       </BottomActionBar>
 
       <Alert
         open={alert === "delete"}
-        title="Delete this workout?"
-        message="If you delete this workout all of the progress you made will be deleted from the statistics as well."
+        title={t`Delete this workout?`}
+        message={t`If you delete this workout all of the progress you made will be deleted from the statistics as well.`}
         buttons={[
-          { label: "Delete", role: "destructive", onSelect: () => void onDelete() },
-          { label: "Cancel", role: "cancel" },
+          { label: t`Delete`, role: "destructive", onSelect: () => void onDelete() },
+          { label: t`Cancel`, role: "cancel" },
         ]}
         onClose={closeAlert}
       />
       <Alert
         open={alert === "continue"}
-        title="Continue this workout?"
-        message="You can continue with this workout if you accidentally ended it."
+        title={t`Continue this workout?`}
+        message={t`You can continue with this workout if you accidentally ended it.`}
         buttons={[
-          { label: "Continue", onSelect: () => void onContinue() },
-          { label: "Cancel", role: "cancel" },
+          { label: t`Continue`, onSelect: () => void onContinue() },
+          { label: t`Cancel`, role: "cancel" },
         ]}
         onClose={closeAlert}
       />
       <Alert
         open={alert === "notContinue"}
-        title="Can't continue this workout"
-        message="You cannot continue a workout if another workout is already in progress."
+        title={t`Can't continue this workout`}
+        message={t`You cannot continue a workout if another workout is already in progress.`}
         buttons={[{ label: "OK", role: "cancel" }]}
         onClose={closeAlert}
       />
       <Alert
         open={alert === "notRepeat"}
-        title="Can't repeat this workout"
-        message="You cannot repeat a workout if another workout is already in progress."
+        title={t`Can't repeat this workout`}
+        message={t`You cannot repeat a workout if another workout is already in progress.`}
         buttons={[{ label: "OK", role: "cancel" }]}
         onClose={closeAlert}
       />

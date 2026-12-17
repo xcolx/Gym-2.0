@@ -6,6 +6,7 @@ import { isApiError } from "@/lib/api/errors";
 import { parseServerDate } from "@/lib/api/mapping";
 import { createStore, type Store } from "@/lib/store";
 import { newUUID } from "@/lib/uuid";
+import { t } from "@/lib/i18n";
 import { characterCount, prefixCharacters } from "./format";
 
 /** AIChatViewModel.maxMessageLength, like the backend */
@@ -111,7 +112,7 @@ interface AIChatState {
   loadError: string | null;
 }
 
-const errorText = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong.");
+const errorText = (error: unknown) => (error instanceof Error ? error.message : t`Something went wrong.`);
 
 /**
  * One conversation with the Gym-AI. A new conversation is only created on the server when its first message is sent,

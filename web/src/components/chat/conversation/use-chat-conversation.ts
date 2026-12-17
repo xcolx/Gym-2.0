@@ -24,6 +24,7 @@ import {
   useChatPolling,
 } from "@/lib/sync";
 import type { ChatWithMembers, Message } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** The draft is stored a moment after the last change, not for every character */
 const DRAFT_SAVE_DELAY_MS = 500;
@@ -142,7 +143,7 @@ export function useChatConversation(chat: ChatWithMembers) {
   const pickPhoto = async (file: File) => {
     const upload = await photoUpload(file);
     if (!upload) {
-      setError("The photo could not be loaded.");
+      setError(t`The photo could not be loaded.`);
       return;
     }
     setPhotoToSend({ upload, url: URL.createObjectURL(upload.data) });
@@ -153,7 +154,7 @@ export function useChatConversation(chat: ChatWithMembers) {
     try {
       await sendChatPhoto(chatId, upload, caption);
     } catch (caught) {
-      setError(`The photo could not be sent: ${errorMessage(caught)}`);
+      setError(t`The photo could not be sent: ${errorMessage(caught)}`);
     } finally {
       setIsSendingPhoto(false);
     }
@@ -217,13 +218,13 @@ export function useChatConversation(chat: ChatWithMembers) {
     return messageMenuActions(message, currentUserId, isAdmin).map((action): ActionSheetButton => {
       switch (action) {
         case "copy":
-          return { label: "Copy", onSelect: () => void navigator.clipboard?.writeText(copyText(message)).catch(() => {}) };
+          return { label: t`Copy`, onSelect: () => void navigator.clipboard?.writeText(copyText(message)).catch(() => {}) };
         case "delete":
-          return { label: "Delete for everyone", destructive: true, onSelect: () => void removeMessage(message) };
+          return { label: t`Delete for everyone`, destructive: true, onSelect: () => void removeMessage(message) };
         case "deleteAndReport":
-          return { label: "Delete and report…", destructive: true, onSelect: () => report(true) };
+          return { label: t`Delete and report…`, destructive: true, onSelect: () => report(true) };
         case "report":
-          return { label: "Report…", destructive: true, onSelect: () => report(false) };
+          return { label: t`Report…`, destructive: true, onSelect: () => report(false) };
       }
     });
   };

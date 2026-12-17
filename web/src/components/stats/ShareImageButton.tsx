@@ -2,6 +2,7 @@
 
 import { Check, Share } from "lucide-react";
 import { useEffect, useState } from "react";
+import { t } from "@/lib/i18n";
 
 import { shareOrDownloadFile } from "./share";
 
@@ -11,7 +12,7 @@ import { shareOrDownloadFile } from "./share";
  */
 export function ShareImageButton({
   image,
-  label = "Share",
+  label = t`Share`,
   className = "",
 }: {
   image: () => Promise<File>;
@@ -30,7 +31,7 @@ export function ShareImageButton({
   return (
     <button
       type="button"
-      aria-label={downloaded ? "Downloaded" : label}
+      aria-label={downloaded ? t`Downloaded` : label}
       aria-busy={busy}
       disabled={busy}
       className={`active:opacity-50 disabled:opacity-50 ${className}`}

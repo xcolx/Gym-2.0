@@ -3,6 +3,7 @@
 // the session (the app was opened offline, the sync only starts then) and how many changes aren't uploaded yet.
 
 import type { SyncRunState } from "@/lib/sync/state";
+import { t } from "@/lib/i18n";
 
 export interface SyncStatusInput {
   state: SyncRunState;
@@ -21,24 +22,28 @@ export interface SyncStatusLabel {
 }
 
 export function syncStatusLabel({ state, online, sessionConfirmed, unpushedChanges }: SyncStatusInput): SyncStatusLabel {
-  if (state === "syncing") return { text: "Syncing…", isError: false };
+  if (state === "syncing") return { text: t`Syncing…`, isError: false };
   // A sync that failed offline isn't an error the user can do anything about
-  if (!online) return { text: "Offline", isError: false };
-  if (state === "failed") return { text: "Failed", isError: true };
-  if (!sessionConfirmed) return { text: "Connecting…", isError: false };
-  if (unpushedChanges) return { text: `${unpushedChanges} not uploaded`, isError: false };
-  return { text: "Up to date", isError: false };
+  if (!online) return { text: t`Offline`, isError: false };
+  if (state === "failed") return { text: t`Failed`, isError: true };
+  if (!sessionConfirmed) return { text: t`Connecting…`, isError: false };
+  if (unpushedChanges) return { text: t`${unpushedChanges} not uploaded`, isError: false };
+  return { text: t`Up to date`, isError: false };
 }
 
 /** "1 change", "3 changes" */
 export function changeCountText(count: number): string {
-  return count === 1 ? "1 change" : `${count} changes`;
+  return t`${count} changes`;
 }
 
 /** The footer below the status while changes aren't on the server yet */
 export function unpushedChangesFooter(count: number, canUploadInBackground: boolean): string {
-  const [subject, pronoun] = count === 1 ? ["This change is", "It's"] : ["These changes are", "They're"];
+  if (count === 1) {
+    return canUploadInBackground
+      ? t`This change is only on this device. It's uploaded as soon as there's a connection, also when the app is closed.`
+      : t`This change is only on this device. It's uploaded the next time the app is open with a connection.`;
+  }
   return canUploadInBackground
-    ? `${subject} only on this device. ${pronoun} uploaded as soon as there's a connection, also when the app is closed.`
-    : `${subject} only on this device. ${pronoun} uploaded the next time the app is open with a connection.`;
+    ? t`These changes are only on this device. They're uploaded as soon as there's a connection, also when the app is closed.`
+    : t`These changes are only on this device. They're uploaded the next time the app is open with a connection.`;
 }

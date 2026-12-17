@@ -17,6 +17,7 @@ import { formatMonthYear } from "@/lib/domain/format";
 import { numberOfSets } from "@/lib/domain/workout-exercise";
 import { useFinishedWorkouts, useUserSettings } from "@/lib/repo/hooks";
 import type { WorkoutWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** Port of PastWorkoutsView.swift: the finished workouts by month, the newest first, with the import and the export */
 export default function PastWorkoutsPage() {
@@ -28,14 +29,14 @@ export default function PastWorkoutsPage() {
   return (
     <Page className="bg-grouped">
       <PageHeader
-        title="Past workouts"
-        back={{ href: "/stats", label: "Statistics" }}
+        title={t`Past workouts`}
+        back={{ href: "/stats", label: t`Statistics` }}
         trailing={
           <Menu
-            label="More"
+            label={t`More`}
             items={[
-              { label: "Export workouts", icon: FileUp, disabled: !workouts?.length, onSelect: () => setShowExport(true) },
-              { label: "Import workouts", icon: FileDown, onSelect: () => setShowImport(true) },
+              { label: t`Export workouts`, icon: FileUp, disabled: !workouts?.length, onSelect: () => setShowExport(true) },
+              { label: t`Import workouts`, icon: FileDown, onSelect: () => setShowImport(true) },
             ]}
           >
             <Ellipsis size={24} />
@@ -47,8 +48,8 @@ export default function PastWorkoutsPage() {
         (workouts.length === 0 ? (
           <ContentUnavailable
             icon={CalendarDays}
-            title="No workouts yet"
-            description="Your finished workouts show up here."
+            title={t`No workouts yet`}
+            description={t`Your finished workouts show up here.`}
             className="pt-[18dvh]"
           />
         ) : (

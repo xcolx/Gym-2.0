@@ -14,6 +14,7 @@ import { importWorkouts, planImportOfWorkoutFile, planLegacyImportOfWorkoutFile 
 import { Alert } from "@/components/ui/Alert";
 import { ButtonRow, FormRow, FormSection, FormStack } from "@/components/ui/Form";
 import { Sheet, SheetButton } from "@/components/ui/overlay";
+import { t } from "@/lib/i18n";
 
 /** The files of the export (JSON or CSV) and the CSV files of earlier versions (`allowedContentTypes`) */
 const ACCEPT = ".json,.csv,.txt,application/json,text/csv,text/comma-separated-values,text/plain";
@@ -26,10 +27,10 @@ export function ImportWorkoutsSheet({ open, onClose }: { open: boolean; onClose:
     <Sheet
       open={open}
       onClose={onClose}
-      title="Import workouts"
+      title={t`Import workouts`}
       trailing={
         <SheetButton bold onClick={onClose}>
-          Done
+          {t`Done`}
         </SheetButton>
       }
       grouped
@@ -68,7 +69,7 @@ function ImportWorkouts() {
       }
       setPlan(result);
       if (result.workouts.length === 0) {
-        setImportError("The file doesn't contain any new workouts.");
+        setImportError(t`The file doesn't contain any new workouts.`);
       } else {
         setShowConfirmation(true);
       }
@@ -98,63 +99,63 @@ function ImportWorkouts() {
       key: "imported",
       icon: CircleCheck,
       color: "text-[#34c759] dark:text-[#30d158]",
-      text: importedCount === 1 ? "1 workout imported" : `${importedCount} workouts imported`,
+      text: t`${importedCount} workouts imported`,
     },
     importError && { key: "error", icon: OctagonX, color: "text-[#ff3b30] dark:text-[#ff453a]", text: importError },
     existing > 0 && {
       key: "existing",
       icon: CircleEqual,
       color: "text-secondary-label",
-      text: existing === 1 ? "1 workout exists already and is skipped." : `${existing} workouts exist already and are skipped.`,
+      text: t`${existing} workouts exist already and are skipped.`,
     },
     legacyPlan &&
       legacyPlan.renamedExercises.length > 0 && {
         key: "renamed",
         icon: ArrowLeftRight,
         color: "text-secondary-label",
-        text: `Matched: ${legacyPlan.renamedExercises.map((match) => `${match.legacyName} → ${match.exerciseName}`).join(", ")}`,
+        text: t`Matched: ${legacyPlan.renamedExercises.map((match) => `${match.legacyName} → ${match.exerciseName}`).join(", ")}`,
       },
     legacyPlan &&
       legacyPlan.unmatchedExerciseNames.length > 0 && {
         key: "unmatched",
         icon: TriangleAlert,
         color: "text-[#ff9500] dark:text-[#ff9f0a]",
-        text: `${legacyPlan.unmatchedWorkoutCount} workouts are skipped, these exercises could not be matched: ${legacyPlan.unmatchedExerciseNames.join(", ")}`,
+        text: t`${legacyPlan.unmatchedWorkoutCount} workouts are skipped, these exercises could not be matched: ${legacyPlan.unmatchedExerciseNames.join(", ")}`,
       },
     plan &&
       plan.missingExerciseNames.length > 0 && {
         key: "missing",
         icon: TriangleAlert,
         color: "text-[#ff9500] dark:text-[#ff9f0a]",
-        text: `Skipped, these exercises don't exist: ${plan.missingExerciseNames.join(", ")}`,
+        text: t`Skipped, these exercises don't exist: ${plan.missingExerciseNames.join(", ")}`,
       },
     plan &&
       plan.invalidWorkouts.length > 0 && {
         key: "invalid",
         icon: TriangleAlert,
         color: "text-[#ff9500] dark:text-[#ff9f0a]",
-        text: `Skipped, values out of range or more than 100 sets or exercises: ${plan.invalidWorkouts.join(", ")}`,
+        text: t`Skipped, values out of range or more than 100 sets or exercises: ${plan.invalidWorkouts.join(", ")}`,
       },
   ].filter((result): result is { key: string; icon: LucideIcon; color: string; text: string } => !!result);
 
   return (
     <FormStack>
-      <FormSection footer="A JSON or CSV file exported from Gym 2.0. Workouts that exist already are skipped.">
+      <FormSection footer={t`A JSON or CSV file exported from Gym 2.0. Workouts that exist already are skipped.`}>
         <ButtonRow onClick={() => input.current?.click()}>
           <FilePlus size={20} aria-hidden />
-          Choose a Gym 2.0 file
+          {t`Choose a Gym 2.0 file`}
         </ButtonRow>
       </FormSection>
 
-      <FormSection footer="A CSV file of an earlier version of the app. Its exercises are matched to the current ones by name.">
+      <FormSection footer={t`A CSV file of an earlier version of the app. Its exercises are matched to the current ones by name.`}>
         <ButtonRow onClick={() => legacyInput.current?.click()}>
           <History size={20} aria-hidden />
-          Import from an earlier version
+          {t`Import from an earlier version`}
         </ButtonRow>
       </FormSection>
 
       {results.length > 0 && (
-        <FormSection header="Result">
+        <FormSection header={t`Result`}>
           {results.map(({ key, icon: Icon, color, text }) => (
             <FormRow key={key} className="items-start">
               <Icon size={20} className={`mt-px shrink-0 ${color}`} aria-hidden />
@@ -169,7 +170,7 @@ function ImportWorkouts() {
         type="file"
         accept={ACCEPT}
         className="hidden"
-        aria-label="Workout file"
+        aria-label={t`Workout file`}
         onChange={(event) => {
           const file = event.target.files?.[0];
           // Cleared, so the same file can be selected again
@@ -182,7 +183,7 @@ function ImportWorkouts() {
         type="file"
         accept={LEGACY_ACCEPT}
         className="hidden"
-        aria-label="Legacy workout file"
+        aria-label={t`Legacy workout file`}
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
@@ -194,19 +195,17 @@ function ImportWorkouts() {
         open={showConfirmation}
         title={
           legacyPlan
-            ? `Import ${numImported} of ${legacyPlan.totalCount} workouts?`
-            : numImported === 1
-              ? "Import 1 workout?"
-              : `Import ${numImported} workouts?`
+            ? t`Import ${numImported} of ${legacyPlan.totalCount} workouts?`
+            : t`Import ${numImported} workouts?`
         }
         message={
           legacyPlan
-            ? "The other workouts contain exercises that could not be matched or exist already. This can't be undone."
-            : "This can't be undone."
+            ? t`The other workouts contain exercises that could not be matched or exist already. This can't be undone.`
+            : t`This can't be undone.`
         }
         buttons={[
-          { label: "Cancel", role: "cancel" },
-          { label: "Import", isDefault: true, onSelect: () => void confirmImport() },
+          { label: t`Cancel`, role: "cancel" },
+          { label: t`Import`, isDefault: true, onSelect: () => void confirmImport() },
         ]}
         onClose={() => setShowConfirmation(false)}
       />

@@ -51,3 +51,14 @@ export function isOpenRoute(pathname: string): boolean {
     pathname === RESET_PASSWORD_ROUTE
   );
 }
+
+/**
+ * The open routes that stay in English whatever the language of the app: the landing page, the legal pages, the licences
+ * and the public exercise library are rendered on the server for crawlers, and the legal texts are only reviewed in
+ * English. The pages of the emailed links are translated, so they are only rendered in the browser.
+ */
+export const ENGLISH_ONLY_ROUTE_PATTERN = /^\/(privacy|tos|licenses|exercises(\/.*)?)?$/;
+
+export function isEnglishOnlyRoute(pathname: string): boolean {
+  return ENGLISH_ONLY_ROUTE_PATTERN.test(pathname);
+}

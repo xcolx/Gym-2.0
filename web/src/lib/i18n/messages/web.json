@@ -1,0 +1,197 @@
+{
+  "en": {
+    "%lld conversations": {
+      "plural": {
+        "one": "%lld conversation",
+        "other": "%lld conversations"
+      }
+    },
+    "%lld days": {
+      "plural": {
+        "one": "%lld day",
+        "other": "%lld days"
+      }
+    },
+    "%lld entries": {
+      "plural": {
+        "one": "%lld entry",
+        "other": "%lld entries"
+      }
+    },
+    "%lld friend requests": {
+      "plural": {
+        "one": "%lld friend request",
+        "other": "%lld friend requests"
+      }
+    },
+    "%lld friends": {
+      "plural": {
+        "one": "%lld friend",
+        "other": "%lld friends"
+      }
+    },
+    "%lld problems": {
+      "plural": {
+        "one": "%lld problem",
+        "other": "%lld problems"
+      }
+    },
+    "About %lld exercises": {
+      "plural": {
+        "one": "About %lld exercise",
+        "other": "About %lld exercises"
+      }
+    },
+    "Add %lld exercises": {
+      "plural": {
+        "one": "Add %lld exercise",
+        "other": "Add %lld exercises"
+      }
+    },
+    "Friends, %lld requests": {
+      "plural": {
+        "one": "Friends, %lld request",
+        "other": "Friends, %lld requests"
+      }
+    },
+    "%@ changes": {
+      "plural": {
+        "one": "%@ change",
+        "other": "%@ changes"
+      }
+    }
+  },
+  "de": {
+    "You're offline. Gym-AI needs a connection.": "Du bist offline. Gym-AI braucht eine Verbindung.",
+    "This screen could not be shown. Your data on this device is kept.": "Dieser Bildschirm konnte nicht angezeigt werden. Deine Daten auf diesem Gerät bleiben erhalten.",
+    "Try Again": "Erneut versuchen",
+    "Go to Home": "Zur Startseite",
+    "Gym 2.0 could not be started. Your data on this device is kept.": "Gym 2.0 konnte nicht gestartet werden. Deine Daten auf diesem Gerät bleiben erhalten.",
+    "Reload": "Neu laden",
+    "Page Not Found": "Seite nicht gefunden",
+    "This page doesn't exist (anymore), e.g. because it was deleted on another device.": "Diese Seite gibt es (nicht mehr), z. B. weil sie auf einem anderen Gerät gelöscht wurde.",
+    "More for %@": "Mehr für %@",
+    "Not uploaded": "Nicht hochgeladen",
+    "Category": "Kategorie",
+    "Value": "Wert",
+    "Mode": "Modus",
+    "%@ in total over time": "%@ insgesamt im Zeitverlauf",
+    "%@ per workout": "%@ pro Training",
+    "Period": "Zeitraum",
+    "Search exercises": "Übungen suchen",
+    "No results for “%@”": "Keine Ergebnisse für „%@“",
+    "Check the spelling or try a new search.": "Prüfe die Schreibweise oder versuche eine neue Suche.",
+    "Lists": "Listen",
+    "15 min": "15 Min.",
+    ", met": ", erfüllt",
+    ", not met": ", nicht erfüllt",
+    "Password rules": "Passwortregeln",
+    "Confirm that this email address is yours to start using Gym 2.0.": "Bestätige, dass diese E-Mail-Adresse dir gehört, um Gym 2.0 zu nutzen.",
+    "Open Gym 2.0": "Gym 2.0 öffnen",
+    "Verify email": "E-Mail bestätigen",
+    "Location %@, open in Maps": "Standort %@, in Karten öffnen",
+    "Not selected": "Nicht ausgewählt",
+    "Report sent": "Meldung gesendet",
+    "Not sent. %@": "Nicht gesendet. %@",
+    "You can send it now.": "Du kannst sie jetzt senden.",
+    "You can send it again in %@.": "Du kannst sie in %@ erneut senden.",
+    "Sending photo": "Foto wird gesendet",
+    "Deleting removes it for everyone in this chat.": "Beim Löschen wird sie für alle in diesem Chat entfernt.",
+    "Send your current position?": "Deinen aktuellen Standort senden?",
+    "Open in Maps": "In Karten öffnen",
+    "Request to %@": "Anfrage an %@",
+    "Message %@": "Nachricht an %@",
+    "Scanning isn't supported": "Scannen wird nicht unterstützt",
+    "This browser can't scan QR codes. Scan the code with the camera app of your phone instead, it opens the friend's link.": "Dieser Browser kann keine QR-Codes scannen. Scanne den Code stattdessen mit der Kamera-App deines Handys, sie öffnet den Link der Person.",
+    "Allow the camera for this site in the settings of your browser.": "Erlaube die Kamera für diese Website in den Einstellungen deines Browsers.",
+    "No camera found": "Keine Kamera gefunden",
+    "This device has no camera to scan with.": "Dieses Gerät hat keine Kamera zum Scannen.",
+    "The camera could not be started. Try it again.": "Die Kamera konnte nicht gestartet werden. Versuche es erneut.",
+    "Search public groups": "Öffentliche Gruppen suchen",
+    "Sending": "Wird gesendet",
+    "%@, trained slightly": "%@, leicht trainiert",
+    "Open profile image": "Profilbild öffnen",
+    "Download a copy of everything Gym 2.0 stores about you as a ZIP file.": "Lade eine Kopie von allem, was Gym 2.0 über dich speichert, als ZIP-Datei herunter.",
+    "The count is how many of a plate you have for both sides together, each side gets half of them.": "Die Anzahl ist, wie viele Scheiben dieses Gewichts du für beide Seiten zusammen hast, jede Seite bekommt die Hälfte.",
+    "Color of plate %@": "Farbe von Scheibe %@",
+    "Weight of plate %@": "Gewicht von Scheibe %@",
+    "Count of plate %@": "Anzahl von Scheibe %@",
+    "Remove plate %@": "Scheibe %@ entfernen",
+    "Bodyweight in %@": "Körpergewicht in %@",
+    "This browser can't show notifications. On an iPhone, add Gym 2.0 to your home screen and open it from there.": "Dieser Browser kann keine Mitteilungen anzeigen. Füge Gym 2.0 auf einem iPhone zum Home-Bildschirm hinzu und öffne es von dort.",
+    "Notifications are blocked for this site. Allow them in the settings of your browser.": "Mitteilungen sind für diese Website blockiert. Erlaube sie in den Einstellungen deines Browsers.",
+    "Adds Gym 2.0 to your home screen. It opens like an app and works offline.": "Fügt Gym 2.0 zu deinem Home-Bildschirm hinzu. Es öffnet sich wie eine App und funktioniert offline.",
+    "Install app": "App installieren",
+    "Third-party licenses": "Lizenzen von Drittanbietern",
+    "This opens the page in a new tab.": "Die Seite wird in einem neuen Tab geöffnet.",
+    "Storage unavailable": "Speicher nicht verfügbar",
+    "Tabs": "Tabs",
+    "This version of Gym 2.0 is no longer supported. Please update the app to continue. Your data on this device is kept and uploaded after the update.": "Diese Version von Gym 2.0 wird nicht mehr unterstützt. Bitte aktualisiere die App, um fortzufahren. Deine Daten auf diesem Gerät bleiben erhalten und werden nach dem Update hochgeladen.",
+    "Update": "Aktualisieren",
+    "A new version of Gym 2.0 is available.": "Eine neue Version von Gym 2.0 ist verfügbar.",
+    "Workout file": "Trainingsdatei",
+    "Legacy workout file": "Trainingsdatei einer früheren Version",
+    "Downloaded": "Heruntergeladen",
+    "Save to device": "Auf dem Gerät sichern",
+    "Format": "Format",
+    "Name of the workout": "Name des Trainings",
+    "Duration in minutes": "Dauer in Minuten",
+    "min": "Min.",
+    "Loading": "Wird geladen",
+    "Profile image": "Profilbild",
+    "Move %@": "%@ verschieben",
+    "Decrease %@": "%@ verringern",
+    "Increase %@": "%@ erhöhen",
+    "Take a photo of the exercise or choose some, e.g. one per step of the movement": "Mache ein Foto der Übung oder wähle welche aus, z. B. eines pro Schritt der Bewegung",
+    "Choose photos": "Fotos auswählen",
+    "Tap an exercise to go to it, drag the handle to move it, swipe to remove it.": "Tippe auf eine Übung, um zu ihr zu gehen, ziehe am Griff, um sie zu verschieben, wische, um sie zu entfernen.",
+    "Drag the handle of an exercise to move it, swipe to remove it.": "Ziehe am Griff einer Übung, um sie zu verschieben, wische, um sie zu entfernen.",
+    "Drag an exercise by its handle to move it, swipe it to the left to remove it.": "Ziehe eine Übung an ihrem Griff, um sie zu verschieben, wische sie nach links, um sie zu entfernen.",
+    "Not done": "Nicht gemacht",
+    "Try another search.": "Versuche eine andere Suche.",
+    "Add %@, verified": "%@ hinzufügen, verifiziert",
+    "Add %@": "%@ hinzufügen",
+    "Plate calculator": "Scheibenrechner",
+    "%@ of set %@": "%@ von Satz %@",
+    "%@ of set %@, right": "%@ von Satz %@, rechts",
+    "%@ of set %@, left": "%@ von Satz %@, links",
+    "Change the sign": "Vorzeichen ändern",
+    "End then": "Dann beenden",
+    "Exercise": "Übung",
+    "Images": "Bilder",
+    "Image %@": "Bild %@",
+    "Something went wrong.": "Etwas ist schiefgelaufen.",
+    "The server stopped sending.": "Der Server hat aufgehört zu senden.",
+    "Gym 2.0 can't store data in this browser, e.g. because it is a private window or storing site data is blocked. It needs the storage to keep your workouts on this device and to work offline.": "Gym 2.0 kann in diesem Browser keine Daten speichern, z. B. weil es ein privates Fenster ist oder das Speichern von Websitedaten blockiert ist. Der Speicher wird gebraucht, um deine Trainings auf diesem Gerät zu behalten und offline zu funktionieren.",
+    "Public group: everyone can find and join it. Members can't be added or removed.": "Öffentliche Gruppe: Alle können sie finden und ihr beitreten. Mitglieder können nicht hinzugefügt oder entfernt werden.",
+    "Private group: only its members can see it, and its admins can add and remove members.": "Private Gruppe: Nur ihre Mitglieder können sie sehen, und ihre Admins können Mitglieder hinzufügen und entfernen.",
+    "Report message": "Nachricht melden",
+    "Report message from %@": "Nachricht von %@ melden",
+    "Gym 2.0 needs access to your precise location to send it. You can allow it in the settings of your browser.": "Gym 2.0 braucht Zugriff auf deinen genauen Standort, um ihn zu senden. Du kannst ihn in den Einstellungen deines Browsers erlauben.",
+    "Most done": "Am häufigsten",
+    "Last done": "Zuletzt gemacht",
+    "Offline": "Offline",
+    "Connecting…": "Verbinden …",
+    "%@ not uploaded": "%@ nicht hochgeladen",
+    "This change is only on this device. It's uploaded as soon as there's a connection, also when the app is closed.": "Diese Änderung ist nur auf diesem Gerät. Sie wird hochgeladen, sobald eine Verbindung besteht, auch wenn die App geschlossen ist.",
+    "This change is only on this device. It's uploaded the next time the app is open with a connection.": "Diese Änderung ist nur auf diesem Gerät. Sie wird hochgeladen, wenn die App das nächste Mal mit einer Verbindung geöffnet ist.",
+    "These changes are only on this device. They're uploaded as soon as there's a connection, also when the app is closed.": "Diese Änderungen sind nur auf diesem Gerät. Sie werden hochgeladen, sobald eine Verbindung besteht, auch wenn die App geschlossen ist.",
+    "These changes are only on this device. They're uploaded the next time the app is open with a connection.": "Diese Änderungen sind nur auf diesem Gerät. Sie werden hochgeladen, wenn die App das nächste Mal mit einer Verbindung geöffnet ist.",
+    "The data couldn’t be read because it is missing.": "Die Daten konnten nicht gelesen werden, da sie fehlen.",
+    "The data couldn’t be read because it isn’t in the correct format.": "Die Daten konnten nicht gelesen werden, da sie nicht das richtige Format haben.",
+    "The data couldn’t be written because it isn’t in the correct format.": "Die Daten konnten nicht geschrieben werden, da sie nicht das richtige Format haben.",
+    "The background upload failed.": "Das Hochladen im Hintergrund ist fehlgeschlagen.",
+    "The sync was stopped.": "Die Synchronisation wurde gestoppt.",
+    "An exercise of the workout “%@” was deleted on another device. Its sets were removed from the workout, they can't be saved without it.": "Eine Übung des Trainings „%@“ wurde auf einem anderen Gerät gelöscht. Ihre Sätze wurden aus dem Training entfernt, ohne sie können sie nicht gespeichert werden.",
+    "Your changes to an exercise of the workout “%@” were undone, because the exercise was deleted on another device.": "Deine Änderungen an einer Übung des Trainings „%@“ wurden rückgängig gemacht, weil die Übung auf einem anderen Gerät gelöscht wurde.",
+    "It contains the exercise “%@”, which could not be saved. The workout only exists on this device and is sent again with every sync. Change the exercise or remove it from the workout to fix this.": "Es enthält die Übung „%@“, die nicht gespeichert werden konnte. Das Training existiert nur auf diesem Gerät und wird bei jeder Synchronisation erneut gesendet. Ändere die Übung oder entferne sie aus dem Training, um das zu beheben.",
+    "It contains the exercise “%@”, which could not be saved. The workout is only changed on this device and is sent again with every sync. Change the exercise or remove it from the workout to fix this.": "Es enthält die Übung „%@“, die nicht gespeichert werden konnte. Das Training ist nur auf diesem Gerät geändert und wird bei jeder Synchronisation erneut gesendet. Ändere die Übung oder entferne sie aus dem Training, um das zu beheben.",
+    "%@ changes": {
+      "plural": {
+        "one": "%@ Änderung",
+        "other": "%@ Änderungen"
+      }
+    },
+    "Language, %@": "Sprache, %@"
+  }
+}

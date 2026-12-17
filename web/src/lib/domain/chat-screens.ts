@@ -1,4 +1,5 @@
 import type { ChatWithMembers, Message, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 // MARK: - Chat
 
@@ -58,6 +59,6 @@ export function foundUserStatus(
  * other) and 422 (not a valid username), the error itself otherwise.
  */
 export function friendSearchFailure(status: number | null, errorMessage: string): string {
-  if (status === 404 || status === 403 || status === 422) return "No user found with that username.";
+  if (status === 404 || status === 403 || status === 422) return t`No user found with that username.`;
   return errorMessage;
 }

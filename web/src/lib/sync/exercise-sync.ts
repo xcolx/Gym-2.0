@@ -19,6 +19,7 @@ import {
 } from "@/lib/api";
 import { addPendingDeletion, getSyncTime, removeSyncTime, setSyncTime } from "@/lib/db";
 import type { Exercise, LocalId } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { loadDelta, sameJSON, type SyncContext } from "./context";
 import { imagesSignature, startsWithImages } from "./images";
 import { logSync } from "./log";
@@ -74,7 +75,7 @@ export class ExerciseSync {
         if (!isRejection(error)) throw error;
         rejected = true;
         logSync.error(`The server rejected the like of the exercise ${name}: ${errorMessage(error)}`);
-        this.ctx.report(`Your like or dislike of the exercise “${name}” could not be saved: ${errorMessage(error)}`);
+        this.ctx.report(t`Your like or dislike of the exercise “${name}” could not be saved: ${errorMessage(error)}`);
       }
       await this.ctx.transaction(async () => {
         const current = await this.db.exercises.get(id);
@@ -99,7 +100,7 @@ export class ExerciseSync {
         if (!isRejection(error)) throw error;
         rejected = true;
         logSync.error(`The server rejected the note of the exercise ${name}: ${errorMessage(error)}`);
-        this.ctx.report(`Your note on the exercise “${name}” could not be saved: ${errorMessage(error)}`);
+        this.ctx.report(t`Your note on the exercise “${name}” could not be saved: ${errorMessage(error)}`);
       }
       await this.ctx.transaction(async () => {
         const current = await this.db.exercises.get(id);

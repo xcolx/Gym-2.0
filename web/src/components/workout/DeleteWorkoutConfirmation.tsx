@@ -5,6 +5,7 @@
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
+import { t } from "@/lib/i18n";
 
 /**
  * Asks twice before the workout in progress is deleted: first whether to continue it or delete it, then whether the
@@ -16,21 +17,21 @@ export function DeleteWorkoutConfirmation({ open, onClose, onDelete }: { open: b
     <>
       <Alert
         open={open}
-        title="Cancel this workout?"
-        message="You can continue it, or delete it with all its sets."
+        title={t`Cancel this workout?`}
+        message={t`You can continue it, or delete it with all its sets.`}
         buttons={[
-          { label: "Continue workout", role: "cancel" },
-          { label: "Delete workout", role: "destructive", onSelect: () => setAsksAgain(true) },
+          { label: t`Continue workout`, role: "cancel" },
+          { label: t`Delete workout`, role: "destructive", onSelect: () => setAsksAgain(true) },
         ]}
         onClose={onClose}
       />
       <Alert
         open={asksAgain}
-        title="Are you sure?"
-        message="The workout is deleted. This can't be reverted."
+        title={t`Are you sure?`}
+        message={t`The workout is deleted. This can't be reverted.`}
         buttons={[
-          { label: "Go back", role: "cancel" },
-          { label: "Delete", role: "destructive", onSelect: onDelete },
+          { label: t`Go back`, role: "cancel" },
+          { label: t`Delete`, role: "destructive", onSelect: onDelete },
         ]}
         onClose={() => setAsksAgain(false)}
       />

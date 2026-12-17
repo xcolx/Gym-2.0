@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 // Port of ios/Gym 2.0/Core/Storage/AppTheme.swift. The theme is the `data-theme` attribute of <html> (none for the
 // system appearance), APP_THEME_SCRIPT sets it before the first paint, so a forced theme doesn't flash.
 
@@ -7,9 +9,9 @@ export const APP_THEME_KEY = "appTheme";
 
 /** In the order of `AppTheme.allCases` */
 export const APP_THEMES: readonly { value: AppTheme; title: string }[] = [
-  { value: "system", title: "System" },
-  { value: "light", title: "Light" },
-  { value: "dark", title: "Dark" },
+  { value: "system", title: t`System` },
+  { value: "light", title: t`Light` },
+  { value: "dark", title: t`Dark` },
 ];
 
 export function parseAppTheme(value: string | null | undefined): AppTheme {

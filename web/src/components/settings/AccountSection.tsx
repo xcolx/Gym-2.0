@@ -15,6 +15,7 @@ import { errorMessage, userApi } from "@/lib/api";
 import { deleteAccount, logout, refreshCurrentUser, UNPUSHED_CHANGES_MESSAGE } from "@/lib/auth";
 import { removeProfileImage, uploadProfileImage } from "@/lib/repo/settings-feature";
 import type { User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 const ACCOUNT_ROUTES = {
   username: "/settings/account/username",
@@ -83,11 +84,11 @@ export function AccountSections({ user }: { user: User }) {
       <FormSection>
         <LinkRow
           href={ACCOUNT_ROUTES.username}
-          label={<SettingsLabel icon={UserIcon} title="Username" />}
+          label={<SettingsLabel icon={UserIcon} title={t`Username`} />}
           value={user.username}
         />
-        <LinkRow href={ACCOUNT_ROUTES.email} label={<SettingsLabel icon={Mail} title="Email" />} value={user.email ?? ""} />
-        <LinkRow href={ACCOUNT_ROUTES.password} label={<SettingsLabel icon={Key} title="Password" />} />
+        <LinkRow href={ACCOUNT_ROUTES.email} label={<SettingsLabel icon={Mail} title={t`Email`} />} value={user.email ?? ""} />
+        <LinkRow href={ACCOUNT_ROUTES.password} label={<SettingsLabel icon={Key} title={t`Password`} />} />
       </FormSection>
 
       <FormSection
@@ -95,13 +96,13 @@ export function AccountSections({ user }: { user: User }) {
           takeoutError ? (
             <span className="text-[#ff3b30]">{takeoutError}</span>
           ) : (
-            "Download a copy of everything Gym 2.0 stores about you as a ZIP file."
+            t`Download a copy of everything Gym 2.0 stores about you as a ZIP file.`
           )
         }
       >
         <PressableRow disabled={isDownloadingTakeout} onClick={() => void downloadTakeout()}>
           <span className="flex-1">
-            <SettingsLabel icon={Download} title="Download your data" />
+            <SettingsLabel icon={Download} title={t`Download your data`} />
           </span>
           {isDownloadingTakeout && <Spinner />}
         </PressableRow>
@@ -115,37 +116,37 @@ export function AccountSections({ user }: { user: User }) {
           isLoading={isDeleting}
           onClick={() => setShowsDeleteConfirmation(true)}
         >
-          Delete account
+          {t`Delete account`}
         </ButtonRow>
       </FormSection>
 
       <Alert
         open={showsDeleteConfirmation}
-        title="Delete your account?"
-        message="You will be logged out and your account is removed permanently after 30 days. If you log in again before that, your account is reenabled."
+        title={t`Delete your account?`}
+        message={t`You will be logged out and your account is removed permanently after 30 days. If you log in again before that, your account is reenabled.`}
         onClose={() => setShowsDeleteConfirmation(false)}
         buttons={[
           {
-            label: "Delete",
+            label: t`Delete`,
             role: "destructive",
             onSelect: () => {
               setDeletePassword("");
               setShowsFinalDeleteConfirmation(true);
             },
           },
-          { label: "Cancel", role: "cancel" },
+          { label: t`Cancel`, role: "cancel" },
         ]}
       />
       {/* A second step, so that no account is deleted by mistake. Delete on the left, unlike the first alert, so
           that tapping the same spot twice doesn't delete. */}
       <Alert
         open={showsFinalDeleteConfirmation}
-        title="Are you sure?"
-        message="All of your progress and all data stored on Gym 2.0 will be deleted: your workouts, workout schemes, exercises, stats, chats, friends and your profile. Your messages, chats and profile image are deleted right away and can't be restored. The rest is removed permanently after 30 days, unless you log in again before that. Enter your password to confirm."
+        title={t`Are you sure?`}
+        message={t`All of your progress and all data stored on Gym 2.0 will be deleted: your workouts, workout schemes, exercises, stats, chats, friends and your profile. Your messages, chats and profile image are deleted right away and can't be restored. The rest is removed permanently after 30 days, unless you log in again before that. Enter your password to confirm.`}
         onClose={() => setShowsFinalDeleteConfirmation(false)}
         buttons={[
-          { label: "Delete", role: "destructive", disabled: !canDelete, onSelect: () => void doDeleteAccount() },
-          { label: "Cancel", isDefault: true },
+          { label: t`Delete`, role: "destructive", disabled: !canDelete, onSelect: () => void doDeleteAccount() },
+          { label: t`Cancel`, isDefault: true },
         ]}
       >
         <form
@@ -163,8 +164,8 @@ export function AccountSections({ user }: { user: User }) {
             autoComplete="current-password"
             value={deletePassword}
             onChange={(event) => setDeletePassword(event.target.value)}
-            placeholder="Password"
-            aria-label="Password"
+            placeholder={t`Password`}
+            aria-label={t`Password`}
             className="w-full rounded-[7px] border border-separator bg-background px-2 py-1.5 text-[15px] outline-none focus:border-app"
           />
         </form>
@@ -206,25 +207,25 @@ export function LogoutSection() {
           isLoading={isLoggingOut}
           onClick={() => setShowsConfirmation(true)}
         >
-          Log out
+          {t`Log out`}
         </ButtonRow>
       </FormSection>
 
       <ActionSheet
         open={showsConfirmation}
-        title="Log out?"
+        title={t`Log out?`}
         onClose={() => setShowsConfirmation(false)}
-        buttons={[{ label: "Log out", destructive: true, onSelect: () => void doLogout(false) }]}
+        buttons={[{ label: t`Log out`, destructive: true, onSelect: () => void doLogout(false) }]}
       />
       <Alert
         open={showsUnpushedChanges}
-        title="Not everything is uploaded"
+        title={t`Not everything is uploaded`}
         message={UNPUSHED_CHANGES_MESSAGE}
         onClose={() => setShowsUnpushedChanges(false)}
         buttons={[
-          { label: "Try again", onSelect: () => void doLogout(false) },
-          { label: "Log out anyway", role: "destructive", onSelect: () => void doLogout(true) },
-          { label: "Cancel", role: "cancel" },
+          { label: t`Try again`, onSelect: () => void doLogout(false) },
+          { label: t`Log out anyway`, role: "destructive", onSelect: () => void doLogout(true) },
+          { label: t`Cancel`, role: "cancel" },
         ]}
       />
     </>
@@ -249,7 +250,7 @@ function ProfileImageRow({ user }: { user: User }) {
     setError(null);
     const image = await loadImage(file);
     if (image) setImageToCrop(image);
-    else setError("The image could not be loaded.");
+    else setError(t`The image could not be loaded.`);
   };
 
   const closeCrop = () => {
@@ -297,7 +298,7 @@ function ProfileImageRow({ user }: { user: User }) {
       />
       <div className="flex gap-5">
         <button type="button" disabled={isUploading} onClick={() => input.current?.click()} className={`text-app ${textButton}`}>
-          {user.profileImageUrl ? "Change photo" : "Add photo"}
+          {user.profileImageUrl ? t`Change photo` : t`Add photo`}
         </button>
         {user.profileImageUrl && (
           <button
@@ -306,7 +307,7 @@ function ProfileImageRow({ user }: { user: User }) {
             onClick={() => void remove()}
             className={`text-[#ff3b30] dark:text-[#ff453a] ${textButton}`}
           >
-            Remove
+            {t`Remove`}
           </button>
         )}
       </div>

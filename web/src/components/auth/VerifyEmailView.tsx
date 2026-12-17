@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { AUTH_ROUTE, HOME_ROUTE, isSessionActive, useSession } from "@/lib/auth";
+import { t } from "@/lib/i18n";
 
 import { AuthMessage, AuthPage } from "./AuthParts";
 import { useVerifyEmail } from "./use-auth-forms";
@@ -34,23 +35,23 @@ export function VerifyEmailView() {
   return (
     <AuthPage
       icon={MailCheck}
-      title="Verify your email"
-      subtitle="Confirm that this email address is yours to start using Gym 2.0."
+      title={t`Verify your email`}
+      subtitle={t`Confirm that this email address is yours to start using Gym 2.0.`}
       onSubmit={submit}
       bottom={
         isDone || !isLinkComplete ? (
           <PrimaryButton type="button" onClick={() => router.replace(isSignedIn ? HOME_ROUTE : AUTH_ROUTE)}>
-            {isSignedIn ? "Open Gym 2.0" : "Go to log in"}
+            {isSignedIn ? t`Open Gym 2.0` : t`Go to log in`}
           </PrimaryButton>
         ) : (
           <PrimaryButton type="submit" isLoading={isLoading} disabled={!canSubmit}>
-            Verify email
+            {t`Verify email`}
           </PrimaryButton>
         )
       }
     >
       {!isLinkComplete && (
-        <AuthMessage text="This link is incomplete. Please open the link of the email again." style="error" />
+        <AuthMessage text={t`This link is incomplete. Please open the link of the email again.`} style="error" />
       )}
       {result && <AuthMessage text={result.text} style={result.style} />}
     </AuthPage>

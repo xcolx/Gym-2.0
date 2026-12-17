@@ -9,6 +9,7 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { goBack } from "@/lib/navigation";
 import { createScheme } from "@/lib/repo";
 import type { Exercise } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /**
  * Port of AddSchemeWorkoutView.swift, empty or prefilled with the name and exercises of a past workout. Once there are
@@ -50,7 +51,7 @@ export function AddScheme({
   return (
     <>
       <EditWorkout
-        navTitle="New workout"
+        navTitle={t`New workout`}
         back={back}
         onBack={hasExercises ? () => setConfirmsDiscard(true) : undefined}
         workoutTitle={title}
@@ -64,10 +65,10 @@ export function AddScheme({
       </EditWorkout>
       <ActionSheet
         open={confirmsDiscard}
-        title="Discard this workout?"
-        message="The exercises you added are not saved."
+        title={t`Discard this workout?`}
+        message={t`The exercises you added are not saved.`}
         onClose={() => setConfirmsDiscard(false)}
-        buttons={[{ label: "Discard workout", destructive: true, onSelect: () => goBack(router, back.href) }]}
+        buttons={[{ label: t`Discard workout`, destructive: true, onSelect: () => goBack(router, back.href) }]}
       />
     </>
   );

@@ -17,6 +17,7 @@ import { prefixCharacters } from "@/lib/domain/format";
 import { formatRelativeNamed } from "@/lib/domain/relative-date";
 import { useStore } from "@/lib/store";
 import { useOnline } from "@/lib/use-online";
+import { t } from "@/lib/i18n";
 
 /**
  * Port of AIConversationsView.swift: the past conversations with the Gym-AI, from which they can be opened again or a
@@ -30,10 +31,10 @@ export default function AIConversationsPage() {
         // the warning has its own heading
         inline={!acceptedAIWarning}
         title="Gym-AI"
-        back={{ href: "/chat", label: "Chats" }}
+        back={{ href: "/chat", label: t`Chats` }}
         trailing={
           acceptedAIWarning && (
-            <Link href="/chat/ai/new" aria-label="New conversation" className="active:opacity-50">
+            <Link href="/chat/ai/new" aria-label={t`New conversation`} className="active:opacity-50">
               <SquarePen size={23} aria-hidden />
             </Link>
           )
@@ -58,8 +59,8 @@ function ConversationList() {
   }, [model, online]);
 
   const actions = (conversation: AIConversationDTO): ActionSheetButton[] => [
-    { label: "Rename", onSelect: () => setRenamed(conversation) },
-    { label: "Delete", destructive: true, onSelect: () => void model.delete(conversation) },
+    { label: t`Rename`, onSelect: () => setRenamed(conversation) },
+    { label: t`Delete`, destructive: true, onSelect: () => void model.delete(conversation) },
   ];
 
   return (
@@ -67,19 +68,19 @@ function ConversationList() {
       {!online && hasLoaded && (
         <p role="status" className="flex items-center gap-2 px-1 text-footnote text-secondary-label">
           <WifiOff size={15} aria-hidden />
-          You&apos;re offline. Gym-AI needs a connection.
+          {t`You're offline. Gym-AI needs a connection.`}
         </p>
       )}
       {conversations.length > 0 && (
         <>
           <Link href="/chat/ai/new" className="card flex items-center gap-3 px-4 py-3 hover:opacity-90 active:opacity-70">
             <ConversationIcon icon={Plus} />
-            <span className="font-medium text-app">New conversation</span>
+            <span className="font-medium text-app">{t`New conversation`}</span>
           </Link>
 
           <section className="flex flex-col gap-2">
             <h2 className="px-4 text-footnote font-semibold text-secondary-label">
-              {conversations.length === 1 ? "1 conversation" : `${conversations.length} conversations`}
+              {t`${conversations.length} conversations`}
             </h2>
             <ul className="card overflow-hidden">
               {conversations.map((conversation) => (
@@ -88,7 +89,7 @@ function ConversationList() {
                   className="group/row relative select-none [-webkit-touch-callout:none]"
                   onContextMenu={(event) => {
                     event.preventDefault();
-                    setMenu({ title: conversation.title ?? "New conversation", buttons: actions(conversation) });
+                    setMenu({ title: conversation.title ?? t`New conversation`, buttons: actions(conversation) });
                   }}
                 >
                   <Link
@@ -98,9 +99,9 @@ function ConversationList() {
                   >
                     <ConversationIcon icon={MessagesSquare} />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate font-medium">{conversation.title ?? "New conversation"}</span>
+                      <span className="truncate font-medium">{conversation.title ?? t`New conversation`}</span>
                       <span className="text-subheadline text-secondary-label">
-                        Updated {formatRelativeNamed(parseServerDate(conversation.updatedAt))}
+                        {t`Updated ${formatRelativeNamed(parseServerDate(conversation.updatedAt))}`}
                       </span>
                     </span>
                     <ChevronRight size={18} strokeWidth={2.5} className="-mr-1 shrink-0 text-tab-inactive/70" aria-hidden />
@@ -115,9 +116,9 @@ function ConversationList() {
 
       {!hasLoaded ? (
         loadError !== null ? (
-          <ContentUnavailable icon={WifiOff} title="Gym-AI is unreachable" description={loadError} className="flex-1">
+          <ContentUnavailable icon={WifiOff} title={t`Gym-AI is unreachable`} description={loadError} className="flex-1">
             <button type="button" className={PLAIN_BUTTON} onClick={() => void model.load()}>
-              Try again
+              {t`Try again`}
             </button>
           </ContentUnavailable>
         ) : (
@@ -129,12 +130,12 @@ function ConversationList() {
         conversations.length === 0 && (
           <ContentUnavailable
             icon={MessagesSquare}
-            title="No conversations yet"
-            description="Ask Gym-AI about training, exercises, workout plans, recovery or nutrition."
+            title={t`No conversations yet`}
+            description={t`Ask Gym-AI about training, exercises, workout plans, recovery or nutrition.`}
             className="flex-1"
           >
             <Link href="/chat/ai/new" className={`${primaryButtonClass} rounded-full px-6`}>
-              New conversation
+              {t`New conversation`}
             </Link>
           </ContentUnavailable>
         )
@@ -143,16 +144,16 @@ function ConversationList() {
       <ActionSheet open={menu !== null} title={menu?.title ?? ""} buttons={menu?.buttons ?? []} onClose={() => setMenu(null)} />
       <PromptAlert
         open={renamed !== null}
-        title="Rename conversation"
-        placeholder="Title"
+        title={t`Rename conversation`}
+        placeholder={t`Title`}
         initialValue={renamed?.title ?? ""}
-        confirmLabel="Save"
+        confirmLabel={t`Save`}
         onClose={() => setRenamed(null)}
         onConfirm={(title) => {
           if (renamed) void model.rename(renamed, prefixCharacters(title, MAX_AI_TITLE_LENGTH));
         }}
       />
-      <MessageAlert title="Error" message={actionError} onClose={() => model.dismissActionError()} />
+      <MessageAlert title={t`Error`} message={actionError} onClose={() => model.dismissActionError()} />
     </div>
   );
 }

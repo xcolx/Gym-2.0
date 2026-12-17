@@ -3,6 +3,7 @@
 import { ChartLine, MessagesSquare, PersonStanding, type LucideIcon } from "lucide-react";
 
 import { PrimaryButton, SecondaryButton } from "@/components/ui/PrimaryButton";
+import { t } from "@/lib/i18n";
 
 import { AppMark } from "./AuthParts";
 
@@ -15,19 +16,19 @@ export function WelcomeView({ showSignUp, showLogin }: { showSignUp: () => void;
 
         <AppMark size={88} />
         <h1 className="mt-4 text-large-title font-bold">Gym 2.0</h1>
-        <p className="mt-1 text-center text-title3 text-secondary-label">Track every set. See every muscle.</p>
+        <p className="mt-1 text-center text-title3 text-secondary-label">{t`Track every set. See every muscle.`}</p>
 
         <ul className="mt-10 flex flex-col gap-[18px] self-stretch px-2">
-          <FeatureRow icon={ChartLine} title="Stats on every exercise" subtitle="See how your weights and sets develop." />
-          <FeatureRow icon={PersonStanding} title="See which muscles you hit" subtitle="Spot the ones you haven't trained lately." />
-          <FeatureRow icon={MessagesSquare} title="Train with your friends" subtitle="Chat and share your workouts." />
+          <FeatureRow icon={ChartLine} title={t`Stats on every exercise`} subtitle={t`See how your weights and sets develop.`} />
+          <FeatureRow icon={PersonStanding} title={t`See which muscles you hit`} subtitle={t`Spot the ones you haven't trained lately.`} />
+          <FeatureRow icon={MessagesSquare} title={t`Train with your friends`} subtitle={t`Chat and share your workouts.`} />
         </ul>
 
         <div className="flex-[2]" />
 
         <div className="flex w-full flex-col gap-3 pt-6">
-          <PrimaryButton onClick={showSignUp}>Create account</PrimaryButton>
-          <SecondaryButton onClick={showLogin}>Log in</SecondaryButton>
+          <PrimaryButton onClick={showSignUp}>{t`Create account`}</PrimaryButton>
+          <SecondaryButton onClick={showLogin}>{t`Log in`}</SecondaryButton>
         </div>
       </div>
     </main>

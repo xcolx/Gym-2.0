@@ -11,6 +11,7 @@ import { otherMemberId } from "@/lib/domain/chat";
 import { chatInfoSubtitle } from "@/lib/domain/chat-feature";
 import { useChat, useUsersById } from "@/lib/repo";
 import type { ChatWithMembers, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 import { AddMembersSheet } from "./AddMembersSheet";
 import { ChatInfoHeader } from "./ChatInfoHeader";
@@ -29,11 +30,11 @@ export function ChatInfoScreen({ chatId }: { chatId: number }) {
   if (chat === undefined || users === undefined) return null;
   if (chat === null) {
     return (
-      <FormPage title="" inline back={{ href: "/chat", label: "Chats" }}>
+      <FormPage title="" inline back={{ href: "/chat", label: t`Chats` }}>
         <ContentUnavailable
           icon={MessageSquareWarning}
-          title="Chat not available"
-          description="You're no longer a member of this chat."
+          title={t`Chat not available`}
+          description={t`You're no longer a member of this chat.`}
           className="pt-24"
         />
       </FormPage>
@@ -101,9 +102,9 @@ function ChatInfo({ chat, users }: { chat: ChatWithMembers; users: Map<number, U
 
       <FormSection>
         {chat.groupChat && (
-          <ButtonRow destructive onClick={() => info.report({ kind: "chat", id: chatId, name: chat.name ?? "Group" })}>
+          <ButtonRow destructive onClick={() => info.report({ kind: "chat", id: chatId, name: chat.name ?? t`Group` })}>
             <MessageSquareWarning size={20} className="w-6" aria-hidden />
-            Report group…
+            {t`Report group…`}
           </ButtonRow>
         )}
         {chat.groupChat && (
@@ -114,7 +115,7 @@ function ChatInfo({ chat, users }: { chat: ChatWithMembers; users: Map<number, U
             onClick={() => info.askToConfirm({ kind: "leave" })}
           >
             <LogOut size={20} className="w-6" aria-hidden />
-            Leave group
+            {t`Leave group`}
           </ButtonRow>
         )}
         {(!chat.groupChat || isAdmin) && (
@@ -125,7 +126,7 @@ function ChatInfo({ chat, users }: { chat: ChatWithMembers; users: Map<number, U
             onClick={() => info.askToConfirm({ kind: "delete" })}
           >
             <Trash2 size={20} className="w-6" aria-hidden />
-            {chat.groupChat ? "Delete group" : "Delete chat"}
+            {chat.groupChat ? t`Delete group` : t`Delete chat`}
           </ButtonRow>
         )}
       </FormSection>
@@ -139,7 +140,7 @@ function ChatInfo({ chat, users }: { chat: ChatWithMembers; users: Map<number, U
       />
       <ReportDialog target={info.reportTarget} onClose={info.closeReport} block={info.blockFromReport} />
       {info.showsAddMembers && <AddMembersSheet chat={chat} onClose={info.closeAddMembers} />}
-      <MessageAlert title="Something went wrong" message={info.error} onClose={info.clearError} />
+      <MessageAlert title={t`Something went wrong`} message={info.error} onClose={info.clearError} />
     </FormPage>
   );
 }

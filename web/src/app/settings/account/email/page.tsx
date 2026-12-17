@@ -11,6 +11,7 @@ import { trimmed } from "@/lib/auth/validation";
 import { goBack } from "@/lib/navigation";
 import { useCurrentUser } from "@/lib/repo/hooks";
 import type { User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** Port of ChangeEmailView (AccountSettingsView.swift) */
 export default function ChangeEmailPage() {
@@ -47,22 +48,22 @@ function ChangeEmail({ user }: { user: User }) {
   };
 
   return (
-    <FormPage title="Email" inline back={ACCOUNT_BACK}>
+    <FormPage title={t`Email`} inline back={ACCOUNT_BACK}>
       <form onSubmit={save} className="contents">
         <FormSection
           footer={
             error ? (
               <span className="text-[#ff3b30]">{error}</span>
             ) : (
-              "We send a confirmation link to the new email. Your email only changes once you open it, until then you keep logging in with the current one."
+              t`We send a confirmation link to the new email. Your email only changes once you open it, until then you keep logging in with the current one.`
             )
           }
         >
-          <LabeledRow label="Current" value={user.email ?? ""} />
+          <LabeledRow label={t`Current`} value={user.email ?? ""} />
           <InputRow
             type="email"
             name="email"
-            placeholder="New email"
+            placeholder={t`New email`}
             autoComplete="email"
             autoCapitalize="none"
             autoCorrect="off"
@@ -74,7 +75,7 @@ function ChangeEmail({ user }: { user: User }) {
           <InputRow
             type="password"
             name="password"
-            placeholder="Password"
+            placeholder={t`Password`}
             autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -85,8 +86,8 @@ function ChangeEmail({ user }: { user: User }) {
 
       <Alert
         open={sentTo !== null}
-        title="Confirm your new email"
-        message={`We sent a link to ${sentTo}. Your email changes once you open it.`}
+        title={t`Confirm your new email`}
+        message={t`We sent a link to ${sentTo ?? ""}. Your email changes once you open it.`}
         onClose={() => setSentTo(null)}
         buttons={[{ label: "OK", isDefault: true, onSelect: () => goBack(router, ACCOUNT_BACK.href) }]}
       />

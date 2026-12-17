@@ -1,6 +1,7 @@
 // The sort options of the exercise list (ExerciseSort in ExercisesView.swift): the exercises split into sections by
 // first letter, equipment, how often they were performed or whether they are liked.
 
+import { t } from "@/lib/i18n";
 import { exercisesByLetter } from "./exercise-form";
 
 export type ExerciseSort = "name" | "equipment" | "performed" | "like";
@@ -11,10 +12,10 @@ export const EXERCISE_SORTS: readonly ExerciseSort[] = ["name", "equipment", "pe
 export const PERSONAL_EXERCISE_SORTS: ReadonlySet<ExerciseSort> = new Set(["performed", "like"]);
 
 export const EXERCISE_SORT_LABELS: Record<ExerciseSort, string> = {
-  name: "Name",
-  equipment: "Equipment",
-  performed: "Most performed",
-  like: "Liked",
+  name: t`Name`,
+  equipment: t`Equipment`,
+  performed: t`Most performed`,
+  like: t`Liked`,
 };
 
 export function isExerciseSort(value: string): value is ExerciseSort {
@@ -53,7 +54,7 @@ export function exerciseSections<Item extends { name: string; equipmentId: numbe
       return exercisesByLetter(exercises).map((group) => ({ title: group.letter, exercises: group.exercises }));
 
     case "equipment": {
-      const groups = groupBy(exercises, (exercise) => equipmentName(exercise.equipmentId) ?? "Other");
+      const groups = groupBy(exercises, (exercise) => equipmentName(exercise.equipmentId) ?? t`Other`);
       return [...groups.keys()]
         .sort((a, b) => ((a === "Other") !== (b === "Other") ? (a === "Other" ? 1 : -1) : compareTitles(a, b)))
         .map((title) => ({ title, exercises: groups.get(title)! }));
@@ -65,16 +66,16 @@ export function exerciseSections<Item extends { name: string; equipmentId: numbe
       const performed = exercises.filter((exercise) => counts.get(exercise)! > 0).sort((a, b) => counts.get(b)! - counts.get(a)!);
       const never = exercises.filter((exercise) => counts.get(exercise)! === 0);
       return nonEmpty([
-        { title: "Performed", exercises: performed },
-        { title: "Never performed", exercises: never },
+        { title: t`Performed`, exercises: performed },
+        { title: t`Never performed`, exercises: never },
       ]);
     }
 
     case "like":
       return nonEmpty([
-        { title: "Liked", exercises: exercises.filter((exercise) => like(exercise) === true) },
-        { title: "Neutral", exercises: exercises.filter((exercise) => like(exercise) == null) },
-        { title: "Disliked", exercises: exercises.filter((exercise) => like(exercise) === false) },
+        { title: t`Liked`, exercises: exercises.filter((exercise) => like(exercise) === true) },
+        { title: t`Neutral`, exercises: exercises.filter((exercise) => like(exercise) == null) },
+        { title: t`Disliked`, exercises: exercises.filter((exercise) => like(exercise) === false) },
       ]);
   }
 }

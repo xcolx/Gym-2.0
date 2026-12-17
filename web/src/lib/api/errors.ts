@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 // Port of ios/Gym 2.0/Core/Networking/APIError.swift
 
 type ApiErrorKind =
@@ -17,9 +19,9 @@ type ApiErrorKind =
   | "invalidResponse";
 
 const DEFAULT_MESSAGES: Partial<Record<ApiErrorKind, string>> = {
-  transport: "Could not reach the server. Please check your internet connection.",
-  decoding: "Received an unexpected response from the server.",
-  invalidResponse: "Received an unexpected response from the server.",
+  transport: t`Could not reach the server. Please check your internet connection.`,
+  decoding: t`Received an unexpected response from the server.`,
+  invalidResponse: t`Received an unexpected response from the server.`,
 };
 
 export class ApiError extends Error {
@@ -35,7 +37,7 @@ export class ApiError extends Error {
     kind: ApiErrorKind,
     options: { message?: string; status?: number | null; code?: string | null; retryAfter?: number | null; cause?: unknown } = {},
   ) {
-    super(options.message ?? DEFAULT_MESSAGES[kind] ?? "Something went wrong.", { cause: options.cause });
+    super(options.message ?? DEFAULT_MESSAGES[kind] ?? t`Something went wrong.`, { cause: options.cause });
     this.name = "ApiError";
     this.kind = kind;
     this.status = options.status ?? (kind === "unauthorized" ? 401 : kind === "updateRequired" ? 410 : null);
@@ -65,7 +67,7 @@ export function isRejection(error: unknown): boolean {
 /** A message for the user for any error */
 export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
-  return "Something went wrong.";
+  return t`Something went wrong.`;
 }
 
 /**

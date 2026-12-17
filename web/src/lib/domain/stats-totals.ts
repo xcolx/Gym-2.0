@@ -2,6 +2,7 @@
 // overview, and how they grew workout by workout
 
 import { UnitSystem, type Workout, type WorkoutExercise } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { formatHours } from "./home";
 import { summaryOfWorkouts } from "./stats";
 import type { ExerciseChartRange } from "./stats-overview";
@@ -15,12 +16,12 @@ export const TOTAL_METRICS = ["workouts", "trained", "sets", "reps", "volume", "
 export type TotalMetric = (typeof TOTAL_METRICS)[number];
 
 export const TOTAL_METRIC_TITLES: Record<TotalMetric, string> = {
-  workouts: "Workouts",
-  trained: "Trained",
-  sets: "Sets",
-  reps: "Reps",
-  volume: "Volume",
-  distance: "Distance",
+  workouts: t`Workouts`,
+  trained: t`Trained`,
+  sets: t`Sets`,
+  reps: t`Reps`,
+  volume: t`Volume`,
+  distance: t`Distance`,
 };
 
 export function isTotalMetric(value: string): value is TotalMetric {
@@ -128,11 +129,11 @@ export function addedSince(workouts: readonly WorkoutWithSets[], metric: TotalMe
 export function periodText(range: ExerciseChartRange): string | null {
   switch (range) {
     case "3M":
-      return "in the last 3 months";
+      return t`in the last 3 months`;
     case "6M":
-      return "in the last 6 months";
+      return t`in the last 6 months`;
     case "1Y":
-      return "in the last year";
+      return t`in the last year`;
     case "All":
       return null;
   }

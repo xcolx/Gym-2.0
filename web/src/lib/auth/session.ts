@@ -20,6 +20,7 @@ import { closeUserDb, deleteUserDb, openAccountDb, openUserDb, userDbName } from
 import { clearImageCache } from "@/lib/pwa/image-cache";
 import { createStore, useStore } from "@/lib/store";
 import { pushPendingChanges } from "@/lib/sync/registry";
+import { t } from "@/lib/i18n";
 
 type SessionStatus =
   /** Before the stored session was read (first render, also during SSR) */
@@ -262,7 +263,7 @@ export async function acceptLegalDocuments(acceptance: LegalAcceptance): Promise
 
 /** Shown when the local changes couldn't be uploaded before a logout (UnpushedChanges.message on iOS) */
 export const UNPUSHED_CHANGES_MESSAGE =
-  "Some of your changes could not be uploaded, e.g. because you are offline. They stay on this device and are uploaded the next time you log in with this account.";
+  t`Some of your changes could not be uploaded, e.g. because you are offline. They stay on this device and are uploaded the next time you log in with this account.`;
 
 type LogoutResult = { loggedOut: true } | { loggedOut: false; reason: "unpushedChanges" };
 

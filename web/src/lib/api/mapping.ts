@@ -21,6 +21,7 @@ import type {
 } from "@/types/models";
 import { prefixUnicodeScalars } from "@/lib/domain/format";
 import { newUUID } from "@/lib/uuid";
+import { t } from "@/lib/i18n";
 import type {
   ChatDTO,
   ChatMemberDTO,
@@ -246,7 +247,7 @@ export function newWorkoutRequest(
   }
   return {
     clientUuid: workout.clientUUID,
-    name: serverName(workout.name, "Workout"),
+    name: serverName(workout.name, t`Workout`),
     date: serverDateString(workout.date),
     duration: clampDuration(workout.duration),
     inProgress: workout.inProgress,
@@ -262,7 +263,7 @@ export function newWorkoutRequest(
  */
 export function workoutUpdateRequest(workout: Workout): WorkoutUpdate {
   return {
-    name: serverName(workout.name, "Workout"),
+    name: serverName(workout.name, t`Workout`),
     date: serverDateString(workout.date),
     duration: clampDuration(workout.duration),
     inProgress: workout.inProgress,
@@ -382,7 +383,7 @@ export function newSchemeRequest(
 ): NewWorkoutScheme | null {
   const drafts = schemeExerciseDrafts(rows, exercises);
   if (!drafts) return null;
-  return { clientUuid: scheme.clientUUID, name: serverName(scheme.name, "Workout"), exercises: drafts };
+  return { clientUuid: scheme.clientUUID, name: serverName(scheme.name, t`Workout`), exercises: drafts };
 }
 
 /** Replaces the name and the complete exercise list. Null while an exercise has no server id yet. */
@@ -393,7 +394,7 @@ export function schemeUpdateRequest(
 ): WorkoutSchemeUpdate | null {
   const drafts = schemeExerciseDrafts(rows, exercises);
   if (!drafts) return null;
-  return { name: serverName(scheme.name, "Workout"), exercises: drafts };
+  return { name: serverName(scheme.name, t`Workout`), exercises: drafts };
 }
 
 interface AppliedScheme {
@@ -571,7 +572,7 @@ export function plateSetRequest(plateSet: PlateSet, create: boolean): PlateSetRe
   ).filter((plate) => plate.weight > 0);
   return {
     ...(create ? { clientUuid: plateSet.clientUUID } : {}),
-    name: serverName(plateSet.name, "Barbell"),
+    name: serverName(plateSet.name, t`Barbell`),
     deadweight: serverPlateWeight(plateSet.deadweight),
     plates,
   };

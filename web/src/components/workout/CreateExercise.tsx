@@ -29,6 +29,7 @@ import { Alert } from "@/components/ui/Alert";
 import { ButtonRow, FormRow, FormSection, FormStack, PressableRow } from "@/components/ui/Form";
 import { ExerciseImages, exerciseImageItems, prepareExerciseImage } from "./exercise-image";
 import { FullScreenCover, Sheet, SheetButton } from "@/components/ui/overlay";
+import { t } from "@/lib/i18n";
 
 export function CreateExercise({
   open,
@@ -44,7 +45,7 @@ export function CreateExercise({
   onDeleted?: () => void;
 }) {
   return (
-    <FullScreenCover open={open} onClose={onClose} label={exercise ? "Edit exercise" : "New exercise"} grouped>
+    <FullScreenCover open={open} onClose={onClose} label={exercise ? t`Edit exercise` : t`New exercise`} grouped>
       <ExerciseForm exercise={exercise} onClose={onClose} onDeleted={onDeleted} />
     </FullScreenCover>
   );
@@ -184,8 +185,8 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
 
   const pickers: Record<Picker, { title: string; message: string; buttons: ActionSheetButton[] }> = {
     equipment: {
-      title: "Equipment",
-      message: "Select the equipment needed for this exercise",
+      title: t`Equipment`,
+      message: t`Select the equipment needed for this exercise`,
       buttons: (allEquipment ?? []).map((item) => ({
         label: item.name,
         onSelect: () => {
@@ -196,37 +197,37 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
       })),
     },
     muscleGroup: {
-      title: "Muscle group",
-      message: "Select the most important muscle group for this exercise",
+      title: t`Muscle group`,
+      message: t`Select the most important muscle group for this exercise`,
       buttons: (allMuscleGroups ?? []).map((group) => ({ label: group.name, onSelect: () => setMuscleGroupId(group.serverId) })),
     },
     photo: {
-      title: "Add images",
-      message: "Take a photo of the exercise or choose some, e.g. one per step of the movement",
+      title: t`Add images`,
+      message: t`Take a photo of the exercise or choose some, e.g. one per step of the movement`,
       buttons: [
-        { label: "Take photo", onSelect: () => cameraInput.current?.click() },
-        { label: "Choose photos", onSelect: () => filesInput.current?.click() },
+        { label: t`Take photo`, onSelect: () => cameraInput.current?.click() },
+        { label: t`Choose photos`, onSelect: () => filesInput.current?.click() },
       ],
     },
   };
 
-  const muscleCount = (ids: number[]) => (ids.length === 0 ? "None" : `${ids.length}`);
+  const muscleCount = (ids: number[]) => (ids.length === 0 ? t`None` : `${ids.length}`);
   const metricsMissing = missingSelectionWarning && trackedMetrics.length === 0;
 
   return (
     <div className="flex flex-col [--placeholder:rgba(60,60,67,0.3)] dark:[--placeholder:rgba(235,235,245,0.3)]">
       <header className="sticky top-0 z-10 flex h-11 shrink-0 items-center justify-between bg-grouped/90 px-4 backdrop-blur-xl">
         <SheetButton onClick={onClose} className="z-10">
-          Cancel
+          {t`Cancel`}
         </SheetButton>
-        <h1 className="absolute inset-x-24 truncate text-center text-headline font-semibold">{exercise ? "Edit exercise" : "New exercise"}</h1>
+        <h1 className="absolute inset-x-24 truncate text-center text-headline font-semibold">{exercise ? t`Edit exercise` : t`New exercise`}</h1>
         <SheetButton bold onClick={() => void save()} className="z-10">
-          Save
+          {t`Save`}
         </SheetButton>
       </header>
 
       <FormStack>
-        <FormSection header={`Images · ${imageCount}/${EXERCISE_LIMITS.images}`} plain>
+        <FormSection header={t`Images · ${imageCount}/${EXERCISE_LIMITS.images}`} plain>
           <div className={`relative w-full overflow-hidden rounded-[20px] bg-field/30 ${imageCount === 0 ? "aspect-[2/1]" : "aspect-square"}`}>
             <ExerciseImages
               images={exerciseImageItems(imageUrls, photos)}
@@ -235,17 +236,17 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
               trailing={
                 imageCount < EXERCISE_LIMITS.images
                   ? {
-                      label: "Add images",
+                      label: t`Add images`,
                       content: (
                         <button
                           type="button"
-                          aria-label="Add images"
+                          aria-label={t`Add images`}
                           onClick={() => setPicker("photo")}
                           className="flex h-full w-full flex-col items-center justify-center gap-2 text-app active:opacity-60"
                         >
                           <ImagePlus size={34} aria-hidden />
-                          <span className="text-subheadline font-medium">{imageCount > 0 ? "Add more images" : "Add images"}</span>
-                          {imageCount === 0 && <span className="text-caption1 text-secondary-label">e.g. one per step of the movement</span>}
+                          <span className="text-subheadline font-medium">{imageCount > 0 ? t`Add more images` : t`Add images`}</span>
+                          {imageCount === 0 && <span className="text-caption1 text-secondary-label">{t`e.g. one per step of the movement`}</span>}
                         </button>
                       ),
                     }
@@ -257,7 +258,7 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
           <input ref={filesInput} type="file" accept="image/*" multiple hidden onChange={(event) => void pickPhotos(event.currentTarget)} />
         </FormSection>
 
-        <FormSection header="Name" footer={nameProblem && <ProblemText>{nameProblem}</ProblemText>}>
+        <FormSection header={t`Name`} footer={nameProblem && <ProblemText>{nameProblem}</ProblemText>}>
           <FormRow className="py-0" rowClassName="focus-ring-within rounded-[20px]">
             <input
               value={name}
@@ -265,8 +266,8 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
                 setName(event.target.value);
                 setNameTakenWarning(false);
               }}
-              placeholder="e.g. Bench press"
-              aria-label="Name"
+              placeholder={t`e.g. Bench press`}
+              aria-label={t`Name`}
               autoCorrect="off"
               autoComplete="off"
               enterKeyHint="done"
@@ -279,8 +280,8 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
 
         {/* Other names like "Military press" for "Barbell shoulder press", so that the exercise is found by them */}
         <FormSection
-          header="Also known as"
-          footer={aliasProblem ? <ProblemText>{aliasProblem}</ProblemText> : "Only used to find the exercise when searching."}
+          header={t`Also known as`}
+          footer={aliasProblem ? <ProblemText>{aliasProblem}</ProblemText> : t`Only used to find the exercise when searching.`}
         >
           {aliases.length > 0 && (
             <FormRow>
@@ -291,7 +292,7 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
                     type="button"
                     onClick={() => setAliases((list) => list.filter((other) => other !== alias))}
                     className="flex items-center gap-1 rounded-full bg-field/40 px-2.5 py-[5px] text-subheadline active:opacity-60"
-                    aria-label={`Remove ${alias}`}
+                    aria-label={t`Remove ${alias}`}
                   >
                     {alias}
                     <X size={12} strokeWidth={3} className="text-secondary-label" aria-hidden />
@@ -311,8 +312,8 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
                     submitAlias();
                   }
                 }}
-                placeholder="Add another name"
-                aria-label="Add another name"
+                placeholder={t`Add another name`}
+                aria-label={t`Add another name`}
                 autoCorrect="off"
                 autoComplete="off"
                 enterKeyHint="done"
@@ -320,7 +321,7 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
               />
               <button
                 type="button"
-                aria-label="Add name"
+                aria-label={t`Add name`}
                 onClick={submitAlias}
                 disabled={trimmedNewAlias === "" || aliasProblem !== null}
                 className="-mr-1 flex h-11 w-9 items-center justify-center text-app active:opacity-50 disabled:text-tab-inactive"
@@ -332,7 +333,7 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
         </FormSection>
 
         <FormSection
-          header="Description"
+          header={t`Description`}
           footer={
             <div className="flex items-start gap-2">
               {descriptionProblem && <ProblemText>{descriptionProblem}</ProblemText>}
@@ -346,8 +347,8 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
             <textarea
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="How is it done? What should you look out for?"
-              aria-label="Description"
+              placeholder={t`How is it done? What should you look out for?`}
+              aria-label={t`Description`}
               rows={4}
               // grows with the text like `.lineLimit(4...12)`
               className="max-h-[12lh] min-h-[4lh] w-full resize-none bg-transparent outline-none [field-sizing:content] placeholder:text-[var(--placeholder)]"
@@ -355,47 +356,47 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
           </FormRow>
         </FormSection>
 
-        <FormSection header="Muscles">
+        <FormSection header={t`Muscles`}>
           <FormRow className="gap-4 py-3">
             <HighlightedBody className="h-[170px] shrink-0" primaryMuscles={primaryMuscles} secondaryMuscles={secondaryMuscles} />
             <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <MuscleLegend color={PRIMARY_MUSCLE_COLOR} title="Main" muscles={primaryMuscles} />
-              <MuscleLegend color={SECONDARY_MUSCLE_COLOR} title="Also" muscles={secondaryMuscles} />
+              <MuscleLegend color={PRIMARY_MUSCLE_COLOR} title={t`Main`} muscles={primaryMuscles} />
+              <MuscleLegend color={SECONDARY_MUSCLE_COLOR} title={t`Also`} muscles={secondaryMuscles} />
             </div>
           </FormRow>
-          <ValueRow title="Main muscles" dotColor={PRIMARY_MUSCLE_COLOR} value={muscleCount(primaryIds)} onClick={() => setMusclePicker("primary")} />
+          <ValueRow title={t`Main muscles`} dotColor={PRIMARY_MUSCLE_COLOR} value={muscleCount(primaryIds)} onClick={() => setMusclePicker("primary")} />
           <ValueRow
-            title="Secondary muscles"
+            title={t`Secondary muscles`}
             dotColor={SECONDARY_MUSCLE_COLOR}
             value={muscleCount(secondaryIds)}
             onClick={() => setMusclePicker("secondary")}
           />
         </FormSection>
 
-        <FormSection header="Details">
+        <FormSection header={t`Details`}>
           <ValueRow
-            title="Muscle group"
+            title={t`Muscle group`}
             icon={BicepsFlexed}
-            value={muscleGroupId === null ? "Select" : (reference?.muscleGroups.get(muscleGroupId)?.name ?? "")}
+            value={muscleGroupId === null ? t`Select` : (reference?.muscleGroups.get(muscleGroupId)?.name ?? "")}
             isMissing={missingSelectionWarning && muscleGroupId === null}
             onClick={() => setPicker("muscleGroup")}
           />
           <ValueRow
-            title="Equipment"
+            title={t`Equipment`}
             icon={Dumbbell}
-            value={equipmentId === null ? "Select" : (reference?.equipment.get(equipmentId)?.name ?? "")}
+            value={equipmentId === null ? t`Select` : (reference?.equipment.get(equipmentId)?.name ?? "")}
             isMissing={missingSelectionWarning && equipmentId === null}
             onClick={() => setPicker("equipment")}
           />
         </FormSection>
 
         <FormSection
-          header={<span className={metricsMissing ? RED : ""}>Tracked per set</span>}
+          header={<span className={metricsMissing ? RED : ""}>{t`Tracked per set`}</span>}
           footer={
             !canChangeTrackedMetrics ? (
-              "You have already done a workout with this exercise, so the tracked values can't be changed."
+              t`You have already done a workout with this exercise, so the tracked values can't be changed.`
             ) : metricsMissing ? (
-              <ProblemText>Select at least one value.</ProblemText>
+              <ProblemText>{t`Select at least one value.`}</ProblemText>
             ) : undefined
           }
         >
@@ -432,7 +433,7 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
               disabled={inUse === undefined || inScheme === undefined}
             >
               <Trash2 size={20} aria-hidden />
-              Delete exercise
+              {t`Delete exercise`}
             </ButtonRow>
           </FormSection>
         )}
@@ -458,22 +459,22 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
 
       <Alert
         open={alert === "nonDeletable" || alert === "inScheme"}
-        title="You can't delete this exercise"
+        title={t`You can't delete this exercise`}
         message={
           alert === "inScheme"
-            ? "This exercise is part of a workout scheme. Remove it from the scheme first to delete it."
-            : "You have already done a workout with this exercise. Therefore it can't be deleted."
+            ? t`This exercise is part of a workout scheme. Remove it from the scheme first to delete it.`
+            : t`You have already done a workout with this exercise. Therefore it can't be deleted.`
         }
-        buttons={[{ label: "Got it", role: "cancel" }]}
+        buttons={[{ label: t`Got it`, role: "cancel" }]}
         onClose={() => setAlert(null)}
       />
       <Alert
         open={alert === "delete"}
-        title="Delete this exercise?"
-        message="It can't be recovered."
+        title={t`Delete this exercise?`}
+        message={t`It can't be recovered.`}
         buttons={[
           {
-            label: "Delete",
+            label: t`Delete`,
             role: "destructive",
             onSelect: () => {
               if (!exercise) return;
@@ -483,7 +484,7 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
               });
             },
           },
-          { label: "Cancel", role: "cancel" },
+          { label: t`Cancel`, role: "cancel" },
         ]}
         onClose={() => setAlert(null)}
       />
@@ -551,10 +552,10 @@ function MusclePicker({
     <Sheet
       open={role !== null}
       onClose={onClose}
-      title={role === "secondary" ? "Secondary muscles" : "Main muscles"}
+      title={role === "secondary" ? t`Secondary muscles` : t`Main muscles`}
       trailing={
         <SheetButton bold onClick={onClose}>
-          Done
+          {t`Done`}
         </SheetButton>
       }
       grouped

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ContentUnavailable } from "@/components/ui/ContentUnavailable";
 import { Sheet, SheetButton } from "@/components/ui/overlay";
 import { usernameOfFriendLink } from "@/lib/domain/friend-link";
+import { t } from "@/lib/i18n";
 
 // The Barcode Detection API (Chrome on Android and macOS, Edge), not yet in the DOM types of TypeScript. Browsers
 // without it (Safari, Firefox) can't scan in the app: their camera app opens the link of the code instead.
@@ -41,12 +42,12 @@ async function qrCodeDetector(): Promise<BarcodeDetector | null> {
 
 function cameraFailure(error: unknown): { title: string; message: string } {
   if (error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
-    return { title: "No access to the camera", message: "Allow the camera for this site in the settings of your browser." };
+    return { title: t`No access to the camera`, message: t`Allow the camera for this site in the settings of your browser.` };
   }
   if (error instanceof DOMException && (error.name === "NotFoundError" || error.name === "OverconstrainedError")) {
-    return { title: "No camera found", message: "This device has no camera to scan with." };
+    return { title: t`No camera found`, message: t`This device has no camera to scan with.` };
   }
-  return { title: "Camera unavailable", message: "The camera could not be started. Try it again." };
+  return { title: t`Camera unavailable`, message: t`The camera could not be started. Try it again.` };
 }
 
 /**
@@ -63,7 +64,7 @@ export function ScanQrCodeSheet({
   onScan: (username: string) => void;
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Scan QR code" leading={<SheetButton onClick={onClose}>Cancel</SheetButton>}>
+    <Sheet open={open} onClose={onClose} title={t`Scan QR code`} leading={<SheetButton onClick={onClose}>{t`Cancel`}</SheetButton>}>
       {open && <Scanner onScan={onScan} />}
     </Sheet>
   );
@@ -144,8 +145,8 @@ function Scanner({ onScan }: { onScan: (username: string) => void }) {
     return (
       <ContentUnavailable
         icon={ScanQrCode}
-        title="Scanning isn't supported"
-        description="This browser can't scan QR codes. Scan the code with the camera app of your phone instead, it opens the friend's link."
+        title={t`Scanning isn't supported`}
+        description={t`This browser can't scan QR codes. Scan the code with the camera app of your phone instead, it opens the friend's link.`}
         className="h-full"
       />
     );
@@ -172,14 +173,13 @@ function Scanner({ onScan }: { onScan: (username: string) => void }) {
         {showsWrongCode && (
           <div className="absolute inset-x-0 bottom-4 flex justify-center">
             <span className="rounded-full bg-black/70 px-3.5 py-1.5 text-subheadline font-medium text-white">
-              Not a Gym 2.0 friend code
+              {t`Not a Gym 2.0 friend code`}
             </span>
           </div>
         )}
       </div>
       <p className="max-w-sm text-center text-subheadline text-secondary-label">
-        Point the camera at the QR code of another user to find them and send a friend request. Everyone finds their own
-        code with the QR code button in the friends.
+        {t`Point the camera at the QR code of another user to find them and send a friend request. Everyone finds their own code with the QR code button in the friends.`}
       </p>
     </div>
   );

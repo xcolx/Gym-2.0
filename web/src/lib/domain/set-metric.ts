@@ -2,13 +2,14 @@
 // kilograms, time in seconds and distance in meters.
 
 import { SET_METRICS, type Exercise, type SetMetric } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 export const SET_METRIC_NAMES: Record<SetMetric, string> = {
-  reps: "Reps",
-  weights: "Weight",
-  time: "Time",
-  intensity: "Intensity",
-  distance: "Distance",
+  reps: t`Reps`,
+  weights: t`Weight`,
+  time: t`Time`,
+  intensity: t`Intensity`,
+  distance: t`Distance`,
 };
 
 interface ValueRange {

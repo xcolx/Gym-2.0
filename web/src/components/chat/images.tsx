@@ -9,6 +9,7 @@ import { ServerImage } from "@/components/ui/ServerImage";
 import { otherMemberId } from "@/lib/domain/chat";
 import { groupInitials } from "@/lib/domain/chat-feature";
 import type { ChatWithMembers, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** A group without image: the initials of its name in the app color, or `person.3.fill` without any */
 function GroupPlaceholder({ name, size }: { name: string | null; size: number }) {
@@ -75,7 +76,7 @@ export function GroupImage({
   );
   if (!opensPhotoViewer) return image;
   return (
-    <OpensPhotoViewer hash={hash} label="Group image">
+    <OpensPhotoViewer hash={hash} label={t`Group image`}>
       {image}
     </OpensPhotoViewer>
   );
@@ -109,7 +110,7 @@ export function GroupImagePicker({
     <>
       <button
         type="button"
-        aria-label="Group image"
+        aria-label={t`Group image`}
         disabled={disabled || readOnly}
         className={`block h-14 w-14 shrink-0 overflow-hidden rounded-full ${readOnly ? "" : "active:opacity-70 disabled:opacity-60"}`}
         onClick={() => input.current?.click()}

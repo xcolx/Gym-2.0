@@ -6,6 +6,7 @@ import { FormRow, FormSection } from "@/components/ui/Form";
 import { Spinner } from "@/components/ui/controls";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import type { User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 import type { OpenContextMenu } from "./use-context-menu";
 
@@ -30,12 +31,12 @@ export function FriendsListSection({
 }) {
   if (friends === undefined) return null;
   return (
-    <FormSection header={friends.length === 0 ? undefined : friends.length === 1 ? "1 friend" : `${friends.length} friends`}>
+    <FormSection header={friends.length === 0 ? undefined : t`${friends.length} friends`}>
       {friends.length === 0 && (
         <div className="flex flex-col items-center gap-2 px-4 py-5 text-center">
           <Users size={34} className="text-app" aria-hidden />
-          <h2 className="text-headline font-semibold">No friends yet</h2>
-          <p className="text-subheadline text-secondary-label">Search for a username to add someone.</p>
+          <h2 className="text-headline font-semibold">{t`No friends yet`}</h2>
+          <p className="text-subheadline text-secondary-label">{t`Search for a username to add someone.`}</p>
         </div>
       )}
       {friends.map((friend) => (
@@ -43,16 +44,16 @@ export function FriendsListSection({
           key={friend.serverId}
           rowClassName="relative select-none [-webkit-touch-callout:none] hover:bg-field/15 active:bg-field/40"
           onContextMenu={openContextMenu(friend.username, [
-            { label: "Message", onSelect: () => onMessage(friend) },
-            { label: "Remove friend", destructive: true, onSelect: () => onRemove(friend) },
-            { label: "Report…", onSelect: () => onReport(friend) },
-            { label: "Block", destructive: true, onSelect: () => onBlock(friend) },
+            { label: t`Message`, onSelect: () => onMessage(friend) },
+            { label: t`Remove friend`, destructive: true, onSelect: () => onRemove(friend) },
+            { label: t`Report…`, onSelect: () => onReport(friend) },
+            { label: t`Block`, destructive: true, onSelect: () => onBlock(friend) },
           ])}
         >
           <button
             type="button"
             className="absolute inset-0"
-            aria-label={`Message ${friend.username}`}
+            aria-label={t`Message ${friend.username}`}
             onClick={() => onMessage(friend)}
           />
           <ProfileIcon hash={friend.profileIconUrl} size={44} color={friend.schemeColor} imageHash={friend.profileImageUrl} />

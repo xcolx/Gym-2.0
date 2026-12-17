@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 // Reads a text/event-stream response body (server-sent events), e.g. the answer of the Gym-AI while it is written.
 // EventSource can't be used for it: it only sends GET requests.
 
@@ -10,7 +12,7 @@ export interface ServerSentEvent {
 /** Thrown when the server sent nothing for too long, not even the comments that keep the connection open */
 export class StreamIdleError extends Error {
   constructor() {
-    super("The server stopped sending.");
+    super(t`The server stopped sending.`);
     this.name = "StreamIdleError";
   }
 }

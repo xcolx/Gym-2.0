@@ -1,12 +1,13 @@
 import { Search } from "lucide-react";
 import type { ComponentProps } from "react";
+import { t } from "@/lib/i18n";
 
 /** `.searchable`: the rounded search field below the title of a list */
 export function SearchField({
   value,
   onChange,
   label,
-  placeholder = "Search",
+  placeholder = t`Search`,
   className = "",
   ...props
 }: Omit<ComponentProps<"input">, "onChange" | "value"> & {

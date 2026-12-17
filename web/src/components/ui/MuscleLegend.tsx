@@ -1,4 +1,5 @@
 import type { Muscle } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** The colors of HighlightedBody: the main muscles in red, the others in orange */
 export const PRIMARY_MUSCLE_COLOR = "#ff0000";
@@ -12,7 +13,7 @@ export function MuscleLegend({ color, title, muscles }: { color: string; title: 
         <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden />
         {title}
       </span>
-      <span className="text-subheadline">{muscles.length === 0 ? "None" : muscles.map((muscle) => muscle.name).join(", ")}</span>
+      <span className="text-subheadline">{muscles.length === 0 ? t`None` : muscles.map((muscle) => muscle.name).join(", ")}</span>
     </div>
   );
 }

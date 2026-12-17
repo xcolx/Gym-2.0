@@ -8,6 +8,7 @@ import { chatApi, errorMessage, type ChatDTO } from "@/lib/api";
 import { joinPublicGroup } from "@/lib/chat/actions";
 import { blockedMembersWarning, filterPublicGroups } from "@/lib/domain/chat-feature";
 import { useBlockedUsers, useChatIds } from "@/lib/repo";
+import { t } from "@/lib/i18n";
 
 /**
  * The state and actions of PublicGroupsView.swift: the public groups (loaded online), the search, joining a group
@@ -85,7 +86,7 @@ export function usePublicGroups() {
     openMenu: setMenuGroup,
     closeMenu: () => setMenuGroup(null),
     reportMenuGroup: () => {
-      if (menuGroup) setReportTarget({ kind: "chat", id: menuGroup.id, name: menuGroup.name ?? "Group" });
+      if (menuGroup) setReportTarget({ kind: "chat", id: menuGroup.id, name: menuGroup.name ?? t`Group` });
     },
     reportTarget,
     closeReport: () => setReportTarget(null),

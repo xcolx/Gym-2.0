@@ -4,11 +4,17 @@ import { formatDaySeparator } from "./chat-feature";
 import { appLocale, firstWeekday, formatMonthYear } from "./format";
 
 describe("appLocale", () => {
-  it("is English with the region of the browser, like Locale.current of the English-only iOS app", () => {
-    expect(appLocale(["de-CH", "de"])).toBe("en-CH");
-    expect(appLocale(["de"])).toBe("en-DE");
-    expect(appLocale(["en-US"])).toBe("en-US");
-    expect(appLocale([])).toBe("en");
+  it("is the language of the app with the region of the browser, like Locale.current on iOS", () => {
+    expect(appLocale(["de-CH", "de"], "en")).toBe("en-CH");
+    expect(appLocale(["de"], "en")).toBe("en-DE");
+    expect(appLocale(["en-US"], "en")).toBe("en-US");
+    expect(appLocale([], "en")).toBe("en");
+    expect(appLocale(["de-CH"], "de")).toBe("de-CH");
+    expect(appLocale(["en-US"], "de")).toBe("de-US");
+  });
+
+  it("names days and months in German for German texts", () => {
+    expect(formatMonthYear(new Date(2026, 9, 15), appLocale(["de-CH"], "de"))).toBe("Oktober 2026");
   });
 
   it("names days and months in English and keeps the first weekday of the region", () => {

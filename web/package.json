@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "node scripts/generate-licenses.mjs && next build && node scripts/generate-sw.mjs",
     "licenses": "node scripts/generate-licenses.mjs",
+    "messages": "node scripts/generate-messages.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

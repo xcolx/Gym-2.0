@@ -1,6 +1,7 @@
 // The calculation of ios/Gym 2.0/Features/Stats/Overview/DistributionByMuscleView.swift (getPercentages), with the
 // formulas of the iOS app: a secondary muscle counts a third, a unilateral set counts as one set.
 
+import { t } from "@/lib/i18n";
 import type { Muscle, MuscleGroup, WorkoutWithExercises } from "@/types/models";
 import { numberOfSets, totalReps } from "./workout-exercise";
 
@@ -9,6 +10,22 @@ export type ValueCriteria = (typeof VALUE_CRITERIA)[number];
 
 export const CATEGORY_CRITERIA = ["Muscle", "Muscle Group"] as const;
 export type CategoryCriteria = (typeof CATEGORY_CRITERIA)[number];
+
+/** The options as they are shown, the values above are stored */
+export function criteriaTitle(option: ValueCriteria | CategoryCriteria): string {
+  switch (option) {
+    case "Reps":
+      return t`Reps`;
+    case "Sets":
+      return t`Sets`;
+    case "Workouts":
+      return t`Workouts`;
+    case "Muscle":
+      return t`Muscle`;
+    case "Muscle Group":
+      return t`Muscle group`;
+  }
+}
 
 /** The weight of a secondary muscle */
 const SECONDARY_FACTOR = 0.33;

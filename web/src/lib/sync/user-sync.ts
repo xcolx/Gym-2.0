@@ -4,6 +4,7 @@ import { errorMessage, isRejection, profileUpdate, userFromDTO, type ProfileUpda
 import type { GymDB } from "@/lib/db";
 import { currentUser } from "@/lib/repo/queries";
 import type { LocalId, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 import type { SyncApi } from "./api";
 import { logSync } from "./log";
 
@@ -60,7 +61,7 @@ export class UserSync {
         const current = await this.db.users.get(user.serverId);
         if (current) await this.db.users.put({ ...current, syncState: "synced" });
       });
-      return `Your settings could not be saved: ${errorMessage(error)}`;
+      return t`Your settings could not be saved: ${errorMessage(error)}`;
     }
   }
 

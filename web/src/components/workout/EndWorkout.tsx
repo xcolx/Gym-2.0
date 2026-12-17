@@ -22,6 +22,7 @@ import { useMuscles, useUserSettings } from "@/lib/repo/hooks";
 import { useBoundText } from "@/lib/use-bound-text";
 import { useNow } from "@/lib/use-now";
 import { UnitSystem, type Exercise, type WorkoutWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { useDoneSetCounts } from "./active/use-active-workout";
 
 /** The last page of the workout in progress: what was done, the muscles trained, more exercises and finishing it */
@@ -48,21 +49,21 @@ export function EndWorkout({ workout, onEnd }: { workout: WorkoutWithExercises; 
     <div className="flex h-full flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain px-4 pb-10 *:shrink-0">
         <div className="flex flex-col items-center gap-1 pt-2 text-center">
-          <h2 className="text-title font-bold">{doneExercises === 0 ? "Ready to finish?" : "Nice work"}</h2>
+          <h2 className="text-title font-bold">{doneExercises === 0 ? t`Ready to finish?` : t`Nice work`}</h2>
           <p className="text-subheadline text-secondary-label">{exercisesWithSetsText(doneExercises, exercises.length)}</p>
         </div>
 
         <div className="flex gap-2.5">
-          <SummaryTile value={formatDuration(minutes)} label="Time" />
-          <SummaryTile value={String(doneCounts.reduce((sum, count) => sum + count, 0))} label="Sets" />
-          <SummaryTile value={formatVolume(totalVolume, settings?.weightUnit ?? UnitSystem.metric)} label="Volume" />
+          <SummaryTile value={formatDuration(minutes)} label={t`Time`} />
+          <SummaryTile value={String(doneCounts.reduce((sum, count) => sum + count, 0))} label={t`Sets`} />
+          <SummaryTile value={formatVolume(totalVolume, settings?.weightUnit ?? UnitSystem.metric)} label={t`Volume`} />
         </div>
 
         <div className="card flex items-center gap-4 p-4">
           <HighlightedBody className="h-[170px] shrink-0" primaryMuscles={trained.primary} secondaryMuscles={trained.secondary} />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <MuscleLegend color={PRIMARY_MUSCLE_COLOR} title="Trained" muscles={trained.primary} />
-            {trained.secondary.length > 0 && <MuscleLegend color={SECONDARY_MUSCLE_COLOR} title="A bit" muscles={trained.secondary} />}
+            <MuscleLegend color={PRIMARY_MUSCLE_COLOR} title={t`Trained`} muscles={trained.primary} />
+            {trained.secondary.length > 0 && <MuscleLegend color={SECONDARY_MUSCLE_COLOR} title={t`A bit`} muscles={trained.secondary} />}
           </div>
         </div>
 
@@ -84,11 +85,11 @@ export function EndWorkout({ workout, onEnd }: { workout: WorkoutWithExercises; 
             return (
               <li key={workoutExercise.id} className="flex items-center gap-2.5 pl-4">
                 {done > 0 ? (
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-app text-app-foreground" aria-label="Done">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-app text-app-foreground" aria-label={t`Done`}>
                     <Check size={13} strokeWidth={3.5} />
                   </span>
                 ) : (
-                  <Circle size={20} className="shrink-0 text-tab-inactive/60" aria-label="Not done" />
+                  <Circle size={20} className="shrink-0 text-tab-inactive/60" aria-label={t`Not done`} />
                 )}
                 <span className={`flex min-w-0 flex-1 items-center gap-2.5 py-[11px] pr-4 ${index > 0 ? "border-t border-separator" : ""}`}>
                   <span className={`min-w-0 flex-1 truncate ${done > 0 ? "" : "text-secondary-label"}`}>{workoutExercise.exercise?.name ?? ""}</span>
@@ -101,12 +102,12 @@ export function EndWorkout({ workout, onEnd }: { workout: WorkoutWithExercises; 
       </div>
 
       <BottomActionBar inPane>
-        <SquareActionButton label="Add exercise" tinted onClick={() => setShowsExercises(true)}>
+        <SquareActionButton label={t`Add exercise`} tinted onClick={() => setShowsExercises(true)}>
           <Plus size={22} strokeWidth={2.5} aria-hidden />
         </SquareActionButton>
         <PrimaryButton onClick={onEnd}>
           <Flag size={18} strokeWidth={2.5} className="mr-1.5" aria-hidden />
-          Finish workout
+          {t`Finish workout`}
         </PrimaryButton>
       </BottomActionBar>
 

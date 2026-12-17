@@ -2,6 +2,7 @@
 // EditWorkoutView, SuggestedWorkoutSettingsView, ExercisesView)
 
 import type { Equipment, Exercise, Muscle, ReferenceData } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 import { appLocale } from "./format";
 import { formatRelativeNamed } from "./relative-date";
@@ -24,7 +25,7 @@ export function musclesWorked(
 
 /** "1 exercise", "3 exercises" */
 export function exerciseCountText(count: number): string {
-  return count === 1 ? "1 exercise" : `${count} exercises`;
+  return count === 1 ? t`1 exercise` : `${count} exercises`;
 }
 
 /** More saved workouts than this show the search field below "Your workouts" */

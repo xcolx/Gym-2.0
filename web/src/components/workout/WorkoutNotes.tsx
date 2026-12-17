@@ -6,6 +6,7 @@ import { NotebookPen } from "lucide-react";
 
 import { characterCount } from "@/lib/domain/format";
 import { MAX_WORKOUT_NOTES_LENGTH, trimmedNotes } from "@/lib/domain/workout";
+import { t } from "@/lib/i18n";
 
 /**
  * The notes of a workout: a title and a text field of several lines, without a card around it. The finish page of a
@@ -37,8 +38,8 @@ export function WorkoutNotesField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
-        placeholder="How did it go? Anything to remember?"
-        aria-label="Notes"
+        placeholder={t`How did it go? Anything to remember?`}
+        aria-label={t`Notes`}
         rows={3}
         // grows with the text like `.lineLimit(3...12)`
         className="max-h-[12lh] min-h-[3lh] w-full resize-none bg-transparent outline-none [field-sizing:content] placeholder:text-[var(--placeholder)]"
@@ -52,7 +53,7 @@ export function WorkoutNotesCard({ notes }: { notes: string | null | undefined }
   const text = trimmedNotes(notes);
   if (text === null) return null;
   return (
-    <section className="card flex flex-col gap-2 p-4" aria-label="Notes">
+    <section className="card flex flex-col gap-2 p-4" aria-label={t`Notes`}>
       <span className="text-headline font-semibold">
         <NotesTitle />
       </span>
@@ -65,7 +66,7 @@ function NotesTitle() {
   return (
     <span className="flex items-center gap-3">
       <NotebookPen size={20} className="w-6 shrink-0 text-app" aria-hidden />
-      Notes
+      {t`Notes`}
     </span>
   );
 }

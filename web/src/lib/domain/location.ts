@@ -2,6 +2,7 @@
 // (LocationMessageView.swift), the web as a card that opens the position in a maps app.
 
 import type { Message } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** The server's preview of a location message, like its `LOCATION_PREVIEW` */
 export const LOCATION_PREVIEW = "📍 Location";
@@ -56,10 +57,10 @@ export function locationProblemAlert(problem: LocationProblem): { title: string;
   switch (problem) {
     case "noAccess":
       return {
-        title: "No access to your location",
-        message: "Gym 2.0 needs access to your precise location to send it. You can allow it in the settings of your browser.",
+        title: t`No access to your location`,
+        message: t`Gym 2.0 needs access to your precise location to send it. You can allow it in the settings of your browser.`,
       };
     case "unavailable":
-      return { title: "Location unavailable", message: "Your position could not be determined. Try again in a moment." };
+      return { title: t`Location unavailable`, message: t`Your position could not be determined. Try again in a moment.` };
   }
 }

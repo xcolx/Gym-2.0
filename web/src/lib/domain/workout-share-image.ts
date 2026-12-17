@@ -2,6 +2,7 @@
 // workout shares. It is drawn by components/stats/workout-share-image.ts.
 
 import type { UnitSystem, WorkoutWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { appLocale } from "./format";
 import { entryDescriptions, pastWorkoutSummaryLines, type StatLine } from "./stats-screens";
 import { trimmedNotes } from "./workout";
@@ -58,7 +59,7 @@ export interface WorkoutShareImageContent {
 export function shareImageSetLines(entries: readonly string[]): string[] {
   const { maxLines } = SHARE_IMAGE_LIST;
   if (entries.length <= maxLines) return [...entries];
-  return [...entries.slice(0, maxLines - 1), `+ ${entries.length - (maxLines - 1)} more`];
+  return [...entries.slice(0, maxLines - 1), t`+ ${entries.length - (maxLines - 1)} more`];
 }
 
 export function shareImageExerciseHeight(exercise: ShareImageExercise): number {
@@ -128,7 +129,7 @@ export function workoutShareImageContent(
 /** "+ 1 more exercise", null if all exercises are shown */
 export function moreExercisesText(count: number): string | null {
   if (count <= 0) return null;
-  return count === 1 ? "+ 1 more exercise" : `+ ${count} more exercises`;
+  return t`+ ${count} more exercises`;
 }
 
 /** The name of the shared file: the name of the workout without the characters a file name can't have */

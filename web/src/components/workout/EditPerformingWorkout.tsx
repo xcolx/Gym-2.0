@@ -17,6 +17,7 @@ import { exerciseCountText } from "@/lib/domain/workout-setup";
 import { addExercisesToWorkout, moveWorkoutExercise, removeExerciseFromWorkout, renameWorkout } from "@/lib/repo";
 import { useBoundText } from "@/lib/use-bound-text";
 import type { LocalId, WorkoutWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { useDoneSetCounts } from "./active/use-active-workout";
 
 const ROW_HEIGHT = 52;
@@ -46,10 +47,10 @@ export function EditPerformingWorkout({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Workout"
+      title={t`Workout`}
       trailing={
         <SheetButton bold onClick={onClose}>
-          Done
+          {t`Done`}
         </SheetButton>
       }
       grouped
@@ -86,7 +87,7 @@ function EditPerformingWorkoutContent({
 
   return (
     <FormStack>
-      <FormSection header="Name">
+      <FormSection header={t`Name`}>
         <FormRow className="py-0" rowClassName="focus-ring-within rounded-[20px]">
           <WorkoutNameField
             value={title.text}
@@ -119,7 +120,7 @@ function EditPerformingWorkoutContent({
         <FormSection>
           <ButtonRow destructive onClick={() => setAsksToDelete(true)}>
             <Trash2 size={20} aria-hidden />
-            Cancel workout
+            {t`Cancel workout`}
           </ButtonRow>
         </FormSection>
       )}
@@ -172,8 +173,8 @@ export function WorkoutExercisesSection({
       header={exerciseCountText(exercises.length)}
       footer={
         onSelect
-          ? "Tap an exercise to go to it, drag the handle to move it, swipe to remove it."
-          : "Drag the handle of an exercise to move it, swipe to remove it."
+          ? t`Tap an exercise to go to it, drag the handle to move it, swipe to remove it.`
+          : t`Drag the handle of an exercise to move it, swipe to remove it.`
       }
     >
       <ReorderableList
@@ -196,7 +197,7 @@ export function WorkoutExercisesSection({
               </span>
               <span className={`min-w-0 flex-1 truncate ${isCurrent ? "font-semibold" : ""}`}>{workoutExercise.exercise?.name ?? ""}</span>
               <span className={`shrink-0 text-subheadline ${isCurrent ? "text-app" : "text-secondary-label"}`}>
-                {isCurrent ? "Now" : done === 0 ? "–" : doneSetsText(done)}
+                {isCurrent ? t`Now` : done === 0 ? "–" : doneSetsText(done)}
               </span>
             </>
           );
@@ -211,7 +212,7 @@ export function WorkoutExercisesSection({
       />
       <ButtonRow onClick={onAddExercises}>
         <CirclePlus size={22} className="fill-current [&>path]:stroke-[var(--cell-bg)]" aria-hidden />
-        Add exercises
+        {t`Add exercises`}
       </ButtonRow>
     </FormSection>
   );

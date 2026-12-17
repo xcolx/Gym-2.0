@@ -26,6 +26,7 @@ import { fuzzyFilter } from "@/lib/domain/fuzzy-search";
 import { exerciseCountText, exerciseDetailsText, musclesWorked } from "@/lib/domain/workout-setup";
 import { useLocalStorage } from "@/lib/use-local-storage";
 import type { Equipment, Exercise, Muscle, MuscleGroup, ReferenceData } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** The fields of an exercise that the list shows, filters and searches */
 export type CatalogExercise = Pick<
@@ -122,7 +123,7 @@ export function ExerciseCatalog<E extends CatalogExercise>({
     <>
       {header}
 
-      <SearchField value={query} onChange={setQuery} label="Search exercises" className="mx-4 mt-1" />
+      <SearchField value={query} onChange={setQuery} label={t`Search exercises`} className="mx-4 mt-1" />
 
       {/* the filters as chips with a menu of their options, filled in the app color while one is set */}
       <div className="flex shrink-0 gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none]">
@@ -136,23 +137,23 @@ export function ExerciseCatalog<E extends CatalogExercise>({
               setEquipmentId(null);
             }}
           >
-            Clear
+            {t`Clear`}
             <X size={13} strokeWidth={3} aria-hidden />
           </button>
         )}
         <SortChip value={sort} options={sorts} onChange={setSort} />
-        <FilterChip title="Muscle group" value={muscleGroup} options={muscleGroups} onChange={setMuscleGroup} />
-        <FilterChip title="Muscle" value={primaryMuscle} options={muscles} onChange={setPrimaryMuscle} />
-        <FilterChip title="Equipment" value={equipmentId} options={equipment} onChange={setEquipmentId} />
+        <FilterChip title={t`Muscle group`} value={muscleGroup} options={muscleGroups} onChange={setMuscleGroup} />
+        <FilterChip title={t`Muscle`} value={primaryMuscle} options={muscles} onChange={setPrimaryMuscle} />
+        <FilterChip title={t`Equipment`} value={equipmentId} options={equipment} onChange={setEquipmentId} />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
         {exercises && filtered.length === 0 ? (
           <ContentUnavailable
             icon={Search}
-            title="No exercises found"
+            title={t`No exercises found`}
             description={
-              hasFilter ? "Try other filters or another search." : emptyAction ? "Try another search, or create the exercise." : "Try another search."
+              hasFilter ? t`Try other filters or another search.` : emptyAction ? t`Try another search, or create the exercise.` : t`Try another search.`
             }
           >
             {emptyAction}
@@ -230,7 +231,7 @@ function SortChip({
 }) {
   return (
     <Menu
-      label={`Sort by, ${EXERCISE_SORT_LABELS[value]}`}
+      label={t`Sort by, ${EXERCISE_SORT_LABELS[value]}`}
       items={options.map((option) => ({ label: EXERCISE_SORT_LABELS[option], checked: option === value, onSelect: () => onChange(option) }))}
     >
       <span className={chipClass(value !== "name")}>
@@ -258,7 +259,7 @@ function FilterChip({
     <Menu
       label={title}
       items={[
-        { label: "All", checked: value === null, onSelect: () => onChange(null) },
+        { label: t`All`, checked: value === null, onSelect: () => onChange(null) },
         ...options.map((option) => ({ label: option.name, checked: option.serverId === value, onSelect: () => onChange(option.serverId) })),
       ]}
     >

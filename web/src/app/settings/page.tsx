@@ -13,6 +13,7 @@ import {
   TrainingSection,
 } from "@/components/settings/SettingsSections";
 import { useBlockedUsers, useCurrentUser, useUserSettings } from "@/lib/repo/hooks";
+import { t } from "@/lib/i18n";
 
 /** Port of SettingsView.swift (without the import of the old iOS data, which only exists on iOS) */
 export default function SettingsPage() {
@@ -23,7 +24,7 @@ export default function SettingsPage() {
   if (!settings || user === undefined || !blockedUsers) return null;
 
   return (
-    <FormPage title="Settings">
+    <FormPage title={t`Settings`}>
       {user && <AccountCard user={user} />}
       {/* Can only be changed once the first sync loaded the current user */}
       <fieldset disabled={!settings.isAvailable} className={`contents ${settings.isAvailable ? "" : "[&_section]:opacity-60"}`}>

@@ -1,10 +1,11 @@
 import { BadgeCheck } from "lucide-react";
+import { t } from "@/lib/i18n";
 
 /** Port of ExerciseNameText.swift: the name of an exercise with the verified badge right after its last word */
 export function ExerciseName({ name, verified, className = "" }: { name: string; verified: boolean; className?: string }) {
   if (!verified) return <span className={className}>{name}</span>;
   return (
-    <span className={className} aria-label={`${name}, verified`}>
+    <span className={className} aria-label={t`${name}, verified`}>
       {name}
       {/* no break between the last word and the badge, also when the name wraps */}
       {" "}

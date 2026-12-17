@@ -4,6 +4,7 @@ import { notFound, useParams, useRouter } from "next/navigation";
 
 import { AddScheme } from "@/components/workout/AddScheme";
 import { useScheme } from "@/lib/repo/hooks";
+import { t } from "@/lib/i18n";
 
 /**
  * A new workout scheme prefilled with the exercises of another one and its name with " 2" added, opened from the menu
@@ -21,7 +22,7 @@ export default function DuplicateSchemePage() {
   return (
     <AddScheme
       key={scheme.id}
-      back={{ href: "/workout", label: "Workout" }}
+      back={{ href: "/workout", label: t`Workout` }}
       onSaved={() => router.replace("/workout")}
       initialTitle={`${scheme.name} 2`}
       initialList={scheme.exercises}

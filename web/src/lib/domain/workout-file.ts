@@ -3,6 +3,7 @@
 // String(format: "%.2f").
 
 import { SET_METRICS, type Exercise, type SetMetric, type Workout, type WorkoutWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { exerciseTrackedMetrics, isInRange, SET_METRIC_SERVER_RANGES } from "./set-metric";
 import { newUUID } from "@/lib/uuid";
 import { appLocale, prefixCharacters, prefixUnicodeScalars } from "./format";
@@ -66,11 +67,11 @@ export class WorkoutFileError extends Error {
 }
 
 // The localizedDescription of Swift's DecodingError, which the iOS import shows
-export const DECODING_MISSING_MESSAGE = "The data couldn’t be read because it is missing.";
-export const DECODING_FORMAT_MESSAGE = "The data couldn’t be read because it isn’t in the correct format.";
-const ENCODING_FORMAT_MESSAGE = "The data couldn’t be written because it isn’t in the correct format.";
-export const NOT_A_WORKOUT_FILE_MESSAGE = "This is not a Gym 2.0 workout file.";
-export const NOT_A_LEGACY_FILE_MESSAGE = "This is not a CSV file exported from an earlier version of Gym 2.0.";
+export const DECODING_MISSING_MESSAGE = t`The data couldn’t be read because it is missing.`;
+export const DECODING_FORMAT_MESSAGE = t`The data couldn’t be read because it isn’t in the correct format.`;
+const ENCODING_FORMAT_MESSAGE = t`The data couldn’t be written because it isn’t in the correct format.`;
+export const NOT_A_WORKOUT_FILE_MESSAGE = t`This is not a Gym 2.0 workout file.`;
+export const NOT_A_LEGACY_FILE_MESSAGE = t`This is not a CSV file exported from an earlier version of Gym 2.0.`;
 
 const DEFAULT_WORKOUT_FILE_UNITS: WorkoutFileUnits = { weight: "kg", distance: "m", time: "s", duration: "min" };
 
@@ -556,7 +557,7 @@ export function parseCsv(text: string): string[][] {
 export function workoutFileFromCsv(text: string): WorkoutFile {
   const rows = parseCsv(text).filter((row) => !row.every((cell) => trimWhitespace(cell) === ""));
   const header = rows[0];
-  if (!header) throw new WorkoutFileError("The file is empty.");
+  if (!header) throw new WorkoutFileError(t`The file is empty.`);
   let workouts: WorkoutFileWorkout[];
   if (trimWhitespace(header[0] ?? "") === CSV_HEADER[0]) {
     const columnCount = header.length === CSV_COLUMN_COUNT_WITHOUT_NOTES ? header.length : CSV_HEADER.length;
@@ -576,7 +577,7 @@ export function workoutFileFromCsv(text: string): WorkoutFile {
 export function workoutFileFromLegacyCsv(text: string): WorkoutFile {
   const rows = parseCsv(text).filter((row) => !row.every((cell) => trimWhitespace(cell) === ""));
   const header = rows[0];
-  if (!header) throw new WorkoutFileError("The file is empty.");
+  if (!header) throw new WorkoutFileError(t`The file is empty.`);
   if (header.length !== LEGACY_CSV_COLUMN_COUNT || trimWhitespace(header[0]) !== "ID") {
     throw new WorkoutFileError(NOT_A_LEGACY_FILE_MESSAGE);
   }
@@ -596,13 +597,13 @@ function workoutsFromRows(rows: string[][], columnCount: number): WorkoutFileWor
 
   rows.forEach((row, rowIndex) => {
     if (row.length !== columnCount) {
-      throw new WorkoutFileError(`Row ${rowIndex + 2} doesn't have ${columnCount} columns.`);
+      throw new WorkoutFileError(t`Row ${rowIndex + 2} doesn't have ${columnCount} columns.`);
     }
     const cell = (index: number) => trimWhitespace(row[index]);
     const id = parseUUID(cell(0));
     const date = parseIso8601(cell(2));
     if (id === null || date === null) {
-      throw new WorkoutFileError(`Row ${rowIndex + 2} has an invalid workout id or date.`);
+      throw new WorkoutFileError(t`Row ${rowIndex + 2} has an invalid workout id or date.`);
     }
 
     let workout = byId.get(id);
@@ -702,7 +703,7 @@ export function readWorkoutFile(fileName: string, bytes: Uint8Array): WorkoutFil
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
     if (extension === "json" || firstByte === 0x7b) throw corrupted();
-    throw new WorkoutFileError("Could not read the file.");
+    throw new WorkoutFileError(t`Could not read the file.`);
   }
   if (extension === "json" || firstByte === 0x7b) return workoutFileFromJson(text);
   return workoutFileFromCsv(text);
@@ -714,7 +715,7 @@ export function readLegacyWorkoutFile(bytes: Uint8Array): WorkoutFile {
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    throw new WorkoutFileError("Could not read the file.");
+    throw new WorkoutFileError(t`Could not read the file.`);
   }
   return workoutFileFromLegacyCsv(text);
 }
@@ -727,13 +728,13 @@ export const EXPORT_FORMATS: { format: ExportFormat; title: string; explanation:
   {
     format: "csv",
     title: "CSV",
-    explanation: "One row per set, for spreadsheets like Excel or Numbers.",
+    explanation: t`One row per set, for spreadsheets like Excel or Numbers.`,
     mimeType: "text/csv",
   },
   {
     format: "json",
     title: "JSON",
-    explanation: "All workouts with their exercises and sets, for other apps and backups.",
+    explanation: t`All workouts with their exercises and sets, for other apps and backups.`,
     mimeType: "application/json",
   },
 ];
