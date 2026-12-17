@@ -471,7 +471,7 @@ private struct LanguageRow: View {
 
     /// The name of the language the app is shown in, in that language, e.g. "Deutsch"
     private var language: String {
-        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        let code = AppLanguage.code
         let name = Locale(identifier: code).localizedString(forLanguageCode: code) ?? code
         return name.capitalized(with: Locale(identifier: code))
     }

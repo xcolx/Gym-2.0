@@ -105,6 +105,8 @@ struct ProfileUpdate: Encodable, Equatable {
     var notifyWorkoutReminders: Bool?
     /// The friends are told when the user works out
     var shareWorkouts: Bool?
+    /// The language of the push notifications and emails (ISO 639-1), sent by itself when it differs from the app's
+    var language: String?
 }
 
 struct UsernameUpdate: Encodable {

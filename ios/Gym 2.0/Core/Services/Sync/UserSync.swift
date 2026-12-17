@@ -89,6 +89,21 @@ final class UserSync {
         for user in local.values where !user.isCurrentUser && !user.isFriend && !user.isBlocked && !memberIds.contains(user.serverId) {
             context.delete(user)
         }
+
+        await updateLanguage(of: current)
+    }
+
+    /// Tells the server the language of the app when it differs from the user's: the server sends the push
+    /// notifications and emails in it. A failure is tried again with the next pull.
+    private func updateLanguage(of user: User) async {
+        let language = AppLanguage.code
+        guard user.language != language else { return }
+        do {
+            _ = try await userService.updateProfile(ProfileUpdate(language: language))
+            user.language = language
+        } catch {
+            Logger.sync.error("Updating the language failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// Loads the chat members that aren't stored yet, e.g. after joining a group or when someone else joined one

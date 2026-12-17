@@ -116,3 +116,21 @@ def test_emails_tell_the_mailserver_the_language_and_the_date_in_it(monkeypatch)
 
     assert (sent[0]["language"], sent[0]["removal_date"]) == ("de", "16. Januar 2027")
     assert sent[1]["language"] == "en" and "removal_date" not in sent[1]
+
+
+def test_the_signup_sets_the_language_of_the_account_and_its_verification_email(client, outbox):
+    signup_request = {"client": "mobile", "password": "Str0ngP@ssw0rd!", "accepted_tos": True, "accepted_privacy": True}
+
+    german = client.post("/v1/auth/signup/email", json={
+        **signup_request, "email": "anna@example.com", "username": "anna", "language": "de"
+    })
+    # Without a language (older versions of the apps) the account is English
+    english = client.post("/v1/auth/signup/email", json={**signup_request, "email": "ben@example.com", "username": "ben"})
+    invalid = client.post("/v1/auth/signup/email", json={
+        **signup_request, "email": "cleo@example.com", "username": "cleo", "language": "DE"
+    })
+
+    assert (german.status_code, english.status_code, invalid.status_code) == (201, 201, 422)
+    assert outbox.last("verification", "anna@example.com").language == "de"
+    assert outbox.last("verification", "ben@example.com").language == "en"
+    assert run_sql('SELECT user_name, language FROM "user" ORDER BY user_name') == [("anna", "de"), ("ben", "en")]

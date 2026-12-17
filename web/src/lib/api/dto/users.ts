@@ -98,6 +98,6 @@ export interface ProfileUpdate {
   notifyWorkoutReminders?: boolean;
   /** The friends are told when the user works out. Never sent as null. */
   shareWorkouts?: boolean;
-  /** ISO 639-1 code, e.g. "en". */
-  language?: string | null;
+  /** The language of the push notifications and emails (ISO 639-1), sent by itself when it differs from the app's. */
+  language?: string;
 }

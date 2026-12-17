@@ -208,7 +208,8 @@ def signup_with_email(db: Session, payload: EmailSignUpRequest) -> Signup | None
                 uses_ios=payload.client == "mobile",
                 uses_web=payload.client == "web",
                 accepted_tos=now if payload.accepted_tos else None,
-                accepted_privacy=now if payload.accepted_privacy else None
+                accepted_privacy=now if payload.accepted_privacy else None,
+                language=payload.language
             )
     except IntegrityError as error:
         if getattr(getattr(error.orig, "diag", None), "constraint_name", None) == USERNAME_UNIQUE_CONSTRAINT:

@@ -255,3 +255,28 @@ describe("pushSettings", () => {
     expect((await db.users.get(USER_ID))?.syncState).toBe("synced");
   });
 });
+
+describe("language", () => {
+  it("tells the server the language of the app when it differs and stores it", async () => {
+    server.me = { ...server.me, language: "de" };
+    await userSync.pull();
+    // The unit tests run in English, like the server
+    expect(server.api.users.updateProfile).toHaveBeenCalledWith({ language: "en" });
+    expect(await db.users.get(USER_ID)).toMatchObject({ language: "en" });
+  });
+
+  it("sends nothing when the server has the language of the app", async () => {
+    await userSync.pull();
+    expect(server.api.users.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("keeps the server's language when the update fails and tries again with the next pull", async () => {
+    server.me = { ...server.me, language: "de" };
+    vi.mocked(server.api.users.updateProfile).mockRejectedValueOnce(offline());
+    await userSync.pull();
+    expect(await db.users.get(USER_ID)).toMatchObject({ language: "de" });
+    await userSync.pull();
+    expect(server.api.users.updateProfile).toHaveBeenCalledTimes(2);
+    expect(await db.users.get(USER_ID)).toMatchObject({ language: "en" });
+  });
+});

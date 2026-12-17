@@ -60,6 +60,8 @@ in the Settings app, the "Language" row in the settings of the app opens it.
 - Whole sentences are keys, not pieces glued together: the languages differ in word order and grammar (see
   `SyncRejections.Kind`).
 - Exercise, muscle, muscle group and equipment names come from the server and aren't translated yet.
+- The server sends the push notifications and emails in the language the app is shown in (`AppLanguage.code`): the
+  signup sends it, and every sync of the user updates `user.language` when it differs (`UserSync.updateLanguage`).
 
 The tests run with the app language English (Test action of the scheme), so they can check English texts on a
 machine in any language.

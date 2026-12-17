@@ -500,7 +500,8 @@ The language is decided once per page load (`appLanguage()`): the one picked in 
 per device in `localStorage["gym2.language"]`), otherwise the first language of the browser the app has, otherwise
 English. Picking one reloads the page, like iOS restarts an app whose language changed, so texts computed once (e.g.
 constants of a module) never mix two languages. `<html lang>` is set by an inline script before the first paint and by
-the AppShell.
+the AppShell. The server sends the push notifications and emails in it: the signup sends `appLanguage()`, and every
+pull of the user updates `user.language` when it differs (`UserSync.updateLanguage`).
 
 The landing page, the legal pages, the licenses and the public exercise library stay English (`isEnglishOnlyRoute`):
 they are rendered on the server for crawlers, and the legal texts are only reviewed in English. The server renders in

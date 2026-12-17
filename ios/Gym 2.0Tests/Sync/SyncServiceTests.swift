@@ -706,6 +706,29 @@ extension GlobalStateTests {
             #expect(UserDefaults.standard.object(forKey: "syncUserId") as? Int == 1)
         }
 
+        @Test func tellsTheServerTheLanguageOfTheAppWhenItDiffers() async throws {
+            let germanUser = FakeBackend.userJSON.replacingOccurrences(of: #""language": "en""#, with: #""language": "de""#)
+            backend.on("GET", "/users/me") { _ in .json(germanUser) }
+            backend.on("PATCH", "/users/me") { _ in .json(#"{"success": true, "message": "Profile updated successfully."}"#) }
+            let sync = try await makeSync()
+
+            await sync.sync()
+
+            // The tests run with the app in English (the Test action of the scheme)
+            let updates = backend.requests("PATCH", "/users/me").map { $0.json as? [String: String] }
+            #expect(updates == [["language": "en"]])
+            let user = try #require(try store.context.fetch(FetchDescriptor<User>()).first { $0.isCurrentUser })
+            #expect(user.language == "en")
+        }
+
+        @Test func sendsNoLanguageWhenTheServerHasTheOneOfTheApp() async throws {
+            let sync = try await makeSync()
+
+            await sync.sync()
+
+            #expect(backend.requests("PATCH", "/users/me").isEmpty)
+        }
+
         @Test func doesNothingWhileSignedOut() async throws {
             let api = StubURLProtocol.client(handler: backend.handle)
             let userService = UserService(api: api)
