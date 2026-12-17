@@ -152,3 +152,23 @@ def test_translations_of_the_reference_data_are_other_languages_than_english_and
 
     run_sql("DELETE FROM equipment WHERE id = :id", id=equipment_id)
     assert run_sql("SELECT count(*) FROM equipment_translations") == [(0,)]
+
+
+def test_the_data_language_is_english_by_default_and_changed_separately(make_user):
+    user = make_user()
+    assert run_sql('SELECT language, data_language FROM "user" WHERE id = :id', id=user.id) == [("en", "en")]
+    assert user.client.get("/v1/users/me").json()["data_language"] == "en"
+
+    assert user.client.patch("/v1/users/me", json={"data_language": "de"}).status_code == 200
+    me = user.client.get("/v1/users/me").json()
+    assert (me["language"], me["data_language"]) == ("en", "de")
+
+    assert user.client.patch("/v1/users/me", json={"data_language": "DE"}).status_code == 422
+    assert user.client.patch("/v1/users/me", json={"data_language": None}).status_code == 400
+    with pytest.raises(IntegrityError):
+        run_sql('UPDATE "user" SET data_language = \'DE\' WHERE id = :id', id=user.id)
+
+    # Only for the user
+    friend = make_user()
+    make_friends(user, friend)
+    assert friend.client.get(f"/v1/users/{user.id}").json().get("data_language") is None

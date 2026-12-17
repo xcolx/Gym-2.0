@@ -422,7 +422,7 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
     }
     form_columns = [
         "user_name", "email", "email_change", "active", "bodyweight", "scheme_color", "weight_unit", "distance_unit",
-        "training_cycle_days", "language", "uses_ios", "uses_web", "failed_login_attempts", "created_at"
+        "training_cycle_days", "language", "data_language", "uses_ios", "uses_web", "failed_login_attempts", "created_at"
     ]
     form_args = {
         "active": {"label": "Email verified"},
@@ -433,6 +433,10 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
         },
         "language": {
             "label": "Language (push notifications, emails)",
+            "validators": [Regexp(r"^[a-z]{2}$", message="An ISO 639-1 code like en or de.")],
+        },
+        "data_language": {
+            "label": "Data language (exercise catalog)",
             "validators": [Regexp(r"^[a-z]{2}$", message="An ISO 639-1 code like en or de.")],
         },
     }

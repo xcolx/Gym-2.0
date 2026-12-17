@@ -220,6 +220,8 @@ see `infra/README.md`, Push notifications).
 `user.language` (ISO 639-1, never null) is the language of what the server sends a user. The apps send the language
 they are shown in with the signup (`language`, `en` if missing) and update it with `PATCH /v1/users/me` when it
 differs, so the last app used decides. The apps show their own texts; the messages of the API responses stay English.
+`user.data_language` (also ISO 639-1, `en` by default, changed with `PATCH /v1/users/me`) is separate: the language of
+the exercise catalog the server delivers, so a user can use the apps in German and keep the exercise names in English.
 
 - Push notifications: `push_service` builds the title and body per recipient language (`_queue` takes a function of the
   language) from the keys of `app/i18n/<language>.py`. Names (users, groups, workouts) and message previews stay as they

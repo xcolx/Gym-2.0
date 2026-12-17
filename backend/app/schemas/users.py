@@ -88,6 +88,14 @@ class UpdateUserRequest(BaseModel):
         "users. A language the server has no texts for gets English ones.",
         examples=["en", "de", "fr"]
     )
+    data_language: str | None = Field(
+        None,
+        pattern=r"^[a-z]{2}$",
+        description="The language of the exercise catalog the server delivers (equipment, muscle groups, muscles and "
+        "the verified exercises) in ISO 639-1 format, independent of the language of the apps. 'en' for new users. "
+        "Where the catalog isn't translated into it, it's English.",
+        examples=["en", "de"]
+    )
 
 
     @field_validator("bodyweight")
@@ -280,6 +288,12 @@ class UserResponse(BaseModel):
         max_length=2,
         description="User's preferred language in ISO 639-1 format (e.g., 'en' for English).",
         examples=["en", "de", "fr"]
+    )
+    data_language: str | None = Field( # only if requested user is current user
+        None,
+        max_length=2,
+        description="The language of the exercise catalog the server delivers in ISO 639-1 format, see PATCH /v1/users/me.",
+        examples=["en", "de"]
     )
     created_at: str | None = Field( # only if requested user is current user
         None,
