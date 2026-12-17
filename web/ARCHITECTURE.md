@@ -305,7 +305,18 @@ servers apart (cookies of `localhost` are shared across ports).
   with the template and the placeholder replaced in the HTML and its RSC payload, so `useParams()` works (values of
   `[A-Za-z0-9._~%-]` only; catch-all routes aren't supported). Routes with `generateStaticParams` are precached page by
   page. `public/images` (11 MB of body images) is cached in the background after the start and on use. Hashed
-  `/_next/static` files are copied from the previous version's cache instead of downloaded again.
+  `/_next/static` files are copied from the previous version's cache instead of downloaded again. All ~50 pages are
+  requested at once, which CrowdSec on the reverse proxy would ban as a crawl
+  (`crowdsecurity/http-crawl-non_statics`: more than 40 different paths faster than one every 0.5 s). The proxy
+  doesn't count successful page and API loads of the app (homeserver-infra,
+  `reverse-proxy-vm/crowdsec/parsers/s02-enrich/gym2-app-requests-whitelist.yaml`): a proxy without that rule bans
+  users after every deployment.
+- Prefetching: a `<Link>` prefetches its page as soon as it scrolls into view, one request per link. The links of list
+  rows (exercises of the stats, past workouts, workout schemes, chats, AI conversations, the public exercises) have
+  `prefetch={false}`. Their pages are dynamic and there is no `loading.tsx`, so a prefetch only loads the shared
+  layout, and the page data isn't kept (`staleTimes.dynamic` is 0): the tap requests it again anyway. Offline the tap
+  falls back to the precache as usual. A long list would otherwise send dozens of useless requests (on the public
+  exercises each one a render from the backend). Keep it off for new lists.
 - Fetch: never handles `/api/*` (no API response is cached by the worker), except the stored images
   (`/api/v1/images/<hash>`): an image never changes under its hash, so they're kept in the cache `gym2-images`, cache
   first, also offline and across deployments. A changed image of an exercise, user or chat has a new hash and is loaded

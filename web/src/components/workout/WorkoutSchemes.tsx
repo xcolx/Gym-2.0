@@ -138,6 +138,7 @@ function SchemeCard({
     <div className="card flex items-center gap-3 py-3 pl-4 pr-3">
       <Link
         href={`/workout/schemes/${scheme.id}`}
+        prefetch={false}
         className="flex min-w-0 flex-1 select-none items-center gap-3 [-webkit-touch-callout:none] active:opacity-60"
         onPointerDown={() => {
           longPressed.current = false;
