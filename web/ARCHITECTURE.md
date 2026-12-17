@@ -495,6 +495,9 @@ translations:
   function for their title (`criteriaTitle`, `exerciseStatsSortTitle`). Log messages stay English.
 - `i18n.test.ts` fails for a text of the sources without a German translation and for a translation with other values
   than its key.
+- The errors of the API are shown by their `reason` (`lib/api/error-reasons.ts`, the backend's `ErrorReason`), the
+  English `detail` only for a reason the app doesn't know. `error-reasons.test.ts` fails for a reason of
+  `backend/app/core/errors.py` without a text.
 
 The language is decided once per page load (`appLanguage()`): the one picked in the settings (Appearance → Language,
 per device in `localStorage["gym2.language"]`), otherwise the first language of the browser the app has, otherwise

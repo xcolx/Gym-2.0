@@ -1,6 +1,8 @@
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic_core import PydanticCustomError
 
+from app.core.errors import ErrorReason
 from app.core.security import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 from app.schemas.fields import NormalizedEmail, StrongPassword, Username
 
@@ -106,7 +108,7 @@ class UpdateUserRequest(BaseModel):
             return value
         value = round(value, 2)
         if not 0.01 <= value <= 999.99:
-            raise ValueError("Bodyweight must be between 0.01 and 999.99 kg.")
+            raise PydanticCustomError(ErrorReason.BODYWEIGHT_OUT_OF_RANGE, "Bodyweight must be between 0.01 and 999.99 kg.")
         return value
 
 

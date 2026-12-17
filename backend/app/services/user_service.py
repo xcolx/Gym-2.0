@@ -6,6 +6,7 @@ import app.db.queries.session as crud_session
 import app.db.queries.users as crud
 from app.core import content_filter, nudity_filter, security
 from app.core.errors import (
+    ErrorReason,
     InvalidUserActionError,
     PermissionDeniedError,
     RelationshipNotFoundError,
@@ -62,15 +63,15 @@ def update_user_profile(db: Session, user: User, payload: UpdateUserRequest) -> 
         return UserUpdateResponse(success=False, message="No fields provided for update.")
 
     if "weight_unit" in update_data and update_data["weight_unit"] is None:
-        raise InvalidUserActionError("Weight unit cannot be empty.")
+        raise InvalidUserActionError("Weight unit cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="weight_unit")
     if "distance_unit" in update_data and update_data["distance_unit"] is None:
-        raise InvalidUserActionError("Distance unit cannot be empty.")
+        raise InvalidUserActionError("Distance unit cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="distance_unit")
     if "training_cycle_days" in update_data and update_data["training_cycle_days"] is None:
-        raise InvalidUserActionError("Training cycle cannot be empty.")
+        raise InvalidUserActionError("Training cycle cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="training_cycle_days")
     if "language" in update_data and update_data["language"] is None:
-        raise InvalidUserActionError("Language cannot be empty.")
+        raise InvalidUserActionError("Language cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="language")
     if "data_language" in update_data and update_data["data_language"] is None:
-        raise InvalidUserActionError("Data language cannot be empty.")
+        raise InvalidUserActionError("Data language cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="data_language")
 
     notification_preferences = {
         column: update_data.pop(field) for field, column in NOTIFICATION_PREFERENCE_FIELDS.items() if field in update_data
@@ -79,9 +80,9 @@ def update_user_profile(db: Session, user: User, payload: UpdateUserRequest) -> 
         column: update_data.pop(field) for field, column in PRIVACY_PREFERENCE_FIELDS.items() if field in update_data
     }
     if any(value is None for value in notification_preferences.values()):
-        raise InvalidUserActionError("Notification preferences cannot be empty.")
+        raise InvalidUserActionError("Notification preferences cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="notification_preferences")
     if any(value is None for value in privacy_preferences.values()):
-        raise InvalidUserActionError("Privacy preferences cannot be empty.")
+        raise InvalidUserActionError("Privacy preferences cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="privacy_preferences")
     if notification_preferences:
         crud.upsert_notification_preferences(db, user.id, notification_preferences)
     if privacy_preferences:
@@ -108,7 +109,7 @@ def accept_legal_documents(db: Session, user: User, payload: LegalAcceptanceRequ
     Stores that the user accepts the current terms of use and/or privacy policy now. Returns the updated profile.
     """
     if not payload.accepted_tos and not payload.accepted_privacy:
-        raise InvalidUserActionError("Accept the terms of use or the privacy policy.")
+        raise InvalidUserActionError("Accept the terms of use or the privacy policy.", ErrorReason.ACCEPT_LEGAL_DOCUMENTS)
 
     now = datetime.now(UTC)
     if payload.accepted_tos:
@@ -172,7 +173,7 @@ def update_username(db: Session, user: User, payload: UpdateUsernameRequest) -> 
 
     content_filter.check_username(payload.username)
     if crud.get_user_by_username(db, payload.username):
-        raise UserAlreadyExistsError("Username is already taken.")
+        raise UserAlreadyExistsError("Username is already taken.", ErrorReason.USERNAME_TAKEN)
 
     user.user_name = payload.username
     user.updated_username_at = datetime.now(UTC)
@@ -183,10 +184,10 @@ def update_username(db: Session, user: User, payload: UpdateUsernameRequest) -> 
 
 def update_password(db: Session, user: User, payload: UpdatePasswordRequest, current_raw_token: str | None) -> UserUpdateResponse:
     if not user.pw_hash:
-        raise PermissionDeniedError("This account uses an external sign-in provider and has no password.")
+        raise PermissionDeniedError("This account uses an external sign-in provider and has no password.", ErrorReason.NO_PASSWORD)
 
     if not security.verify_password(payload.current_password, user.pw_hash):
-        raise PermissionDeniedError("Incorrect current password.")
+        raise PermissionDeniedError("Incorrect current password.", ErrorReason.INCORRECT_CURRENT_PASSWORD)
 
     security.validate_password_strength(payload.new_password)
 
@@ -219,10 +220,10 @@ def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[
     A banned email is refused.
     """
     if not user.pw_hash:
-        raise PermissionDeniedError("This account uses an external sign-in provider and has no password.")
+        raise PermissionDeniedError("This account uses an external sign-in provider and has no password.", ErrorReason.NO_PASSWORD)
 
     if not security.verify_password(payload.password, user.pw_hash):
-        raise PermissionDeniedError("Incorrect password.")
+        raise PermissionDeniedError("Incorrect password.", ErrorReason.INCORRECT_PASSWORD)
 
     if payload.email == user.email:
         if not user.email_change:
@@ -255,7 +256,7 @@ def resend_email_change(db: Session, user: User) -> tuple[UserUpdateResponse, st
     Returns the response and the raw email verification token for the pending email.
     """
     if not user.email_change:
-        raise InvalidUserActionError("There is no pending email change.")
+        raise InvalidUserActionError("There is no pending email change.", ErrorReason.NO_PENDING_EMAIL_CHANGE)
 
     raw_token = get_or_issue_email_verification(user).token
 
@@ -271,7 +272,7 @@ def resend_email_change(db: Session, user: User) -> tuple[UserUpdateResponse, st
 def get_user_profile(db: Session, current_user: User, target_id: int) -> UserResponse:
     target_user = crud.get_user_by_id(db, target_id)
     if not target_user:
-        raise UserNotFoundError("User not found.")
+        raise UserNotFoundError("User not found.", ErrorReason.USER_NOT_FOUND)
 
     if current_user.id == target_user.id:
         preferences = crud.get_notification_preferences(db, target_user.id)
@@ -301,7 +302,7 @@ def get_user_profile(db: Session, current_user: User, target_id: int) -> UserRes
         )
 
     if crud.is_blocked(db, current_user.id, target_user.id):
-        raise PermissionDeniedError("Cannot access this user's profile.")
+        raise PermissionDeniedError("Cannot access this user's profile.", ErrorReason.PROFILE_NOT_ACCESSIBLE)
 
     if crud.are_friends(db, current_user.id, target_user.id):
         return UserResponse(
@@ -328,7 +329,7 @@ def find_user_by_username(db: Session, current_user: User, username: str) -> Use
     """
     target_user = crud.get_active_user_by_username(db, username)
     if not target_user:
-        raise UserNotFoundError("User not found.")
+        raise UserNotFoundError("User not found.", ErrorReason.USER_NOT_FOUND)
 
     return get_user_profile(db, current_user, target_user.id)
 
@@ -338,7 +339,7 @@ def delete_own_account(db: Session, user: User, payload: DeleteAccountRequest) -
     Accounts without a password (external sign-in provider) need none.
     """
     if user.pw_hash and not (payload.password and security.verify_password(payload.password, user.pw_hash)):
-        raise PermissionDeniedError("Incorrect password.")
+        raise PermissionDeniedError("Incorrect password.", ErrorReason.INCORRECT_PASSWORD)
 
     delete_user_account(db, user)
 
@@ -427,17 +428,17 @@ def send_friend_request(db: Session, current_user: User, receiver_id: int) -> Us
     request is set back to pending.
     """
     if current_user.id == receiver_id:
-        raise InvalidUserActionError("Cannot send a friend request to yourself.")
+        raise InvalidUserActionError("Cannot send a friend request to yourself.", ErrorReason.FRIEND_REQUEST_TO_YOURSELF)
 
     target_user = crud.get_user_by_id(db, receiver_id)
     if not target_user:
-        raise UserNotFoundError("Receiver not found.")
+        raise UserNotFoundError("Receiver not found.", ErrorReason.USER_NOT_FOUND)
 
     if crud.is_blocked(db, current_user.id, receiver_id):
-        raise PermissionDeniedError("Cannot send friend request.")
+        raise PermissionDeniedError("Cannot send friend request.", ErrorReason.FRIEND_REQUEST_NOT_ALLOWED)
 
     if crud.are_friends(db, current_user.id, receiver_id):
-        raise InvalidUserActionError("You are already friends with this user.")
+        raise InvalidUserActionError("You are already friends with this user.", ErrorReason.ALREADY_FRIENDS)
 
     inbound_request = crud.get_friend_request(db, receiver_id, current_user.id)
     if inbound_request and inbound_request.accepted is None:
@@ -461,22 +462,22 @@ def send_friend_request(db: Session, current_user: User, receiver_id: int) -> Us
 
 def cancel_or_decline_friend_request(db: Session, current_user: User, user_id: int) -> None:
     if not crud.delete_pending_friend_request_between(db, current_user.id, user_id):
-        raise RelationshipNotFoundError("Pending friend request not found.")
+        raise RelationshipNotFoundError("Pending friend request not found.", ErrorReason.FRIEND_REQUEST_NOT_FOUND)
     db.flush()
 
 
 def respond_to_friend_request(db: Session, current_user: User, sender_id: int, payload: FriendRequestUpdateRequest) -> FriendRequestPatchResponse:
     request = crud.get_friend_request(db, sender_id, current_user.id)
     if not request or request.accepted is not None:
-        raise RelationshipNotFoundError("Pending friend request not found.")
+        raise RelationshipNotFoundError("Pending friend request not found.", ErrorReason.FRIEND_REQUEST_NOT_FOUND)
 
     new_friend = None
     if payload.status:
         sender = crud.get_user_by_id(db, sender_id)
         if not sender:
-            raise UserNotFoundError("Sender not found.")
+            raise UserNotFoundError("Sender not found.", ErrorReason.USER_NOT_FOUND)
         if crud.is_blocked(db, current_user.id, sender_id):
-            raise PermissionDeniedError("Cannot accept friend request.")
+            raise PermissionDeniedError("Cannot accept friend request.", ErrorReason.FRIEND_REQUEST_NOT_ACCEPTABLE)
 
         crud.accept_friend_request(db, sender_id, current_user.id)
         push_service.notify_friend_request_accepted(db, current_user, sender_id)
@@ -504,7 +505,7 @@ def respond_to_friend_request(db: Session, current_user: User, sender_id: int, p
 
 def remove_friend(db: Session, current_user: User, friend_id: int) -> None:
     if not crud.delete_friendship(db, current_user.id, friend_id):
-        raise RelationshipNotFoundError("Friendship does not exist.")
+        raise RelationshipNotFoundError("Friendship does not exist.", ErrorReason.FRIENDSHIP_NOT_FOUND)
     db.flush()
 
 
@@ -527,11 +528,11 @@ def block_user(db: Session, current_user: User, target_id: int) -> UserUpdateRes
     The direct chat between the two is kept, so that it can be continued once the user is unblocked.
     """
     if current_user.id == target_id:
-        raise InvalidUserActionError("You cannot block yourself.")
+        raise InvalidUserActionError("You cannot block yourself.", ErrorReason.BLOCK_YOURSELF)
 
     target_user = crud.get_user_by_id(db, target_id)
     if not target_user:
-        raise UserNotFoundError("Target user not found.")
+        raise UserNotFoundError("Target user not found.", ErrorReason.USER_NOT_FOUND)
 
     if crud.get_block(db, current_user.id, target_id):
         return UserUpdateResponse(success=True, message="User is already blocked.")
@@ -546,5 +547,5 @@ def block_user(db: Session, current_user: User, target_id: int) -> UserUpdateRes
 
 def unblock_user(db: Session, current_user: User, target_id: int) -> None:
     if not crud.delete_block(db, current_user.id, target_id):
-        raise RelationshipNotFoundError("Block record not found.")
+        raise RelationshipNotFoundError("Block record not found.", ErrorReason.BLOCK_NOT_FOUND)
     db.flush()

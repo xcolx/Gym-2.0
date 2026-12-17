@@ -8,7 +8,13 @@ import app.db.queries.session as crud_session
 import app.db.queries.users as crud_users
 from app.core import content_filter, security
 from app.core.config import settings
-from app.core.errors import AuthenticationError, EmailBannedError, EmailVerificationError, UserAlreadyExistsError
+from app.core.errors import (
+    AuthenticationError,
+    EmailBannedError,
+    EmailVerificationError,
+    ErrorReason,
+    UserAlreadyExistsError,
+)
 from app.db.models import User
 from app.schemas.auth import EmailLoginRequest, EmailSignUpRequest
 from app.services import mail_service
@@ -25,7 +31,7 @@ def check_email_not_banned(db: Session, email: str) -> None:
     banned is told, unlike whether an email is registered.
     """
     if crud_users.is_email_banned(db, email):
-        raise EmailBannedError(BANNED_EMAIL_MESSAGE)
+        raise EmailBannedError(BANNED_EMAIL_MESSAGE, ErrorReason.EMAIL_BANNED)
 
 
 def verification_address(user: User) -> str:
@@ -102,7 +108,8 @@ def mark_email_verified(db: Session, user: User) -> None:
         check_email_not_banned(db, user.email_change)
         if crud_users.get_user_by_email(db, email=user.email_change, include_deleted=True):
             raise EmailVerificationError(
-                "This email address is already used by another account. Please change your email to a different one."
+                "This email address is already used by another account. Please change your email to a different one.",
+                ErrorReason.EMAIL_USED_BY_OTHER_ACCOUNT,
             )
         user.email = user.email_change
         user.email_change = None
@@ -189,7 +196,7 @@ def signup_with_email(db: Session, payload: EmailSignUpRequest) -> Signup | None
     # The username of the replaced account is free again
     username_owner = crud_users.get_user_by_username(db, username=payload.username)
     if username_owner and username_owner.id != replaced_id:
-        raise UserAlreadyExistsError(USERNAME_TAKEN_MESSAGE)
+        raise UserAlreadyExistsError(USERNAME_TAKEN_MESSAGE, ErrorReason.USERNAME_TAKEN)
 
     if email_owner and replaced_id is None:
         return _signup_with_registered_email(db, email_owner)
@@ -213,7 +220,7 @@ def signup_with_email(db: Session, payload: EmailSignUpRequest) -> Signup | None
             )
     except IntegrityError as error:
         if getattr(getattr(error.orig, "diag", None), "constraint_name", None) == USERNAME_UNIQUE_CONSTRAINT:
-            raise UserAlreadyExistsError(USERNAME_TAKEN_MESSAGE) from error
+            raise UserAlreadyExistsError(USERNAME_TAKEN_MESSAGE, ErrorReason.USERNAME_TAKEN) from error
         return None
 
     verification = issue_email_verification(new_user)
@@ -267,8 +274,10 @@ def _renew_expired_verification(db: Session, user: User, expired: Literal["link"
         verification_address(user), user.id, verification.token, user.email_verify_expire,
         mail_service.verification_reason(user), verification.code, user.language
     ):
-        raise EmailVerificationError(f"This {what} has expired. A new one has been sent to your email.")
-    raise EmailVerificationError(f"This {what} has expired. Please request a new verification email.")
+        reason = ErrorReason.VERIFICATION_LINK_EXPIRED_RESENT if expired == "link" else ErrorReason.VERIFICATION_CODE_EXPIRED_RESENT
+        raise EmailVerificationError(f"This {what} has expired. A new one has been sent to your email.", reason)
+    reason = ErrorReason.VERIFICATION_LINK_EXPIRED if expired == "link" else ErrorReason.VERIFICATION_CODE_EXPIRED
+    raise EmailVerificationError(f"This {what} has expired. Please request a new verification email.", reason)
 
 
 def verify_email(db: Session, user_id: int, token: str) -> EmailVerification:
@@ -282,7 +291,7 @@ def verify_email(db: Session, user_id: int, token: str) -> EmailVerification:
         or not user.email_verify_token
         or not security.tokens_match(security.hash_session_token(token), user.email_verify_token)
     ):
-        raise AuthenticationError("Invalid email verification link.")
+        raise AuthenticationError("Invalid email verification link.", ErrorReason.INVALID_VERIFICATION_LINK)
 
     if not user.email_verify_expire or user.email_verify_expire < datetime.now(UTC):
         _renew_expired_verification(db, user, "link")
@@ -316,18 +325,18 @@ def verify_email_code(db: Session, email: str, code: str) -> EmailVerification:
     user = crud_users.get_user_by_email(db, email=email, for_update=True)
 
     if not user or user.active or user.email_change or not user.email_verify_code:
-        raise AuthenticationError(INVALID_CODE_MESSAGE)
+        raise AuthenticationError(INVALID_CODE_MESSAGE, ErrorReason.INVALID_VERIFICATION_CODE)
 
     if user.email_verify_code_attempts >= MAX_EMAIL_VERIFY_CODE_ATTEMPTS:
-        raise AuthenticationError(TOO_MANY_CODES_MESSAGE)
+        raise AuthenticationError(TOO_MANY_CODES_MESSAGE, ErrorReason.TOO_MANY_VERIFICATION_CODES)
 
     if not security.tokens_match(security.hash_email_verify_code(user.id, code), user.email_verify_code):
         user.email_verify_code_attempts += 1
         # Committed explicitly, because the raised error rolls back the request transaction
         db.commit()
         if user.email_verify_code_attempts >= MAX_EMAIL_VERIFY_CODE_ATTEMPTS:
-            raise AuthenticationError(TOO_MANY_CODES_MESSAGE)
-        raise AuthenticationError(INVALID_CODE_MESSAGE)
+            raise AuthenticationError(TOO_MANY_CODES_MESSAGE, ErrorReason.TOO_MANY_VERIFICATION_CODES)
+        raise AuthenticationError(INVALID_CODE_MESSAGE, ErrorReason.INVALID_VERIFICATION_CODE)
 
     if not user.email_verify_expire or user.email_verify_expire < datetime.now(UTC):
         _renew_expired_verification(db, user, "code")
@@ -354,12 +363,12 @@ def login_with_email(db: Session, payload: EmailLoginRequest, ip_address: str | 
             crud_users.update_on_failed_login(db, user.id)
             # Committed explicitly, because the raised error rolls back the request transaction
             db.commit()
-        raise AuthenticationError("Invalid email or password.")
+        raise AuthenticationError("Invalid email or password.", ErrorReason.INVALID_CREDENTIALS)
 
     check_email_not_banned(db, user.email)
 
     if not user.active:
-        raise EmailVerificationError("Email not verified. Please verify your email before logging in.")
+        raise EmailVerificationError("Email not verified. Please verify your email before logging in.", ErrorReason.EMAIL_NOT_VERIFIED)
 
     reenabled = user.deleted_at is not None
     if reenabled:
@@ -419,7 +428,7 @@ def get_user_for_password_reset(db: Session, token: str) -> User:
     user = crud_users.get_user_by_reset_token(db, security.hash_session_token(token)) if token else None
 
     if not user:
-        raise AuthenticationError(INVALID_RESET_LINK_MESSAGE)
+        raise AuthenticationError(INVALID_RESET_LINK_MESSAGE, ErrorReason.INVALID_RESET_LINK)
 
     return user
 

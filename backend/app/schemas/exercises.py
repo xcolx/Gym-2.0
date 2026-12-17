@@ -2,6 +2,9 @@ from typing import Annotated
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic_core import PydanticCustomError
+
+from app.core.errors import ErrorReason
 
 MAX_EXERCISE_NOTE_LENGTH = 256  # CHECK of exercise_note.note
 
@@ -84,7 +87,7 @@ class CreateExerciseRequest(BaseModel):
     @model_validator(mode="after")
     def check_tracks_metric(self):
         if not (self.reps or self.weights or self.time or self.intensity or self.distance):
-            raise ValueError("An exercise has to track at least one metric (reps, weights, time, intensity or distance).")
+            raise PydanticCustomError(ErrorReason.EXERCISE_NEEDS_METRIC, "An exercise has to track at least one metric (reps, weights, time, intensity or distance).")
         return self
 
     @model_validator(mode="after")

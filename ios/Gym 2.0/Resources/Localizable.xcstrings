@@ -4,6 +4,166 @@
     "" : {
       "shouldTranslate" : false
     },
+    "A group needs at least one admin. Make another member admin first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Gruppe braucht mindestens einen Admin. Mache zuerst ein anderes Mitglied zum Admin."
+          }
+        }
+      }
+    },
+    "A location can't be sent with text or a photo." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Standort kann nicht mit einem Text oder Foto gesendet werden."
+          }
+        }
+      }
+    },
+    "A location needs both the latitude and the longitude." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Standort braucht den Breiten- und den Längengrad."
+          }
+        }
+      }
+    },
+    "A message can have at most %lld characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Nachricht darf höchstens %lld Zeichen lang sein."
+          }
+        }
+      }
+    },
+    "A message can't be empty." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Nachricht darf nicht leer sein."
+          }
+        }
+      }
+    },
+    "A message needs text or a photo." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Nachricht braucht einen Text oder ein Foto."
+          }
+        }
+      }
+    },
+    "A muscle can only be listed once, either as primary or as secondary muscle." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Muskel kann nur einmal angegeben werden, entweder als primärer oder als sekundärer Muskel."
+          }
+        }
+      }
+    },
+    "A private group needs at least one other member." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine private Gruppe braucht mindestens ein weiteres Mitglied."
+          }
+        }
+      }
+    },
+    "A required value is missing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein benötigter Wert fehlt."
+          }
+        }
+      }
+    },
+    "A text can have at most %lld characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Text darf höchstens %lld Zeichen lang sein."
+          }
+        }
+      }
+    },
+    "A text can't be empty." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Text darf nicht leer sein."
+          }
+        }
+      }
+    },
+    "A text must have at least %lld characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Text muss mindestens %lld Zeichen lang sein."
+          }
+        }
+      }
+    },
+    "A workout can have at most %lld exercises." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Training kann höchstens %lld Übungen haben."
+          }
+        }
+      }
+    },
+    "Accept the terms of use or the privacy policy." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akzeptiere die Nutzungsbedingungen oder die Datenschutzerklärung."
+          }
+        }
+      }
+    },
+    "An exercise can have at most %lld images." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Übung kann höchstens %lld Bilder haben."
+          }
+        }
+      }
+    },
+    "An exercise has to track at least one metric (reps, weights, time, intensity or distance)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Übung muss mindestens einen Wert erfassen (Wiederholungen, Gewichte, Zeit, Intensität oder Distanz)."
+          }
+        }
+      }
+    },
     "App language" : {
       "localizations" : {
         "de" : {
@@ -24,6 +184,36 @@
         }
       }
     },
+    "every %lld seconds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alle %lld Sekunden"
+          }
+        }
+      }
+    },
+    "Every value of an exercise must be given for every set." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Wert einer Übung muss für jeden Satz angegeben sein."
+          }
+        }
+      }
+    },
+    "Every weight can only be in a plate set once." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Gewicht kann nur einmal in einem Hantelset sein."
+          }
+        }
+      }
+    },
     "Exercise language" : {
       "localizations" : {
         "de" : {
@@ -34,12 +224,252 @@
         }
       }
     },
+    "Gym-AI gave an empty answer. Please try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gym-AI hat eine leere Antwort gegeben. Bitte versuche es erneut."
+          }
+        }
+      }
+    },
+    "Gym-AI is still answering the previous message. Please wait for its answer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gym-AI beantwortet noch die vorherige Nachricht. Bitte warte auf die Antwort."
+          }
+        }
+      }
+    },
+    "Gym-AI is unavailable at the moment. Please try again later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gym-AI ist gerade nicht verfügbar. Bitte versuche es später erneut."
+          }
+        }
+      }
+    },
+    "Images can't be larger than %lld MB." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder dürfen nicht größer als %lld MB sein."
+          }
+        }
+      }
+    },
+    "Images can't have more than %lld pixels." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder dürfen nicht mehr als %lld Pixel haben."
+          }
+        }
+      }
+    },
+    "Incorrect password." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falsches Passwort."
+          }
+        }
+      }
+    },
+    "Invalid email or password." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Mail-Adresse oder Passwort ist falsch."
+          }
+        }
+      }
+    },
+    "Logging in with %@ is not available yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anmeldung mit %@ ist noch nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Members can't be added to a public group, everyone can join it themselves." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu einer öffentlichen Gruppe können keine Mitglieder hinzugefügt werden, alle können ihr selbst beitreten."
+          }
+        }
+      }
+    },
+    "Members can't be removed from a public group." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus einer öffentlichen Gruppe können keine Mitglieder entfernt werden."
+          }
+        }
+      }
+    },
+    "Only admins of the group can do that." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das können nur die Admins der Gruppe."
+          }
+        }
+      }
+    },
+    "Only groups have a name and an image." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Gruppen haben einen Namen und ein Bild."
+          }
+        }
+      }
+    },
+    "Only groups have members that can be added, removed or made admins, and only groups can be made public." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Gruppen haben Mitglieder, die hinzugefügt, entfernt oder zu Admins gemacht werden können, und nur Gruppen können öffentlich werden."
+          }
+        }
+      }
+    },
+    "per %lld seconds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pro %lld Sekunden"
+          }
+        }
+      }
+    },
+    "per day" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pro Tag"
+          }
+        }
+      }
+    },
+    "per hour" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pro Stunde"
+          }
+        }
+      }
+    },
+    "per minute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pro Minute"
+          }
+        }
+      }
+    },
+    "Provide a new name or image." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einen neuen Namen oder ein neues Bild an."
+          }
+        }
+      }
+    },
+    "Provide a reason for the report." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einen Grund für die Meldung an."
+          }
+        }
+      }
+    },
+    "Report exactly one user, chat or message." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde genau einen Benutzer, einen Chat oder eine Nachricht."
+          }
+        }
+      }
+    },
+    "Report the other user instead of the chat." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde den anderen Benutzer statt des Chats."
+          }
+        }
+      }
+    },
     "Restart Gym 2.0" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gym 2.0 neu starten"
+          }
+        }
+      }
+    },
+    "Signing up with %@ is not available yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Registrierung mit %@ ist noch nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Some of the muscles don't exist." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige der Muskeln gibt es nicht."
+          }
+        }
+      }
+    },
+    "Something went wrong on the server. Please try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Server ist etwas schiefgelaufen. Bitte versuche es erneut."
           }
         }
       }
@@ -60,6 +490,826 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die App-Sprache ist die Sprache der App, ihrer Mitteilungen und E-Mails. Die Übungssprache ist die Sprache der Namen und Beschreibungen der Übungen, Muskeln und des Equipments, z. B. Englisch, wenn du sie aus dem Gym auf Englisch kennst."
+          }
+        }
+      }
+    },
+    "The bodyweight must be between 0.01 and 999.99 kg." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Körpergewicht muss zwischen 0,01 und 999,99 kg liegen."
+          }
+        }
+      }
+    },
+    "The exercise can't be deleted because it is part of a workout scheme." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Übung kann nicht gelöscht werden, weil sie Teil eines Trainingsplans ist."
+          }
+        }
+      }
+    },
+    "The exercise can't be deleted because it is part of a workout." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Übung kann nicht gelöscht werden, weil sie Teil eines Trainings ist."
+          }
+        }
+      }
+    },
+    "The exercise doesn't track one of the given values." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Übung erfasst einen der angegebenen Werte nicht."
+          }
+        }
+      }
+    },
+    "The exercises must have unique IDs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Übungen müssen eindeutige IDs haben."
+          }
+        }
+      }
+    },
+    "The group name can have at most %lld characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Gruppenname darf höchstens %lld Zeichen lang sein."
+          }
+        }
+      }
+    },
+    "The group name can't be empty." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Gruppenname darf nicht leer sein."
+          }
+        }
+      }
+    },
+    "The image is empty." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bild ist leer."
+          }
+        }
+      }
+    },
+    "The last sync is more than %lld days ago." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Synchronisierung ist mehr als %lld Tage her."
+          }
+        }
+      }
+    },
+    "The password must contain at least %lld of the following: lowercase letters, uppercase letters, digits, special characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort muss mindestens %lld der folgenden Zeichenarten enthalten: Kleinbuchstaben, Großbuchstaben, Ziffern, Sonderzeichen."
+          }
+        }
+      }
+    },
+    "The password must have between %lld and %lld characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort muss zwischen %lld und %lld Zeichen lang sein."
+          }
+        }
+      }
+    },
+    "The position must be between 0 and %lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Position muss zwischen 0 und %lld liegen."
+          }
+        }
+      }
+    },
+    "The positions of the exercises must be unique and consecutive, starting at 0." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Positionen der Übungen müssen eindeutig und fortlaufend sein und bei 0 beginnen."
+          }
+        }
+      }
+    },
+    "The request was invalid." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anfrage war ungültig."
+          }
+        }
+      }
+    },
+    "The server is busy at the moment. Please try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server ist gerade ausgelastet. Bitte versuche es erneut."
+          }
+        }
+      }
+    },
+    "The title can have at most %lld characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Titel darf höchstens %lld Zeichen lang sein."
+          }
+        }
+      }
+    },
+    "The title can't be empty." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Titel darf nicht leer sein."
+          }
+        }
+      }
+    },
+    "The tracked metrics of the exercise can't be changed because it is part of a workout." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die erfassten Werte der Übung können nicht geändert werden, weil sie Teil eines Trainings ist."
+          }
+        }
+      }
+    },
+    "The weight of a plate must be above 0." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gewicht einer Scheibe muss über 0 liegen."
+          }
+        }
+      }
+    },
+    "There is no pending email change." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt keine ausstehende Änderung der E-Mail-Adresse."
+          }
+        }
+      }
+    },
+    "This account uses an external sign-in provider and has no password." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto verwendet einen externen Anmeldedienst und hat kein Passwort."
+          }
+        }
+      }
+    },
+    "This account was deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto wurde gelöscht."
+          }
+        }
+      }
+    },
+    "This chat doesn't exist anymore." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Chat gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "This code has expired. A new one has been sent to your email." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Code ist abgelaufen. Ein neuer wurde an deine E-Mail-Adresse gesendet."
+          }
+        }
+      }
+    },
+    "This code has expired. Please request a new verification email." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Code ist abgelaufen. Bitte fordere eine neue Bestätigungs-E-Mail an."
+          }
+        }
+      }
+    },
+    "This code is invalid. Please enter the code of the newest verification email." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Code ist ungültig. Bitte gib den Code aus der neuesten Bestätigungs-E-Mail ein."
+          }
+        }
+      }
+    },
+    "This conversation doesn't exist anymore." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Unterhaltung gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "This email address can't be used for a Gym 2.0 account." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese E-Mail-Adresse kann nicht für ein Gym 2.0-Konto verwendet werden."
+          }
+        }
+      }
+    },
+    "This email address is already used by another account. Please change your email to a different one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese E-Mail-Adresse wird bereits von einem anderen Konto verwendet. Bitte ändere deine E-Mail-Adresse in eine andere."
+          }
+        }
+      }
+    },
+    "This email address is invalid." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese E-Mail-Adresse ist ungültig."
+          }
+        }
+      }
+    },
+    "This equipment doesn't exist." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Equipment gibt es nicht."
+          }
+        }
+      }
+    },
+    "This exercise doesn't exist anymore." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Übung gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "This exercise of the workout doesn't exist anymore." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Übung des Trainings gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "This friend request doesn't exist anymore." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Freundschaftsanfrage gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "This group name isn't allowed. Please choose another one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Gruppenname ist nicht erlaubt. Bitte wähle einen anderen."
+          }
+        }
+      }
+    },
+    "This image doesn't exist anymore." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Bild gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "This image isn't allowed. See the Terms of Use at gym2.app/tos." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Bild ist nicht erlaubt. Siehe die Nutzungsbedingungen unter gym2.app/tos."
+          }
+        }
+      }
+    },
+    "This message doesn't exist anymore." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Nachricht gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "This muscle group doesn't exist." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Muskelgruppe gibt es nicht."
+          }
+        }
+      }
+    },
+    "This password reset link is invalid or has expired. Please request a new one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Link zum Zurücksetzen des Passworts ist ungültig oder abgelaufen. Bitte fordere einen neuen an."
+          }
+        }
+      }
+    },
+    "This plate set doesn't exist anymore." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Hantelset gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "This setting can't be empty." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Einstellung darf nicht leer sein."
+          }
+        }
+      }
+    },
+    "This user doesn't exist." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Benutzer gibt es nicht."
+          }
+        }
+      }
+    },
+    "This user isn't a member of the chat." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Benutzer ist kein Mitglied des Chats."
+          }
+        }
+      }
+    },
+    "This user isn't blocked." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Benutzer ist nicht blockiert."
+          }
+        }
+      }
+    },
+    "This username is already taken." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Benutzername ist bereits vergeben."
+          }
+        }
+      }
+    },
+    "This username isn't allowed. Please choose another one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Benutzername ist nicht erlaubt. Bitte wähle einen anderen."
+          }
+        }
+      }
+    },
+    "This verification link has expired. A new one has been sent to your email." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Bestätigungslink ist abgelaufen. Ein neuer wurde an deine E-Mail-Adresse gesendet."
+          }
+        }
+      }
+    },
+    "This verification link has expired. Please request a new verification email." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Bestätigungslink ist abgelaufen. Bitte fordere eine neue Bestätigungs-E-Mail an."
+          }
+        }
+      }
+    },
+    "This verification link is invalid." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Bestätigungslink ist ungültig."
+          }
+        }
+      }
+    },
+    "This version of Gym 2.0 is no longer supported. Please update the app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Version von Gym 2.0 wird nicht mehr unterstützt. Bitte aktualisiere die App."
+          }
+        }
+      }
+    },
+    "This workout scheme doesn't exist anymore." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Trainingsplan gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "Too many requests. Please wait a moment and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viele Anfragen. Bitte warte einen Moment und versuche es erneut."
+          }
+        }
+      }
+    },
+    "Too many wrong codes. Please open the link of the email or request a new email with a new code." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viele falsche Codes. Bitte öffne den Link in der E-Mail oder fordere eine neue E-Mail mit einem neuen Code an."
+          }
+        }
+      }
+    },
+    "Unsupported or corrupt image. Allowed formats are JPEG, PNG, WebP and HEIC." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht unterstütztes oder beschädigtes Bild. Erlaubt sind JPEG, PNG, WebP und HEIC."
+          }
+        }
+      }
+    },
+    "You already reported this group." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast diese Gruppe bereits gemeldet."
+          }
+        }
+      }
+    },
+    "You already reported this message." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast diese Nachricht bereits gemeldet."
+          }
+        }
+      }
+    },
+    "You already reported this user." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast diesen Benutzer bereits gemeldet."
+          }
+        }
+      }
+    },
+    "You are already friends with this user." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist bereits mit diesem Benutzer befreundet."
+          }
+        }
+      }
+    },
+    "You are not a member of this chat." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist kein Mitglied dieses Chats."
+          }
+        }
+      }
+    },
+    "You aren't friends with this user." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist nicht mit diesem Benutzer befreundet."
+          }
+        }
+      }
+    },
+    "You can have at most %lld plate sets. Delete one to add another." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst höchstens %lld Hantelsets haben. Lösche eines, um ein weiteres hinzuzufügen."
+          }
+        }
+      }
+    },
+    "You can only chat with friends." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst nur mit Freunden chatten."
+          }
+        }
+      }
+    },
+    "You can only delete your own messages, or those of others in groups you're an admin of." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst nur deine eigenen Nachrichten löschen, oder die von anderen in Gruppen, in denen du Admin bist."
+          }
+        }
+      }
+    },
+    "You can send %lld messages to Gym-AI %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst Gym-AI %2$@ %1$lld Nachrichten senden."
+          }
+        }
+      }
+    },
+    "You can send one message to Gym-AI %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst Gym-AI %@ eine Nachricht senden."
+          }
+        }
+      }
+    },
+    "You can't accept this friend request." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst diese Freundschaftsanfrage nicht annehmen."
+          }
+        }
+      }
+    },
+    "You can't block yourself." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst dich nicht selbst blockieren."
+          }
+        }
+      }
+    },
+    "You can't change this exercise." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst diese Übung nicht ändern."
+          }
+        }
+      }
+    },
+    "You can't report your own message." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst deine eigene Nachricht nicht melden."
+          }
+        }
+      }
+    },
+    "You can't report yourself." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst dich nicht selbst melden."
+          }
+        }
+      }
+    },
+    "You can't see this user's profile." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst das Profil dieses Benutzers nicht sehen."
+          }
+        }
+      }
+    },
+    "You can't send a friend request to yourself." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst dir selbst keine Freundschaftsanfrage senden."
+          }
+        }
+      }
+    },
+    "You can't send this user a friend request." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst diesem Benutzer keine Freundschaftsanfrage senden."
+          }
+        }
+      }
+    },
+    "You can't start a chat with this user." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst keinen Chat mit diesem Benutzer starten."
+          }
+        }
+      }
+    },
+    "You can't start a chat with yourself." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst keinen Chat mit dir selbst starten."
+          }
+        }
+      }
+    },
+    "You're not logged in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist nicht angemeldet."
+          }
+        }
+      }
+    },
+    "Your account was not found. Please log in again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto wurde nicht gefunden. Bitte melde dich erneut an."
+          }
+        }
+      }
+    },
+    "Your current password is incorrect." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein aktuelles Passwort ist falsch."
+          }
+        }
+      }
+    },
+    "Your email address isn't verified yet. Please verify it before logging in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine E-Mail-Adresse ist noch nicht bestätigt. Bitte bestätige sie, bevor du dich anmeldest."
+          }
+        }
+      }
+    },
+    "Your message contains words that aren't allowed. See the Terms of Use at gym2.app/tos." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Nachricht enthält Wörter, die nicht erlaubt sind. Siehe die Nutzungsbedingungen unter gym2.app/tos."
+          }
+        }
+      }
+    },
+    "Your session has expired. Please log in again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."
           }
         }
       }

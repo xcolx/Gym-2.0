@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.cookies import SESSION_COOKIE_NAME, clear_session_cookie, set_session_cookie
 from app.core.deps import DbSession
-from app.core.errors import FeatureNotImplementedError
+from app.core.errors import ErrorReason, FeatureNotImplementedError
 from app.core.rate_limit import limiter
 from app.db.queries.session import check_session_token
 from app.schemas import (
@@ -243,7 +243,7 @@ def signup_with_oauth(
     response: Response,
     db: Session = DbSession
 ):
-    raise FeatureNotImplementedError(f"Signing up with {payload.provider} is not available yet.")
+    raise FeatureNotImplementedError(f"Signing up with {payload.provider} is not available yet.", ErrorReason.SIGNUP_PROVIDER_UNAVAILABLE, provider=payload.provider.capitalize())
 
 
 @router.post("/login/email", status_code=status.HTTP_200_OK, response_model=AuthResponse)
@@ -286,7 +286,7 @@ def login_with_oauth(
     response: Response,
     db: Session = DbSession
 ):
-    raise FeatureNotImplementedError(f"Logging in with {payload.provider} is not available yet.")
+    raise FeatureNotImplementedError(f"Logging in with {payload.provider} is not available yet.", ErrorReason.LOGIN_PROVIDER_UNAVAILABLE, provider=payload.provider.capitalize())
 
 
 @router.post("/logout", status_code=status.HTTP_200_OK, response_model=AuthResponse)

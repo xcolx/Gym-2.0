@@ -323,4 +323,21 @@ struct APIErrorTests {
         #expect(rateLimit.code == nil)
         #expect(try body("{}").message == nil)
     }
+
+    @Test func showsTheReasonInsteadOfTheDetail() throws {
+        func message(_ json: String) throws -> String? {
+            try JSONDecoder().decode(APIErrorBody.self, from: Data(json.utf8)).message
+        }
+        #expect(try message(#"{"error": "PermissionDeniedError", "detail": "Wrong.", "reason": "incorrect_password"}"#)
+            == String(localized: "Incorrect password."))
+        #expect(try message(#"{"detail": "Long.", "reason": "group_name_too_long", "params": {"max": 25}}"#)
+            == String(localized: "The group name can have at most \(25) characters."))
+        #expect(try message(#"{"error": "Rate limit exceeded: 5 per 1 minute", "reason": "too_many_requests"}"#)
+            == String(localized: "Too many requests. Please wait a moment and try again."))
+        // A reason of a newer backend, or one without its params, shows the detail
+        #expect(try message(#"{"detail": "Something new.", "reason": "something_new"}"#) == "Something new.")
+        #expect(try message(#"{"detail": "Long.", "reason": "group_name_too_long"}"#) == "Long.")
+        #expect(try message(#"{"detail": [{"msg": "Value error, Bad"}], "reason": "invalid_request"}"#)
+            == String(localized: "The request was invalid."))
+    }
 }

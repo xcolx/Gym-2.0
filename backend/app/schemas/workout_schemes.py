@@ -1,7 +1,9 @@
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 
+from app.core.errors import ErrorReason
 from app.schemas.workouts import MAX_EXERCISES, Name
 
 
@@ -21,7 +23,7 @@ class WorkoutSchemeExerciseRequest(BaseModel):
 
 def _check_consecutive_indexes(exercises: list[WorkoutSchemeExerciseRequest]) -> None:
     if sorted(ex.index for ex in exercises) != list(range(len(exercises))):
-        raise ValueError("Exercise indexes must be unique and consecutive, starting at 0.")
+        raise PydanticCustomError(ErrorReason.EXERCISE_INDEXES_INVALID, "Exercise indexes must be unique and consecutive, starting at 0.")
 
 
 class CreateWorkoutSchemeRequest(BaseModel):
@@ -64,7 +66,7 @@ class UpdateWorkoutSchemeRequest(BaseModel):
     def not_null(cls, value):
         # Only runs for fields that were sent. They may be omitted, but not explicitly set to null.
         if value is None:
-            raise ValueError("Field cannot be null.")
+            raise PydanticCustomError(ErrorReason.FIELD_NULL, "Field cannot be null.")
         return value
 
     @model_validator(mode="after")

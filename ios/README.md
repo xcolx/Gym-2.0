@@ -61,7 +61,10 @@ is the user's `dataLanguage` on the server, the language of the exercises, muscl
 - Counts use one key with plural variations (`String(localized: "\(count) sets")`), not `count == 1 ? … : …`.
 - Whole sentences are keys, not pieces glued together: the languages differ in word order and grammar (see
   `SyncRejections.Kind`).
-- Exercise, muscle, muscle group and equipment names come from the server and aren't translated yet.
+- Exercise, muscle, muscle group and equipment names come from the server in the exercise language.
+- The errors of the API are shown by their `reason` ([APIErrorReason.swift](Gym%202.0/Core/Networking/APIErrorReason.swift),
+  the backend's `ErrorReason`), the English `detail` only for a reason the app doesn't know. `APIErrorReasonTests`
+  fails for a reason of `backend/app/core/errors.py` without a text.
 - The server sends the push notifications and emails in the language the app is shown in (`AppLanguage.code`): the
   signup sends it, and every sync of the user updates `user.language` when it differs (`UserSync.updateLanguage`).
 

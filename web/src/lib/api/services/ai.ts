@@ -3,7 +3,7 @@
 import { keysToCamelCase } from "../case";
 import { send, sendForEvents, sendVoid } from "../client";
 import type { AIAnswerEvent, AIConversationDTO, AIMessageDTO, SendAIMessageResponseDTO, UUIDString } from "../dto";
-import { ApiError } from "../errors";
+import { ApiError, parseErrorBody } from "../errors";
 
 /**
  * Until the answer starts: the server answers as soon as it has stored the message. The answer itself can take minutes,
@@ -42,8 +42,8 @@ async function* sendStreaming(content: string, conversationId: number, clientUui
       yield { type: "done", response: payload as SendAIMessageResponseDTO };
       return;
     } else if (event === "error") {
-      const { error, detail } = payload as { error?: string; detail?: string };
-      throw new ApiError("server", { status: 503, code: error, message: detail });
+      const { message, code } = parseErrorBody(payload);
+      throw new ApiError("server", { status: 503, code, message: message ?? undefined });
     }
   }
   // Ended without the answer, e.g. because the backend was stopped

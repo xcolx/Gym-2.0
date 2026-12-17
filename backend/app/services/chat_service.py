@@ -10,6 +10,7 @@ import app.db.queries.users as user_crud
 from app.core import content_filter, nudity_filter
 from app.core.errors import (
     ChatNotFoundError,
+    ErrorReason,
     InvalidUserActionError,
     MessageNotFoundError,
     ObjectionableContentError,
@@ -123,9 +124,9 @@ def _build_chat_responses(db: Session, chats: list[Chat], messages: list[Message
 def _validate_group_name(name: str) -> str:
     name = name.strip()
     if not name:
-        raise InvalidUserActionError("Group chat name cannot be empty.")
+        raise InvalidUserActionError("Group chat name cannot be empty.", ErrorReason.GROUP_NAME_EMPTY)
     if len(name) > MAX_GROUP_NAME_LENGTH:
-        raise InvalidUserActionError(f"Group chat name cannot be longer than {MAX_GROUP_NAME_LENGTH} characters.")
+        raise InvalidUserActionError(f"Group chat name cannot be longer than {MAX_GROUP_NAME_LENGTH} characters.", ErrorReason.GROUP_NAME_TOO_LONG, max=MAX_GROUP_NAME_LENGTH)
     content_filter.check_group_name(name)
     return name
 
@@ -135,16 +136,16 @@ def _check_can_chat_with(db: Session, current_user: User, target_id: int) -> Non
     Ensures the target user exists, is a friend of the current user and neither has blocked the other.
     """
     if current_user.id == target_id:
-        raise InvalidUserActionError("Cannot create a chat with yourself.")
+        raise InvalidUserActionError("Cannot create a chat with yourself.", ErrorReason.CHAT_WITH_YOURSELF)
 
     if not user_crud.get_user_by_id(db, target_id):
-        raise UserNotFoundError(f"User with ID {target_id} not found.")
+        raise UserNotFoundError(f"User with ID {target_id} not found.", ErrorReason.USER_NOT_FOUND)
 
     if user_crud.is_blocked(db, current_user.id, target_id):
-        raise PermissionDeniedError(f"Cannot create a chat with user {target_id}.")
+        raise PermissionDeniedError(f"Cannot create a chat with user {target_id}.", ErrorReason.CHAT_NOT_ALLOWED)
 
     if not user_crud.are_friends(db, current_user.id, target_id):
-        raise PermissionDeniedError(f"You can only chat with friends. User {target_id} is not your friend.")
+        raise PermissionDeniedError(f"You can only chat with friends. User {target_id} is not your friend.", ErrorReason.CHAT_ONLY_WITH_FRIENDS)
 
 
 def _check_can_message_in_direct_chat(db: Session, current_user: User, chat_id: int) -> None:
@@ -159,7 +160,7 @@ def _check_can_message_in_direct_chat(db: Session, current_user: User, chat_id: 
 
     other_id = other_ids[0]
     if user_crud.is_blocked(db, current_user.id, other_id) or not user_crud.are_friends(db, current_user.id, other_id):
-        raise PermissionDeniedError("You can only send messages to friends.")
+        raise PermissionDeniedError("You can only send messages to friends.", ErrorReason.CHAT_ONLY_WITH_FRIENDS)
 
 
 def _report_chat_image(
@@ -278,7 +279,7 @@ def create_group_chat(
     # remove duplicates and the user themselves while keeping the order
     other_ids = [uid for uid in dict.fromkeys(user_ids) if uid != user.id]
     if not other_ids and not public:
-        raise InvalidUserActionError("A private group chat needs at least one other member.")
+        raise InvalidUserActionError("A private group chat needs at least one other member.", ErrorReason.GROUP_NEEDS_MEMBER)
 
     for other_id in other_ids:
         _check_can_chat_with(db, user, other_id)
@@ -314,13 +315,13 @@ def update_group_chat(
     Images that NudeNet blocks are rejected, the ones it flags or blocks are reported (report_service.report_nudity).
     """
     if name is None and image_contents is None:
-        raise InvalidUserActionError("Provide a new name or image.")
+        raise InvalidUserActionError("Provide a new name or image.", ErrorReason.GROUP_UPDATE_EMPTY)
 
     # Checked before the chat is locked, so that the check doesn't hold up the messages sent to it
     image = image_service.decode_image(image_contents) if image_contents is not None else None
     verdict = nudity_filter.check_image(image)
 
-    db_chat = _get_group_chat_for_admin(db, user, chat_id, "Only group chats have a name and an image.")
+    db_chat = _get_group_chat_for_admin(db, user, chat_id, NAME_AND_IMAGE_MESSAGE)
 
     if name is not None:
         name = _validate_group_name(name)
@@ -341,7 +342,7 @@ def update_group_chat(
 
 
 def delete_group_chat_image(db: Session, user: User, chat_id: int) -> ChatResponse:
-    db_chat = _get_group_chat_for_admin(db, user, chat_id, "Only group chats have a name and an image.")
+    db_chat = _get_group_chat_for_admin(db, user, chat_id, NAME_AND_IMAGE_MESSAGE)
 
     if db_chat.image_url is not None:
         image_service.discard_image(db, db_chat.image_url)
@@ -352,6 +353,7 @@ def delete_group_chat_image(db: Session, user: User, chat_id: int) -> ChatRespon
 
 
 NOT_GROUP_CHAT_MESSAGE = "Only group chats have members that can be added, removed or made admins, or can be made public."
+NAME_AND_IMAGE_MESSAGE = "Only group chats have a name and an image."
 
 
 def _get_group_chat_for_member(
@@ -363,12 +365,15 @@ def _get_group_chat_for_member(
     """
     db_chat = crud.get_chat_by_id(db, chat_id, for_update=True)
     if not db_chat:
-        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.")
+        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.", ErrorReason.CHAT_NOT_FOUND)
     membership = crud.get_membership(db, chat_id, user.id)
     if not membership:
-        raise PermissionDeniedError("You are not a member of this chat.")
+        raise PermissionDeniedError("You are not a member of this chat.", ErrorReason.NOT_CHAT_MEMBER)
     if not db_chat.group_chat:
-        raise InvalidUserActionError(not_group_message)
+        raise InvalidUserActionError(
+            not_group_message,
+            ErrorReason.ONLY_GROUPS_HAVE_NAME_AND_IMAGE if not_group_message == NAME_AND_IMAGE_MESSAGE else ErrorReason.ONLY_GROUPS_HAVE_MEMBERS,
+        )
     return db_chat, membership
 
 
@@ -378,14 +383,14 @@ def _get_group_chat_for_admin(db: Session, user: User, chat_id: int, not_group_m
     """
     db_chat, membership = _get_group_chat_for_member(db, user, chat_id, not_group_message)
     if not membership.admin:
-        raise PermissionDeniedError("Only admins of the group chat can do that.")
+        raise PermissionDeniedError("Only admins of the group chat can do that.", ErrorReason.GROUP_ADMINS_ONLY)
     return db_chat
 
 
 def add_members(db: Session, user: User, chat_id: int, payload: AddMembersRequest) -> ChatResponse:
     db_chat = _get_group_chat_for_admin(db, user, chat_id)
     if db_chat.public:
-        raise InvalidUserActionError("Members cannot be added to a public group chat, everyone can join it themselves.")
+        raise InvalidUserActionError("Members cannot be added to a public group chat, everyone can join it themselves.", ErrorReason.PUBLIC_GROUP_ADD_MEMBERS)
 
     member_ids = {m.user_id for m in crud.get_memberships_for_chats(db, [chat_id])}
     new_ids = [uid for uid in dict.fromkeys(payload.user_ids) if uid not in member_ids]
@@ -404,12 +409,12 @@ def remove_member(db: Session, user: User, chat_id: int, member_id: int) -> None
     db_chat, membership = _get_group_chat_for_member(db, user, chat_id)
     if member_id != user.id:
         if not membership.admin:
-            raise PermissionDeniedError("Only admins of the group chat can remove members.")
+            raise PermissionDeniedError("Only admins of the group chat can remove members.", ErrorReason.GROUP_ADMINS_ONLY)
         if db_chat.public:
-            raise InvalidUserActionError("Members cannot be removed from a public group chat.")
+            raise InvalidUserActionError("Members cannot be removed from a public group chat.", ErrorReason.PUBLIC_GROUP_REMOVE_MEMBERS)
 
     if not crud.leave_chat(db, chat_id, member_id):
-        raise RelationshipNotFoundError(f"User {member_id} is not a member of this chat.")
+        raise RelationshipNotFoundError(f"User {member_id} is not a member of this chat.", ErrorReason.MEMBER_NOT_FOUND)
 
     _after_member_left(db, chat_id)
     db.flush()
@@ -431,11 +436,11 @@ def update_admin(db: Session, user: User, chat_id: int, member_id: int, payload:
     memberships = crud.get_memberships_for_chats(db, [chat_id])
     target = next((m for m in memberships if m.user_id == member_id), None)
     if target is None:
-        raise RelationshipNotFoundError(f"User {member_id} is not a member of this chat.")
+        raise RelationshipNotFoundError(f"User {member_id} is not a member of this chat.", ErrorReason.MEMBER_NOT_FOUND)
 
     if target.admin != payload.admin:
         if not payload.admin and not any(m.admin for m in memberships if m.user_id != member_id):
-            raise InvalidUserActionError("A group chat needs at least one admin. Make another member admin first.")
+            raise InvalidUserActionError("A group chat needs at least one admin. Make another member admin first.", ErrorReason.GROUP_NEEDS_ADMIN)
         crud.set_admin(db, chat_id, member_id, payload.admin)
         db.flush()
 
@@ -445,12 +450,12 @@ def update_admin(db: Session, user: User, chat_id: int, member_id: int, payload:
 def delete_chat(db: Session, user: User, chat_id: int) -> None:
     db_chat = crud.get_chat_by_id(db, chat_id, for_update=True)
     if not db_chat:
-        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.")
+        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.", ErrorReason.CHAT_NOT_FOUND)
     membership = crud.get_membership(db, chat_id, user.id)
     if not membership:
-        raise PermissionDeniedError("You are not a member of this chat.")
+        raise PermissionDeniedError("You are not a member of this chat.", ErrorReason.NOT_CHAT_MEMBER)
     if db_chat.group_chat and not membership.admin:
-        raise PermissionDeniedError("Only admins of the group chat can delete it.")
+        raise PermissionDeniedError("Only admins of the group chat can delete it.", ErrorReason.GROUP_ADMINS_ONLY)
 
     # The members find out through /chats/delta, whose read states only contain the chats that still exist
     crud.soft_delete_chat(db, chat_id)
@@ -480,7 +485,7 @@ def join_public_chat(db: Session, user: User, chat_id: int) -> tuple[ChatRespons
     db_chat = crud.get_chat_by_id(db, chat_id, for_update=True)
     # Private chats are reported as not found, so their existence is not revealed
     if not db_chat or not db_chat.public or not db_chat.group_chat:
-        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.")
+        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.", ErrorReason.CHAT_NOT_FOUND)
 
     joined = crud.get_membership(db, chat_id, user.id) is None
     if joined:
@@ -497,9 +502,9 @@ def set_muted(db: Session, user: User, chat_id: int, muted: bool) -> None:
     user's own membership changes, the other members don't learn about it.
     """
     if not crud.get_chat_by_id(db, chat_id):
-        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.")
+        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.", ErrorReason.CHAT_NOT_FOUND)
     if not crud.get_membership(db, chat_id, user.id):
-        raise PermissionDeniedError("You are not a member of this chat.")
+        raise PermissionDeniedError("You are not a member of this chat.", ErrorReason.NOT_CHAT_MEMBER)
 
     crud.set_muted(db, chat_id, user.id, muted)
     db.flush()
@@ -511,13 +516,13 @@ def mark_read(db: Session, user: User, chat_id: int, payload: MarkReadRequest) -
     """
     db_chat = crud.get_chat_by_id(db, chat_id)
     if not db_chat:
-        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.")
+        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.", ErrorReason.CHAT_NOT_FOUND)
     if not crud.get_membership(db, chat_id, user.id):
-        raise PermissionDeniedError("You are not a member of this chat.")
+        raise PermissionDeniedError("You are not a member of this chat.", ErrorReason.NOT_CHAT_MEMBER)
 
     db_message = crud.get_message_by_id(db, payload.message_id)
     if not db_message or db_message.chat_id != chat_id:
-        raise MessageNotFoundError(f"Message with ID {payload.message_id} not found in this chat.")
+        raise MessageNotFoundError(f"Message with ID {payload.message_id} not found in this chat.", ErrorReason.MESSAGE_NOT_FOUND)
 
     crud.set_last_read(db, chat_id, user.id, payload.message_id)
     db.flush()
@@ -542,15 +547,15 @@ def send_message(
     if content is not None and not content.strip():
         content = None
     if (latitude is None) != (longitude is None):
-        raise InvalidUserActionError("A location needs both the latitude and the longitude.")
+        raise InvalidUserActionError("A location needs both the latitude and the longitude.", ErrorReason.LOCATION_INCOMPLETE)
     if latitude is not None and longitude is not None:
         if content is not None or image_contents is not None:
-            raise InvalidUserActionError("A location can't be sent with text or a photo.")
+            raise InvalidUserActionError("A location can't be sent with text or a photo.", ErrorReason.LOCATION_WITH_CONTENT)
         content = location_fallback_text(latitude, longitude)
     elif content is None and image_contents is None:
-        raise InvalidUserActionError("A message needs text or a photo.")
+        raise InvalidUserActionError("A message needs text or a photo.", ErrorReason.MESSAGE_EMPTY)
     if content is not None and len(content) > MAX_MESSAGE_LENGTH:
-        raise InvalidUserActionError(f"A message cannot be longer than {MAX_MESSAGE_LENGTH} characters.")
+        raise InvalidUserActionError(f"A message cannot be longer than {MAX_MESSAGE_LENGTH} characters.", ErrorReason.MESSAGE_TOO_LONG, max=MAX_MESSAGE_LENGTH)
     if content is not None and latitude is None:
         try:
             content_filter.check_message(content)
@@ -566,9 +571,9 @@ def send_message(
     # serialized and the latest message fields always belong to the message with the highest ID
     db_chat = crud.get_chat_by_id(db, chat_id, for_update=True)
     if not db_chat:
-        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.")
+        raise ChatNotFoundError(f"Chat with ID {chat_id} not found.", ErrorReason.CHAT_NOT_FOUND)
     if not crud.get_membership(db, chat_id, user.id):
-        raise PermissionDeniedError("You are not a member of this chat.")
+        raise PermissionDeniedError("You are not a member of this chat.", ErrorReason.NOT_CHAT_MEMBER)
 
     # Checked after locking the chat, so that a concurrent retry of the same request finds the created message
     if client_uuid is not None:
@@ -610,16 +615,16 @@ def delete_message(db: Session, user: User, message_id: int) -> None:
     """
     db_message = crud.get_message_by_id(db, message_id)
     if not db_message:
-        raise MessageNotFoundError(f"Message with ID {message_id} not found.")
+        raise MessageNotFoundError(f"Message with ID {message_id} not found.", ErrorReason.MESSAGE_NOT_FOUND)
 
     # Locked like for sending, so that a message sent at the same time can't be replaced by an older latest message
     db_chat = crud.get_chat_by_id(db, db_message.chat_id, for_update=True)
     if not db_chat:
-        raise MessageNotFoundError(f"Message with ID {message_id} not found.")
+        raise MessageNotFoundError(f"Message with ID {message_id} not found.", ErrorReason.MESSAGE_NOT_FOUND)
     if db_message.sender_id != user.id:
         membership = crud.get_membership(db, db_chat.id, user.id)
         if not (db_chat.group_chat and membership and membership.admin):
-            raise PermissionDeniedError("You can only delete your own messages, or those of others in groups you're an admin of.")
+            raise PermissionDeniedError("You can only delete your own messages, or those of others in groups you're an admin of.", ErrorReason.DELETE_MESSAGE_NOT_ALLOWED)
 
     image_service.discard_image(db, db_message.image_url)
     crud.soft_delete_message(db, message_id)

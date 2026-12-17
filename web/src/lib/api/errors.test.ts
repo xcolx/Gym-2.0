@@ -38,6 +38,23 @@ describe("error bodies", () => {
     expect(parseErrorBody("<html>")).toEqual({ message: null, code: null });
   });
 
+  it("shows the reason in the language of the app instead of the detail", () => {
+    expect(parseErrorBody({ error: "PermissionDeniedError", detail: "Wrong.", reason: "incorrect_password" })).toEqual({
+      message: "Incorrect password.",
+      code: "PermissionDeniedError",
+    });
+    expect(parseErrorBody({ detail: "Long.", reason: "group_name_too_long", params: { max: 25 } }).message).toBe(
+      "The group name can have at most 25 characters.",
+    );
+    expect(parseErrorBody({ error: "Rate limit exceeded: 5 per 1 minute", reason: "too_many_requests" })).toEqual({
+      message: "Too many requests. Please wait a moment and try again.",
+      code: null,
+    });
+    // A reason of a newer backend, or one without its params, shows the detail
+    expect(parseErrorBody({ detail: "Something new.", reason: "something_new" }).message).toBe("Something new.");
+    expect(parseErrorBody({ detail: "Long.", reason: "group_name_too_long" }).message).toBe("Long.");
+  });
+
   it("treats 4xx except timeouts and rate limits as rejections", () => {
     expect(isRejection(new ApiError("server", { status: 400 }))).toBe(true);
     expect(isRejection(new ApiError("server", { status: 404 }))).toBe(true);

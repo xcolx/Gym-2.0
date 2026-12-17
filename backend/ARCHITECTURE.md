@@ -37,7 +37,7 @@ backend/
     db/session.py       get_db: one session per request, committed before the response, rolled back on any error
     schemas/            Pydantic request and response models, the value limits (e.g. MAX_EXERCISES)
     i18n/               the texts sent to users in their language (push notifications, dates of emails)
-    core/               config, errors (AppException subclasses → JSON {error, detail}), deps (DbSession,
+    core/               config, errors (AppException subclasses → JSON {error, detail, reason, params}), deps (DbSession,
                         get_current_user), cookies, security, rate_limit, request_stats, content and nudity filters
     admin/              the sqladmin interface (dashboard, traffic, image moderation)
     jobs/prune.py       nightly cleanup (python -m app.jobs.prune)
@@ -247,6 +247,15 @@ the exercise catalog the server delivers, so a user can use the apps in German a
   aliases, so the search still finds the English names. `GET /exercises` and the deltas state the
   `language`; a client whose language changed since its last sync loads everything again, the deltas only contain the
   exercises that changed. Users' own exercises stay as they wrote them.
+- Errors: the "detail" of an error response stays English. Next to it is the `reason` (`ErrorReason` in
+  `app/core/errors.py`, e.g. `incorrect_password`) and, for a message with values, its `params` (e.g. `{"max": 25}`),
+  which the apps show in their language (`APIErrorReason.swift`, `error-reasons.ts`), and "detail" for a reason they
+  don't know. Every raised `AppException` takes one (`raise PermissionDeniedError("Incorrect password.",
+  ErrorReason.INCORRECT_PASSWORD)`, `tests/test_errors.py` checks it), the session errors (401), the rate limit (429)
+  and the retired versions (410) too. A 422 gets the reason of its first error: a validator raises
+  `PydanticCustomError(ErrorReason.X, "message")`, the common errors of texts get `text_too_long` etc.
+  (`main.validation_reason`), the others `invalid_request`. A reason is part of the API: reword "detail" freely, but
+  never rename a reason, add a new one with its texts in both apps (their tests fail for a reason without one).
 
 ## Terms of use and privacy policy
 

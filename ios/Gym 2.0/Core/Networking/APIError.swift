@@ -47,17 +47,51 @@ enum APIError: LocalizedError {
 }
 
 /// The error bodies the backend sends:
-/// - app errors: {"error": "EmailVerificationError", "detail": "..."}
-/// - HTTPException: {"detail": "..."}
-/// - validation errors (422): {"detail": [{"msg": "...", ...}]}
-/// - rate limits (429): {"error": "Rate limit exceeded: 5 per 1 minute"}
-/// - rate limits per user (429): {"error": "AIRateLimitError", "detail": "...", "retry_after": 30}
-/// - retired API versions (410): {"error": "ApiVersionRetiredError", "detail": "..."}
+/// - app errors: {"error": "EmailVerificationError", "detail": "...", "reason": "...", "params": {"max": 25}}
+/// - HTTPException: {"detail": "..."}, the session errors (401) with a "reason"
+/// - validation errors (422): {"error": "RequestValidationError", "detail": [{"msg": "...", ...}], "reason": "..."}
+/// - rate limits (429): {"error": "Rate limit exceeded: 5 per 1 minute", "reason": "too_many_requests"}
+/// - rate limits per user (429): {"error": "AIRateLimitError", "detail": "...", "reason": "...", "retry_after": 30}
+/// - retired API versions (410): {"error": "ApiVersionRetiredError", "detail": "...", "reason": "..."}
+/// The "reason" (and its "params") is shown in the language of the app (APIErrorReason), the English "detail" for a
+/// reason this version doesn't know.
 struct APIErrorBody: Decodable {
     let error: String?
     let detail: Detail?
+    /// Why the request failed, e.g. "incorrect_password" (ErrorReason in backend/app/core/errors.py)
+    let reason: String?
+    /// The values of the text of the reason, e.g. ["max": 25]
+    let params: [String: Param]?
     /// Seconds until a request over a limit per user can be sent again
     let retryAfter: Int?
+
+    enum Param: Decodable, Equatable {
+        case int(Int)
+        case double(Double)
+        case bool(Bool)
+        case text(String)
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let value = try? container.decode(Int.self) {
+                self = .int(value)
+            } else if let value = try? container.decode(Double.self) {
+                self = .double(value)
+            } else if let value = try? container.decode(Bool.self) {
+                self = .bool(value)
+            } else {
+                self = .text(try container.decode(String.self))
+            }
+        }
+
+        var int: Int? {
+            if case .int(let value) = self { value } else { nil }
+        }
+
+        var text: String? {
+            if case .text(let value) = self { value } else { nil }
+        }
+    }
 
     enum Detail: Decodable {
         case message(String)
@@ -78,6 +112,9 @@ struct APIErrorBody: Decodable {
     }
 
     var message: String? {
+        if let reason, let message = APIErrorReason.message(for: reason, params: params ?? [:]) {
+            return message
+        }
         switch detail {
         case .message(let message):
             return message

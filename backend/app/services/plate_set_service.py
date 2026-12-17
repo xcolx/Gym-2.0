@@ -2,7 +2,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import app.db.queries.plate_sets as crud
-from app.core.errors import InvalidUserActionError, PlateSetNotFoundError
+from app.core.errors import ErrorReason, InvalidUserActionError, PlateSetNotFoundError
 from app.db.models import PlateSet
 from app.db.queries.workouts import lock_user
 from app.schemas import (
@@ -60,7 +60,7 @@ def get_usable_plate_set(db: Session, user_id: int, plate_set_id: int) -> PlateS
     """
     plate_set = crud.get_plate_set_by_id(db, plate_set_id)
     if not plate_set or not (plate_set.public or plate_set.user_id == user_id):
-        raise PlateSetNotFoundError(f"Plate set with ID {plate_set_id} not found.")
+        raise PlateSetNotFoundError(f"Plate set with ID {plate_set_id} not found.", ErrorReason.PLATE_SET_NOT_FOUND)
     return plate_set
 
 
@@ -68,7 +68,7 @@ def _get_owned_plate_set(db: Session, user_id: int, plate_set_id: int) -> PlateS
     """Public sets can't be changed: like the sets of other users, they're not found for changes."""
     plate_set = crud.get_plate_set_by_id(db, plate_set_id, for_update=True)
     if not plate_set or plate_set.public or plate_set.user_id != user_id:
-        raise PlateSetNotFoundError(f"Plate set with ID {plate_set_id} not found.")
+        raise PlateSetNotFoundError(f"Plate set with ID {plate_set_id} not found.", ErrorReason.PLATE_SET_NOT_FOUND)
     return plate_set
 
 
@@ -89,7 +89,7 @@ def create_plate_set(db: Session, user_id: int, payload: CreatePlateSetRequest) 
             return _map_plate_set(existing)
 
     if crud.count_plate_sets_of_user(db, user_id) >= MAX_PLATE_SETS:
-        raise InvalidUserActionError(f"You can have at most {MAX_PLATE_SETS} plate sets. Delete one to add another.")
+        raise InvalidUserActionError(f"You can have at most {MAX_PLATE_SETS} plate sets. Delete one to add another.", ErrorReason.TOO_MANY_PLATE_SETS, max=MAX_PLATE_SETS)
 
     plate_set = crud.create_plate_set(
         db,
