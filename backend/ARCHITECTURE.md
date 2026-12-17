@@ -232,6 +232,14 @@ differs, so the last app used decides. The apps show their own texts; the messag
   `app/i18n/__init__.py` and `emails/index.js`. `tests/test_i18n.py` and `emails.test.js` check that every language has
   every text with the same placeholders.
 - Plurals are a key per CLDR category (`<key>.one`, `<key>.other`), picked by `translate_plural`.
+- Exercise catalog: the names of the equipment, muscle groups and muscles and the names, descriptions and aliases of the
+  verified exercises have a table each (`*_translations`, the English row is the source, a missing translation shows
+  the English text) for the languages of `TRANSLATED_LANGUAGES` (every language of `LANGUAGES` but English). The admins
+  translate them on the edit pages of the English rows, on the Translations page (a table per kind with the missing
+  and outdated ones, and a CSV file of the missing ones with the English texts in place to replace and upload) or in
+  the tables of the Translations menu; the dashboard counts the missing ones per language (`app/admin/translations.py`).
+  An exercise translation is outdated when the exercise changed after it; saving it updates the exercise, like its
+  muscles. The API doesn't send them yet.
 
 ## Terms of use and privacy policy
 

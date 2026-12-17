@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy import (
@@ -168,16 +168,22 @@ class Equipment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
 
+    translations: Mapped[list["EquipmentTranslation"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+
 class MuscleGroup(Base):
     __tablename__ = "musclegroup"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+
+    translations: Mapped[list["MuscleGroupTranslation"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
 
 class Muscle(Base):
     __tablename__ = "muscle"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(25), unique=True, nullable=False)
     image_url: Mapped[str] = mapped_column(String(64), nullable=False)
+
+    translations: Mapped[list["MuscleTranslation"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
 
 class Exercise(Base):
     __tablename__ = "exercise"
@@ -204,6 +210,50 @@ class Exercise(Base):
         "ExerciseMuscle",
         back_populates="exercise"
     )
+    translations: Mapped[list["ExerciseTranslation"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+
+# The names of the reference data and the verified exercises in other languages than English, whose rows stay the
+# English source: a missing translation shows the English text (V17__add_reference_data_translations.sql)
+
+class _Translation:
+    if TYPE_CHECKING:
+        # Mapped by the subclasses, not by this mixin
+        language: str
+        name: str
+
+    def __str__(self) -> str:
+        # Shown by the admin on the details page of the English row
+        return f"{self.language}: {self.name}"
+
+class EquipmentTranslation(_Translation, Base):
+    __tablename__ = "equipment_translations"
+    equipment_id: Mapped[int] = mapped_column(ForeignKey("equipment.id", ondelete="CASCADE"), primary_key=True)
+    # ISO 639-1, never "en"
+    language: Mapped[str] = mapped_column(String(2), primary_key=True)
+    name: Mapped[str] = mapped_column(String(20), nullable=False)
+
+class MuscleGroupTranslation(_Translation, Base):
+    __tablename__ = "muscle_group_translations"
+    muscle_group_id: Mapped[int] = mapped_column(ForeignKey("musclegroup.id", ondelete="CASCADE"), primary_key=True)
+    language: Mapped[str] = mapped_column(String(2), primary_key=True)
+    name: Mapped[str] = mapped_column(String(20), nullable=False)
+
+class MuscleTranslation(_Translation, Base):
+    __tablename__ = "muscle_translations"
+    muscle_id: Mapped[int] = mapped_column(ForeignKey("muscle.id", ondelete="CASCADE"), primary_key=True)
+    language: Mapped[str] = mapped_column(String(2), primary_key=True)
+    name: Mapped[str] = mapped_column(String(25), nullable=False)
+
+class ExerciseTranslation(_Translation, Base):
+    """Without a description the English one is shown, the English aliases are searched too."""
+    __tablename__ = "exercise_translations"
+    exercise_id: Mapped[int] = mapped_column(ForeignKey("exercise.id", ondelete="CASCADE"), primary_key=True)
+    language: Mapped[str] = mapped_column(String(2), primary_key=True)
+    name: Mapped[str] = mapped_column(String(50), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    aliases: Mapped[list[str]] = mapped_column(ARRAY(String(50)), nullable=False, server_default="{}")
+    # Earlier than exercise.updated_at: the exercise changed after it was translated
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 class Workout(Base):
     __tablename__ = "workout"

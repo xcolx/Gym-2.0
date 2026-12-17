@@ -3,7 +3,7 @@ The texts the server sends to users in their language (user.language): the push 
 dates of the emails, whose texts are in the mailserver (infra/mailserver/emails). The messages of the API responses
 stay English, the apps show their own texts.
 
-Every language is a module with the same TEXTS keys as en.py and the names of the months. A key missing in a language
+Every language is a module with its NAME, the same TEXTS keys as en.py and the names of the months. A key missing in a language
 and a language without a module fall back to English (DEFAULT_LANGUAGE), so the apps can send any language. To add a
 language, copy en.py, translate it and add it to LANGUAGES; tests/test_i18n.py checks that every language has every key
 with the same placeholders.
@@ -21,6 +21,14 @@ from app.i18n import de, en
 DEFAULT_LANGUAGE = "en"
 
 LANGUAGES: dict[str, ModuleType] = {"en": en, "de": de}
+
+# The languages the exercise catalog is translated into in the admin (app/admin/translations.py), English is the source
+TRANSLATED_LANGUAGES = [language for language in LANGUAGES if language != DEFAULT_LANGUAGE]
+
+
+def language_name(language: str) -> str:
+    """The name of the language in English, e.g. "German"."""
+    return str(LANGUAGES[language].NAME)
 
 
 def resolve_language(language: str | None) -> str:

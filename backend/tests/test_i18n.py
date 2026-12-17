@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from conftest import make_friends, run_sql
+from sqlalchemy.exc import IntegrityError
 from test_push_notifications import clear_queue, create_direct, create_group, queued, register_iphone, send
 
 from app.core.config import settings
@@ -134,3 +135,20 @@ def test_the_signup_sets_the_language_of_the_account_and_its_verification_email(
     assert outbox.last("verification", "anna@example.com").language == "de"
     assert outbox.last("verification", "ben@example.com").language == "en"
     assert run_sql('SELECT user_name, language FROM "user" ORDER BY user_name') == [("anna", "de"), ("ben", "en")]
+
+
+def test_translations_of_the_reference_data_are_other_languages_than_english_and_go_with_their_row():
+    [(equipment_id,)] = run_sql("INSERT INTO equipment (name) VALUES ('Barbell') RETURNING id")
+    run_sql("INSERT INTO equipment_translations VALUES (:id, 'de', 'Langhantel')", id=equipment_id)
+
+    # English is the row itself, and a name is unique per language like the English one
+    for language, name in (("en", "Barbell 2"), ("DE", "Hantel"), ("fr", " ")):
+        with pytest.raises(IntegrityError):
+            run_sql("INSERT INTO equipment_translations VALUES (:id, :language, :name)", id=equipment_id,
+                    language=language, name=name)
+    [(other_id,)] = run_sql("INSERT INTO equipment (name) VALUES ('Dumbbell') RETURNING id")
+    with pytest.raises(IntegrityError):
+        run_sql("INSERT INTO equipment_translations VALUES (:id, 'de', 'Langhantel')", id=other_id)
+
+    run_sql("DELETE FROM equipment WHERE id = :id", id=equipment_id)
+    assert run_sql("SELECT count(*) FROM equipment_translations") == [(0,)]

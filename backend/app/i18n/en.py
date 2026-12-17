@@ -1,5 +1,8 @@
 """The English texts, the default and the template of every other language (see app.i18n)."""
 
+# The name of the language in English, shown by the admin
+NAME = "English"
+
 MONTHS = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",

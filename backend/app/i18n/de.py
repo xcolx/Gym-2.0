@@ -1,5 +1,7 @@
 """The German texts, with the keys of en.py (see app.i18n)."""
 
+NAME = "German"
+
 MONTHS = [
     "Januar", "Februar", "März", "April", "Mai", "Juni",
     "Juli", "August", "September", "Oktober", "November", "Dezember",
