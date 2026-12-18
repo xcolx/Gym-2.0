@@ -22,17 +22,17 @@ enum LocationProblem: Error, Equatable {
 
     var title: String {
         switch self {
-        case .noAccess: "No access to your location"
-        case .restricted: "Location unavailable"
-        case .unavailable: "Location unavailable"
+        case .noAccess: String(localized: "No access to your location")
+        case .restricted: String(localized: "Location unavailable")
+        case .unavailable: String(localized: "Location unavailable")
         }
     }
 
     var message: String {
         switch self {
-        case .noAccess: "Gym 2.0 needs access to your precise location to send it. You can allow it in the Settings app."
-        case .restricted: "Access to the location is restricted on this device."
-        case .unavailable: "Your position could not be determined. Try again in a moment."
+        case .noAccess: String(localized: "Gym 2.0 needs access to your precise location to send it. You can allow it in the Settings app.")
+        case .restricted: String(localized: "Access to the location is restricted on this device.")
+        case .unavailable: String(localized: "Your position could not be determined. Try again in a moment.")
         }
     }
 }

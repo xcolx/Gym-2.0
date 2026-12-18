@@ -3,15 +3,18 @@
 import {
   ArrowUpRight,
   Bell,
+  BookA,
   CalendarSync,
-  CircleDot,
   ChevronRight,
+  ChevronsUpDown,
+  CircleDot,
   Code,
   Contrast,
   Download,
   Dumbbell,
   FileText,
   Hand,
+  Languages,
   Mail,
   MessageCircle,
   Palette,
@@ -32,6 +35,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Alert, MessageAlert } from "@/components/ui/Alert";
 import { AppColorSegmentedPicker } from "@/components/ui/AppColorSegmentedPicker";
 import { FormRow, FormSection, LinkRow, PressableRow, SettingsLabel } from "@/components/ui/Form";
+import { Menu } from "@/components/ui/Menu";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import { Spinner, Stepper, Switch } from "@/components/ui/controls";
 import { errorMessage } from "@/lib/api";
@@ -44,6 +48,7 @@ import { promptInstall, useInstallPrompt } from "@/lib/pwa/install-prompt";
 import { disablePush, enablePush, loadPushState, usePushState, type PushState } from "@/lib/pwa/push";
 import {
   setBodyweight,
+  setDataLanguage,
   setDistanceUnit,
   setNotifyFriendRequests,
   setNotifyFriendWorkouts,
@@ -57,10 +62,11 @@ import {
 import { useCurrentPlateSet, useUnpushedChangeCount, type UserSettingsValues } from "@/lib/repo/hooks";
 import { DEFAULT_PLATE_SET_NAME } from "@/lib/domain/plate-calculator";
 import { APP_THEMES } from "@/lib/theme";
-import { useSyncProblems, useSyncState } from "@/lib/sync";
+import { sync, useSyncProblems, useSyncState } from "@/lib/sync";
 import { useAppTheme } from "@/lib/use-app-theme";
 import { useOnline } from "@/lib/use-online";
 import { UnitSystem, type User } from "@/types/models";
+import { LANGUAGE_NAMES, LANGUAGES, setLanguage, storedLanguage, t, type Language } from "@/lib/i18n";
 
 export const ACCOUNT_ROUTE = "/settings/account";
 export const SYNC_ROUTE = "/settings/sync";
@@ -80,7 +86,7 @@ export function AccountCard({ user }: { user: User }) {
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-title3 font-semibold">{user.username}</span>
-          <span className="text-subheadline text-secondary-label">Account, password and data</span>
+          <span className="text-subheadline text-secondary-label">{t`Account, password and data`}</span>
         </span>
         <ChevronRight size={18} strokeWidth={2.5} className="-mr-1 shrink-0 text-tab-inactive/70" aria-hidden />
       </Link>
@@ -94,12 +100,12 @@ export function AccountCard({ user }: { user: User }) {
 export function TrainingSection({ settings }: { settings: UserSettingsValues }) {
   return (
     <FormSection
-      header="Training"
-      footer="Your bodyweight is used as the weight of bodyweight exercises. The barbell is the bar and the plates the plate calculator loads."
+      header={t`Training`}
+      footer={t`Your bodyweight is used as the weight of bodyweight exercises. The barbell is the bar and the plates the plate calculator loads.`}
     >
       <BodyweightRow settings={settings} />
       <UnitRow
-        title="Weight"
+        title={t`Weight`}
         icon={Weight}
         metric="kg"
         imperial="lbs"
@@ -108,7 +114,7 @@ export function TrainingSection({ settings }: { settings: UserSettingsValues }) 
       />
       <PlateSetRow />
       <UnitRow
-        title="Distance"
+        title={t`Distance`}
         icon={Ruler}
         metric="m"
         imperial="ft"
@@ -125,7 +131,7 @@ function PlateSetRow() {
   return (
     <LinkRow
       href={PLATE_SETS_ROUTE}
-      label={<SettingsLabel icon={CircleDot} title="Barbell" />}
+      label={<SettingsLabel icon={CircleDot} title={t`Barbell`} />}
       value={plateSet === undefined ? "" : (plateSet?.name ?? DEFAULT_PLATE_SET_NAME)}
     />
   );
@@ -141,13 +147,13 @@ export function TrainingCycleSection({ settings }: { settings: UserSettingsValue
     <FormSection footer={TRAINING_CYCLE_FOOTER}>
       <FormRow className="py-1.5">
         <span className="flex-1">
-          <SettingsLabel icon={CalendarSync} title="Training cycle" />
+          <SettingsLabel icon={CalendarSync} title={t`Training cycle`} />
         </span>
         <span className="text-secondary-label tabular-nums" aria-live="polite">
-          {days === 1 ? "1 day" : `${days} days`}
+          {t`${days} days`}
         </span>
         <Stepper
-          label="Training cycle"
+          label={t`Training cycle`}
           value={days}
           min={MIN_TRAINING_CYCLE_DAYS}
           max={MAX_TRAINING_CYCLE_DAYS}
@@ -159,8 +165,7 @@ export function TrainingCycleSection({ settings }: { settings: UserSettingsValue
 }
 
 const TRAINING_CYCLE_FOOTER =
-  "The days in which you train all your muscles once. Home shows the muscles you trained in this time, so the body " +
-  `fills up again with every workout of your cycle. The default is ${DEFAULT_TRAINING_CYCLE_DAYS} days.`;
+  t`The days in which you train all your muscles once. Home shows the muscles you trained in this time, so the body fills up again with every workout of your cycle. The default is ${DEFAULT_TRAINING_CYCLE_DAYS} days.`;
 
 /** BodyweightRow of SettingsView.swift: in the unit of the user, saved while typing if valid */
 function BodyweightRow({ settings }: { settings: UserSettingsValues }) {
@@ -187,11 +192,11 @@ function BodyweightRow({ settings }: { settings: UserSettingsValues }) {
     <FormRow className="flex-col items-stretch gap-1" rowClassName="focus-ring-within rounded-[20px]">
       <span className="flex items-center gap-3">
         <label htmlFor="bodyweight" className="flex-1">
-          <SettingsLabel icon={PersonStanding} title="Bodyweight" />
+          <SettingsLabel icon={PersonStanding} title={t`Bodyweight`} />
         </label>
         <input
           id="bodyweight"
-          aria-label={`Bodyweight in ${weightSymbol(unit)}`}
+          aria-label={t`Bodyweight in ${weightSymbol(unit)}`}
           value={text}
           placeholder="–"
           onChange={(event) => change(event.target.value)}
@@ -203,7 +208,7 @@ function BodyweightRow({ settings }: { settings: UserSettingsValues }) {
       </span>
       {!isValid && (
         <span className="text-footnote text-[#ff3b30]">
-          Enter a weight between 0 and {formatNumber(weightFromKilograms(1000, unit), 0)} {weightSymbol(unit)}.
+          {t`Enter a weight between 0 and ${formatNumber(weightFromKilograms(1000, unit), 0)} ${weightSymbol(unit)}.`}
         </span>
       )}
     </FormRow>
@@ -254,19 +259,19 @@ const APP_COLOR_PRESETS = ["#FF0000", "#FF9500", "#FFCC00", "#34C759", "#00C7BE"
 export function AppearanceSection({ settings }: { settings: UserSettingsValues }) {
   const [theme, setTheme] = useAppTheme();
   return (
-    <FormSection header="Appearance">
+    <FormSection header={t`Appearance`}>
       <fieldset disabled={!settings.isAvailable} className={`min-w-0 ${settings.isAvailable ? "" : "opacity-40"}`}>
         <FormRow className="flex-col items-stretch gap-3 py-3.5">
-          <SettingsLabel icon={Palette} title="App color" />
+          <SettingsLabel icon={Palette} title={t`App color`} />
           <AppColorSwatches color={settings.schemeColor} />
         </FormRow>
       </fieldset>
       <FormRow className="py-1.5">
         <span className="flex-1">
-          <SettingsLabel icon={Contrast} title="Theme" />
+          <SettingsLabel icon={Contrast} title={t`Theme`} />
         </span>
         <AppColorSegmentedPicker
-          label="Theme"
+          label={t`Theme`}
           options={APP_THEMES.map((option) => option.value)}
           selection={theme}
           title={(value) => APP_THEMES.find((option) => option.value === value)?.title ?? value}
@@ -278,13 +283,95 @@ export function AppearanceSection({ settings }: { settings: UserSettingsValues }
   );
 }
 
+// MARK: - Language
+
+/**
+ * The language section of SettingsView.swift: the language of the app, stored on this device, and the language of the
+ * exercise catalog, stored on the server like the other settings
+ */
+export function LanguageSection({ settings }: { settings: UserSettingsValues }) {
+  return (
+    <FormSection
+      header={t`Language`}
+      footer={t`The app language is the language of the app, its notifications and emails. The exercise language is the language of the names and descriptions of the exercises, muscles and equipment, e.g. English if you know them from the gym in English.`}
+    >
+      <AppLanguageRow />
+      <fieldset disabled={!settings.isAvailable} className={`min-w-0 ${settings.isAvailable ? "" : "opacity-40"}`}>
+        <DataLanguageRow language={settings.dataLanguage} />
+      </fieldset>
+    </FormSection>
+  );
+}
+
+/** AppLanguagePicker of SettingsView.swift. Stored on this device, picking one reloads the page in it (lib/i18n). */
+function AppLanguageRow() {
+  const stored = storedLanguage();
+  const current = stored ? LANGUAGE_NAMES[stored] : t`System`;
+  const options: { label: string; language: Language | null }[] = [
+    { label: t`System`, language: null },
+    ...LANGUAGES.map((language) => ({ label: LANGUAGE_NAMES[language], language })),
+  ];
+  return (
+    <FormRow className="py-1.5">
+      <span className="flex-1">
+        <SettingsLabel icon={Languages} title={t`App language`} />
+      </span>
+      <Menu
+        label={t`App language, ${current}`}
+        items={options.map(({ label, language }) => ({
+          label,
+          checked: language === stored,
+          onSelect: () => {
+            if (language !== stored) setLanguage(language);
+          },
+        }))}
+      >
+        <span className="flex items-center gap-1 py-1.5 text-secondary-label">
+          {current}
+          <ChevronsUpDown size={14} aria-hidden />
+        </span>
+      </Menu>
+    </FormRow>
+  );
+}
+
+/**
+ * DataLanguagePicker of SettingsView.swift. A change is pushed by the sync, which then loads the exercises, muscles and
+ * equipment again in it: started right away, so they don't stay in the old language until the next pull.
+ */
+function DataLanguageRow({ language }: { language: string }) {
+  const current = LANGUAGE_NAMES[language as Language] ?? language;
+  return (
+    <FormRow className="py-1.5">
+      <span className="flex-1">
+        <SettingsLabel icon={BookA} title={t`Exercise language`} />
+      </span>
+      <Menu
+        label={t`Exercise language, ${current}`}
+        items={LANGUAGES.map((option) => ({
+          label: LANGUAGE_NAMES[option],
+          checked: option === language,
+          onSelect: () => {
+            if (option !== language) void setDataLanguage(option).then(() => sync());
+          },
+        }))}
+      >
+        <span className="flex items-center gap-1 py-1.5 text-secondary-label">
+          {current}
+          <ChevronsUpDown size={14} aria-hidden />
+        </span>
+      </Menu>
+    </FormRow>
+  );
+}
+
 /** The presets and the color picker of the browser for any other color, with a ring around the chosen one */
 function AppColorSwatches({ color }: { color: string }) {
   const selected = color.toUpperCase();
   const isCustom = !APP_COLOR_PRESETS.includes(selected);
   const ring = "ring-2 ring-foreground/80 ring-inset";
   return (
-    <div role="radiogroup" aria-label="App color" className="flex justify-between">
+    <div role="radiogroup" aria-label={t`App color`} className="flex justify-between">
       {APP_COLOR_PRESETS.map((hex) => (
         <button
           key={hex}
@@ -301,7 +388,7 @@ function AppColorSwatches({ color }: { color: string }) {
       {/* Any other color, with a ring like the selected presets while one is chosen */}
       <label
         className={`relative flex size-8 cursor-pointer items-center justify-center rounded-full transition-transform hover:scale-110 ${isCustom ? ring : ""}`}
-        title="Other color"
+        title={t`Other color`}
       >
         <span
           className="size-[26px] rounded-full p-[3px]"
@@ -311,7 +398,7 @@ function AppColorSwatches({ color }: { color: string }) {
         </span>
         <input
           type="color"
-          aria-label="Other color"
+          aria-label={t`Other color`}
           value={color.toLowerCase()}
           onChange={(event) => void setSchemeColor(event.target.value)}
           className="absolute inset-0 cursor-pointer opacity-0"
@@ -337,31 +424,31 @@ export function PrivacySection({
   const disabled = !settings.isAvailable;
   return (
     <FormSection
-      header="Privacy and data"
-      footer="Your friends get a notification once you've been training for 5 minutes, unless they turned it off."
+      header={t`Privacy and data`}
+      footer={t`Your friends get a notification once you've been training for 5 minutes, unless they turned it off.`}
     >
       {disabled ? (
         <FormRow className="opacity-40">
           <span className="flex-1">
-            <SettingsLabel icon={Hand} title="Blocked users" />
+            <SettingsLabel icon={Hand} title={t`Blocked users`} />
           </span>
           <span className="text-secondary-label">{blockedUsersCount}</span>
         </FormRow>
       ) : (
         <LinkRow
           href={BLOCKED_USERS_ROUTE}
-          label={<SettingsLabel icon={Hand} title="Blocked users" />}
+          label={<SettingsLabel icon={Hand} title={t`Blocked users`} />}
           value={String(blockedUsersCount)}
         />
       )}
       <PreferenceRow
         icon={UsersRound}
-        title="Tell friends when I work out"
+        title={t`Tell friends when I work out`}
         checked={settings.shareWorkouts}
         disabled={disabled}
         onChange={setShareWorkouts}
       />
-      <LinkRow href={SYNC_ROUTE} label={<SettingsLabel icon={RefreshCw} title="Sync" />} value={<SyncStatusText withProblems />} />
+      <LinkRow href={SYNC_ROUTE} label={<SettingsLabel icon={RefreshCw} title={t`Sync`} />} value={<SyncStatusText withProblems />} />
     </FormSection>
   );
 }
@@ -378,7 +465,7 @@ export function SyncStatusText({ withProblems = false, countsChanges = true }: {
   const session = useSession();
   const unpushedChanges = useUnpushedChangeCount();
   if (withProblems && problems.length > 0) {
-    return <span className="text-[#ff3b30]">{problems.length === 1 ? "1 problem" : `${problems.length} problems`}</span>;
+    return <span className="text-[#ff3b30]">{t`${problems.length} problems`}</span>;
   }
   const label = syncStatusLabel({
     state,
@@ -392,14 +479,14 @@ export function SyncStatusText({ withProblems = false, countsChanges = true }: {
 // MARK: - Notifications
 
 const NOTIFICATIONS_FOOTER =
-  "Friend requests include accepted ones, chat messages the groups you're added to. You can also mute a single chat in its info. Friends working out: when a friend has been training for 5 minutes and you haven't started a workout that day, at most 3 a day. Workout reminders: when your workout hasn't changed for 20 minutes, in case you forgot to end it.";
+  t`Friend requests include accepted ones, chat messages the groups you're added to. You can also mute a single chat in its info. Friends working out: when a friend has been training for 5 minutes and you haven't started a workout that day, at most 3 a day. Workout reminders: when your workout hasn't changed for 20 minutes, in case you forgot to end it.`;
 
 function notificationsFooter(state: PushState): string {
   switch (state) {
     case "unsupported":
-      return "This browser can't show notifications. On an iPhone, add Gym 2.0 to your home screen and open it from there.";
+      return t`This browser can't show notifications. On an iPhone, add Gym 2.0 to your home screen and open it from there.`;
     case "denied":
-      return "Notifications are blocked for this site. Allow them in the settings of your browser.";
+      return t`Notifications are blocked for this site. Allow them in the settings of your browser.`;
     default:
       return NOTIFICATIONS_FOOTER;
   }
@@ -459,11 +546,11 @@ export function NotificationsSection({ settings }: { settings: UserSettingsValue
     <FormSection footer={notificationsFooter(state)}>
       <FormRow>
         <span className="flex-1">
-          <SettingsLabel icon={Bell} title="Notifications" />
+          <SettingsLabel icon={Bell} title={t`Notifications`} />
         </span>
         {isChanging && <Spinner />}
         <Switch
-          label="Notifications"
+          label={t`Notifications`}
           checked={state === "on"}
           disabled={isChanging || (state !== "on" && state !== "off")}
           onChange={(on) => void change(on)}
@@ -471,33 +558,33 @@ export function NotificationsSection({ settings }: { settings: UserSettingsValue
       </FormRow>
       <PreferenceRow
         icon={UserPlus}
-        title="Friend requests"
+        title={t`Friend requests`}
         checked={settings.notifyFriendRequests}
         disabled={!settings.isAvailable}
         onChange={setNotifyFriendRequests}
       />
       <PreferenceRow
         icon={MessageCircle}
-        title="Chat messages"
+        title={t`Chat messages`}
         checked={settings.notifyMessages}
         disabled={!settings.isAvailable}
         onChange={setNotifyMessages}
       />
       <PreferenceRow
         icon={Dumbbell}
-        title="Friends working out"
+        title={t`Friends working out`}
         checked={settings.notifyFriendWorkouts}
         disabled={!settings.isAvailable}
         onChange={setNotifyFriendWorkouts}
       />
       <PreferenceRow
         icon={Timer}
-        title="Workout reminders"
+        title={t`Workout reminders`}
         checked={settings.notifyWorkoutReminders}
         disabled={!settings.isAvailable}
         onChange={setNotifyWorkoutReminders}
       />
-      <MessageAlert title="Something went wrong" message={error} onClose={() => setError(null)} />
+      <MessageAlert title={t`Something went wrong`} message={error} onClose={() => setError(null)} />
     </FormSection>
   );
 }
@@ -509,9 +596,9 @@ export function InstallSection() {
   const { canInstall } = useInstallPrompt();
   if (!canInstall) return null;
   return (
-    <FormSection footer="Adds Gym 2.0 to your home screen. It opens like an app and works offline.">
+    <FormSection footer={t`Adds Gym 2.0 to your home screen. It opens like an app and works offline.`}>
       <PressableRow onClick={() => void promptInstall()}>
-        <SettingsLabel icon={Download} title="Install app" />
+        <SettingsLabel icon={Download} title={t`Install app`} />
       </PressableRow>
     </FormSection>
   );
@@ -531,26 +618,26 @@ export function AboutSection() {
   const openInTab = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
   return (
     <>
-      <FormSection header="About">
-        <ExternalRow icon={Mail} title="Contact and feedback" onClick={() => setPendingUrl(`mailto:${DEVELOPER_EMAIL}`)} />
-        <ExternalRow icon={Code} title="Source code" onClick={() => setPendingUrl(SOURCE_CODE_URL)} />
-        <ExternalRow icon={FileText} title="Terms of use" onClick={() => openInTab(TERMS_ROUTE)} />
-        <ExternalRow icon={ShieldCheck} title="Privacy policy" onClick={() => openInTab(PRIVACY_ROUTE)} />
+      <FormSection header={t`About`}>
+        <ExternalRow icon={Mail} title={t`Contact and feedback`} onClick={() => setPendingUrl(`mailto:${DEVELOPER_EMAIL}`)} />
+        <ExternalRow icon={Code} title={t`Source code`} onClick={() => setPendingUrl(SOURCE_CODE_URL)} />
+        <ExternalRow icon={FileText} title={t`Terms of use`} onClick={() => openInTab(TERMS_ROUTE)} />
+        <ExternalRow icon={ShieldCheck} title={t`Privacy policy`} onClick={() => openInTab(PRIVACY_ROUTE)} />
         {/* Web only: the iOS app contains no third-party packages */}
-        <ExternalRow icon={ScrollText} title="Third-party licenses" onClick={() => openInTab(LICENSES_ROUTE)} />
+        <ExternalRow icon={ScrollText} title={t`Third-party licenses`} onClick={() => openInTab(LICENSES_ROUTE)} />
       </FormSection>
       <Alert
         open={pendingUrl !== null}
-        title="Leave Gym 2.0?"
+        title={t`Leave Gym 2.0?`}
         message={
           pendingUrl?.startsWith("mailto:")
-            ? `This opens your mail app to write an email to ${DEVELOPER_EMAIL}.`
-            : "This opens the page in a new tab."
+            ? t`This opens your mail app to write an email to ${DEVELOPER_EMAIL}.`
+            : t`This opens the page in a new tab.`
         }
         onClose={() => setPendingUrl(null)}
         buttons={[
           {
-            label: "Open",
+            label: t`Open`,
             isDefault: true,
             onSelect: () => {
               if (!pendingUrl) return;
@@ -558,7 +645,7 @@ export function AboutSection() {
               else openInTab(pendingUrl);
             },
           },
-          { label: "Cancel", role: "cancel" },
+          { label: t`Cancel`, role: "cancel" },
         ]}
       />
     </>

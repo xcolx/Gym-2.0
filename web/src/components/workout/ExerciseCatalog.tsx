@@ -14,7 +14,7 @@ import { Menu } from "@/components/ui/Menu";
 import { SearchField } from "@/components/ui/SearchField";
 import { exerciseSearchNames } from "@/lib/domain/exercise";
 import {
-  EXERCISE_SORT_LABELS,
+  exerciseSortLabels,
   EXERCISE_SORTS,
   exerciseSections,
   isExerciseSort,
@@ -26,6 +26,7 @@ import { fuzzyFilter } from "@/lib/domain/fuzzy-search";
 import { exerciseCountText, exerciseDetailsText, musclesWorked } from "@/lib/domain/workout-setup";
 import { useLocalStorage } from "@/lib/use-local-storage";
 import type { Equipment, Exercise, Muscle, MuscleGroup, ReferenceData } from "@/types/models";
+import { useT } from "@/lib/i18n/page-language";
 
 /** The fields of an exercise that the list shows, filters and searches */
 export type CatalogExercise = Pick<
@@ -70,6 +71,7 @@ export function ExerciseCatalog<E extends CatalogExercise>({
   emptyAction?: ReactNode;
   personal?: PersonalExerciseData<E>;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [muscleGroup, setMuscleGroup] = useState<number | null>(null);
   const [primaryMuscle, setPrimaryMuscle] = useState<number | null>(null);
@@ -97,8 +99,9 @@ export function ExerciseCatalog<E extends CatalogExercise>({
         equipmentName: (id) => reference?.equipment.get(id)?.name,
         performedCount: (exercise) => personal?.performedCount(exercise) ?? 0,
         like: (exercise) => personal?.like(exercise),
+        t,
       }),
-    [filtered, sort, query, reference, personal],
+    [filtered, sort, query, reference, personal, t],
   );
 
   const rows = (list: E[]) => (
@@ -122,7 +125,7 @@ export function ExerciseCatalog<E extends CatalogExercise>({
     <>
       {header}
 
-      <SearchField value={query} onChange={setQuery} label="Search exercises" className="mx-4 mt-1" />
+      <SearchField value={query} onChange={setQuery} label={t`Search exercises`} className="mx-4 mt-1" />
 
       {/* the filters as chips with a menu of their options, filled in the app color while one is set */}
       <div className="flex shrink-0 gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none]">
@@ -136,23 +139,23 @@ export function ExerciseCatalog<E extends CatalogExercise>({
               setEquipmentId(null);
             }}
           >
-            Clear
+            {t`Clear`}
             <X size={13} strokeWidth={3} aria-hidden />
           </button>
         )}
         <SortChip value={sort} options={sorts} onChange={setSort} />
-        <FilterChip title="Muscle group" value={muscleGroup} options={muscleGroups} onChange={setMuscleGroup} />
-        <FilterChip title="Muscle" value={primaryMuscle} options={muscles} onChange={setPrimaryMuscle} />
-        <FilterChip title="Equipment" value={equipmentId} options={equipment} onChange={setEquipmentId} />
+        <FilterChip title={t`Muscle group`} value={muscleGroup} options={muscleGroups} onChange={setMuscleGroup} />
+        <FilterChip title={t`Muscle`} value={primaryMuscle} options={muscles} onChange={setPrimaryMuscle} />
+        <FilterChip title={t`Equipment`} value={equipmentId} options={equipment} onChange={setEquipmentId} />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
         {exercises && filtered.length === 0 ? (
           <ContentUnavailable
             icon={Search}
-            title="No exercises found"
+            title={t`No exercises found`}
             description={
-              hasFilter ? "Try other filters or another search." : emptyAction ? "Try another search, or create the exercise." : "Try another search."
+              hasFilter ? t`Try other filters or another search.` : emptyAction ? t`Try another search, or create the exercise.` : t`Try another search.`
             }
           >
             {emptyAction}
@@ -164,7 +167,7 @@ export function ExerciseCatalog<E extends CatalogExercise>({
               <section key={section.title}>
                 {sectionHeader(
                   index === 0
-                    ? [exerciseCountText(filtered.length), section.title].filter(Boolean).join(" · ")
+                    ? [exerciseCountText(filtered.length, t), section.title].filter(Boolean).join(" · ")
                     : section.title,
                 )}
                 {rows(section.exercises)}
@@ -228,14 +231,16 @@ function SortChip({
   options: readonly ExerciseSort[];
   onChange: (value: ExerciseSort) => void;
 }) {
+  const t = useT();
+  const labels = exerciseSortLabels(t);
   return (
     <Menu
-      label={`Sort by, ${EXERCISE_SORT_LABELS[value]}`}
-      items={options.map((option) => ({ label: EXERCISE_SORT_LABELS[option], checked: option === value, onSelect: () => onChange(option) }))}
+      label={t`Sort by, ${labels[value]}`}
+      items={options.map((option) => ({ label: labels[option], checked: option === value, onSelect: () => onChange(option) }))}
     >
       <span className={chipClass(value !== "name")}>
         <ArrowUpDown size={13} strokeWidth={3} aria-hidden />
-        {EXERCISE_SORT_LABELS[value]}
+        {labels[value]}
       </span>
     </Menu>
   );
@@ -253,12 +258,13 @@ function FilterChip({
   options: readonly { serverId: number; name: string }[];
   onChange: (value: number | null) => void;
 }) {
+  const t = useT();
   const selected = options.find((option) => option.serverId === value);
   return (
     <Menu
       label={title}
       items={[
-        { label: "All", checked: value === null, onSelect: () => onChange(null) },
+        { label: t`All`, checked: value === null, onSelect: () => onChange(null) },
         ...options.map((option) => ({ label: option.name, checked: option.serverId === value, onSelect: () => onChange(option.serverId) })),
       ]}
     >

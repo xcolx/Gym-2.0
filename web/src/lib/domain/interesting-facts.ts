@@ -1,6 +1,7 @@
 // Port of ios/Gym 2.0/Core/Domain/InterestingFacts.swift
 
 import type { Equipment, MuscleGroup, UnitSystem, WorkoutWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { BODYWEIGHT_EQUIPMENT_NAMES } from "./exercise";
 import { appLocale, firstWeekday } from "./format";
 import { formatDuration, summaryOfWorkouts } from "./stats";
@@ -66,30 +67,30 @@ export function interestingFacts(input: InterestingFactsInput): InterestingFact[
   // Let's watch Tik Tok
   const tikToks = (summary.duration * 60) / TIKTOK_SECONDS;
   facts.push({
-    title: "Let's watch Tik Tok",
-    text: `You have worked out a total time of ${formatDuration(summary.duration)}. The average TikTok video is 42.7 seconds long. That means if you had decided not to work out every single time, you could have watched about ${count(tikToks)} TikTok videos. But would these videos have made you stronger?`,
+    title: t`Let's watch Tik Tok`,
+    text: t`You have worked out a total time of ${formatDuration(summary.duration)}. The average TikTok video is 42.7 seconds long. That means if you had decided not to work out every single time, you could have watched about ${count(tikToks)} TikTok videos. But would these videos have made you stronger?`,
   });
 
   // Stay in Bed
   facts.push({
-    title: "Stay in Bed",
-    text: `Every day you can decide to get up and do something productive like a workout or just stay in bed. Till now you have decided a total of ${workouts.length} ${workouts.length === 1 ? "time" : "times"} that you want to do a workout. Keep up the good work!`,
+    title: t`Stay in Bed`,
+    text: t`Every day you can decide to get up and do something productive like a workout or just stay in bed. Till now you have decided a total of ${workouts.length} times that you want to do a workout. Keep up the good work!`,
   });
 
   // Move your body
   const bodyReps = bodyExercises.reduce((sum, we) => sum + totalReps(we), 0);
   const bodyVolume = bodyExercises.reduce((sum, we) => sum + volume(we), 0);
   if (bodyReps > 0) {
-    let text = `No machine, no barbell, just you: with bodyweight exercises you have moved your own body ${countOf(bodyReps, "time", "times")}.`;
+    let text = t`No machine, no barbell, just you: with bodyweight exercises you have moved your own body ${countOf(bodyReps, t`time`, t`times`)}.`;
     if (bodyVolume > 0) {
-      text += ` That adds up to ${formatVolume(bodyVolume, weightUnit)} of you.`;
+      text += ` ${t`That adds up to ${formatVolume(bodyVolume, weightUnit)} of you.`}`;
     }
-    text += " Your body is the only equipment you always have with you!";
-    facts.push({ title: "Move your body", text });
+    text += ` ${t`Your body is the only equipment you always have with you!`}`;
+    facts.push({ title: t`Move your body`, text });
   } else {
     facts.push({
-      title: "Move your body",
-      text: "You haven't moved your own bodyweight yet. Push ups, squats or pull ups need little to no equipment, so you can do them almost everywhere. Give them a try!",
+      title: t`Move your body`,
+      text: t`You haven't moved your own bodyweight yet. Push ups, squats or pull ups need little to no equipment, so you can do them almost everywhere. Give them a try!`,
     });
   }
 
@@ -98,13 +99,13 @@ export function interestingFacts(input: InterestingFactsInput): InterestingFact[
   if (legVolume > 0) {
     const elephants = legVolume / ELEPHANT_KILOGRAMS;
     facts.push({
-      title: "Strong Legs",
-      text: `With your legs you have pressed a total of ${formatVolume(legVolume, weightUnit)}. An elephant weighs about 6 tons on average, so you have pressed about ${countOf(elephants, "elephant", "elephants")}. Never skip leg day!`,
+      title: t`Strong Legs`,
+      text: t`With your legs you have pressed a total of ${formatVolume(legVolume, weightUnit)}. An elephant weighs about 6 tons on average, so you have pressed about ${countOf(elephants, t`elephant`, t`elephants`)}. Never skip leg day!`,
     });
   } else {
     facts.push({
-      title: "Strong Legs",
-      text: "An elephant weighs about 6 tons. You haven't pressed a single one with your legs yet, because there is no weighted leg exercise in your workouts. Time for leg day!",
+      title: t`Strong Legs`,
+      text: t`An elephant weighs about 6 tons. You haven't pressed a single one with your legs yet, because there is no weighted leg exercise in your workouts. Time for leg day!`,
     });
   }
 
@@ -113,11 +114,11 @@ export function interestingFacts(input: InterestingFactsInput): InterestingFact[
     const share = summary.volume / BLUE_WHALE_KILOGRAMS;
     const comparison =
       share < 1
-        ? `That is ${count(share * 100)}% of a blue whale, the heaviest animal on earth, which weighs up to 150 tons.`
-        : `A blue whale, the heaviest animal on earth, weighs up to 150 tons. You have lifted about ${count(share)} of them!`;
+        ? t`That is ${count(share * 100)}% of a blue whale, the heaviest animal on earth, which weighs up to 150 tons.`
+        : t`A blue whale, the heaviest animal on earth, weighs up to 150 tons. You have lifted about ${count(share)} of them!`;
     facts.push({
-      title: "Heavy Lifter",
-      text: `In all your workouts together you have lifted ${formatVolume(summary.volume, weightUnit)}. ` + comparison,
+      title: t`Heavy Lifter`,
+      text: `${t`In all your workouts together you have lifted ${formatVolume(summary.volume, weightUnit)}.`} ${comparison}`,
     });
   }
 
@@ -126,11 +127,11 @@ export function interestingFacts(input: InterestingFactsInput): InterestingFact[
     const marathons = summary.distance.total / MARATHON_METERS;
     const comparison =
       marathons < 1
-        ? `That is ${count(marathons * 100)}% of a marathon (42.195 km).`
-        : `That is about ${countOf(marathons, "marathon", "marathons")} (42.195 km each).`;
+        ? t`That is ${count(marathons * 100)}% of a marathon (42.195 km).`
+        : t`That is about ${countOf(marathons, t`marathon`, t`marathons`)} (42.195 km each).`;
     facts.push({
-      title: "Marathon",
-      text: `You have covered a distance of ${formatDistance(summary.distance.total, distanceUnit)} in your workouts. ` + comparison,
+      title: t`Marathon`,
+      text: `${t`You have covered a distance of ${formatDistance(summary.distance.total, distanceUnit)} in your workouts.`} ${comparison}`,
     });
   }
 
@@ -140,11 +141,11 @@ export function interestingFacts(input: InterestingFactsInput): InterestingFact[
     const titanics = longest / TITANIC_MINUTES;
     const comparison =
       longest <= TITANIC_MINUTES
-        ? `In that time you could have watched ${count(titanics * 100)}% of Titanic (3 h 14 min), one of the longest blockbusters.`
-        : "That is even longer than Titanic (3 h 14 min), one of the longest blockbusters. Now that's dedication!";
+        ? t`In that time you could have watched ${count(titanics * 100)}% of Titanic (3 h 14 min), one of the longest blockbusters.`
+        : t`That is even longer than Titanic (3 h 14 min), one of the longest blockbusters. Now that's dedication!`;
     facts.push({
-      title: "Movie Night",
-      text: `Your longest workout lasted ${formatDuration(longest)}. ` + comparison,
+      title: t`Movie Night`,
+      text: `${t`Your longest workout lasted ${formatDuration(longest)}.`} ${comparison}`,
     });
   }
 
@@ -161,8 +162,8 @@ export function interestingFacts(input: InterestingFactsInput): InterestingFact[
     const percent = (most / workouts.length) * 100;
     const dayName = weekdayName(favorite, locale);
     facts.push({
-      title: "Favorite Day",
-      text: `${dayName} seems to be your favorite day to work out: ${most} of your ${workouts.length} ${workouts.length === 1 ? "workout" : "workouts"} (${count(percent)}%) took place on a ${dayName}.`,
+      title: t`Favorite Day`,
+      text: t`${dayName} seems to be your favorite day to work out: ${most} of your ${workouts.length} workouts (${count(percent)}%) took place on a ${dayName}.`,
     });
   }
 
@@ -171,13 +172,13 @@ export function interestingFacts(input: InterestingFactsInput): InterestingFact[
   const lateWorkouts = workouts.filter((workout) => workout.date.getHours() >= 21).length;
   if (earlyWorkouts > 0 && earlyWorkouts >= lateWorkouts) {
     facts.push({
-      title: "Early Bird",
-      text: `${earlyWorkouts} of your workouts started before 8 am, while most people were still asleep. The early bird catches the gains!`,
+      title: t`Early Bird`,
+      text: t`${earlyWorkouts} of your workouts started before 8 am, while most people were still asleep. The early bird catches the gains!`,
     });
   } else if (lateWorkouts > 0) {
     facts.push({
-      title: "Night Owl",
-      text: `${lateWorkouts} of your workouts started at 9 pm or later, when others were already on the couch. Who needs sleep anyway?`,
+      title: t`Night Owl`,
+      text: t`${lateWorkouts} of your workouts started at 9 pm or later, when others were already on the couch. Who needs sleep anyway?`,
     });
   }
 
@@ -188,16 +189,16 @@ export function interestingFacts(input: InterestingFactsInput): InterestingFact[
     const days = Math.floor((now.getTime() - firstDate.getTime()) / DAY_MS);
     if (days >= 7) {
       const minutesPerWeek = summary.duration / (days / 7);
-      const average = `Since you started tracking with Gym 2.0 you have trained ${formatDuration(Math.round(minutesPerWeek))} per week on average. The WHO recommends at least 150 minutes of physical activity per week.`;
+      const average = t`Since you started tracking with Gym 2.0 you have trained ${formatDuration(Math.round(minutesPerWeek))} per week on average. The WHO recommends at least 150 minutes of physical activity per week.`;
       if (minutesPerWeek >= RECOMMENDED_MINUTES_PER_WEEK) {
         facts.push({
-          title: "Above the Recommendation",
-          text: average + " You beat that with your workouts alone. Keep up the good work!",
+          title: t`Above the Recommendation`,
+          text: `${average} ${t`You beat that with your workouts alone. Keep up the good work!`}`,
         });
       } else {
         facts.push({
-          title: "Room to Grow",
-          text: average + " Every walk or bike ride counts too, so keep moving and stand out from the crowd!",
+          title: t`Room to Grow`,
+          text: `${average} ${t`Every walk or bike ride counts too, so keep moving and stand out from the crowd!`}`,
         });
       }
     }

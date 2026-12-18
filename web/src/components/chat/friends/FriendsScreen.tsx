@@ -7,6 +7,7 @@ import { ActionSheet } from "@/components/ui/ActionSheet";
 import { FormPage } from "@/components/ui/Form";
 import { MessageAlert } from "@/components/ui/Alert";
 import { ReportDialog } from "@/components/chat/ReportDialog";
+import { t } from "@/lib/i18n";
 
 import { AddFriendSection } from "./AddFriendSection";
 import { FriendRequestsSection, SentRequestsSection } from "./FriendRequestsSection";
@@ -30,14 +31,14 @@ export function FriendsScreen() {
 
   return (
     <FormPage
-      title="Friends"
-      back={{ href: "/chat", label: "Chats" }}
+      title={t`Friends`}
+      back={{ href: "/chat", label: t`Chats` }}
       trailing={
         <>
-          <button type="button" aria-label="My QR code" className="active:opacity-50" onClick={() => setShowsMyQrCode(true)}>
+          <button type="button" aria-label={t`My QR code`} className="active:opacity-50" onClick={() => setShowsMyQrCode(true)}>
             <QrCode size={23} aria-hidden />
           </button>
-          <button type="button" aria-label="Scan QR code" className="active:opacity-50" onClick={() => setShowsScanner(true)}>
+          <button type="button" aria-label={t`Scan QR code`} className="active:opacity-50" onClick={() => setShowsScanner(true)}>
             <Camera size={24} aria-hidden />
           </button>
         </>
@@ -102,7 +103,7 @@ export function FriendsScreen() {
         onClose={screen.closeConfirmation}
       />
       <ReportDialog target={screen.reportTarget} onClose={screen.closeReport} block={screen.blockAndRemoveRequest} />
-      <MessageAlert title="Something went wrong" message={screen.error} onClose={screen.clearError} />
+      <MessageAlert title={t`Something went wrong`} message={screen.error} onClose={screen.clearError} />
     </FormPage>
   );
 }

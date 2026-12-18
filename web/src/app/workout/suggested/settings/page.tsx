@@ -10,6 +10,7 @@ import { suggestionRoute, useSuggestWorkout } from "@/components/workout/suggest
 import { suggestedExerciseCount } from "@/lib/domain/suggest";
 import { formatWorkoutMinutes, isAlwaysAvailable } from "@/lib/domain/workout-setup";
 import { useEquipment } from "@/lib/repo/hooks";
+import { t } from "@/lib/i18n";
 
 const MIN = 15;
 const MAX = 180;
@@ -43,16 +44,16 @@ export default function SuggestedWorkoutSettingsPage() {
 
   return (
     <Page className="bg-grouped">
-      <PageHeader inline title="Suggested workout" back={{ href: "/workout", label: "Workout" }} />
+      <PageHeader inline title={t`Suggested workout`} back={{ href: "/workout", label: t`Workout` }} />
 
       <div className="flex flex-col gap-4 px-4 pb-6 pt-2">
         <section className="card flex flex-col gap-3 p-4">
-          <h2 className="text-headline font-semibold">How long?</h2>
+          <h2 className="text-headline font-semibold">{t`How long?`}</h2>
           <p className="text-center font-rounded text-large-title font-bold tabular-nums" aria-live="polite">
             {formatWorkoutMinutes(minutes)}
           </p>
           <div className="flex items-center gap-2 text-caption1 text-secondary-label">
-            <span>15 min</span>
+            <span>{t`15 min`}</span>
             <input
               type="range"
               min={MIN}
@@ -60,7 +61,7 @@ export default function SuggestedWorkoutSettingsPage() {
               step={15}
               value={minutes}
               onChange={(event) => setMinutes(Number(event.target.value))}
-              aria-label="Time"
+              aria-label={t`Time`}
               aria-valuetext={formatWorkoutMinutes(minutes)}
               className="ios-slider flex-1"
               style={{ "--fill": `${((minutes - MIN) / (MAX - MIN)) * 100}%` } as React.CSSProperties}
@@ -68,12 +69,12 @@ export default function SuggestedWorkoutSettingsPage() {
             <span>3 h</span>
           </div>
           <p className="text-center text-footnote text-secondary-label">
-            {count === 1 ? "About 1 exercise" : `About ${count} exercises`}
+            {t`About ${count} exercises`}
           </p>
         </section>
 
         <section className="card flex flex-col gap-3 p-4">
-          <h2 className="text-headline font-semibold">Which equipment do you have?</h2>
+          <h2 className="text-headline font-semibold">{t`Which equipment do you have?`}</h2>
           <div className="flex flex-wrap gap-2">
             {(equipment ?? []).map((item) => {
               const always = isAlwaysAvailable(item);
@@ -96,14 +97,14 @@ export default function SuggestedWorkoutSettingsPage() {
               );
             })}
           </div>
-          <p className="text-footnote text-secondary-label">Bodyweight exercises are always included.</p>
+          <p className="text-footnote text-secondary-label">{t`Bodyweight exercises are always included.`}</p>
         </section>
       </div>
 
       <BottomActionBar>
         <PrimaryButton onClick={create} disabled={!suggest}>
           <Sparkles size={18} className="mr-2" aria-hidden />
-          Create workout
+          {t`Create workout`}
         </PrimaryButton>
       </BottomActionBar>
     </Page>

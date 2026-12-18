@@ -118,9 +118,9 @@ final class SignUpViewModel {
     // Same rules as the backend (backend/app/schemas/fields.py and auth.py)
     var usernameProblem: String? {
         if username.isEmpty { return nil }
-        if !(3...20).contains(username.count) { return "Between 3 and 20 characters." }
+        if !(3...20).contains(username.count) { return String(localized: "Between 3 and 20 characters.") }
         if username.contains(where: { !($0.isASCII && ($0.isLetter || $0.isNumber || "_.-".contains($0))) }) {
-            return "Username may only contain letters, numbers, \"_\", \".\" and \"-\"."
+            return String(localized: "Username may only contain letters, numbers, \"_\", \".\" and \"-\".")
         }
         return nil
     }
@@ -140,7 +140,7 @@ final class SignUpViewModel {
     var passwordProblem: String? {
         if password.isEmpty { return nil }
         if let problem = PasswordPolicy.problem(with: password) { return problem }
-        if !passwordConfirmation.isEmpty && passwordConfirmation != password { return "The passwords don't match." }
+        if !passwordConfirmation.isEmpty && passwordConfirmation != password { return String(localized: "The passwords don't match.") }
         return nil
     }
 

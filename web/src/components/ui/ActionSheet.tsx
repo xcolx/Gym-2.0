@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { afterOverlayClose, modalRef, Portal, useBackToClose, useEscape } from "./overlay";
 
 export interface ActionSheetButton {
@@ -67,7 +68,7 @@ export function ActionSheet({
           </div>
           <div className={`${group} shrink-0`}>
             <button type="button" className={`${row} border-t-0 font-semibold text-app`} onClick={onClose}>
-              Cancel
+              {t`Cancel`}
             </button>
           </div>
         </div>

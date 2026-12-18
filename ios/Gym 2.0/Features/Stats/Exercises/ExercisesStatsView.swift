@@ -47,7 +47,7 @@ struct ExercisesStatsView: View {
                 NavigationLink(value: StatsRoute.exercise(row.exercise)) {
                     VStack(alignment: .leading, spacing: 2) {
                         ExerciseNameText(name: row.exercise.name, verified: row.exercise.verified)
-                        Text("\(row.workoutCount == 1 ? "1 workout" : "\(row.workoutCount) workouts") · \(row.lastDate.formatted(.dateTime.day().month()))")
+                        Text(String(localized: "\(row.workoutCount) workouts") + " · " + row.lastDate.formatted(.dateTime.day().month()))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

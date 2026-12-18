@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import { createStore, useStore, type Store } from "@/lib/store";
+import { t } from "@/lib/i18n";
 
 /** Something that is out of sync right now (SyncService.Problem) */
 export interface SyncProblem {
@@ -62,8 +63,8 @@ export function syncProblems(status: SyncStatus, now: Date = new Date()): SyncPr
   if (status.state === "failed") {
     problems.unshift({
       id: SYNC_FAILED_PROBLEM_ID,
-      title: "Sync failed",
-      message: `${status.failureMessage ?? "Something went wrong."}\n\nYour changes are kept on this device and uploaded with the next sync.`,
+      title: t`Sync failed`,
+      message: `${status.failureMessage ?? t`Something went wrong.`}\n\n${t`Your changes are kept on this device and uploaded with the next sync.`}`,
       date: status.failureDate ?? now,
     });
   }

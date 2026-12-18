@@ -2,6 +2,7 @@
 
 import { Check, Share } from "lucide-react";
 import { useEffect, useState } from "react";
+import { t } from "@/lib/i18n";
 
 import { shareText } from "./share";
 
@@ -11,7 +12,7 @@ import { shareText } from "./share";
  */
 export function ShareTextButton({
   text,
-  label = "Share",
+  label = t`Share`,
   className = "",
 }: {
   text: () => string;
@@ -29,7 +30,7 @@ export function ShareTextButton({
   return (
     <button
       type="button"
-      aria-label={copied ? "Copied" : label}
+      aria-label={copied ? t`Copied` : label}
       className={`active:opacity-50 ${className}`}
       onClick={async () => {
         if ((await shareText(text())) === "copied") setCopied(true);

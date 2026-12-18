@@ -9,6 +9,7 @@ import { formatAIMessageDate } from "@/lib/domain/chat-feature";
 import { parseInlineMarkdown, type InlineNode } from "@/lib/domain/inline-markdown";
 import { useLocalStorage } from "@/lib/use-local-storage";
 import { useNow } from "@/lib/use-now";
+import { t } from "@/lib/i18n";
 import { DESTRUCTIVE_TEXT } from "./chat-controls";
 
 /** `@AppStorage("acceptedAIWarning")` */
@@ -88,7 +89,7 @@ export function AIMessage({ message, onRetry, onDiscard }: { message: AIChatMess
   );
 }
 
-function UnsentActions({ retryLabel = "Retry", canRetry = true, onRetry, onDiscard }: {
+function UnsentActions({ retryLabel = t`Retry`, canRetry = true, onRetry, onDiscard }: {
   retryLabel?: string;
   canRetry?: boolean;
   onRetry: () => void;
@@ -97,7 +98,7 @@ function UnsentActions({ retryLabel = "Retry", canRetry = true, onRetry, onDisca
   return (
     <div className="flex gap-4">
       <button type="button" className={`${DESTRUCTIVE_TEXT} active:opacity-50`} onClick={onDiscard}>
-        Delete
+        {t`Delete`}
       </button>
       <button
         type="button"
@@ -128,10 +129,10 @@ function RateLimitedFooter({ retryAt, error, onRetry, onDiscard }: {
       <span className="flex items-start gap-1 text-right text-secondary-label">
         <Hourglass size={14} className="mt-px shrink-0" aria-hidden />
         <span>
-          Not sent. {error} {canRetry ? "You can send it now." : <span className="tabular-nums">You can send it again in {wait}.</span>}
+          {t`Not sent. ${error}`} {canRetry ? t`You can send it now.` : <span className="tabular-nums">{t`You can send it again in ${wait}.`}</span>}
         </span>
       </span>
-      <UnsentActions retryLabel={canRetry ? "Retry" : `Retry in ${wait}`} canRetry={canRetry} onRetry={onRetry} onDiscard={onDiscard} />
+      <UnsentActions retryLabel={canRetry ? t`Retry` : t`Retry in ${wait}`} canRetry={canRetry} onRetry={onRetry} onDiscard={onDiscard} />
     </div>
   );
 }
@@ -164,7 +165,7 @@ export function AITypingIndicator() {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <div role="status" aria-label="Gym-AI is thinking" className="flex flex-col items-start gap-1">
+    <div role="status" aria-label={t`Gym-AI is thinking`} className="flex flex-col items-start gap-1">
       <span className="flex gap-[5px] rounded-[18px] bg-cell px-3.5 py-[13px]" aria-hidden>
         {[0, 1, 2].map((index) => (
           <span
@@ -176,7 +177,7 @@ export function AITypingIndicator() {
       </span>
       {showsWaitNote && (
         <span className="animate-[fade-in_0.3s_ease-out_both] px-2 text-[11px] leading-[13px] text-secondary-label" aria-hidden>
-          Thinking… this can take up to two minutes
+          {t`Thinking… this can take up to two minutes`}
         </span>
       )}
     </div>
@@ -186,20 +187,20 @@ export function AITypingIndicator() {
 const WARNINGS: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: TriangleAlert,
-    title: "Wrong information",
-    text: "The answers provided by Gym-AI might be wrong or incomplete and are not medical advice. Please do not rely on the AI for any important decisions and ask a doctor about injuries, pain or health problems.",
+    title: t`Wrong information`,
+    text: t`The answers provided by Gym-AI might be wrong or incomplete and are not medical advice. Please do not rely on the AI for any important decisions and ask a doctor about injuries, pain or health problems.`,
   },
   {
     icon: HardDrive,
-    title: "Data storage",
-    text: "Your conversations are processed and stored on the Gym 2.0 server together with your account, so you can continue them later. Please don't include any personal data such as your name in your questions.",
+    title: t`Data storage`,
+    text: t`Your conversations are processed and stored on the Gym 2.0 server together with your account, so you can continue them later. Please don't include any personal data such as your name in your questions.`,
   },
   {
     icon: Hourglass,
-    title: "Waiting time",
-    text: "Since this AI runs on a rather slow server, it can take up to two minutes before the answer is displayed. Depending on the current load of the server, this may vary.",
+    title: t`Waiting time`,
+    text: t`Since this AI runs on a rather slow server, it can take up to two minutes before the answer is displayed. Depending on the current load of the server, this may vary.`,
   },
-  { icon: Cpu, title: "Qwen", text: "The AI is based on the Qwen 3.5 model developed by Alibaba." },
+  { icon: Cpu, title: "Qwen", text: t`The AI is based on the Qwen 3.5 model developed by Alibaba.` },
 ];
 
 /** Port of AIWarningView.swift: what to know about the Gym-AI before the first conversation, shown until it's accepted */
@@ -211,8 +212,8 @@ export function AIWarning({ onAccept }: { onAccept: () => void }) {
           <span className="rounded-full shadow-[0_5px_10px_rgba(0,0,0,0.15)]">
             <GymAIImage size={80} />
           </span>
-          <h2 className="text-title2 font-bold">Before you start</h2>
-          <p className="text-subheadline text-secondary-label">A few things to know about Gym-AI.</p>
+          <h2 className="text-title2 font-bold">{t`Before you start`}</h2>
+          <p className="text-subheadline text-secondary-label">{t`A few things to know about Gym-AI.`}</p>
         </div>
         <ul className="card flex flex-col gap-5 p-5">
           {WARNINGS.map(({ icon: Icon, title, text }) => (
@@ -228,7 +229,7 @@ export function AIWarning({ onAccept }: { onAccept: () => void }) {
       </div>
       <BottomActionBar>
         <PrimaryButton className="rounded-full" onClick={onAccept}>
-          Accept and continue
+          {t`Accept and continue`}
         </PrimaryButton>
       </BottomActionBar>
     </>

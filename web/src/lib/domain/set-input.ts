@@ -1,6 +1,7 @@
 // Port of the text handling of ios/Gym 2.0/Features/Workout/Sets/NumberInsertView.swift
 
 import type { SetMetric, UnitSystem } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { SET_METRIC_RANGES, isInRange } from "./set-metric";
 import { formatSetTime } from "./stats";
 import { distanceFromMeters, distanceSymbol, formatNumber, kilogramsFromEnteredWeight, metersFromDistance, weightFromKilograms, weightSymbol } from "./units";
@@ -14,13 +15,13 @@ export interface SetInputUnits {
 export function setInputHeader(metric: SetMetric, units: SetInputUnits): string {
   switch (metric) {
     case "reps":
-      return "Reps";
+      return t`Reps`;
     case "weights":
       return weightSymbol(units.weightUnit);
     case "time":
-      return "Time";
+      return t`Time`;
     case "intensity":
-      return "Level";
+      return t`Level`;
     case "distance":
       return distanceSymbol(units.distanceUnit);
   }

@@ -9,6 +9,7 @@ import { MessageAlert } from "@/components/ui/Alert";
 import { Spinner } from "@/components/ui/controls";
 import { Sheet, SheetButton } from "@/components/ui/overlay";
 import type { ChatWithMembers } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 import { useAddMembers } from "./use-chat-info";
 
@@ -20,21 +21,21 @@ export function AddMembersSheet({ chat, onClose }: { chat: ChatWithMembers; onCl
     <Sheet
       open
       onClose={onClose}
-      title="Add members"
+      title={t`Add members`}
       grouped
-      leading={<SheetButton onClick={onClose}>Cancel</SheetButton>}
+      leading={<SheetButton onClick={onClose}>{t`Cancel`}</SheetButton>}
       trailing={
         isAdding ? (
           <Spinner />
         ) : (
           <SheetButton bold disabled={selectedIds.size === 0} onClick={() => void add()}>
-            Add
+            {t`Add`}
           </SheetButton>
         )
       }
     >
       {isLoaded && candidates.length === 0 ? (
-        <ContentUnavailable icon={Users} title="No friends to add" description="All your friends are already in the group." className="h-full" />
+        <ContentUnavailable icon={Users} title={t`No friends to add`} description={t`All your friends are already in the group.`} className="h-full" />
       ) : (
         <FormStack>
           <FormSection>
@@ -49,7 +50,7 @@ export function AddMembersSheet({ chat, onClose }: { chat: ChatWithMembers; onCl
           </FormSection>
         </FormStack>
       )}
-      <MessageAlert title="Could not add the members" message={error} onClose={clearError} />
+      <MessageAlert title={t`Could not add the members`} message={error} onClose={clearError} />
     </Sheet>
   );
 }

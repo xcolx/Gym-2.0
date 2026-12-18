@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site";
+import { t } from "@/lib/i18n";
 
 // The link of a user's QR code (FriendLink.swift): the friends screen with the search for the username, so whoever
 // opens or scans it finds the user ready to add. The iOS app opens it instead of the browser if it is installed
@@ -35,5 +36,5 @@ export function friendSearchOf(params: URLSearchParams): string | null {
 
 /** The text of "Share" and "Copy link" on the screen with the own QR code */
 export function friendInviteText(username: string): string {
-  return `${username} wants to add you as a friend on Gym 2.0. Open this link to find them and send a friend request: ${friendLink(username)}`;
+  return t`${username} wants to add you as a friend on Gym 2.0. Open this link to find them and send a friend request: ${friendLink(username)}`;
 }

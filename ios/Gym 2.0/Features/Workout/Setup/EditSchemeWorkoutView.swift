@@ -23,7 +23,7 @@ struct EditSchemeWorkoutView: View {
     
     var body: some View {
         
-        EditWorkoutView(navStackTitle: "Edit workout", workoutTitle: $localName, exerciseList: $localExercises) {
+        EditWorkoutView(navStackTitle: String(localized: "Edit workout"), workoutTitle: $localName, exerciseList: $localExercises) {
             Button {
                 showDeleteAlert.toggle()
             } label: {

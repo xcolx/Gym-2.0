@@ -1,12 +1,13 @@
 import { Search } from "lucide-react";
 import type { ComponentProps } from "react";
+import { useT } from "@/lib/i18n/page-language";
 
 /** `.searchable`: the rounded search field below the title of a list */
 export function SearchField({
   value,
   onChange,
   label,
-  placeholder = "Search",
+  placeholder,
   className = "",
   ...props
 }: Omit<ComponentProps<"input">, "onChange" | "value"> & {
@@ -15,6 +16,7 @@ export function SearchField({
   /** The accessible name, e.g. "Search exercises" */
   label: string;
 }) {
+  const t = useT();
   return (
     <label className={`focus-ring-within flex items-center gap-1.5 rounded-xl bg-field/40 px-2.5 py-2 ${className}`}>
       <Search size={18} className="shrink-0 text-secondary-label" aria-hidden />
@@ -22,7 +24,7 @@ export function SearchField({
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t`Search`}
         aria-label={label}
         enterKeyHint="search"
         autoCorrect="off"

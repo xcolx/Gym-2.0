@@ -1,3 +1,7 @@
+import { t } from "@/lib/i18n";
+
+import { type ErrorParams, reasonMessage } from "./error-reasons";
+
 // Port of ios/Gym 2.0/Core/Networking/APIError.swift
 
 type ApiErrorKind =
@@ -17,9 +21,9 @@ type ApiErrorKind =
   | "invalidResponse";
 
 const DEFAULT_MESSAGES: Partial<Record<ApiErrorKind, string>> = {
-  transport: "Could not reach the server. Please check your internet connection.",
-  decoding: "Received an unexpected response from the server.",
-  invalidResponse: "Received an unexpected response from the server.",
+  transport: t`Could not reach the server. Please check your internet connection.`,
+  decoding: t`Received an unexpected response from the server.`,
+  invalidResponse: t`Received an unexpected response from the server.`,
 };
 
 export class ApiError extends Error {
@@ -35,7 +39,7 @@ export class ApiError extends Error {
     kind: ApiErrorKind,
     options: { message?: string; status?: number | null; code?: string | null; retryAfter?: number | null; cause?: unknown } = {},
   ) {
-    super(options.message ?? DEFAULT_MESSAGES[kind] ?? "Something went wrong.", { cause: options.cause });
+    super(options.message ?? DEFAULT_MESSAGES[kind] ?? t`Something went wrong.`, { cause: options.cause });
     this.name = "ApiError";
     this.kind = kind;
     this.status = options.status ?? (kind === "unauthorized" ? 401 : kind === "updateRequired" ? 410 : null);
@@ -65,38 +69,47 @@ export function isRejection(error: unknown): boolean {
 /** A message for the user for any error */
 export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
-  return "Something went wrong.";
+  return t`Something went wrong.`;
 }
 
 /**
  * The error bodies the backend sends (APIErrorBody in Swift):
- * - app errors: {"error": "EmailVerificationError", "detail": "..."}
- * - HTTPException: {"detail": "..."}
- * - validation errors (422): {"detail": [{"msg": "...", ...}]}
- * - rate limits (429): {"error": "Rate limit exceeded: 5 per 1 minute"}
- * - AI rate limits (429): {"error": "AIRateLimitError", "detail": "...", "retry_after": 30} and a Retry-After header
- * - retired API versions (410): {"error": "ApiVersionRetiredError", "detail": "..."}
+ * - app errors: {"error": "EmailVerificationError", "detail": "...", "reason": "...", "params": {"max": 25}}
+ * - HTTPException: {"detail": "..."}, the session errors (401) with a "reason"
+ * - validation errors (422): {"error": "RequestValidationError", "detail": [{"msg": "...", ...}], "reason": "..."}
+ * - rate limits (429): {"error": "Rate limit exceeded: 5 per 1 minute", "reason": "too_many_requests"}
+ * - AI rate limits (429): {"error": "AIRateLimitError", "detail": "...", "reason": "...", "retry_after": 30} and a
+ *   Retry-After header
+ * - retired API versions (410): {"error": "ApiVersionRetiredError", "detail": "...", "reason": "..."}
+ * The "reason" (and its "params") is shown in the language of the app (reasonMessage), the English "detail" for a
+ * reason this version doesn't know.
  */
 interface ApiErrorBody {
   error?: string | null;
   detail?: string | { msg: string }[] | null;
+  reason?: string | null;
+  params?: ErrorParams | null;
 }
 
 export function parseErrorBody(body: unknown): { message: string | null; code: string | null } {
   if (!body || typeof body !== "object") return { message: null, code: null };
-  const { error, detail } = body as ApiErrorBody;
+  const { error, detail, reason, params } = body as ApiErrorBody;
   const errorText = typeof error === "string" ? error : null;
-  if (typeof detail === "string") return { message: detail, code: errorText };
-  if (Array.isArray(detail)) {
-    // Pydantic prefixes custom validator messages with "Value error, "
-    const message = detail
-      .map((issue) => (typeof issue?.msg === "string" ? issue.msg.replaceAll("Value error, ", "") : ""))
-      .filter(Boolean)
-      .join("\n");
-    return { message: message || null, code: errorText };
-  }
   // Rate limit responses put their message into `error`, there is no code then
-  return { message: errorText, code: null };
+  const code = typeof detail === "string" || Array.isArray(detail) ? errorText : null;
+  const reasonText = typeof reason === "string" ? reasonMessage(reason, params ?? {}) : null;
+  return { message: reasonText ?? detailMessage(detail) ?? (code === null ? errorText : null), code };
+}
+
+function detailMessage(detail: ApiErrorBody["detail"]): string | null {
+  if (typeof detail === "string") return detail;
+  if (!Array.isArray(detail)) return null;
+  // Pydantic prefixes custom validator messages with "Value error, "
+  const message = detail
+    .map((issue) => (typeof issue?.msg === "string" ? issue.msg.replaceAll("Value error, ", "") : ""))
+    .filter(Boolean)
+    .join("\n");
+  return message || null;
 }
 
 const STATUS_TEXTS: Record<number, string> = {

@@ -52,7 +52,7 @@ final class ExerciseSync {
             } catch {
                 guard error.isRejection else { throw error }
                 guard !exercise.isGone else { continue }
-                rejections.didReject(exercise, kind: "exercise", name: exercise.name, error: error, notFound: "ExerciseNotFoundError", syncTime: .exercises)
+                rejections.didReject(exercise, kind: .exercise, name: exercise.name, error: error, notFound: "ExerciseNotFoundError", syncTime: .exercises)
             }
         }
         try await pushLikes()
@@ -70,7 +70,7 @@ final class ExerciseSync {
             } catch {
                 guard error.isRejection else { throw error }
                 Logger.sync.error("The server rejected the like of the exercise \(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
-                rejections.report("Your like or dislike of the exercise “\(name)” could not be saved: \(error.localizedDescription)")
+                rejections.report(String(localized: "Your like or dislike of the exercise “\(name)” could not be saved: \(error.localizedDescription)"))
                 // The full pull restores the server's like, and removes the exercise if it doesn't exist anymore
                 SyncTime.remove(.exercises)
             }
@@ -92,7 +92,7 @@ final class ExerciseSync {
             } catch {
                 guard error.isRejection else { throw error }
                 Logger.sync.error("The server rejected the note of the exercise \(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
-                rejections.report("Your note on the exercise “\(name)” could not be saved: \(error.localizedDescription)")
+                rejections.report(String(localized: "Your note on the exercise “\(name)” could not be saved: \(error.localizedDescription)"))
                 // The full pull restores the server's note, and removes the exercise if it doesn't exist anymore
                 SyncTime.remove(.exercises)
             }
@@ -144,6 +144,9 @@ final class ExerciseSync {
         if let syncTime = SyncTime.get(.exercises) {
             do {
                 let delta = try await exerciseService.changes(since: syncTime)
+                guard (delta.language ?? ExerciseLanguage.english) == ExerciseLanguage.stored else {
+                    throw DataLanguageChanged()
+                }
                 let local = try context.fetchAll(Exercise.self)
                 for change in delta.updates {
                     let match = local.matching(serverId: change.exercise.id, clientUuid: change.exercise.clientUuid)
@@ -157,6 +160,8 @@ final class ExerciseSync {
                 try applyNotes(delta.notes)
                 SyncTime.set(delta.syncTime, for: .exercises)
                 return
+            } catch is DataLanguageChanged {
+                Logger.sync.info("The data language changed, loading every exercise again")
             } catch {
                 // e.g. a sync time the server doesn't accept anymore, load everything instead
                 guard error.isRejection else { throw error }
@@ -175,7 +180,11 @@ final class ExerciseSync {
         try applyLikes(list.likes)
         try applyNotes(list.notes)
         SyncTime.set(list.syncTime, for: .exercises)
+        ExerciseLanguage.set(list.language)
     }
+
+    /// The delta is in another language than the stored exercises
+    private struct DataLanguageChanged: Error {}
 
     /// `likes` are all of the user, the exercises that aren't listed are neutral. Nil from a server before likes.
     private func applyLikes(_ likes: [ExerciseLikeDTO]?) throws {

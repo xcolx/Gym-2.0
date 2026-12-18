@@ -9,6 +9,7 @@ import app.db.queries.users as user_crud
 from app.core import content_filter
 from app.core.errors import (
     ChatNotFoundError,
+    ErrorReason,
     InvalidUserActionError,
     MessageNotFoundError,
     ObjectionableContentError,
@@ -57,37 +58,40 @@ def create_report(db: Session, user: User, payload: CreateReportRequest) -> Repo
     target: User | Chat | Message
     if payload.reported_user_id is not None:
         if payload.reported_user_id == user.id:
-            raise InvalidUserActionError("You cannot report yourself.")
+            raise InvalidUserActionError("You cannot report yourself.", ErrorReason.REPORT_YOURSELF)
         reported_user = user_crud.get_user_by_id(db, payload.reported_user_id)
         if not reported_user:
-            raise UserNotFoundError("User not found.")
+            raise UserNotFoundError("User not found.", ErrorReason.USER_NOT_FOUND)
         target = reported_user
         already_reported = "You already reported this user."
+        already_reported_reason = ErrorReason.USER_ALREADY_REPORTED
 
     elif payload.reported_chat_id is not None:
         chat = chat_crud.get_chat_by_id(db, payload.reported_chat_id)
         is_member = chat is not None and chat_crud.get_membership(db, chat.id, user.id) is not None
         # Private chats of others are reported as not found, so their existence is not revealed
         if not chat or not (is_member or chat.public):
-            raise ChatNotFoundError(f"Chat with ID {payload.reported_chat_id} not found.")
+            raise ChatNotFoundError(f"Chat with ID {payload.reported_chat_id} not found.", ErrorReason.CHAT_NOT_FOUND)
         if not chat.group_chat:
-            raise InvalidUserActionError("Report the other user instead of the direct chat.")
+            raise InvalidUserActionError("Report the other user instead of the direct chat.", ErrorReason.REPORT_DIRECT_CHAT)
         target = chat
         already_reported = "You already reported this group."
+        already_reported_reason = ErrorReason.GROUP_ALREADY_REPORTED
 
     else:
         assert payload.reported_message_id is not None  # CreateReportRequest requires exactly one target
         message = chat_crud.get_message_by_id(db, payload.reported_message_id)
         if not message or not chat_crud.get_membership(db, message.chat_id, user.id):
-            raise MessageNotFoundError(f"Message with ID {payload.reported_message_id} not found.")
+            raise MessageNotFoundError(f"Message with ID {payload.reported_message_id} not found.", ErrorReason.MESSAGE_NOT_FOUND)
         if message.sender_id == user.id:
-            raise InvalidUserActionError("You cannot report your own message.")
+            raise InvalidUserActionError("You cannot report your own message.", ErrorReason.REPORT_OWN_MESSAGE)
         target = message
         already_reported = "You already reported this message."
+        already_reported_reason = ErrorReason.MESSAGE_ALREADY_REPORTED
 
     targets = (payload.reported_user_id, payload.reported_chat_id, payload.reported_message_id)
     if crud.get_report(db, user.id, *targets):
-        raise InvalidUserActionError(already_reported)
+        raise InvalidUserActionError(already_reported, already_reported_reason)
 
     report = crud.create_report(
         db,
@@ -154,7 +158,7 @@ def report_nudity(
 
     if verdict.blocked:
         db.commit()
-        raise ObjectionableContentError(BLOCKED_MESSAGE)
+        raise ObjectionableContentError(BLOCKED_MESSAGE, ErrorReason.IMAGE_OBJECTIONABLE)
     db.flush()
 
 

@@ -2,15 +2,16 @@
 
 import { Spinner } from "@/components/ui/controls";
 import { FormSection } from "@/components/ui/Form";
+import { t } from "@/lib/i18n";
 
 /** The way back from the account, the sync and the blocked users to the settings */
-export const SETTINGS_BACK = { href: "/settings", label: "Settings" } as const;
+export const SETTINGS_BACK = { href: "/settings", label: t`Settings` } as const;
 
 /** The way back from the username, email and password to the account */
-export const ACCOUNT_BACK = { href: "/settings/account", label: "Account" } as const;
+export const ACCOUNT_BACK = { href: "/settings/account", label: t`Account` } as const;
 
 /** The way back from the sync problems to the sync */
-export const SYNC_BACK = { href: "/settings/sync", label: "Sync" } as const;
+export const SYNC_BACK = { href: "/settings/sync", label: t`Sync` } as const;
 
 /** SaveButton of AccountSettingsView.swift: a section with "Save" and a spinner while saving. Submits its form. */
 export function SaveButton({ isSaving, disabled, onClick }: { isSaving: boolean; disabled: boolean; onClick?: () => void }) {
@@ -23,7 +24,7 @@ export function SaveButton({ isSaving, disabled, onClick }: { isSaving: boolean;
         className="block w-full pl-4 text-left active:bg-field/40 disabled:active:bg-transparent"
       >
         <span className={`flex min-h-11 items-center gap-3 py-2.5 pr-4 text-app ${disabled && !isSaving ? "opacity-40" : ""}`}>
-          <span className="flex-1">Save</span>
+          <span className="flex-1">{t`Save`}</span>
           {isSaving && <Spinner />}
         </span>
       </button>

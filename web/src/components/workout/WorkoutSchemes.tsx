@@ -14,6 +14,7 @@ import { useNow } from "@/lib/use-now";
 import { filterSchemesByName, musclesWorked, SCHEME_SEARCH_THRESHOLD, schemeDetails } from "@/lib/domain/workout-setup";
 import { startWorkoutFromScheme } from "@/lib/repo";
 import type { Muscle, WorkoutSchemeWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 const LONG_PRESS_MS = 500;
 
@@ -39,13 +40,13 @@ export function WorkoutSchemes({ schemes, muscles }: { schemes: WorkoutSchemeWit
   return (
     <section className="flex flex-col gap-2.5">
       <div className="flex items-baseline gap-3 px-1">
-        <h2 className="flex-1 text-title3 font-bold">Your workouts</h2>
+        <h2 className="flex-1 text-title3 font-bold">{t`Your workouts`}</h2>
         {schemes.length > 0 && (
           <button type="button" onClick={() => setShowsEditSheet(true)} className="text-subheadline font-medium text-app active:opacity-50">
-            Edit
+            {t`Edit`}
           </button>
         )}
-        <Link href="/workout/schemes/add" aria-label="New workout" className="self-center text-app active:opacity-50">
+        <Link href="/workout/schemes/add" aria-label={t`New workout`} className="self-center text-app active:opacity-50">
           <span className="flex size-[22px] items-center justify-center rounded-full bg-app text-app-foreground">
             <Plus size={16} strokeWidth={3} aria-hidden />
           </span>
@@ -54,21 +55,21 @@ export function WorkoutSchemes({ schemes, muscles }: { schemes: WorkoutSchemeWit
 
       {showsSearch && (
         <div className="card p-1.5">
-          <SearchField value={searchText} onChange={setSearchText} label="Search workouts" placeholder="Search workouts" />
+          <SearchField value={searchText} onChange={setSearchText} label={t`Search workouts`} placeholder={t`Search workouts`} />
         </div>
       )}
 
       {schemes.length === 0 ? (
         <div className="card flex flex-col items-center gap-2.5 p-6 text-center">
           <ListChecks size={34} className="text-app" aria-hidden />
-          <h3 className="text-headline font-semibold">No saved workouts yet</h3>
-          <p className="text-subheadline text-secondary-label">Save the workouts you do often to start them in one tap.</p>
+          <h3 className="text-headline font-semibold">{t`No saved workouts yet`}</h3>
+          <p className="text-subheadline text-secondary-label">{t`Save the workouts you do often to start them in one tap.`}</p>
           <Link href="/workout/schemes/add" className="pt-1 text-subheadline font-semibold text-app active:opacity-50">
-            Create a workout
+            {t`Create a workout`}
           </Link>
         </div>
       ) : shownSchemes.length === 0 ? (
-        <p className="card p-6 text-center text-subheadline text-secondary-label">No workouts match “{searchText}”</p>
+        <p className="card p-6 text-center text-subheadline text-secondary-label">{t`No workouts match “${searchText}”`}</p>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {shownSchemes.map((scheme) => (
@@ -87,8 +88,8 @@ export function WorkoutSchemes({ schemes, muscles }: { schemes: WorkoutSchemeWit
 
       <ActionSheet
         open={showsEditSheet}
-        title="Edit workout"
-        message="Choose the workout you would like to edit"
+        title={t`Edit workout`}
+        message={t`Choose the workout you would like to edit`}
         buttons={schemes.map((scheme) => ({ label: scheme.name, onSelect: () => router.push(`/workout/schemes/${scheme.id}/edit`) }))}
         onClose={() => setShowsEditSheet(false)}
       />
@@ -98,9 +99,9 @@ export function WorkoutSchemes({ schemes, muscles }: { schemes: WorkoutSchemeWit
         buttons={
           menuScheme
             ? [
-                ...(menuScheme.exercises.length > 0 ? [{ label: "Start", onSelect: () => startScheme(menuScheme) }] : []),
-                { label: "Edit", onSelect: () => router.push(`/workout/schemes/${menuScheme.id}/edit`) },
-                { label: "Duplicate", onSelect: () => router.push(`/workout/schemes/${menuScheme.id}/duplicate`) },
+                ...(menuScheme.exercises.length > 0 ? [{ label: t`Start`, onSelect: () => startScheme(menuScheme) }] : []),
+                { label: t`Edit`, onSelect: () => router.push(`/workout/schemes/${menuScheme.id}/edit`) },
+                { label: t`Duplicate`, onSelect: () => router.push(`/workout/schemes/${menuScheme.id}/duplicate`) },
               ]
             : []
         }
@@ -174,7 +175,7 @@ function SchemeCard({
       </Link>
       <button
         type="button"
-        aria-label={`Start ${scheme.name}`}
+        aria-label={t`Start ${scheme.name}`}
         disabled={count === 0}
         onClick={onStart}
         className="flex size-10 shrink-0 items-center justify-center rounded-full bg-app text-app-foreground transition-[scale,opacity] active:scale-90 disabled:opacity-40"

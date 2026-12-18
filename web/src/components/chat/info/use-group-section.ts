@@ -7,6 +7,7 @@ import { errorMessage, type ImageUpload } from "@/lib/api";
 import { removeGroupChatImage, setGroupPublic, updateGroupChat } from "@/lib/chat/actions";
 import { isValidGroupName } from "@/lib/domain/chat-feature";
 import type { ChatWithMembers } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** The editing of the name, image and public switch of a group (groupSection of ChatInfoView.swift) */
 export function useGroupSection(chat: ChatWithMembers, onError: (message: string) => void) {
@@ -50,7 +51,7 @@ export function useGroupSection(chat: ChatWithMembers, onError: (message: string
   const pick = async (file: File) => {
     const upload = await groupImageUpload(file);
     if (!upload) {
-      onError("The image could not be loaded.");
+      onError(t`The image could not be loaded.`);
       return;
     }
     await update(null, upload);

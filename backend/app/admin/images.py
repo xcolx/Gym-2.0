@@ -13,7 +13,7 @@ from wtforms.validators import InputRequired
 from wtforms.widgets import FileInput
 
 from app.core.config import settings
-from app.core.errors import ImageTooLargeError
+from app.core.errors import ErrorReason, ImageTooLargeError
 from app.services import image_service
 
 
@@ -145,7 +145,7 @@ class ImageUploadMixin(_ModelViewBase):
             return b""
         contents = await upload.read(settings.IMAGE_MAX_UPLOAD_BYTES + 1)
         if len(contents) > settings.IMAGE_MAX_UPLOAD_BYTES:
-            raise ImageTooLargeError(f"Images cannot be larger than {settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+            raise ImageTooLargeError(f"Images cannot be larger than {settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024)} MB.", ErrorReason.IMAGE_TOO_LARGE, max=settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024))
         return contents
 
     async def after_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> Any:

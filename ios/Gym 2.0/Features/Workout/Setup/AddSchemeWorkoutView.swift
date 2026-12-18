@@ -24,7 +24,7 @@ struct AddSchemeWorkoutView: View {
     
     var body: some View {
         
-        EditWorkoutView(navStackTitle: "New workout", workoutTitle: $localName, exerciseList: $localExercises) {
+        EditWorkoutView(navStackTitle: String(localized: "New workout"), workoutTitle: $localName, exerciseList: $localExercises) {
             Button {
                 WorkoutSchemeRepository(context: context).create(workoutScheme, name: localName, exercises: localExercises)
                 dismiss()

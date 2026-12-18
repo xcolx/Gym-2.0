@@ -229,6 +229,21 @@ describe("pushSettings", () => {
     expect("notifyMessages" in sent).toBe(false);
   });
 
+  it("sends the data language once it's known and stores the server's", async () => {
+    // Unknown until the server sent it: not sent, the server keeps its value
+    await db.users.update(USER_ID, { bodyweight: 70, syncState: "updated" });
+    await userSync.pushSettings();
+    expect("dataLanguage" in vi.mocked(server.api.users.updateProfile).mock.calls[0][0]).toBe(false);
+
+    await db.users.update(USER_ID, { dataLanguage: "de", syncState: "updated" });
+    expect(await userSync.pushSettings()).toBeNull();
+    expect(vi.mocked(server.api.users.updateProfile).mock.calls[1][0].dataLanguage).toBe("de");
+
+    // The fake server stores it like the backend, the next pull keeps it
+    await userSync.pull();
+    expect(await db.users.get(USER_ID)).toMatchObject({ dataLanguage: "de", syncState: "synced" });
+  });
+
   it("stays updated if the settings changed again while they were pushed", async () => {
     await db.users.update(USER_ID, { bodyweight: 72, syncState: "updated" });
     const update = vi.mocked(server.api.users.updateProfile);
@@ -253,5 +268,30 @@ describe("pushSettings", () => {
     vi.mocked(server.api.users.updateProfile).mockRejectedValueOnce(rejected(422, "Invalid bodyweight"));
     expect(await userSync.pushSettings()).toBe("Your settings could not be saved: Invalid bodyweight");
     expect((await db.users.get(USER_ID))?.syncState).toBe("synced");
+  });
+});
+
+describe("language", () => {
+  it("tells the server the language of the app when it differs and stores it", async () => {
+    server.me = { ...server.me, language: "de" };
+    await userSync.pull();
+    // The unit tests run in English, like the server
+    expect(server.api.users.updateProfile).toHaveBeenCalledWith({ language: "en" });
+    expect(await db.users.get(USER_ID)).toMatchObject({ language: "en" });
+  });
+
+  it("sends nothing when the server has the language of the app", async () => {
+    await userSync.pull();
+    expect(server.api.users.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("keeps the server's language when the update fails and tries again with the next pull", async () => {
+    server.me = { ...server.me, language: "de" };
+    vi.mocked(server.api.users.updateProfile).mockRejectedValueOnce(offline());
+    await userSync.pull();
+    expect(await db.users.get(USER_ID)).toMatchObject({ language: "de" });
+    await userSync.pull();
+    expect(server.api.users.updateProfile).toHaveBeenCalledTimes(2);
+    expect(await db.users.get(USER_ID)).toMatchObject({ language: "en" });
   });
 });

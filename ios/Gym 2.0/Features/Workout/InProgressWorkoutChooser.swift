@@ -11,7 +11,7 @@ import SwiftData
 extension View {
     /// Lets the user pick one of the workouts in progress, with "Open it" if there is only one.
     /// The others stay in progress, they can be finished or cancelled once they are opened.
-    func inProgressWorkoutChooser(isPresented: Binding<Bool>, title: String, message: String, onOpen: @escaping (Workout) -> Void) -> some View {
+    func inProgressWorkoutChooser(isPresented: Binding<Bool>, title: LocalizedStringKey, message: LocalizedStringKey, onOpen: @escaping (Workout) -> Void) -> some View {
         modifier(InProgressWorkoutChooser(isPresented: isPresented, title: title, message: message, onOpen: onOpen))
     }
 }
@@ -19,8 +19,8 @@ extension View {
 private struct InProgressWorkoutChooser: ViewModifier {
 
     @Binding var isPresented: Bool
-    let title: String
-    let message: String
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
     let onOpen: (Workout) -> Void
 
     @Query(

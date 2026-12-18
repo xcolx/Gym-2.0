@@ -1,5 +1,8 @@
 
 from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic_core import PydanticCustomError
+
+from app.core.errors import ErrorReason
 
 # The clients cut the reason to this length (ReportAlert.maxReasonLength, MAX_REPORT_REASON_LENGTH)
 MAX_REPORT_REASON_LENGTH = 500
@@ -34,14 +37,14 @@ class CreateReportRequest(BaseModel):
     def strip_reason(cls, value: str) -> str:
         value = value.strip()
         if not value:
-            raise ValueError("Provide a reason for the report.")
+            raise PydanticCustomError(ErrorReason.REPORT_REASON_REQUIRED, "Provide a reason for the report.")
         return value
 
     @model_validator(mode="after")
     def check_one_target(self) -> "CreateReportRequest":
         targets = [self.reported_user_id, self.reported_chat_id, self.reported_message_id]
         if sum(target is not None for target in targets) != 1:
-            raise ValueError("Report exactly one user, chat or message.")
+            raise PydanticCustomError(ErrorReason.REPORT_ONE_TARGET, "Report exactly one user, chat or message.")
         return self
 
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { translator } from "@/lib/i18n";
+
 import {
   publicExerciseIdOfSlug,
   publicExerciseMetaDescription,
@@ -87,6 +89,9 @@ describe("publicExerciseMetaDescription", () => {
   it("says what the exercise is without a description", () => {
     expect(publicExerciseMetaDescription({ ...exercise, exerciseDescription: null }, "Chest · Barbell")).toBe(
       "How to do Barbell Bench Press (Chest · Barbell): the muscles it trains and what to track per set, in Gym 2.0.",
+    );
+    expect(publicExerciseMetaDescription({ ...exercise, exerciseDescription: null }, "", translator("de"))).toBe(
+      "So geht Barbell Bench Press: die trainierten Muskeln und was du pro Satz aufzeichnest, in Gym 2.0.",
     );
   });
 });

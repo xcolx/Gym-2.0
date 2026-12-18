@@ -28,6 +28,7 @@ import { FRIENDS_ROUTE, friendSearchOf } from "@/lib/domain/friend-link";
 import { withId } from "@/lib/domain/id-set";
 import { useFriends, useUsersById } from "@/lib/repo";
 import { canPollNow, sync, useSyncState } from "@/lib/sync";
+import { t } from "@/lib/i18n";
 
 /**
  * The state and actions of FriendsView.swift: the friend requests (loaded online), the user search, the friend
@@ -68,7 +69,7 @@ export function useFriendsScreen() {
       // Accepted (or declined) on the other device: the new friend comes with the sync
       if (previous && sentRequestsAnswered(previous, receiverIds)) void sync();
     } catch (caught) {
-      setRequestsError(`Friend requests could not be loaded: ${errorMessage(caught)}`);
+      setRequestsError(t`Friend requests could not be loaded: ${errorMessage(caught)}`);
     }
   }, []);
 

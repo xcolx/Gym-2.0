@@ -4,6 +4,7 @@ import { errorMessage, isRejection, profileUpdate, userFromDTO, type ProfileUpda
 import type { GymDB } from "@/lib/db";
 import { currentUser } from "@/lib/repo/queries";
 import type { LocalId, User } from "@/types/models";
+import { appLanguage, t } from "@/lib/i18n";
 import type { SyncApi } from "./api";
 import { logSync } from "./log";
 
@@ -60,7 +61,7 @@ export class UserSync {
         const current = await this.db.users.get(user.serverId);
         if (current) await this.db.users.put({ ...current, syncState: "synced" });
       });
-      return `Your settings could not be saved: ${errorMessage(error)}`;
+      return t`Your settings could not be saved: ${errorMessage(error)}`;
     }
   }
 
@@ -68,7 +69,7 @@ export class UserSync {
 
   async pull(): Promise<void> {
     this.unavailableMemberIds = new Set();
-    const me = await this.api.users.me();
+    const me = await this.updateLanguage(await this.api.users.me());
     const friends = await this.api.friends.friends();
     const blocked = await this.api.friends.blockedUsers();
 
@@ -116,6 +117,23 @@ export class UserSync {
       // Only what changed, every write re-renders the views that show users
       if (changed.length > 0) await this.db.users.bulkPut(changed);
     });
+  }
+
+  /**
+   * Tells the server the language of the app when it differs from the user's: the server sends the push notifications
+   * and emails in it (UserSync.updateLanguage on iOS). Returns the user with the language the server has now. A
+   * failure is tried again with the next pull.
+   */
+  private async updateLanguage(me: UserDTO): Promise<UserDTO> {
+    const language = appLanguage();
+    if (me.language === language) return me;
+    try {
+      await this.api.users.updateProfile({ language });
+      return { ...me, language };
+    } catch (error) {
+      logSync.error(`Updating the language failed: ${errorMessage(error)}`);
+      return me;
+    }
   }
 
   /**

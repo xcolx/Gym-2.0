@@ -54,7 +54,7 @@ final class PlateSetSync {
             } catch {
                 guard error.isRejection else { throw error }
                 guard !plateSet.isGone else { continue }
-                rejections.didReject(plateSet, kind: "plate set", name: plateSet.name, error: error, notFound: "PlateSetNotFoundError", syncTime: nil)
+                rejections.didReject(plateSet, kind: .plateSet, name: plateSet.name, error: error, notFound: "PlateSetNotFoundError", syncTime: nil)
             }
         }
     }

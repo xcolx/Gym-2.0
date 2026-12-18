@@ -13,6 +13,7 @@ import { PerformingExercise } from "@/components/workout/PerformingExercise";
 import { WorkoutPager, type WorkoutPagerHandle } from "@/components/workout/WorkoutPager";
 import { formatWorkoutEnd } from "@/lib/domain/workout-end";
 import type { WorkoutWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 import { useActiveWorkout, useDoneSetCounts, useWhilstWorkout } from "./use-active-workout";
 import { WorkoutTimer } from "./WorkoutTimer";
@@ -28,7 +29,7 @@ export function ActiveWorkoutScreen({ workoutId }: { workoutId: string }) {
   if (!workout || !workout.inProgress) {
     return (
       <main className="screen flex items-center justify-center p-6 text-center">
-        {workout === null ? "This workout doesn't exist anymore." : null}
+        {workout === null ? t`This workout doesn't exist anymore.` : null}
       </main>
     );
   }
@@ -54,7 +55,7 @@ function WhilstWorkout({
 
   const pages = exercises.map((workoutExercise, index) => ({
     key: workoutExercise.id,
-    label: workoutExercise.exercise?.name ?? "Exercise",
+    label: workoutExercise.exercise?.name ?? t`Exercise`,
     hasSets: doneCounts[index] > 0,
     content: (
       <PerformingExercise
@@ -73,7 +74,7 @@ function WhilstWorkout({
         <div className="relative flex h-11 items-center justify-between px-2">
           <button
             type="button"
-            aria-label="Cancel workout"
+            aria-label={t`Cancel workout`}
             onClick={whilst.askToCancel}
             className="z-10 flex size-11 items-center justify-center text-secondary-label active:opacity-50"
           >
@@ -85,7 +86,7 @@ function WhilstWorkout({
           </div>
           <button
             type="button"
-            aria-label="Workout overview"
+            aria-label={t`Workout overview`}
             onClick={whilst.startEditing}
             className="z-10 flex size-11 items-center justify-center text-app active:opacity-50"
           >
@@ -105,40 +106,40 @@ function WhilstWorkout({
       <DeleteWorkoutConfirmation open={whilst.asksToCancel} onClose={whilst.closeCancel} onDelete={() => void whilst.cancel()} />
       <Alert
         open={whilst.asksToDiscardEmpty}
-        title="Nothing entered"
-        message="No set of this workout has a value, so there is nothing to save. Do you want to discard the workout?"
+        title={t`Nothing entered`}
+        message={t`No set of this workout has a value, so there is nothing to save. Do you want to discard the workout?`}
         buttons={[
-          { label: "Go back", role: "cancel" },
-          { label: "Discard", role: "destructive", onSelect: () => void whilst.cancel() },
+          { label: t`Go back`, role: "cancel" },
+          { label: t`Discard`, role: "destructive", onSelect: () => void whilst.cancel() },
         ]}
         onClose={whilst.closeDiscardEmpty}
       />
       <Alert
         open={suggestedEnd !== null}
-        title="End the workout at your last change?"
-        message={suggestedEnd ? `Your last change was at ${formatWorkoutEnd(suggestedEnd)}. Did the workout end then?` : undefined}
+        title={t`End the workout at your last change?`}
+        message={suggestedEnd ? t`Your last change was at ${formatWorkoutEnd(suggestedEnd)}. Did the workout end then?` : undefined}
         buttons={[
           {
-            label: suggestedEnd ? `End at ${formatWorkoutEnd(suggestedEnd)}` : "End then",
+            label: suggestedEnd ? t`End at ${formatWorkoutEnd(suggestedEnd)}` : t`End then`,
             isDefault: true,
             onSelect: () => suggestedEnd && void whilst.end(suggestedEnd),
           },
-          { label: "End now", onSelect: () => void whilst.end() },
-          { label: "Go back", role: "cancel" },
+          { label: t`End now`, onSelect: () => void whilst.end() },
+          { label: t`Go back`, role: "cancel" },
         ]}
         onClose={whilst.closeSuggestedEnd}
       />
       <Alert
         open={schemeChanges !== null}
-        title="Do you want to save these changes for future use?"
+        title={t`Do you want to save these changes for future use?`}
         message={
           schemeChanges
-            ? `You changed the exercises of “${schemeChanges.changes.schemeName}” during the workout. Otherwise the scheme stays as it is.`
+            ? t`You changed the exercises of “${schemeChanges.changes.schemeName}” during the workout. Otherwise the scheme stays as it is.`
             : undefined
         }
         buttons={[
-          { label: "Just once", role: "cancel", onSelect: () => schemeChanges && void whilst.answerSchemeChanges(schemeChanges, false) },
-          { label: "Save for the future", onSelect: () => schemeChanges && void whilst.answerSchemeChanges(schemeChanges, true) },
+          { label: t`Just once`, role: "cancel", onSelect: () => schemeChanges && void whilst.answerSchemeChanges(schemeChanges, false) },
+          { label: t`Save for the future`, onSelect: () => schemeChanges && void whilst.answerSchemeChanges(schemeChanges, true) },
         ]}
         onClose={whilst.closeSchemeChanges}
       />
@@ -150,8 +151,8 @@ function WhilstWorkout({
         onDeleteWorkout={() => void whilst.cancel()}
         onClose={whilst.stopEditing}
       />
-      <FullScreenCover open={shownExercise !== null} onClose={closeExercise} label="Exercise" grouped>
-        {shownExercise && <ExerciseDetail exerciseId={shownExercise} backLabel="Workout" onBack={closeExercise} />}
+      <FullScreenCover open={shownExercise !== null} onClose={closeExercise} label={t`Exercise`} grouped>
+        {shownExercise && <ExerciseDetail exerciseId={shownExercise} backLabel={t`Workout`} onBack={closeExercise} />}
       </FullScreenCover>
     </main>
   );

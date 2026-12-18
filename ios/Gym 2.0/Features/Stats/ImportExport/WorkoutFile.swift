@@ -449,7 +449,7 @@ private extension WorkoutFile.SetEntry {
 struct WorkoutFileError: LocalizedError {
     let errorDescription: String?
 
-    init(_ message: String) {
-        errorDescription = message
+    init(_ message: LocalizedStringResource) {
+        errorDescription = String(localized: message)
     }
 }

@@ -12,6 +12,7 @@ import {
   minutesSince,
   monthStartIndices,
 } from "@/lib/domain/stats-overview";
+import { t } from "@/lib/i18n";
 
 const LEVEL_COLORS = ["bg-field", "bg-app/30", "bg-app/55", "bg-app/80", "bg-app"] as const;
 const CELL = "size-[13px] rounded-[3px]";
@@ -48,13 +49,13 @@ export function ActivityBoard({
   const selectedMinutes = selectedDay === null ? 0 : (minutesByDay.get(selectedDay) ?? 0);
   const caption =
     selectedDay === null
-      ? `${formatDuration(minutesThisYear)} in the last year`
+      ? t`${formatDuration(minutesThisYear)} in the last year`
       : `${formatDayMonth(new Date(selectedDay), locale)}: ${selectedMinutes === 0 ? "no workout" : formatDuration(selectedMinutes)}`;
 
   return (
-    <section className="card flex flex-col gap-3 p-4" aria-label="Activity">
+    <section className="card flex flex-col gap-3 p-4" aria-label={t`Activity`}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-headline font-semibold">Activity</h2>
+        <h2 className="text-headline font-semibold">{t`Activity`}</h2>
         <p className="text-footnote text-secondary-label tabular-nums" aria-live="polite">
           {caption}
         </p>
@@ -111,11 +112,11 @@ export function ActivityBoard({
       </div>
 
       <div className="flex items-center justify-end gap-[3px] text-[10px] text-secondary-label" aria-hidden>
-        <span className="pr-0.5">Less</span>
+        <span className="pr-0.5">{t`Less`}</span>
         {LEVEL_COLORS.map((color) => (
           <span key={color} className={`${CELL} ${color}`} />
         ))}
-        <span className="pl-0.5">More</span>
+        <span className="pl-0.5">{t`More`}</span>
       </div>
     </section>
   );

@@ -1,13 +1,17 @@
 import asyncio
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from starlette.applications import Starlette
 from starlette.datastructures import Headers, MutableHeaders
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.routing import Route
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -49,8 +53,64 @@ app = FastAPI(
 
 # The limits are set per endpoint with @limiter.limit
 app.state.limiter = limiter
-# slowapi types the handler for its own exception, Starlette expects one for any exception
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):
+    """Like slowapi's handler, with a reason. The message stays in "error", where the apps of before read it."""
+    response = JSONResponse(
+        status_code=429,
+        content={"error": f"Rate limit exceeded: {exc.detail}", "reason": errors.ErrorReason.TOO_MANY_REQUESTS}
+    )
+    return request.app.state.limiter._inject_headers(response, request.state.view_rate_limit)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_reason_handler(request: Request, exc: StarletteHTTPException):
+    """FastAPI's handler, plus the reason of an HTTPException that has one (e.g. deps.SessionError)."""
+    reason = getattr(exc, "reason", None)
+    if reason is None:
+        return await http_exception_handler(request, exc)
+    return JSONResponse(
+        status_code=exc.status_code, content={"detail": exc.detail, "reason": reason}, headers=exc.headers
+    )
+
+
+def validation_reason(error: dict[str, Any]) -> tuple[errors.ErrorReason, dict[str, errors.ParamValue]]:
+    """
+    The reason of a validation error of Pydantic: its type for the errors of the validators (PydanticCustomError with
+    a reason as type), one for the common errors of texts, otherwise INVALID_REQUEST, which the apps don't cause.
+    """
+    error_type = error.get("type", "")
+    context = error.get("ctx") or {}
+    if error_type in errors.ErrorReason:
+        params = {key: value for key, value in context.items() if isinstance(value, str | int | float | bool)}
+        return errors.ErrorReason(error_type), params
+    if error_type == "string_too_short" and context.get("min_length") == 1:
+        return errors.ErrorReason.TEXT_EMPTY, {}
+    if error_type == "string_too_short":
+        return errors.ErrorReason.TEXT_TOO_SHORT, {"min": context["min_length"]}
+    if error_type == "string_too_long":
+        return errors.ErrorReason.TEXT_TOO_LONG, {"max": context["max_length"]}
+    if error_type == "value_error" and "email" in str(error.get("loc", ("",))[-1]):
+        return errors.ErrorReason.INVALID_EMAIL, {}
+    return errors.ErrorReason.INVALID_REQUEST, {}
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    """
+    FastAPI's response (422 with every error in "detail", which the apps of before show), plus the reason of the first
+    error, so that the apps can show it in their language.
+    """
+    issues = exc.errors()
+    content: dict[str, Any] = {"error": "RequestValidationError", "detail": jsonable_encoder(issues)}
+    if issues:
+        reason, params = validation_reason(issues[0])
+        content["reason"] = reason
+        if params:
+            content["params"] = params
+    return JSONResponse(status_code=422, content=content)
 
 
 class ApiVersionMiddleware:
@@ -74,6 +134,7 @@ class ApiVersionMiddleware:
                 status_code=410,
                 content={
                     "error": "ApiVersionRetiredError",
+                    "reason": errors.ErrorReason.API_VERSION_RETIRED,
                     "detail": "This version of Gym 2.0 is no longer supported. Please update the app in the App Store."
                 }
             )
@@ -200,20 +261,14 @@ app.add_middleware(AdminHostMiddleware)
 async def resource_not_found_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
         status_code=404,
-        content={
-            "error": exc.__class__.__name__,
-            "detail": str(exc)
-        }
+        content=exc.response_content()
     )
 
 @app.exception_handler(errors.AuthenticationError)
 async def unauthorized_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
         status_code=401,
-        content={
-            "error": exc.__class__.__name__,
-            "detail": str(exc)
-        }
+        content=exc.response_content()
     )
 
 @app.exception_handler(errors.PermissionDeniedError)
@@ -222,10 +277,7 @@ async def unauthorized_handler(request: Request, exc: errors.AppException):
 async def forbidden_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
         status_code=403,
-        content={
-            "error": exc.__class__.__name__,
-            "detail": str(exc)
-        }
+        content=exc.response_content()
     )
 
 @app.exception_handler(errors.UserAlreadyExistsError)
@@ -240,10 +292,7 @@ async def forbidden_handler(request: Request, exc: errors.AppException):
 async def business_validation_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
         status_code=400,
-        content={
-            "error": exc.__class__.__name__,
-            "detail": str(exc)
-        }
+        content=exc.response_content()
     )
 
 @app.exception_handler(errors.ExerciseInUseError)
@@ -251,21 +300,14 @@ async def business_validation_handler(request: Request, exc: errors.AppException
 async def conflict_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
         status_code=409,
-        content={
-            "error": exc.__class__.__name__,
-            "detail": str(exc)
-        }
+        content=exc.response_content()
     )
 
 @app.exception_handler(errors.AIRateLimitError)
 async def ai_rate_limit_handler(request: Request, exc: errors.AIRateLimitError):
     return JSONResponse(
         status_code=429,
-        content={
-            "error": exc.__class__.__name__,
-            "detail": str(exc),
-            "retry_after": exc.retry_after
-        },
+        content={**exc.response_content(), "retry_after": exc.retry_after},
         headers={"Retry-After": str(exc.retry_after)}
     )
 
@@ -273,20 +315,14 @@ async def ai_rate_limit_handler(request: Request, exc: errors.AIRateLimitError):
 async def payload_too_large_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
         status_code=413,
-        content={
-            "error": exc.__class__.__name__,
-            "detail": str(exc)
-        }
+        content=exc.response_content()
     )
 
 @app.exception_handler(errors.FeatureNotImplementedError)
 async def not_implemented_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
         status_code=501,
-        content={
-            "error": exc.__class__.__name__,
-            "detail": str(exc)
-        }
+        content=exc.response_content()
     )
 
 @app.exception_handler(errors.DatabaseTimeoutError)
@@ -294,18 +330,12 @@ async def not_implemented_handler(request: Request, exc: errors.AppException):
 async def infrastructure_failure_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
         status_code=503,
-        content={
-            "error": exc.__class__.__name__,
-            "detail": str(exc)
-        }
+        content=exc.response_content()
     )
 
 @app.exception_handler(errors.DatabaseError)
 async def database_error_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
         status_code=500,
-        content={
-            "error": exc.__class__.__name__,
-            "detail": str(exc)
-        }
+        content=exc.response_content()
     )

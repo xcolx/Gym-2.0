@@ -64,8 +64,8 @@ final class SyncService {
         if case .failed(let message) = state {
             let problem = Problem(
                 id: "syncFailed",
-                title: "Sync failed",
-                message: "\(message)\n\nYour changes are kept on this device and uploaded with the next sync.",
+                title: String(localized: "Sync failed"),
+                message: message + "\n\n" + String(localized: "Your changes are kept on this device and uploaded with the next sync."),
                 date: failureDate ?? .now
             )
             problems.insert(problem, at: 0)

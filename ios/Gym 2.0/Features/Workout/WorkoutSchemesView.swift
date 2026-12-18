@@ -145,8 +145,8 @@ struct WorkoutSchemesView: View {
     private func schemeCard(_ scheme: WorkoutScheme) -> some View {
         let count = scheme.exercises.count
         let details = [
-            count == 1 ? "1 exercise" : "\(count) exercises",
-            scheme.lastPerformed.map { "last done \($0.formatted(.relative(presentation: .named)))" },
+            String(localized: "\(count) exercises"),
+            scheme.lastPerformed.map { String(localized: "last done \($0.formatted(.relative(presentation: .named)))") },
         ].compactMap { $0 }.joined(separator: " · ")
         let worked = scheme.sortedExercises.musclesWorked(in: muscles)
         return HStack(spacing: 12) {

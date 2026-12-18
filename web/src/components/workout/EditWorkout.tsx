@@ -16,6 +16,7 @@ import { MAX_WORKOUT_NAME_LENGTH } from "@/lib/domain/workout";
 import { exerciseCountText, moved, musclesWorked } from "@/lib/domain/workout-setup";
 import { useMuscles } from "@/lib/repo/hooks";
 import type { Exercise } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 const ROW_HEIGHT = 60;
 
@@ -69,7 +70,7 @@ export function EditWorkout({
         trailing={
           <button
             type="button"
-            aria-label="Add exercises"
+            aria-label={t`Add exercises`}
             className="flex h-11 w-9 items-center justify-center active:opacity-50"
             onClick={() => setShowExercises(true)}
           >
@@ -79,26 +80,26 @@ export function EditWorkout({
       />
 
       <div className="flex flex-1 flex-col gap-[35px] px-4 pb-6 pt-2">
-        <FormSection header="Name">
+        <FormSection header={t`Name`}>
           <FormRow className="py-0" rowClassName="focus-ring-within rounded-[20px]">
             <WorkoutNameField value={workoutTitle} onChange={onWorkoutTitleChange} />
           </FormRow>
         </FormSection>
 
         {exerciseList.length > 0 && (
-          <FormSection header="Muscles worked">
+          <FormSection header={t`Muscles worked`}>
             <div className="flex items-center gap-4 px-4 py-3">
               <HighlightedBody className="h-[170px] shrink-0" primaryMuscles={worked.primary} secondaryMuscles={worked.secondary} />
               <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                 {selected ? (
                   <ExerciseName name={selected.name} verified={selected.verified} className="line-clamp-2 text-headline font-semibold" />
                 ) : (
-                  <span className="text-headline font-semibold">Whole workout</span>
+                  <span className="text-headline font-semibold">{t`Whole workout`}</span>
                 )}
-                <MuscleLegend color={PRIMARY_MUSCLE_COLOR} title="Main" muscles={worked.primary} />
-                {worked.secondary.length > 0 && <MuscleLegend color={SECONDARY_MUSCLE_COLOR} title="Also" muscles={worked.secondary} />}
+                <MuscleLegend color={PRIMARY_MUSCLE_COLOR} title={t`Main`} muscles={worked.primary} />
+                {worked.secondary.length > 0 && <MuscleLegend color={SECONDARY_MUSCLE_COLOR} title={t`Also`} muscles={worked.secondary} />}
                 <span className="text-[11px] leading-[13px] text-tab-inactive">
-                  {selected ? "Tap it again to see the whole workout." : "Tap an exercise to see only its muscles."}
+                  {selected ? t`Tap it again to see the whole workout.` : t`Tap an exercise to see only its muscles.`}
                 </span>
               </div>
             </div>
@@ -106,14 +107,14 @@ export function EditWorkout({
         )}
 
         <FormSection
-          header={exerciseList.length === 0 ? "Exercises" : exerciseCountText(exerciseList.length)}
-          footer={exerciseList.length > 1 ? "Drag an exercise by its handle to move it, swipe it to the left to remove it." : undefined}
+          header={exerciseList.length === 0 ? t`Exercises` : exerciseCountText(exerciseList.length)}
+          footer={exerciseList.length > 1 ? t`Drag an exercise by its handle to move it, swipe it to the left to remove it.` : undefined}
         >
           {exerciseList.length === 0 && (
             <div className="flex flex-col items-center gap-2 px-4 py-5 text-center">
               <Dumbbell size={34} className="text-app" aria-hidden />
-              <h3 className="text-headline font-semibold">No exercises yet</h3>
-              <p className="text-subheadline text-secondary-label">Add the exercises you want to do.</p>
+              <h3 className="text-headline font-semibold">{t`No exercises yet`}</h3>
+              <p className="text-subheadline text-secondary-label">{t`Add the exercises you want to do.`}</p>
             </div>
           )}
           <ReorderableList
@@ -157,7 +158,7 @@ export function EditWorkout({
             }`}
           >
             <CirclePlus size={22} className="fill-current [&>path]:stroke-[var(--cell-bg)]" aria-hidden />
-            Add exercises
+            {t`Add exercises`}
           </button>
         </FormSection>
       </div>
@@ -174,7 +175,7 @@ export function StartLabel() {
   return (
     <>
       <Play size={17} className="mr-2 fill-current" aria-hidden />
-      Start workout
+      {t`Start workout`}
     </>
   );
 }
@@ -184,7 +185,7 @@ export function SaveLabel() {
   return (
     <>
       <Check size={19} strokeWidth={3} className="mr-2" aria-hidden />
-      Save workout
+      {t`Save workout`}
     </>
   );
 }
@@ -235,8 +236,8 @@ export function WorkoutNameField({
       value={value}
       onChange={(e) => onChange(prefixCharacters(e.target.value, MAX_WORKOUT_NAME_LENGTH))}
       onBlur={onBlur}
-      placeholder="Workout name"
-      aria-label="Name of the workout"
+      placeholder={t`Workout name`}
+      aria-label={t`Name of the workout`}
       autoCorrect="off"
       autoComplete="off"
       enterKeyHint="done"

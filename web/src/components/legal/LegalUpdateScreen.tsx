@@ -4,11 +4,13 @@ import { ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { AuthCheckbox, AuthMessage, AuthPage } from "@/components/auth/AuthParts";
+import { LinkedText } from "@/components/ui/LinkedText";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { errorMessage } from "@/lib/api";
 import { acceptLegalDocuments, logout, UNPUSHED_CHANGES_MESSAGE } from "@/lib/auth";
 import { PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
 import type { OutdatedDocuments } from "@/lib/domain/legal";
+import { t } from "@/lib/i18n";
 
 /**
  * Port of LegalUpdateView.swift: shown over the whole app until the user accepts the documents that changed since they
@@ -56,13 +58,13 @@ export function LegalUpdateScreen({ outdated }: { outdated: OutdatedDocuments })
   return (
     <AuthPage
       icon={ShieldCheck}
-      title="Updated terms"
-      subtitle="Please read and accept the current version to keep using Gym 2.0."
+      title={t`Updated terms`}
+      subtitle={t`Please read and accept the current version to keep using Gym 2.0.`}
       onSubmit={(event) => void submit(event)}
       bottom={
         <>
           <PrimaryButton type="submit" isLoading={isSaving} disabled={!canSubmit}>
-            Accept and continue
+            {t`Accept and continue`}
           </PrimaryButton>
           <button
             type="button"
@@ -70,25 +72,19 @@ export function LegalUpdateScreen({ outdated }: { outdated: OutdatedDocuments })
             onClick={() => void doLogout(hasUnpushedChanges)}
             className="text-subheadline font-semibold text-app hover:underline active:opacity-50 disabled:opacity-40"
           >
-            {hasUnpushedChanges ? "Log out anyway" : "Log out"}
+            {hasUnpushedChanges ? t`Log out anyway` : t`Log out`}
           </button>
         </>
       }
     >
       {outdated.tos && (
         <AuthCheckbox checked={acceptsTermsOfUse} onChange={setAcceptsTermsOfUse}>
-          I accept the{" "}
-          <a href={TERMS_ROUTE} target="_blank" rel="noopener noreferrer" className="text-app hover:underline">
-            Terms of Use
-          </a>
+          <LinkedText text={t`I accept the [Terms of Use](https://gym2.app/tos)`} href={TERMS_ROUTE} className="text-app hover:underline" />
         </AuthCheckbox>
       )}
       {outdated.privacy && (
         <AuthCheckbox checked={acceptsPrivacyPolicy} onChange={setAcceptsPrivacyPolicy}>
-          I accept the{" "}
-          <a href={PRIVACY_ROUTE} target="_blank" rel="noopener noreferrer" className="text-app hover:underline">
-            Privacy Policy
-          </a>
+          <LinkedText text={t`I accept the [Privacy Policy](https://gym2.app/privacy)`} href={PRIVACY_ROUTE} className="text-app hover:underline" />
         </AuthCheckbox>
       )}
 

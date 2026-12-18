@@ -11,6 +11,7 @@ import { Sheet, SheetButton, useBackToClose } from "@/components/ui/overlay";
 import { pickedPositions, withoutLastPick } from "@/lib/domain/workout-setup";
 import { useEquipment, useExercisePerformedCounts, useExercises, useMuscleGroups, useMuscles, useReferenceData } from "@/lib/repo/hooks";
 import type { Exercise, LocalId } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /**
  * Port of ExercisesView.swift, presented as a sheet: all exercises to pick from, filtered and searched. Tapping an
@@ -27,7 +28,7 @@ export function ExercisesSheet({
   onAdd: (exercises: Exercise[]) => void;
 }) {
   return (
-    <Sheet open={open} onClose={onClose} label="Exercises" grouped>
+    <Sheet open={open} onClose={onClose} label={t`Exercises`} grouped>
       <ExercisesNavigation onClose={onClose} onAdd={onAdd} />
     </Sheet>
   );
@@ -67,7 +68,7 @@ function ExercisesNavigation({ onClose, onAdd }: { onClose: () => void; onAdd: (
       {detailId && (
         <ExerciseDetail
           exerciseId={detailId}
-          backLabel="Exercises"
+          backLabel={t`Exercises`}
           onBack={back}
           pickedCount={picked.filter((id) => id === detailId).length}
           onAdd={(exercise) => {
@@ -104,8 +105,8 @@ function ExerciseList({
       exercises={exercises}
       header={(create) => (
         <div className="relative flex h-11 shrink-0 items-center justify-between px-4">
-          <SheetButton onClick={onClose}>Cancel</SheetButton>
-          <h2 className="absolute inset-x-24 text-center text-headline font-semibold">Exercises</h2>
+          <SheetButton onClick={onClose}>{t`Cancel`}</SheetButton>
+          <h2 className="absolute inset-x-24 text-center text-headline font-semibold">{t`Exercises`}</h2>
           <CreateExerciseButton onClick={create} />
         </div>
       )}
@@ -128,11 +129,11 @@ function ExerciseList({
               onClick={onClear}
               className="h-[52px] shrink-0 rounded-2xl bg-field/40 px-4 text-headline font-semibold transition-[scale,opacity] active:scale-[0.98] active:opacity-70"
             >
-              Clear
+              {t`Clear`}
             </button>
           )}
           <PrimaryButton disabled={picked.length === 0} onClick={onAdd}>
-            {picked.length === 0 ? "Tap exercises to add them" : picked.length === 1 ? "Add 1 exercise" : `Add ${picked.length} exercises`}
+            {picked.length === 0 ? t`Tap exercises to add them` : t`Add ${picked.length} exercises`}
           </PrimaryButton>
         </BottomActionBar>
       }
@@ -143,7 +144,7 @@ function ExerciseList({
 /** The "+" of the bar above the exercise list, which creates an exercise */
 export function CreateExerciseButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" aria-label="Create exercise" className="z-10 flex h-11 items-center text-app active:opacity-50" onClick={onClick}>
+    <button type="button" aria-label={t`Create exercise`} className="z-10 flex h-11 items-center text-app active:opacity-50" onClick={onClick}>
       <Plus size={26} aria-hidden />
     </button>
   );
@@ -192,7 +193,7 @@ export function ExerciseBrowser({
         personal={personal}
         emptyAction={
           <button type="button" className="font-medium text-app active:opacity-50" onClick={() => setCreating(true)}>
-            Create exercise
+            {t`Create exercise`}
           </button>
         }
       />
@@ -227,14 +228,14 @@ function ExerciseRow({
       <button
         type="button"
         onClick={onPick}
-        aria-label={`Add ${exercise.name}${exercise.verified ? ", verified" : ""}`}
+        aria-label={exercise.verified ? t`Add ${exercise.name}, verified` : t`Add ${exercise.name}`}
         className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left active:opacity-60"
       >
         {label}
         {isPicked && (
           <span
             className="flex shrink-0 items-center gap-[3px] rounded-full bg-app px-2 py-1 text-caption1 font-bold tabular-nums text-app-foreground"
-            aria-label={positions.length === 1 ? `Added at position ${positions[0]}` : `Added at positions ${positions.join(", ")}`}
+            aria-label={positions.length === 1 ? t`Added at position ${positions[0]}` : t`Added at positions ${positions.join(", ")}`}
           >
             <Check size={11} strokeWidth={4} aria-hidden />
             {positions.join(", ")}
@@ -244,7 +245,7 @@ function ExerciseRow({
       {isPicked && (
         <button
           type="button"
-          aria-label={`Remove ${exercise.name} once`}
+          aria-label={t`Remove ${exercise.name} once`}
           onClick={onUnpick}
           className="flex size-9 shrink-0 items-center justify-center text-secondary-label active:opacity-50"
         >
@@ -253,7 +254,7 @@ function ExerciseRow({
       )}
       <button
         type="button"
-        aria-label={`Details of ${exercise.name}`}
+        aria-label={t`Details of ${exercise.name}`}
         onClick={onShow}
         className="flex size-9 shrink-0 items-center justify-center text-app active:opacity-50"
       >

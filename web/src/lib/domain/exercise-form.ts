@@ -2,6 +2,7 @@
 
 import type { Exercise, LocalId, SetMetric } from "@/types/models";
 import { SET_METRICS } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { EXERCISE_LIMITS } from "./exercise";
 import { characterCount } from "./format";
 
@@ -15,21 +16,21 @@ export function exerciseNameProblem(
   { missingSelectionWarning, nameTakenWarning }: { missingSelectionWarning: boolean; nameTakenWarning: boolean },
 ): string | null {
   if (characterCount(trimmedName) > EXERCISE_LIMITS.name) {
-    return `The name can be at most ${EXERCISE_LIMITS.name} characters long.`;
+    return t`The name can be at most ${EXERCISE_LIMITS.name} characters long.`;
   }
-  if (missingSelectionWarning && trimmedName === "") return "Enter a name.";
-  if (nameTakenWarning) return "Another exercise already has this name.";
+  if (missingSelectionWarning && trimmedName === "") return t`Enter a name.`;
+  if (nameTakenWarning) return t`Another exercise already has this name.`;
   return null;
 }
 
 export function aliasProblem(trimmedAlias: string): string | null {
   if (characterCount(trimmedAlias) <= EXERCISE_LIMITS.alias) return null;
-  return `Another name can be at most ${EXERCISE_LIMITS.alias} characters long.`;
+  return t`Another name can be at most ${EXERCISE_LIMITS.alias} characters long.`;
 }
 
 export function descriptionProblem(trimmedDescription: string): string | null {
   if (characterCount(trimmedDescription) <= EXERCISE_LIMITS.description) return null;
-  return `The description can be at most ${EXERCISE_LIMITS.description} characters long.`;
+  return t`The description can be at most ${EXERCISE_LIMITS.description} characters long.`;
 }
 
 /**

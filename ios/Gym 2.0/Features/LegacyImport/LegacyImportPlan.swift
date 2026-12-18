@@ -121,15 +121,15 @@ struct LegacyImportPlan {
             let muscleGroupId = muscleGroups.first { normalized($0.name) == normalized(legacy.muscleGroup) }?.id
             let equipmentId = equipment.first { normalized($0.name) == normalized(legacy.equipment) }?.id
             if muscleGroupId == nil {
-                report("The muscle group “\(legacy.muscleGroup)” of your exercise “\(legacy.name)” doesn't exist anymore.")
+                report(String(localized: "The muscle group “\(legacy.muscleGroup)” of your exercise “\(legacy.name)” doesn't exist anymore."))
             }
             if equipmentId == nil {
-                report("The equipment “\(legacy.equipment)” of your exercise “\(legacy.name)” doesn't exist anymore.")
+                report(String(localized: "The equipment “\(legacy.equipment)” of your exercise “\(legacy.name)” doesn't exist anymore."))
             }
             func muscleIds(_ names: [String]) -> [Int] {
                 names.compactMap { name in
                     guard let muscle = muscles.first(where: { normalized($0.name) == normalized(name) }) else {
-                        report("The muscle “\(name)” of your exercise “\(legacy.name)” doesn't exist anymore.")
+                        report(String(localized: "The muscle “\(name)” of your exercise “\(legacy.name)” doesn't exist anymore."))
                         return nil
                     }
                     return muscle.id
@@ -159,7 +159,7 @@ struct LegacyImportPlan {
                 return (.custom(legacyName: name), Tracking())
             }
             guard let exercise = verifiedByName[normalized(name)] else {
-                report("The exercise “\(name)” doesn't exist anymore.")
+                report(String(localized: "The exercise “\(name)” doesn't exist anymore."))
                 return nil
             }
             return (.server(id: exercise.id), Tracking(exercise))
@@ -169,14 +169,14 @@ struct LegacyImportPlan {
         for legacy in data.schemes {
             let sorted = legacy.exercises.sorted { $0.index < $1.index }
             if sorted.count > Limits.exercises {
-                report("The workout scheme “\(legacy.name)” has more than \(Limits.exercises) exercises.")
+                report(String(localized: "The workout scheme “\(legacy.name)” has more than \(Limits.exercises) exercises."))
             }
             let references = sorted.compactMap { reference(for: $0.exerciseName)?.0 }
             guard references.count == sorted.count else { continue }
 
             let scheme = NewWorkoutScheme(
                 clientUuid: legacy.clientUUID,
-                name: name(legacy.name, fallback: "Workout Scheme"),
+                name: name(legacy.name, fallback: String(localized: "Workout Scheme")),
                 exercises: references.indices.map { WorkoutSchemeExerciseDraft(exerciseId: 0, index: $0) }
             )
             schemes.append(PlannedScheme(scheme: scheme, references: references))
@@ -184,10 +184,10 @@ struct LegacyImportPlan {
 
         var workouts: [PlannedWorkout] = []
         for legacy in data.workouts {
-            let workoutName = name(legacy.name, fallback: "Workout")
+            let workoutName = name(legacy.name, fallback: String(localized: "Workout"))
             let sorted = legacy.exercises.sorted { $0.index < $1.index }
             if sorted.count > Limits.exercises {
-                report("The workout “\(workoutName)” from \(legacy.date.formatted(date: .abbreviated, time: .omitted)) has more than \(Limits.exercises) exercises.")
+                report(String(localized: "The workout “\(workoutName)” from \(legacy.date.formatted(date: .abbreviated, time: .omitted)) has more than \(Limits.exercises) exercises."))
             }
 
             var references: [ExerciseReference] = []
@@ -200,13 +200,15 @@ struct LegacyImportPlan {
                 let weights = legacyExercise.weights.prefix(setCount).map(UnitSystem.storedKilograms)
 
                 // Metrics the exercise doesn't track anymore are left out, so only the kept values are checked
+                let exerciseName = legacyExercise.exerciseName
+                let date = legacy.date.formatted(date: .abbreviated, time: .omitted)
                 let problem: String? =
-                    if setCount > Limits.sets { "has more than \(Limits.sets) sets" }
-                    else if tracking.reps && !reps.allSatisfy(Limits.reps.contains) { "has reps the server doesn't accept" }
-                    else if tracking.weights && !weights.allSatisfy(Limits.weight.contains) { "has weights the server doesn't accept" }
+                    if setCount > Limits.sets { String(localized: "“\(exerciseName)” in the workout “\(workoutName)” from \(date) has more than \(Limits.sets) sets.") }
+                    else if tracking.reps && !reps.allSatisfy(Limits.reps.contains) { String(localized: "“\(exerciseName)” in the workout “\(workoutName)” from \(date) has reps the server doesn't accept.") }
+                    else if tracking.weights && !weights.allSatisfy(Limits.weight.contains) { String(localized: "“\(exerciseName)” in the workout “\(workoutName)” from \(date) has weights the server doesn't accept.") }
                     else { nil }
                 if let problem {
-                    report("“\(legacyExercise.exerciseName)” in the workout “\(workoutName)” from \(legacy.date.formatted(date: .abbreviated, time: .omitted)) \(problem).")
+                    report(problem)
                     continue
                 }
 

@@ -7,6 +7,7 @@ import { WorkoutExercisesSection } from "@/components/workout/EditPerformingWork
 import { ExercisesSheet } from "@/components/workout/ExercisesSheet";
 import type { Exercise, WorkoutWithExercises } from "@/types/models";
 import { Sheet, SheetButton } from "@/components/ui/overlay";
+import { t } from "@/lib/i18n";
 
 /** The changes of the sheet and the edit page, made to the draft of the edited workout */
 export interface WorkoutExercisesEdits {
@@ -37,10 +38,10 @@ export function EditWorkoutExercisesSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Exercises"
+      title={t`Exercises`}
       trailing={
         <SheetButton bold onClick={onClose}>
-          Done
+          {t`Done`}
         </SheetButton>
       }
       grouped

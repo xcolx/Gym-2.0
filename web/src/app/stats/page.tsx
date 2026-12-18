@@ -35,6 +35,7 @@ import {
 } from "@/lib/repo/hooks";
 import { useLocalStorage } from "@/lib/use-local-storage";
 import { useNow } from "@/lib/use-now";
+import { t } from "@/lib/i18n";
 
 /**
  * Port of StatsView.swift: the totals, the activity of the last year, the links to the exercises and the past
@@ -63,7 +64,7 @@ export default function StatsPage() {
   if (!workouts || !settings || !muscles || !equipment || !muscleGroups || currentUser === undefined) {
     return (
       <Page className="bg-grouped">
-        <PageHeader title="Statistics" />
+        <PageHeader title={t`Statistics`} />
       </Page>
     );
   }
@@ -86,59 +87,59 @@ export default function StatsPage() {
 
   return (
     <Page className="bg-grouped">
-      <PageHeader title="Statistics" />
+      <PageHeader title={t`Statistics`} />
       {/* a tap anywhere else than on a day of the activity board clears it */}
       <div className="flex flex-col gap-6 px-4 pb-6" onClick={() => setSelectedDay(null)}>
         <div className="grid grid-cols-3 gap-2.5">
-          <TotalTile icon={Dumbbell} value={String(summary.workouts)} label="Workouts" href="/stats/totals/workouts" />
-          <TotalTile icon={Clock} value={timeWorkedOutShort(workouts)} label="Trained" href="/stats/totals/trained" />
-          <TotalTile icon={Layers} value={String(summary.sets)} label="Sets" href="/stats/totals/sets" />
-          <TotalTile icon={Repeat} value={String(Math.trunc(summary.reps.total))} label="Reps" href="/stats/totals/reps" />
+          <TotalTile icon={Dumbbell} value={String(summary.workouts)} label={t`Workouts`} href="/stats/totals/workouts" />
+          <TotalTile icon={Clock} value={timeWorkedOutShort(workouts)} label={t`Trained`} href="/stats/totals/trained" />
+          <TotalTile icon={Layers} value={String(summary.sets)} label={t`Sets`} href="/stats/totals/sets" />
+          <TotalTile icon={Repeat} value={String(Math.trunc(summary.reps.total))} label={t`Reps`} href="/stats/totals/reps" />
           <TotalTile
             icon={Weight}
             value={formatVolume(summary.volume, settings.weightUnit)}
-            label="Volume"
+            label={t`Volume`}
             href="/stats/totals/volume"
           />
           <TotalTile
             icon={Footprints}
             value={formatDistance(summary.distance.total, settings.distanceUnit)}
-            label="Distance"
+            label={t`Distance`}
             href="/stats/totals/distance"
           />
         </div>
 
         <ActivityBoard minutesByDay={overview.minutesByDay} now={now} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
 
-        <nav className="card overflow-hidden" aria-label="Lists">
+        <nav className="card overflow-hidden" aria-label={t`Lists`}>
           <StatsLink
             href="/stats/exercises"
             icon={Dumbbell}
-            title="Exercises"
+            title={t`Exercises`}
             subtitle={`${countOf(overview.exerciseCount, "exercise", "exercises")} done`}
           />
           <div className="ml-14 border-t border-separator" />
           <StatsLink
             href="/stats/past-workouts"
             icon={CalendarDays}
-            title="Past workouts"
-            subtitle={lastWorkout ? `Last: ${lastWorkout.name} · ${relativeDay(lastWorkout.date, now)}` : "No workouts yet"}
+            title={t`Past workouts`}
+            subtitle={lastWorkout ? t`Last: ${lastWorkout.name} · ${relativeDay(lastWorkout.date, now)}` : t`No workouts yet`}
           />
         </nav>
 
         <section className="flex flex-col gap-2.5">
-          <StatsSectionHeader title="Muscles">
+          <StatsSectionHeader title={t`Muscles`}>
             {top.length > 0 && <SeeAllLink href="/stats/distribution" />}
           </StatsSectionHeader>
           <div className="card flex flex-col gap-3.5 p-4">
             {top.length === 0 ? (
-              <p className="text-secondary-label">Your most trained muscles show up here after your first workout.</p>
+              <p className="text-secondary-label">{t`Your most trained muscles show up here after your first workout.`}</p>
             ) : (
               top.map(({ muscle, sets }) => (
                 <div key={muscle.serverId} className="flex flex-col gap-1.5">
                   <div className="flex justify-between gap-3 text-subheadline">
                     <span>{muscle.name}</span>
-                    <span className="text-secondary-label tabular-nums">{Math.round(sets)} sets</span>
+                    <span className="text-secondary-label tabular-nums">{t`${Math.round(sets)} sets`}</span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-field" aria-hidden>
                     <div className="h-full rounded-full bg-app" style={{ width: `${(sets / highest) * 100}%` }} />
@@ -151,14 +152,14 @@ export default function StatsPage() {
 
         {fact && (
           <section className="flex flex-col gap-2.5">
-            <StatsSectionHeader title="Interesting fact" />
+            <StatsSectionHeader title={t`Interesting fact`} />
             <article className="card flex flex-col gap-2 p-4">
               <div className="flex items-start gap-2">
                 <h3 className="flex flex-1 items-start gap-2 text-headline font-semibold">
                   <Lightbulb size={19} className="mt-px shrink-0 fill-current text-app" aria-hidden />
                   {fact.title}
                 </h3>
-                <ShareTextButton text={() => interestingFactShareText(fact.text)} label="Share fact" className="text-app" />
+                <ShareTextButton text={() => interestingFactShareText(fact.text)} label={t`Share fact`} className="text-app" />
               </div>
               <p className="text-subheadline text-secondary-label">{fact.text}</p>
             </article>
@@ -186,7 +187,7 @@ function StatsLink({ href, icon: Icon, title, subtitle }: { href: string; icon: 
 function SeeAllLink({ href }: { href: string }) {
   return (
     <Link href={href} className="text-subheadline font-medium text-app hover:underline active:opacity-50">
-      See all
+      {t`See all`}
     </Link>
   );
 }

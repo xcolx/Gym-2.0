@@ -11,6 +11,7 @@ import { Alert } from "@/components/ui/Alert";
 import { deleteScheme, updateScheme } from "@/lib/repo";
 import { useScheme } from "@/lib/repo/hooks";
 import type { WorkoutSchemeWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** Port of EditSchemeWorkoutView.swift */
 export default function EditSchemePage() {
@@ -47,14 +48,14 @@ function EditScheme({ scheme, onDelete }: { scheme: WorkoutSchemeWithExercises; 
 
   return (
     <EditWorkout
-      navTitle="Edit workout"
-      back={{ href: "/workout", label: "Workout" }}
+      navTitle={t`Edit workout`}
+      back={{ href: "/workout", label: t`Workout` }}
       workoutTitle={title}
       onWorkoutTitleChange={setTitle}
       exerciseList={list}
       onExerciseListChange={setList}
     >
-      <SquareActionButton label="Delete workout" destructive onClick={() => setAsksToDelete(true)}>
+      <SquareActionButton label={t`Delete workout`} destructive onClick={() => setAsksToDelete(true)}>
         <Trash2 size={21} aria-hidden />
       </SquareActionButton>
       <PrimaryButton onClick={() => void save()} disabled={name === "" || list.length === 0}>
@@ -62,11 +63,11 @@ function EditScheme({ scheme, onDelete }: { scheme: WorkoutSchemeWithExercises; 
       </PrimaryButton>
       <Alert
         open={asksToDelete}
-        title="Delete this workout?"
-        message="It can't be recovered."
+        title={t`Delete this workout?`}
+        message={t`It can't be recovered.`}
         buttons={[
-          { label: "Delete", role: "destructive", onSelect: () => void remove() },
-          { label: "Cancel", role: "cancel" },
+          { label: t`Delete`, role: "destructive", onSelect: () => void remove() },
+          { label: t`Cancel`, role: "cancel" },
         ]}
         onClose={() => setAsksToDelete(false)}
       />

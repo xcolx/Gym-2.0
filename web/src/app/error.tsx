@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { STATUS_PRIMARY_BUTTON, STATUS_SECONDARY_BUTTON, StatusScreen } from "@/components/shell/StatusScreen";
 import { Page } from "@/components/ui/Page";
 import { HOME_ROUTE } from "@/lib/auth/routes";
+import { t } from "@/lib/i18n";
 
 /**
  * An error thrown while a page rendered, e.g. a `NotFoundError` of a row a sync removed or a `DbNotOpenError` while
@@ -22,19 +23,19 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
     <Page>
       <StatusScreen
         icon={TriangleAlert}
-        title="Something went wrong"
+        title={t`Something went wrong`}
         description={
           <>
-            <p>This screen could not be shown. Your data on this device is kept.</p>
+            <p>{t`This screen could not be shown. Your data on this device is kept.`}</p>
             {error.message && <p className="mt-2 text-footnote">{error.message}</p>}
           </>
         }
       >
         <button type="button" onClick={reset} className={STATUS_PRIMARY_BUTTON}>
-          Try Again
+          {t`Try Again`}
         </button>
         <Link href={HOME_ROUTE} replace className={STATUS_SECONDARY_BUTTON}>
-          Go to Home
+          {t`Go to Home`}
         </Link>
       </StatusScreen>
     </Page>

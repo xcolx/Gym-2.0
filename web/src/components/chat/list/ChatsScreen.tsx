@@ -13,6 +13,7 @@ import { NewGroupSheet } from "@/components/chat/NewGroupSheet";
 import { chatTitle } from "@/lib/domain/chat";
 import { fuzzyFilter } from "@/lib/domain/fuzzy-search";
 import { useChatList, useCurrentUserId, useUsersById } from "@/lib/repo";
+import { t } from "@/lib/i18n";
 
 import { AIConversationsBanner } from "./AIConversationsBanner";
 import { ChatRow } from "./ChatRow";
@@ -41,12 +42,12 @@ export function ChatsScreen() {
   return (
     <Page className="bg-grouped">
       <PageHeader
-        title="Chats"
+        title={t`Chats`}
         leading={
           <Link
             href="/chat/friends"
             className="relative flex items-center text-app active:opacity-50"
-            aria-label={friendRequestCount > 0 ? `Friends, ${friendRequestCount} requests` : "Friends"}
+            aria-label={friendRequestCount > 0 ? t`Friends, ${friendRequestCount} requests` : t`Friends`}
           >
             <Users size={24} fill="currentColor" strokeWidth={1.5} aria-hidden />
             {friendRequestCount > 0 && <span className="absolute -right-1 -top-0.5 h-[9px] w-[9px] rounded-full bg-[#ff3b30]" />}
@@ -54,18 +55,18 @@ export function ChatsScreen() {
         }
         trailing={
           <Menu
-            label="New chat"
+            label={t`New chat`}
             items={[
-              { label: "New group", icon: UsersRound, onSelect: () => setShowsNewGroup(true) },
-              { label: "Public groups", icon: Globe, onSelect: () => router.push("/chat/groups") },
-              { label: "Friends", icon: Users, onSelect: () => router.push("/chat/friends") },
+              { label: t`New group`, icon: UsersRound, onSelect: () => setShowsNewGroup(true) },
+              { label: t`Public groups`, icon: Globe, onSelect: () => router.push("/chat/groups") },
+              { label: t`Friends`, icon: Users, onSelect: () => router.push("/chat/friends") },
             ]}
           >
             <SquarePen size={23} aria-hidden />
           </Menu>
         }
       />
-      <SearchField value={searchText} onChange={setSearchText} label="Search chats" placeholder="Search chats" className="mx-4 mb-4" />
+      <SearchField value={searchText} onChange={setSearchText} label={t`Search chats`} placeholder={t`Search chats`} className="mx-4 mb-4" />
 
       <div className="flex flex-1 flex-col gap-5 px-4 pb-6">
         {searchText === "" && (
@@ -83,7 +84,7 @@ export function ChatsScreen() {
         {shownItems !== undefined && users !== undefined && (
           <>
             {shownItems.length > 0 && (
-              <ul className="card overflow-hidden" aria-label="Chats">
+              <ul className="card overflow-hidden" aria-label={t`Chats`}>
                 {shownItems.map((item) => (
                   <ChatRow key={item.chat.serverId} item={item} users={users} currentUserId={currentUserId} />
                 ))}
@@ -92,21 +93,21 @@ export function ChatsScreen() {
             {items?.length === 0 ? (
               <ContentUnavailable
                 icon={MessagesSquare}
-                title="No chats yet"
-                description="Add friends to chat with them, or join a public group."
+                title={t`No chats yet`}
+                description={t`Add friends to chat with them, or join a public group.`}
                 className="flex-1"
               >
                 <div className="flex w-56 flex-col gap-2.5">
-                  <SecondaryButton onClick={() => router.push("/chat/friends")}>Friends</SecondaryButton>
-                  <SecondaryButton onClick={() => router.push("/chat/groups")}>Public groups</SecondaryButton>
+                  <SecondaryButton onClick={() => router.push("/chat/friends")}>{t`Friends`}</SecondaryButton>
+                  <SecondaryButton onClick={() => router.push("/chat/groups")}>{t`Public groups`}</SecondaryButton>
                 </div>
               </ContentUnavailable>
             ) : (
               shownItems.length === 0 && (
                 <ContentUnavailable
                   icon={Search}
-                  title={`No results for “${searchText}”`}
-                  description="Check the spelling or try a new search."
+                  title={t`No results for “${searchText}”`}
+                  description={t`Check the spelling or try a new search.`}
                   className="flex-1"
                 />
               )
@@ -131,7 +132,7 @@ function FriendRequestsRow({ count }: { count: number }) {
       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-app/15 text-app" aria-hidden>
         <UserPlus size={21} />
       </span>
-      <span className="flex-1 font-medium">{count === 1 ? "1 friend request" : `${count} friend requests`}</span>
+      <span className="flex-1 font-medium">{t`${count} friend requests`}</span>
       <span className="rounded-full bg-[#ff3b30] px-[7px] py-[2px] text-caption1 font-bold text-white">{count}</span>
       <ChevronRight size={18} strokeWidth={2.5} className="-mr-1 shrink-0 text-tab-inactive/70" aria-hidden />
     </Link>

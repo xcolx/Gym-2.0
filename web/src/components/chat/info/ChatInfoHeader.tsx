@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { Spinner } from "@/components/ui/controls";
 import { ChatImage } from "@/components/chat/images";
 import type { ChatWithMembers, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /**
  * The header of ChatInfoView.swift: the large image with the name and what kind of chat it is below. The admins of a
@@ -37,7 +38,7 @@ export function ChatInfoHeader({
         <>
           <button
             type="button"
-            aria-label="Change group image"
+            aria-label={t`Change group image`}
             disabled={isSaving}
             onClick={() => input.current?.click()}
             className="relative rounded-full transition-[scale,opacity] active:scale-95 active:opacity-80"

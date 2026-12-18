@@ -24,7 +24,8 @@ def create_user_with_email(
     uses_ios: bool = False,
     uses_web: bool = False,
     accepted_tos: datetime | None = None,
-    accepted_privacy: datetime | None = None
+    accepted_privacy: datetime | None = None,
+    language: str = "en"
 ) -> User:
     """
     Expects a hashed password. The email verification token is set afterwards, because it depends on the ID.
@@ -41,7 +42,8 @@ def create_user_with_email(
         distance_unit=0,
         active=False,
         accepted_tos=accepted_tos,
-        accepted_privacy=accepted_privacy
+        accepted_privacy=accepted_privacy,
+        language=language
     )
 
     db.add(db_user)
@@ -389,6 +391,14 @@ def get_user_ids_with_preference_off(db: Session, user_ids: list[int], preferenc
             NotificationPreferences.user_id.in_(user_ids), column.is_(False)
         )
     ).all())
+
+
+def get_languages(db: Session, user_ids: list[int]) -> dict[int, str]:
+    """The language of each of the users, by id."""
+    if not user_ids:
+        return {}
+    rows = db.execute(select(User.id, User.language).where(User.id.in_(user_ids))).all()
+    return {user_id: language for user_id, language in rows}
 
 
 def set_timezone(db: Session, user_id: int, timezone: str) -> None:

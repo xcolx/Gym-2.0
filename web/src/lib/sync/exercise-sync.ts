@@ -17,12 +17,16 @@ import {
   type ExerciseNoteDTO,
   type ImageUpload,
 } from "@/lib/api";
-import { addPendingDeletion, getSyncTime, removeSyncTime, setSyncTime } from "@/lib/db";
+import { addPendingDeletion, getMeta, getSyncTime, removeSyncTime, setMeta, setSyncTime } from "@/lib/db";
 import type { Exercise, LocalId } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { loadDelta, sameJSON, type SyncContext } from "./context";
 import { imagesSignature, startsWithImages } from "./images";
 import { logSync } from "./log";
 import { deleteLocally, didReject } from "./rejections";
+
+/** The language of the exercises of servers before translations and of the exercises stored before it was kept */
+const ENGLISH = "en";
 
 export class ExerciseSync {
   constructor(private readonly ctx: SyncContext) {}
@@ -74,7 +78,7 @@ export class ExerciseSync {
         if (!isRejection(error)) throw error;
         rejected = true;
         logSync.error(`The server rejected the like of the exercise ${name}: ${errorMessage(error)}`);
-        this.ctx.report(`Your like or dislike of the exercise “${name}” could not be saved: ${errorMessage(error)}`);
+        this.ctx.report(t`Your like or dislike of the exercise “${name}” could not be saved: ${errorMessage(error)}`);
       }
       await this.ctx.transaction(async () => {
         const current = await this.db.exercises.get(id);
@@ -99,7 +103,7 @@ export class ExerciseSync {
         if (!isRejection(error)) throw error;
         rejected = true;
         logSync.error(`The server rejected the note of the exercise ${name}: ${errorMessage(error)}`);
-        this.ctx.report(`Your note on the exercise “${name}” could not be saved: ${errorMessage(error)}`);
+        this.ctx.report(t`Your note on the exercise “${name}” could not be saved: ${errorMessage(error)}`);
       }
       await this.ctx.transaction(async () => {
         const current = await this.db.exercises.get(id);
@@ -180,7 +184,10 @@ export class ExerciseSync {
     const syncTime = await getSyncTime(this.db, "exercises");
     if (syncTime) {
       const delta = await loadDelta<ExerciseDeltaDTO>(() => this.api.exercises.changes(syncTime));
-      if (delta) {
+      const storedLanguage = (await getMeta(this.db, "syncTime.exercises.language")) ?? ENGLISH;
+      if (delta && (delta.language ?? ENGLISH) !== storedLanguage) {
+        logSync.info("The data language changed, loading every exercise again");
+      } else if (delta) {
         await this.ctx.transaction(async () => {
           const local = await this.db.exercises.toArray();
           for (const change of delta.updates) {
@@ -215,6 +222,7 @@ export class ExerciseSync {
       if (list.likes) await this.applyLikes(list.likes);
       if (list.notes) await this.applyNotes(list.notes);
       await setSyncTime(this.db, "exercises", list.syncTime);
+      await setMeta(this.db, "syncTime.exercises.language", list.language ?? ENGLISH);
     });
   }
 

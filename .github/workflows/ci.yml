@@ -266,6 +266,11 @@ jobs:
         run: echo "The pull request doesn't change the files of the ${{ matrix.name }} image, so it isn't built."
       - uses: actions/checkout@v7
         if: env.BUILD == 'true'
+      # Every language of the emails has the emails of en.js (infra/mailserver/emails/emails.test.js)
+      - name: Test the emails
+        if: env.BUILD == 'true' && matrix.name == 'mailserver'
+        working-directory: infra/mailserver
+        run: npm ci && npm test
       - uses: docker/setup-buildx-action@v4
         if: env.BUILD == 'true'
       - uses: docker/build-push-action@v7

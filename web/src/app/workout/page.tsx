@@ -17,6 +17,7 @@ import {
 } from "@/components/workout/workout-navigation";
 import { useMuscles, useSchemes, useWorkoutsInProgress } from "@/lib/repo/hooks";
 import type { Workout } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /**
  * Port of WorkoutView.swift and the workout part of MainView.swift: shows the workout in progress again if it was
@@ -83,19 +84,19 @@ export default function WorkoutPage() {
 
   return (
     <Page className="bg-grouped">
-      <PageHeader title="Workout" />
+      <PageHeader title={t`Workout`} />
       <div className="flex flex-1 flex-col gap-6 px-4 pb-6">
         <div className="grid grid-cols-2 gap-3">
-          <StartCard href="/workout/free" title="Free workout" subtitle="Pick your exercises" icon={Plus} />
-          <StartCard href="/workout/suggested/settings" title="Suggested" subtitle="Based on your week" icon={Sparkles} />
+          <StartCard href="/workout/free" title={t`Free workout`} subtitle={t`Pick your exercises`} icon={Plus} />
+          <StartCard href="/workout/suggested/settings" title={t`Suggested`} subtitle={t`Based on your week`} icon={Sparkles} />
         </div>
         <LibraryRow />
         <WorkoutSchemes schemes={schemes ?? []} muscles={muscles ?? []} />
       </div>
       <InProgressWorkoutChooser
         open={showsChooser}
-        title="Several workouts are in progress"
-        message="Which one do you want to continue now?"
+        title={t`Several workouts are in progress`}
+        message={t`Which one do you want to continue now?`}
         onOpen={open}
         onClose={() => setShowsChooser(false)}
       />
@@ -129,8 +130,8 @@ function LibraryRow() {
         <LibraryBig size={19} strokeWidth={2.5} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-headline font-semibold">Exercise library</span>
-        <span className="truncate text-footnote text-secondary-label">Look at and create exercises</span>
+        <span className="truncate text-headline font-semibold">{t`Exercise library`}</span>
+        <span className="truncate text-footnote text-secondary-label">{t`Look at and create exercises`}</span>
       </span>
       <ChevronRight size={18} strokeWidth={2.5} className="shrink-0 text-secondary-label/60" aria-hidden />
     </Link>

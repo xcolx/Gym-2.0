@@ -27,7 +27,7 @@ struct TotalsView: View {
         let growth: String? = if let start, let period = range.periodText {
             metric.formatAdded(metric.added(in: sums, since: start), weightUnit: weightUnit, distanceUnit: distanceUnit) + " " + period
         } else {
-            sums.first.map { "Since " + formatDate(date: $0.date) }
+            sums.first.map { String(localized: "Since \(formatDate(date: $0.date))") }
         }
 
         ScrollView {
@@ -81,12 +81,12 @@ enum TotalsMetric: String, Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .workouts: "Workouts"
-        case .trained: "Trained"
-        case .sets: "Sets"
-        case .reps: "Reps"
-        case .volume: "Volume"
-        case .distance: "Distance"
+        case .workouts: String(localized: "Workouts")
+        case .trained: String(localized: "Trained")
+        case .sets: String(localized: "Sets")
+        case .reps: String(localized: "Reps")
+        case .volume: String(localized: "Volume")
+        case .distance: String(localized: "Distance")
         }
     }
 
@@ -114,23 +114,22 @@ enum TotalsMetric: String, Hashable, CaseIterable {
 
     /// With a plus, and the unit for a count, e.g. "+12 workouts" or "+2.5 h"
     func formatAdded(_ amount: Double, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> String {
-        let text = "+" + format(amount, weightUnit: weightUnit, distanceUnit: distanceUnit)
-        let one = Int(amount) == 1
+        let count = Int(amount)
         switch self {
-        case .workouts: return text + (one ? " workout" : " workouts")
-        case .sets: return text + (one ? " set" : " sets")
-        case .reps: return text + (one ? " rep" : " reps")
-        case .trained, .volume, .distance: return text
+        case .workouts: return String(localized: "+\(count) workouts")
+        case .sets: return String(localized: "+\(count) sets")
+        case .reps: return String(localized: "+\(count) reps")
+        case .trained, .volume, .distance: return "+" + format(amount, weightUnit: weightUnit, distanceUnit: distanceUnit)
         }
     }
 
     /// The unit of the chart: totals get large, so the time is in hours and the distance in km or miles
     func chartUnit(weightUnit: UnitSystem, distanceUnit: UnitSystem) -> String {
         switch self {
-        case .workouts: "workouts"
+        case .workouts: String(localized: "workouts")
         case .trained: "h"
-        case .sets: "sets"
-        case .reps: "reps"
+        case .sets: String(localized: "sets")
+        case .reps: String(localized: "reps")
         case .volume: weightUnit.weightSymbol
         case .distance: distanceUnit == .metric ? "km" : "mi"
         }
@@ -172,9 +171,9 @@ extension ExerciseChartRange {
     /// e.g. "in the last 6 months", nil for all
     var periodText: String? {
         switch self {
-        case .threeMonths: "in the last 3 months"
-        case .sixMonths: "in the last 6 months"
-        case .year: "in the last year"
+        case .threeMonths: String(localized: "in the last 3 months")
+        case .sixMonths: String(localized: "in the last 6 months")
+        case .year: String(localized: "in the last year")
         case .all: nil
         }
     }

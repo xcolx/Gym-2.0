@@ -3,6 +3,7 @@
 import { Lock, Mail } from "lucide-react";
 
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { t } from "@/lib/i18n";
 
 import { AuthMessage, AuthPage, AuthSwitchLink, AuthTextField } from "./AuthParts";
 import { useLogin } from "./use-auth-forms";
@@ -27,16 +28,16 @@ export function LoginView({
 
   return (
     <AuthPage
-      title="Welcome back"
-      subtitle="Log in to continue your training."
+      title={t`Welcome back`}
+      subtitle={t`Log in to continue your training.`}
       onBack={onBack}
       onSubmit={submit}
       bottom={
         <>
           <PrimaryButton type="submit" isLoading={isLoading} disabled={!canSubmit}>
-            Log in
+            {t`Log in`}
           </PrimaryButton>
-          <AuthSwitchLink question="New here?" action="Create an account" onClick={showSignUp} />
+          <AuthSwitchLink question={t`New here?`} action={t`Create an account`} onClick={showSignUp} />
         </>
       }
     >
@@ -44,7 +45,7 @@ export function LoginView({
         icon={Mail}
         type="email"
         name="email"
-        placeholder="Email"
+        placeholder={t`Email`}
         autoComplete="username"
         inputMode="email"
         enterKeyHint="next"
@@ -55,7 +56,7 @@ export function LoginView({
         icon={Lock}
         type="password"
         name="password"
-        placeholder="Password"
+        placeholder={t`Password`}
         autoComplete="current-password"
         enterKeyHint="go"
         value={password}
@@ -67,7 +68,7 @@ export function LoginView({
         onClick={showForgotPassword}
         className="self-end text-subheadline font-medium text-app hover:underline active:opacity-50"
       >
-        Forgot password?
+        {t`Forgot password?`}
       </button>
 
       {error && <AuthMessage text={error} style="error" />}

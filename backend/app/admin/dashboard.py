@@ -9,11 +9,13 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
+from app.admin import translations
 from app.admin.base import admin_session_maker
 from app.admin.images import ImageAwareAdmin
 from app.core.config import settings
 from app.db.models import Message, Report, RequestStat, User, Workout
 from app.db.models import Session as UserSession
+from app.i18n import language_name
 from app.services import maintenance_service
 
 TEMPLATES_DIR = str(Path(__file__).parent / "templates")
@@ -99,6 +101,7 @@ class GymAdmin(ImageAwareAdmin):
                 )
 
             traffic_url = str(request.url_for("admin:view-traffic"))
+            translations_url = request.url_for("admin:view-translations")
 
             users = select(User.id).where(User.deleted_at.is_(None))
             active_users = select(UserSession.user_id).distinct()
@@ -106,6 +109,11 @@ class GymAdmin(ImageAwareAdmin):
             return {
                 "To do": [
                     Stat("Open reports", count(select(Report.id)), url("report")),
+                    # Only the languages with missing ones, so that the section stays short with more languages
+                    *(
+                        Stat(f"Missing {language_name(language)} translations", missing, str(translations_url.include_query_params(language=language)))
+                        for language, missing in translations.missing_counts(session).items() if missing
+                    ),
                 ],
                 "Users": [
                     Stat("Users", count(users), url("user", deleted_at_set="unset")),

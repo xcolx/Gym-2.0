@@ -33,17 +33,17 @@ enum CustomContainer {
 
         var title: String {
             switch self {
-            case .reset: "Your data was reloaded"
-            case .inMemoryOnly: "Your data can't be saved"
+            case .reset: String(localized: "Your data was reloaded")
+            case .inMemoryOnly: String(localized: "Your data can't be saved")
             }
         }
 
         var message: String {
             switch self {
             case .reset:
-                "Gym 2.0 couldn't open the data on this device and started with an empty one. Your workouts, schemes and exercises are loaded from your account again. Changes that weren't uploaded yet may be missing."
+                String(localized: "Gym 2.0 couldn't open the data on this device and started with an empty one. Your workouts, schemes and exercises are loaded from your account again. Changes that weren't uploaded yet may be missing.")
             case .inMemoryOnly:
-                "Gym 2.0 can't store data on this device right now, e.g. because its storage is full. Your changes are uploaded to your account while you're online, but anything not uploaded is lost when the app is closed. Free up some storage and restart the app."
+                String(localized: "Gym 2.0 can't store data on this device right now, e.g. because its storage is full. Your changes are uploaded to your account while you're online, but anything not uploaded is lost when the app is closed. Free up some storage and restart the app.")
             }
         }
     }

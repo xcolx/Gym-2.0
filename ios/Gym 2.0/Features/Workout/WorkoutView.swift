@@ -101,8 +101,8 @@ struct WorkoutView: View {
 /// One of the two ways to start a workout without a saved one
 private struct StartCard: View {
 
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
     let systemImage: String
 
     @Environment(UserSettings.self) private var userSettings

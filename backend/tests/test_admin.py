@@ -671,7 +671,7 @@ def test_user_created_at_can_be_edited(admin, make_user):
     user = make_user()
     data = {
         "user_name": user.username, "email": user.email, "email_change": "", "active": "y", "bodyweight": "",
-        "scheme_color": "", "weight_unit": "0", "distance_unit": "0", "training_cycle_days": "3", "language": "", "uses_web": "y",
+        "scheme_color": "", "weight_unit": "0", "distance_unit": "0", "training_cycle_days": "3", "language": "en", "data_language": "en", "uses_web": "y",
         "failed_login_attempts": "0", "created_at": "2024-03-01 12:30:00",
     }
 
@@ -689,7 +689,7 @@ def test_saving_a_user_keeps_the_accuracy_of_the_bodyweight(admin, make_user):
 
     data = {
         "user_name": user.username, "email": user.email, "email_change": "", "active": "y", "bodyweight": "72.57",
-        "scheme_color": "", "weight_unit": "1", "distance_unit": "0", "training_cycle_days": "3", "language": "", "uses_web": "y",
+        "scheme_color": "", "weight_unit": "1", "distance_unit": "0", "training_cycle_days": "3", "language": "en", "data_language": "en", "uses_web": "y",
         "failed_login_attempts": "0", "created_at": "2024-03-01 12:30:00",
     }
     assert admin.post(f"/user/edit/{user.id}", data=data, follow_redirects=False).status_code == 302

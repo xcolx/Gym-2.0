@@ -1,0 +1,175 @@
+{% extends "sqladmin/layout.html" %}
+{% block content_header %}
+<h2 class="page-title">Translations</h2>
+{% endblock %}
+{% block content %}
+{% set page_url = url_for("admin:view-translations") %}
+<div class="col-12">
+  <div class="w-100">
+  {% if message %}
+  <div class="alert alert-success" role="alert">{{ message }}</div>
+  {% endif %}
+  {% if errors %}
+  <div class="alert alert-danger" role="alert">
+    <div class="mb-1"><strong>Nothing was saved.</strong> Correct these and try again:</div>
+    <ul class="mb-0">
+      {% for error in errors[:50] %}<li>{{ error }}</li>{% endfor %}
+      {% if errors | length > 50 %}<li>… and {{ errors | length - 50 }} more</li>{% endif %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    {% if languages | length > 1 %}
+    <div class="btn-group">
+      {% for code, name in languages %}
+      <a href="{{ page_url }}?language={{ code }}&kind={{ kind.key }}"
+         class="btn btn-sm {% if code == language %}btn-primary{% else %}btn-outline-primary{% endif %}">{{ name }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <span class="text-secondary small">
+      English is the source. A missing translation shows the English text in the apps. Exercise translations are only
+      needed for the verified exercises, an exercise translation is outdated when the exercise changed after it.
+    </span>
+  </div>
+
+  <div class="row row-cards mb-4">
+    {% for item in progress %}
+    <div class="col-sm-6 col-lg-3">
+      <a href="{{ page_url }}?language={{ language }}&kind={{ item.kind.key }}" class="card card-sm card-link{% if item.kind is sameas kind %} border-primary{% endif %}">
+        <div class="card-body">
+          <div class="subheader">{{ item.kind.label }} · {{ language_name }}</div>
+          <div class="h1 mb-2 mt-2">{{ item.translated }} / {{ item.total }}</div>
+          <div class="progress progress-sm mb-2">
+            <div class="progress-bar {% if item.percent == 100 %}bg-success{% endif %}" style="width: {{ item.percent }}%"></div>
+          </div>
+          <div class="small text-secondary">
+            {% if item.missing %}<span class="text-danger">{{ item.missing }} missing</span>{% else %}Complete{% endif %}
+            {% if item.outdated %} · <span class="text-warning">{{ item.outdated }} outdated</span>{% endif %}
+          </div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header">
+      <h3 class="card-title">{{ kind.label }} in {{ language_name }}</h3>
+      <div class="card-actions d-flex align-items-center gap-2">
+        <div class="btn-group">
+          {% for key, label in show_options.items() %}
+          {% if key != "outdated" or kind.with_details %}
+          {% set count = current.missing if key == "missing" else current.outdated if key == "outdated" else current.total %}
+          <a href="{{ page_url }}?language={{ language }}&kind={{ kind.key }}&show={{ key }}"
+             class="btn btn-sm {% if key == show %}btn-primary{% else %}btn-outline-primary{% endif %}">{{ label }} ({{ count }})</a>
+          {% endif %}
+          {% endfor %}
+        </div>
+        <a href="{{ url_for('admin:list', identity=kind.table_identity) }}?language={{ language }}"
+           class="btn btn-sm btn-outline-secondary">Table</a>
+      </div>
+    </div>
+    {% if rows %}
+    <form method="post" action="{{ page_url }}">
+      <input type="hidden" name="language" value="{{ language }}">
+      <input type="hidden" name="kind" value="{{ kind.key }}">
+      <input type="hidden" name="show" value="{{ show }}">
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          <thead>
+            <tr>
+              <th style="width: 40%">English</th>
+              <th>{{ language_name }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            {% set english = row.english %}
+            {% set id = english.id %}
+            <tr{% if row.error %} class="bg-red-lt"{% endif %}>
+              <td class="align-top">
+                <input type="hidden" name="id" value="{{ id }}">
+                <a href="{{ url_for('admin:details', identity=kind.identity, pk=id) }}">{{ english.name }}</a>
+                <span class="text-secondary small">({{ id }})</span>
+                {% if kind.with_details %}
+                {% if english.description %}
+                <div class="small text-secondary mt-1" style="white-space: pre-line">{{ english.description }}</div>
+                {% endif %}
+                {% if english.aliases %}
+                <div class="small mt-1"><span class="text-secondary">Aliases:</span> {{ english.aliases | join(", ") }}</div>
+                {% endif %}
+                {% endif %}
+              </td>
+              <td class="align-top">
+                <input type="text" class="form-control" name="name-{{ id }}" value="{{ row.value('name') }}"
+                       maxlength="{{ kind.name_length }}" placeholder="{{ english.name }}" aria-label="{{ language_name }} name of {{ english.name }}">
+                {% if kind.with_details %}
+                <textarea class="form-control mt-2" name="description-{{ id }}" rows="{{ 3 if english.description else 1 }}"
+                          maxlength="{{ max_description_length }}" placeholder="Description, empty shows the English one"
+                          aria-label="{{ language_name }} description of {{ english.name }}">{{ row.value('description') }}</textarea>
+                <input type="text" class="form-control mt-2" name="aliases-{{ id }}" value="{{ row.value('aliases') }}"
+                       placeholder="Other {{ language_name }} names the search finds, separated by commas"
+                       aria-label="{{ language_name }} aliases of {{ english.name }}">
+                {% endif %}
+                {% if row.outdated %}
+                <label class="form-check mt-2 mb-0">
+                  <input class="form-check-input" type="checkbox" name="confirm-{{ id }}"{% if row.sent and row.sent.confirm %} checked{% endif %}>
+                  <span class="form-check-label">
+                    <span class="badge bg-yellow-lt">Outdated</span>
+                    The exercise changed on {{ english.updated_at.strftime("%Y-%m-%d") }}, after it was translated. Still correct
+                  </span>
+                </label>
+                {% endif %}
+                {% if row.error %}<div class="text-danger small mt-1">{{ row.error }}</div>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer d-flex align-items-center gap-3 position-sticky bottom-0 bg-body">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <span class="text-secondary small">Saves the changed rows. An empty name removes the translation.</span>
+      </div>
+    </form>
+    {% else %}
+    <div class="card-body text-secondary">
+      {% if show == "missing" %}Every one is translated.{% elif show == "outdated" %}No translation is outdated.{% else %}Nothing to translate.{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header"><h3 class="card-title">Translate with a file</h3></div>
+    <div class="card-body">
+      <p class="text-secondary">
+        The file has every missing {{ language_name }} translation with the English texts in place, one line per
+        equipment, muscle group, muscle and exercise (type and id tell which). Replace the texts, keep the lines you
+        don't translate as they are or delete them, and upload the file as CSV in UTF-8.
+      </p>
+      <a href="{{ page_url }}?language={{ language }}&download=missing" class="btn btn-outline-primary mb-3">
+        Download the missing translations ({{ progress | sum(attribute="missing") }})
+      </a>
+      <form method="post" action="{{ page_url }}" enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-3">
+        <input type="hidden" name="action" value="upload">
+        <input type="hidden" name="language" value="{{ language }}">
+        <input type="hidden" name="kind" value="{{ kind.key }}">
+        <input type="hidden" name="show" value="{{ show }}">
+        <input type="file" name="file" accept=".csv,text/csv" class="form-control" style="max-width: 360px" required>
+        <label class="form-check mb-0">
+          <input class="form-check-input" type="checkbox" name="keep_english">
+          <span class="form-check-label">Also save lines that are the same as in English (e.g. "Kettlebell")</span>
+        </label>
+        <button type="submit" class="btn btn-primary">Upload</button>
+      </form>
+      <p class="text-secondary small mt-3 mb-0">
+        Lines whose texts are all as in English are skipped as not translated, a description or aliases left as in
+        English aren't saved (the apps show the English ones). Nothing is saved if a line is invalid.
+      </p>
+    </div>
+  </div>
+  </div>
+</div>
+{% endblock %}

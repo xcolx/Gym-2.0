@@ -204,13 +204,13 @@ final class CreateExerciseViewModel {
     // The server counts the characters as unicode scalars, an emoji can be several
     var nameProblem: String? {
         if trimmedName.unicodeScalars.count > Self.maxNameLength {
-            return "The name can be at most \(Self.maxNameLength) characters long."
+            return String(localized: "The name can be at most \(Self.maxNameLength) characters long.")
         }
         if missingSelectionWarning && trimmedName.isEmpty {
-            return "Enter a name."
+            return String(localized: "Enter a name.")
         }
         if nameTakenWarning {
-            return "Another exercise already has this name."
+            return String(localized: "Another exercise already has this name.")
         }
         return nil
     }
@@ -221,12 +221,12 @@ final class CreateExerciseViewModel {
 
     var aliasProblem: String? {
         guard trimmedNewAlias.unicodeScalars.count > Self.maxAliasLength else { return nil }
-        return "Another name can be at most \(Self.maxAliasLength) characters long."
+        return String(localized: "Another name can be at most \(Self.maxAliasLength) characters long.")
     }
 
     var descriptionProblem: String? {
         guard trimmedDescription.unicodeScalars.count > Self.maxDescriptionLength else { return nil }
-        return "The description can be at most \(Self.maxDescriptionLength) characters long."
+        return String(localized: "The description can be at most \(Self.maxDescriptionLength) characters long.")
     }
 
     /// The first problem of the input, shown below the name
@@ -327,9 +327,9 @@ final class CreateExerciseViewModel {
     /// Like the server, an exercise can't be deleted while a workout or a workout scheme contains it
     func requestDeletion() {
         if exercise?.workoutExercises.isEmpty == false {
-            nonDeletableReason = "You have already done a workout with this exercise. Therefore it can't be deleted."
+            nonDeletableReason = String(localized: "You have already done a workout with this exercise. Therefore it can't be deleted.")
         } else if exercise?.schemeExercises.isEmpty == false {
-            nonDeletableReason = "This exercise is part of a workout scheme. Remove it from the scheme first to delete it."
+            nonDeletableReason = String(localized: "This exercise is part of a workout scheme. Remove it from the scheme first to delete it.")
         } else {
             showsDeleteConfirmation = true
         }

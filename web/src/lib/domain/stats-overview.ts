@@ -2,6 +2,7 @@
 // (ActivityBoardView, StatsView, PastWorkoutsView, ExercisesStatsView, ExercisesStatsDetailView, ExerciseHistoryCard)
 
 import type { Exercise, Muscle, SetValues, UnitSystem, Workout, WorkoutExercise, WorkoutWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { appLocale, startOfWeek } from "./format";
 import { fuzzyFilter } from "./fuzzy-search";
 import { exerciseSearchNames } from "./exercise";
@@ -151,6 +152,18 @@ export function countOf(count: number, singular: string, plural: string): string
 export const EXERCISE_STATS_SORTS = ["Name", "Most done", "Last done"] as const;
 export type ExerciseStatsSort = (typeof EXERCISE_STATS_SORTS)[number];
 
+/** The sort as it is shown, the value above is stored */
+export function exerciseStatsSortTitle(sort: ExerciseStatsSort): string {
+  switch (sort) {
+    case "Name":
+      return t`Name`;
+    case "Most done":
+      return t`Most done`;
+    case "Last done":
+      return t`Last done`;
+  }
+}
+
 /** An exercise in the list of the stats (ExerciseStatsRow) */
 export interface ExerciseStatsRow {
   exercise: Exercise;
@@ -212,12 +225,12 @@ export function shownExerciseStatsRows(
 export type ExerciseChartMetric = "heaviest" | "volume" | "reps" | "time" | "intensity" | "distance";
 
 export const CHART_METRIC_TITLES: Record<ExerciseChartMetric, string> = {
-  heaviest: "Heaviest",
-  volume: "Volume",
-  reps: "Reps",
-  time: "Time",
-  intensity: "Intensity",
-  distance: "Distance",
+  heaviest: t`Heaviest`,
+  volume: t`Volume`,
+  reps: t`Reps`,
+  time: t`Time`,
+  intensity: t`Intensity`,
+  distance: t`Distance`,
 };
 
 /** The metrics the exercise tracks */
@@ -295,8 +308,8 @@ export const CHART_MODES = ["cumulative", "single"] as const;
 export type ExerciseChartMode = (typeof CHART_MODES)[number];
 
 export const CHART_MODE_TITLES: Record<ExerciseChartMode, string> = {
-  cumulative: "Cumulative",
-  single: "Single",
+  cumulative: t`Cumulative`,
+  single: t`Single`,
 };
 
 /** The metrics that add up over the workouts, so they make sense as a running total */
@@ -340,6 +353,9 @@ export function chartPoints(
 /** The period the progress chart shows (ExerciseChartRange) */
 export const CHART_RANGES = ["3M", "6M", "1Y", "All"] as const;
 export type ExerciseChartRange = (typeof CHART_RANGES)[number];
+
+/** The period as it is shown, like iOS only "All" is translated */
+export const chartRangeTitle = (range: ExerciseChartRange): string => (range === "All" ? t`All` : range);
 
 /** The first day of the period, null for all */
 export function chartRangeStart(range: ExerciseChartRange, now: Date): Date | null {

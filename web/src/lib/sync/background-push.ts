@@ -11,6 +11,7 @@ import Dexie from "dexie";
 import { isApiError } from "@/lib/api";
 import { GymDB, getMeta, setMeta, userDbName } from "@/lib/db";
 import { hasUnpushedChanges } from "@/lib/repo/queries";
+import { t } from "@/lib/i18n";
 
 import { defaultSyncApi, type SyncApi } from "./api";
 import { createSyncLock, syncLockName, type SyncLock } from "./lock";
@@ -33,7 +34,7 @@ export type BackgroundPushResult =
 /** The push failed (offline, server error): the browser runs the sync again later */
 export class BackgroundPushFailedError extends Error {
   constructor(message: string | null) {
-    super(message ?? "The background upload failed.");
+    super(message ?? t`The background upload failed.`);
     this.name = "BackgroundPushFailedError";
   }
 }

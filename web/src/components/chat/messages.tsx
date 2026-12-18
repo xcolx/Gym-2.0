@@ -10,6 +10,7 @@ import { messageLocation } from "@/lib/domain/location";
 import type { Message } from "@/types/models";
 import { Spinner } from "@/components/ui/controls";
 import { useLongPressMenu } from "@/components/ui/use-long-press-menu";
+import { t } from "@/lib/i18n";
 
 const ROUND = 18;
 /** The corners where the bubbles of a run meet */
@@ -61,7 +62,7 @@ export function MessageBubble({
           {message.imageUrl && (
             <button
               type="button"
-              aria-label="Photo"
+              aria-label={t`Photo`}
               className="m-1 block overflow-hidden rounded-[14px] active:opacity-80"
               onClick={() => onTapPhoto(message.imageUrl!)}
             >
@@ -139,7 +140,7 @@ export function MessageField({
   canSend,
   isSending,
   onSend,
-  sendLabel = "Send",
+  sendLabel = t`Send`,
   ...props
 }: ComponentProps<"textarea"> & {
   value: string;
@@ -171,7 +172,7 @@ export function SendButton({
   canSend,
   isSending,
   onSend,
-  label = "Send",
+  label = t`Send`,
 }: {
   canSend: boolean;
   isSending: boolean;
@@ -180,7 +181,7 @@ export function SendButton({
 }) {
   if (isSending) {
     return (
-      <span className="m-[3px] flex size-[30px] shrink-0 items-center justify-center" role="status" aria-label="Sending">
+      <span className="m-[3px] flex size-[30px] shrink-0 items-center justify-center" role="status" aria-label={t`Sending`}>
         <Spinner size={18} />
       </span>
     );

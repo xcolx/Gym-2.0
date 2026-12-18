@@ -11,6 +11,7 @@ import {
   type Offset,
   type Size,
 } from "@/lib/domain/profile-image-crop";
+import { t } from "@/lib/i18n";
 
 /** JPEG quality of the cropped image, like `jpegData(compressionQuality: 0.85)` */
 const JPEG_QUALITY = 0.85;
@@ -112,15 +113,15 @@ export function ProfileImageCrop({
   };
 
   return (
-    <div className="fixed inset-0 z-[120] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label="Move and Scale">
+    <div className="fixed inset-0 z-[120] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={t`Move and Scale`}>
       <header className="shrink-0 bg-[#161616] pt-[env(safe-area-inset-top)]">
         <div className="relative flex h-11 items-center justify-between px-4">
           <button type="button" onClick={onCancel} className="text-body text-app active:opacity-50">
-            Cancel
+            {t`Cancel`}
           </button>
-          <h1 className="absolute inset-x-24 text-center text-headline font-semibold">Move and Scale</h1>
+          <h1 className="absolute inset-x-24 text-center text-headline font-semibold">{t`Move and Scale`}</h1>
           <button type="button" onClick={choose} className="text-body font-semibold text-app active:opacity-50">
-            Choose
+            {t`Choose`}
           </button>
         </div>
       </header>

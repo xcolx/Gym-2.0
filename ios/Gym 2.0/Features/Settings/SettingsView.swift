@@ -32,6 +32,7 @@ struct SettingsView: View {
                     .disabled(!userSettings.isAvailable)
                 notificationsSection
                 appearanceSection
+                languageSection
                 privacySection
                     .disabled(!userSettings.isAvailable)
 
@@ -90,7 +91,7 @@ struct SettingsView: View {
         }
     }
 
-    private func unitPicker(_ title: String, systemImage: String, metric: String, imperial: String, selection: Binding<UnitSystem>) -> some View {
+    private func unitPicker(_ title: LocalizedStringKey, systemImage: String, metric: String, imperial: String, selection: Binding<UnitSystem>) -> some View {
         LabeledContent {
             AppColorSegmentedPicker(options: [UnitSystem.metric, .imperial], selection: selection) { $0 == .metric ? metric : imperial }
                 .frame(width: 120)
@@ -145,6 +146,20 @@ struct SettingsView: View {
             }
         } header: {
             Text("Appearance")
+        }
+    }
+
+    // MARK: - Language
+
+    private var languageSection: some View {
+        Section {
+            AppLanguagePicker()
+            DataLanguagePicker()
+                .disabled(!userSettings.isAvailable)
+        } header: {
+            Text("Language")
+        } footer: {
+            Text("The app language is the language of the app, its notifications and emails. The exercise language is the language of the names and descriptions of the exercises, muscles and equipment, e.g. English if you know them from the gym in English.")
         }
     }
 
@@ -445,7 +460,7 @@ private struct AboutSection: View {
 }
 
 private struct LinkRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
 
     var body: some View {
@@ -459,6 +474,69 @@ private struct LinkRow: View {
     }
 }
 
+// MARK: - Language
+
+/// The language of the app. iOS reads it when the app starts, so a new one is shown after the next start, which the
+/// alert says. The Settings app shows and changes the same choice.
+private struct AppLanguagePicker: View {
+
+    @State private var chosen = AppLanguage.chosen
+    @State private var restartLanguage: String?
+
+    var body: some View {
+        Picker(selection: Binding(get: { chosen }, set: choose)) {
+            Text("Device language").tag(String?.none)
+            ForEach(AppLanguage.available, id: \.self) { code in
+                Text(AppLanguage.name(of: code)).tag(Optional(code))
+            }
+        } label: {
+            SettingsLabel("App language", systemImage: "globe")
+        }
+        .alert("Restart Gym 2.0", isPresented: Binding(get: { restartLanguage != nil }, set: { if !$0 { restartLanguage = nil } })) {
+            Button("OK") {}
+        } message: {
+            if let restartLanguage {
+                Text("The app is shown in \(restartLanguage) the next time you open it. Close it in the app switcher to restart it now.")
+            }
+        }
+    }
+
+    private func choose(_ code: String?) {
+        guard code != chosen else { return }
+        chosen = code
+        AppLanguage.choose(code)
+        // The language the app will start in: the chosen one, or the device's that the app has
+        let next = code ?? Bundle.preferredLocalizations(from: AppLanguage.available, forPreferences: Locale.preferredLanguages).first ?? AppLanguage.english
+        if next != AppLanguage.code {
+            restartLanguage = AppLanguage.name(of: next)
+        }
+    }
+}
+
+/// The language of the exercises, muscles and equipment the server delivers. A change is pushed with the next sync,
+/// which then loads them again in it.
+private struct DataLanguagePicker: View {
+
+    @Environment(UserSettings.self) private var userSettings
+    @Environment(SyncService.self) private var syncService
+
+    var body: some View {
+        Picker(selection: Binding(get: { userSettings.dataLanguage }, set: choose)) {
+            ForEach(AppLanguage.available, id: \.self) { code in
+                Text(AppLanguage.name(of: code)).tag(code)
+            }
+        } label: {
+            SettingsLabel("Exercise language", systemImage: "character.book.closed")
+        }
+    }
+
+    private func choose(_ language: String) {
+        guard language != userSettings.dataLanguage else { return }
+        userSettings.setDataLanguage(language)
+        Task { await syncService.sync() }
+    }
+}
+
 // MARK: - Notifications
 
 /// Asks for the permission the first time, then opens the notification settings of the app in the Settings app
@@ -469,8 +547,8 @@ private struct NotificationsRow: View {
 
     private var status: String {
         switch pushService.authorization {
-        case .authorized, .provisional, .ephemeral: "On"
-        case .denied: "Off"
+        case .authorized, .provisional, .ephemeral: String(localized: "On")
+        case .denied: String(localized: "Off")
         default: ""
         }
     }

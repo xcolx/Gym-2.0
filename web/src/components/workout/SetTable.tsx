@@ -29,6 +29,7 @@ import {
 } from "@/components/workout/stopwatch-store";
 import { PlateCalculatorPanel } from "@/components/workout/PlateCalculator";
 import { setPlateCalculatorShown, usePlateCalculatorShown } from "@/components/workout/plate-calculator-store";
+import { t } from "@/lib/i18n";
 
 interface Field {
   metric: SetMetric;
@@ -115,8 +116,9 @@ export function SetTable({
 
   const fieldLabel = (field: Field) => {
     const header = setInputHeader(field.metric, units);
-    if (!workoutExercise.unilateral) return `${header} of set ${field.entryIndex + 1}`;
-    return `${header} of set ${Math.trunc(field.entryIndex / 2) + 1}, ${field.entryIndex % 2 === 0 ? "right" : "left"}`;
+    if (!workoutExercise.unilateral) return t`${header} of set ${field.entryIndex + 1}`;
+    const set = Math.trunc(field.entryIndex / 2) + 1;
+    return field.entryIndex % 2 === 0 ? t`${header} of set ${set}, right` : t`${header} of set ${set}, left`;
   };
 
   const input = (field: Field) => (
@@ -182,7 +184,7 @@ export function SetTable({
     <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex h-5 items-center gap-2 text-caption1 font-semibold text-secondary-label">
         <span className="shrink-0 text-center" style={{ width: workoutExercise.unilateral ? SET_COLUMN_UNILATERAL : SET_COLUMN }}>
-          Set
+          {t`Set`}
         </span>
         {metrics.map((metric) => (
           <span key={metric} className="min-w-0 flex-1 truncate text-center">
@@ -203,7 +205,7 @@ export function SetTable({
       {/* The decimal keyboard has no minus key on every device, only the intensity can be negative */}
       {active?.metric === "intensity" && (
         <KeyboardAccessory>
-          <AccessoryButton aria-label="Change the sign" className="text-title2" onClick={() => textChanged(active, toggleSign(active.text))}>
+          <AccessoryButton aria-label={t`Change the sign`} className="text-title2" onClick={() => textChanged(active, toggleSign(active.text))}>
             ±
           </AccessoryButton>
         </KeyboardAccessory>
@@ -225,7 +227,7 @@ export function SetTable({
         >
           <span className="flex-1" />
           <AccessoryButton aria-expanded={platesShown} onClick={() => setPlateCalculatorShown(!platesShown)}>
-            {platesShown ? "Hide plates" : "Plates"}
+            {platesShown ? t`Hide plates` : t`Plates`}
           </AccessoryButton>
         </KeyboardAccessory>
       )}
@@ -249,7 +251,7 @@ function SetNumber({ number }: { number: number }) {
   return (
     <span
       className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-app/15 text-subheadline font-semibold tabular-nums text-app"
-      aria-label={`Set ${number}`}
+      aria-label={t`Set ${number}`}
     >
       {number}
     </span>
@@ -276,16 +278,16 @@ function StopwatchBar({
       <span className="flex-1 font-semibold tabular-nums">{formatStopwatch(stopwatchElapsed(stopwatch, running ? now : 0))}</span>
       {running ? (
         <>
-          <AccessoryButton onClick={() => pauseSetStopwatch(stopwatchKey, fieldSeconds)}>Pause</AccessoryButton>
-          <AccessoryButton onClick={stop}>Stop</AccessoryButton>
+          <AccessoryButton onClick={() => pauseSetStopwatch(stopwatchKey, fieldSeconds)}>{t`Pause`}</AccessoryButton>
+          <AccessoryButton onClick={stop}>{t`Stop`}</AccessoryButton>
         </>
       ) : stopwatch.accumulated > 0 ? (
         <>
-          <AccessoryButton onClick={() => startSetStopwatch(stopwatchKey, fieldSeconds)}>Resume</AccessoryButton>
-          <AccessoryButton onClick={stop}>Stop</AccessoryButton>
+          <AccessoryButton onClick={() => startSetStopwatch(stopwatchKey, fieldSeconds)}>{t`Resume`}</AccessoryButton>
+          <AccessoryButton onClick={stop}>{t`Stop`}</AccessoryButton>
         </>
       ) : (
-        <AccessoryButton onClick={() => startSetStopwatch(stopwatchKey, fieldSeconds)}>Start</AccessoryButton>
+        <AccessoryButton onClick={() => startSetStopwatch(stopwatchKey, fieldSeconds)}>{t`Start`}</AccessoryButton>
       )}
     </>
   );

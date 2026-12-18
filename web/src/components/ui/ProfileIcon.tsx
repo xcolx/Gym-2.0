@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { OpensPhotoViewer } from "@/components/ui/PhotoViewer";
 import { ServerImage } from "@/components/ui/ServerImage";
 import { DEFAULT_SCHEME_COLOR, isHexColor } from "@/lib/repo/user";
+import { t } from "@/lib/i18n";
 
 /** `person.crop.circle.fill` in gray, the placeholder of a profile icon */
 function PersonPlaceholder({ size }: { size: number }) {
@@ -24,7 +25,7 @@ export function ProfileIcon({
   size,
   color,
   imageHash,
-  label = "Profile image",
+  label = t`Profile image`,
   overlay,
 }: {
   hash: string | null | undefined;

@@ -53,7 +53,7 @@ final class WorkoutSchemeSync {
             } catch {
                 guard error.isRejection else { throw error }
                 guard !scheme.isGone else { continue }
-                rejections.didReject(scheme, kind: "workout scheme", name: scheme.name, error: error, notFound: "WorkoutSchemeNotFoundError", syncTime: .workoutSchemes)
+                rejections.didReject(scheme, kind: .workoutScheme, name: scheme.name, error: error, notFound: "WorkoutSchemeNotFoundError", syncTime: .workoutSchemes)
             }
         }
     }

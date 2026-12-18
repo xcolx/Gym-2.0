@@ -6,6 +6,7 @@ import { formatDate, timeFromDate } from "@/lib/domain/format";
 import { useWorkoutsInProgress } from "@/lib/repo/hooks";
 import type { Workout } from "@/types/models";
 import { Alert } from "@/components/ui/Alert";
+import { t } from "@/lib/i18n";
 
 export function InProgressWorkoutChooser({
   open,
@@ -23,7 +24,7 @@ export function InProgressWorkoutChooser({
   const workouts = useWorkoutsInProgress() ?? [];
   const buttons =
     workouts.length === 1
-      ? [{ label: "Open it", onSelect: () => onOpen(workouts[0]) }]
+      ? [{ label: t`Open it`, onSelect: () => onOpen(workouts[0]) }]
       : workouts.map((workout) => ({
           label: `${workout.name}, ${formatDate(workout.date)} ${timeFromDate(workout.date)}`,
           onSelect: () => onOpen(workout),
@@ -33,7 +34,7 @@ export function InProgressWorkoutChooser({
       open={open}
       title={title}
       message={message}
-      buttons={[...buttons, { label: "Cancel", role: "cancel" }]}
+      buttons={[...buttons, { label: t`Cancel`, role: "cancel" }]}
       onClose={onClose}
     />
   );

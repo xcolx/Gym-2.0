@@ -3,6 +3,7 @@
 import { Key, Mail } from "lucide-react";
 
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { t } from "@/lib/i18n";
 
 import { AuthMessage, AuthPage, AuthTextField } from "./AuthParts";
 import { useForgotPassword } from "./use-auth-forms";
@@ -22,13 +23,13 @@ export function ForgotPasswordView({
   return (
     <AuthPage
       icon={Key}
-      title="Reset password"
-      subtitle="Enter your email and we'll send you a link to set a new password."
+      title={t`Reset password`}
+      subtitle={t`Enter your email and we'll send you a link to set a new password.`}
       onBack={onBack}
       onSubmit={submit}
       bottom={
         <PrimaryButton type="submit" isLoading={isLoading} disabled={!canSubmit}>
-          Send link
+          {t`Send link`}
         </PrimaryButton>
       }
     >
@@ -36,7 +37,7 @@ export function ForgotPasswordView({
         icon={Mail}
         type="email"
         name="email"
-        placeholder="Email"
+        placeholder={t`Email`}
         autoComplete="username"
         inputMode="email"
         enterKeyHint="send"

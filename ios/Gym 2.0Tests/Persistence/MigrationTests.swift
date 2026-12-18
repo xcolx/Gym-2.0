@@ -28,7 +28,7 @@ struct SchemaTests {
     @Test func theMigrationPlanEndsWithTheCurrentSchema() {
         #expect(MyMigrationPlan.schemas.last.map(ObjectIdentifier.init) == ObjectIdentifier(CurrentVersionOfSchema.self))
         #expect(MyMigrationPlan.schemas.count == MyMigrationPlan.stages.count + 1)
-        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(7, 0, 0))
+        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(8, 0, 0))
         #expect(CurrentVersionOfSchema.models.count == 13)
     }
 }
@@ -123,6 +123,25 @@ extension GlobalStateTests {
             let exercise = try #require(try reopened.mainContext.fetchAll(Exercise.self).first)
             #expect(exercise.note == "Seat 4")
             #expect(exercise.notePending)
+        }
+
+        @Test func migratesAV7StoreToV8AndKeepsTheUserWithoutADataLanguage() throws {
+            defer { cleanUp() }
+            try create(VersionedSchemaV7.self) { context in
+                let user = VersionedSchemaV7.User(serverId: 1, username: "colin", profileImageUrl: "", profileIconUrl: "")
+                user.isCurrentUser = true
+                user.language = "de"
+                user.notifyWorkoutReminders = false
+                context.insert(user)
+            }
+
+            let container = try openCurrent()
+            let user = try #require(try container.mainContext.fetchAll(User.self).first)
+            #expect(user.username == "colin")
+            #expect(user.language == "de")
+            #expect(user.notifyWorkoutReminders == false)
+            // added in V8, the first sync loads it (shown as English until then)
+            #expect(user.dataLanguage == nil)
         }
 
         @Test func migratesAV6StoreToV7AndKeepsTheWorkoutsWithoutALastChange() throws {

@@ -30,7 +30,7 @@ struct FriendActions {
     func sendRequest(to userId: Int) async throws -> String {
         let result = try await friendService.sendFriendRequest(to: userId)
         didChange()
-        return result.message ?? "Friend request sent."
+        return result.message ?? String(localized: "Friend request sent.")
     }
 
     /// Cancels the request the current user sent to the user

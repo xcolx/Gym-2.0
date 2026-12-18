@@ -2,6 +2,8 @@ import express from 'express';
 import nodemailer from 'nodemailer';
 import 'dotenv/config';
 
+import { emailsIn } from './emails/index.js';
+
 // Logs one JSON object per line, so the logs can be searched and filtered by field
 function log(level, message, fields = {}) {
     const line = JSON.stringify({ time: new Date().toISOString(), level, message, ...fields });
@@ -127,15 +129,6 @@ function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (character) => entities[character]);
 }
 
-// "45 minutes", "1 hour", "24 hours". Rounds down, so the email never promises more time than the link has.
-function formatValidity(minutes) {
-    if (minutes < 120 && minutes % 60 !== 0) {
-        return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
-    }
-    const hours = Math.floor(minutes / 60);
-    return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
-}
-
 // A paragraph of an email: its text, or { code } for a code to type in, which stands out on a line of its own
 function paragraphText(paragraph) {
     return typeof paragraph === 'string' ? paragraph : paragraph.code;
@@ -149,8 +142,9 @@ function paragraphHtml(paragraph) {
         `letter-spacing: 8px; color: #333;">${escapeHtml(paragraph.code)}</p>`;
 }
 
-// The plain text and HTML version of an email, with a button for every link ({ label, url }), the first one highlighted
-function renderEmail({ heading, paragraphs, links = [], footer }) {
+// The subject, plain text and HTML version of an email (the content a language module of emails/ returns), with a
+// button for every link ({ label, url }), the first one highlighted. copyLinkHint is the language's "Or copy this link".
+function renderEmail({ subject, heading, paragraphs, links = [], footer }, copyLinkHint) {
     const text = [
         ...paragraphs.map(paragraphText),
         ...links.map(({ label, url }) => (links.length > 1 ? `${label}: ${url}` : url)),
@@ -160,186 +154,14 @@ function renderEmail({ heading, paragraphs, links = [], footer }) {
     <p style="margin: 30px 0;">
         <a href="${escapeHtml(url)}" style="background: ${index === 0 ? '#667eea' : '#8a8f98'}; color: white; padding: 12px 24px; border-radius: 10px; text-decoration: none;">${escapeHtml(label)}</a>
     </p>
-    <p style="color: #888; font-size: 12px;">Or copy this link into your browser:<br>${escapeHtml(url)}</p>`).join('');
+    <p style="color: #888; font-size: 12px;">${escapeHtml(copyLinkHint)}<br>${escapeHtml(url)}</p>`).join('');
     const html = `
 <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px;">
     <h2 style="color: #667eea;">${escapeHtml(heading)}</h2>
     ${paragraphs.map(paragraphHtml).join('\n    ')}${buttons}
     <p style="color: #888; font-size: 12px;">${escapeHtml(footer)}</p>
 </div>`.trim();
-    return { text, html };
-}
-
-// code is the 6-digit code of a signup, which the apps take instead of the link
-function verificationEmail({ reason, link, validity, code }) {
-    if (reason === 'email_change') {
-        return {
-            subject: 'Confirm your new Gym 2.0 email address',
-            ...renderEmail({
-                heading: 'Confirm your new email address',
-                paragraphs: [
-                    'You asked to change the email address of your Gym 2.0 account to this address. ' +
-                    'Please confirm it by opening the link below. Until you do, your account keeps its current email ' +
-                    'address and you log in with that one.',
-                    `The link is valid for ${validity}.`
-                ],
-                links: [{ label: 'Confirm email', url: link }],
-                footer: 'If you did not change the email address of a Gym 2.0 account, someone may have entered yours ' +
-                    'by mistake. You can safely ignore this email.'
-            })
-        };
-    }
-
-    if (code) {
-        return {
-            subject: `${code} is your Gym 2.0 verification code`,
-            ...renderEmail({
-                heading: 'Welcome to Gym 2.0!',
-                paragraphs: [
-                    'Please verify your email address by entering this code in the app:',
-                    { code },
-                    'Or open the link below instead.',
-                    `The code and the link are valid for ${validity}.`
-                ],
-                links: [{ label: 'Verify email', url: link }],
-                footer: 'If you did not sign up for Gym 2.0, you can safely ignore this email.'
-            })
-        };
-    }
-
-    return {
-        subject: 'Verify your Gym 2.0 account',
-        ...renderEmail({
-            heading: 'Welcome to Gym 2.0!',
-            paragraphs: [
-                'Please verify your email address by opening the link below.',
-                `The link is valid for ${validity}.`
-            ],
-            links: [{ label: 'Verify email', url: link }],
-            footer: 'If you did not sign up for Gym 2.0, you can safely ignore this email.'
-        })
-    };
-}
-
-// removalDate is set for a deleted account: the day it is removed permanently
-function passwordResetEmail({ link, validity, removalDate }) {
-    if (removalDate) {
-        return {
-            subject: 'Reset the password of your deleted Gym 2.0 account',
-            ...renderEmail({
-                heading: 'Reset your password',
-                paragraphs: [
-                    'Someone requested to reset the password of your Gym 2.0 account. This account has been deleted ' +
-                    `and is removed permanently on ${removalDate}. Resetting the password does not change that.`,
-                    'If you want your account back, log in before that day: logging in reenables the account. You can ' +
-                    'log in with your old password, or set a new one with the link below and log in with that one.',
-                    `The link is valid for ${validity}.`
-                ],
-                links: [{ label: 'Reset password', url: link }],
-                footer: 'If you did not request this, you can safely ignore this email. Your account stays deleted ' +
-                    'and your password stays the same.'
-            })
-        };
-    }
-
-    return {
-        subject: 'Reset your Gym 2.0 password',
-        ...renderEmail({
-            heading: 'Reset your password',
-            paragraphs: [
-                'Someone requested to reset the password of your Gym 2.0 account. Open the link below to set a new password.',
-                `The link is valid for ${validity}.`
-            ],
-            links: [{ label: 'Reset password', url: link }],
-            footer: 'If you did not request this, you can safely ignore this email. Your password stays the same.'
-        })
-    };
-}
-
-const SIGNUP_ATTEMPT_FOOTER = 'If you did not try to sign up, someone may have entered your email address by ' +
-    'mistake. You can safely ignore this email, nothing was changed.';
-
-// What an address is told about its account, see AccountNotice in the backend's mail_service.py.
-// resetLink and validity are only set for an account with a password, removalDate only for a deleted account.
-function accountNoticeEmail({ notice, resetLink, validity, removalDate }) {
-    if (notice === 'signup_registered') {
-        return {
-            subject: 'You already have a Gym 2.0 account',
-            ...renderEmail({
-                heading: 'This email address already has an account',
-                paragraphs: [
-                    'Someone tried to sign up for Gym 2.0 with your email address, which already has an account. ' +
-                    'No new account was created.',
-                    resetLink
-                        ? 'If that was you, log in instead. If you forgot your password, you can set a new one with ' +
-                            `the second link, which is valid for ${validity}.`
-                        : 'If that was you, log in instead.'
-                ],
-                links: [
-                    { label: 'Log in', url: LOGIN_URL },
-                    ...(resetLink ? [{ label: 'Reset password', url: resetLink }] : [])
-                ],
-                footer: SIGNUP_ATTEMPT_FOOTER
-            })
-        };
-    }
-
-    if (notice === 'signup_deleted') {
-        return {
-            subject: 'Your deleted Gym 2.0 account can be reenabled',
-            ...renderEmail({
-                heading: 'This email address has a deleted account',
-                paragraphs: [
-                    'Someone tried to sign up for Gym 2.0 with your email address. There is already an account with ' +
-                    'this address, which has been deleted' +
-                    (removalDate ? ` and is removed permanently on ${removalDate}.` : '.') +
-                    ' No new account was created.',
-                    'Do you want your account back? Just log in again with your old password, which reenables it ' +
-                    'with your workouts, workout schemes, exercises and friends. Your messages, direct chats, group ' +
-                    'memberships and profile image were deleted with the account and do not come back. If you forgot ' +
-                    'your password, use "Forgot password" on the login screen first.',
-                    'If you want a new account instead, you can sign up with this email address once the deleted ' +
-                    'account has been removed.'
-                ],
-                links: [{ label: 'Log in', url: LOGIN_URL }],
-                footer: SIGNUP_ATTEMPT_FOOTER
-            })
-        };
-    }
-
-    return {
-        subject: 'Your Gym 2.0 account has been reenabled',
-        ...renderEmail({
-            heading: 'Welcome back!',
-            paragraphs: [
-                'Your deleted Gym 2.0 account was reenabled, because someone logged in to it. Your workouts, workout ' +
-                'schemes, exercises and friends are back. Your messages, direct chats, group memberships and profile ' +
-                'image were deleted with the account and are not restored.',
-                'If you still want your account deleted, delete it again in Settings → Account → Delete Account and ' +
-                'do not log in afterwards.'
-            ],
-            footer: 'If that was not you, someone else knows your password: reset it with "Forgot password" on the ' +
-                'login screen, which also logs the account out everywhere.'
-        })
-    };
-}
-
-// Sent instead of a confirmation link when an account asks to change its email to an address that already has one
-function alreadyRegisteredEmail() {
-    return {
-        subject: 'Your email address already has a Gym 2.0 account',
-        ...renderEmail({
-            heading: 'This email address already has an account',
-            paragraphs: [
-                'Someone asked to change the email address of a Gym 2.0 account to this address. ' +
-                'There is already an account registered with this address, so nothing was changed.',
-                'If you want to use this address for another account, delete the account that has it first or change ' +
-                'its email address. If you forgot its password, you can reset it on the login screen of the app.'
-            ],
-            footer: 'If you did not change the email address of a Gym 2.0 account, someone may have entered yours ' +
-                'by mistake. You can safely ignore this email.'
-        })
-    };
+    return { subject, text, html };
 }
 
 function rejectRequest(req, res, reason) {
@@ -349,19 +171,27 @@ function rejectRequest(req, res, reason) {
 
 const ACCOUNT_NOTICES = ['signup_registered', 'signup_deleted', 'reenabled'];
 
-// A date as the backend formats it for the text of an email, e.g. "December 17, 2026"
+// A date as the backend formats it for the text of an email in its language, e.g. "December 17, 2026"
 function isOptionalDate(value) {
     return value === undefined || (typeof value === 'string' && value.length > 0 && value.length <= 40);
 }
 
+// The language of the emails, optional (English). A language without texts gets English ones (emails/index.js).
+function isOptionalLanguage(value) {
+    return value === undefined || (typeof value === 'string' && /^[a-z]{2}$/.test(value));
+}
+
 // Checks the fields both endpoints share. Returns the reason the request is invalid, or null.
-function validateEmailRequest({ email, user_id, token, expires_in_minutes }) {
+function validateEmailRequest({ email, user_id, token, expires_in_minutes, language }) {
     if (typeof email !== 'string' || typeof token !== 'string' || !token
         || !Number.isInteger(user_id) || !Number.isInteger(expires_in_minutes) || expires_in_minutes < 1) {
         return 'email, user_id, token and expires_in_minutes (a positive integer) are required';
     }
     if (!isValidEmail(email)) {
         return 'Invalid email address';
+    }
+    if (!isOptionalLanguage(language)) {
+        return 'language must be an ISO 639-1 code';
     }
     return null;
 }
@@ -384,11 +214,13 @@ async function sendEmail(res, { type, userId, to, email, successMessage, logFiel
     }
 }
 
+// Every endpoint takes the language of the account (language, an ISO 639-1 code), English by default.
+
 // reason is "signup" (the default) or "email_change". code, the 6-digit code of a signup, is optional.
 app.post('/api/send-verification', async (req, res) => {
-    const { email, user_id, token, expires_in_minutes, reason = 'signup', code } = req.body ?? {};
+    const { email, user_id, token, expires_in_minutes, reason = 'signup', code, language } = req.body ?? {};
 
-    const invalid = validateEmailRequest({ email, user_id, token, expires_in_minutes });
+    const invalid = validateEmailRequest({ email, user_id, token, expires_in_minutes, language });
     if (invalid) {
         return rejectRequest(req, res, invalid);
     }
@@ -400,22 +232,25 @@ app.post('/api/send-verification', async (req, res) => {
     }
 
     const link = `${VERIFY_URL}?user_id=${user_id}&token=${encodeURIComponent(token)}`;
+    const emails = emailsIn(language);
 
     await sendEmail(res, {
         type: 'verification',
         userId: user_id,
         to: email,
-        email: verificationEmail({ reason, link, validity: formatValidity(expires_in_minutes), code }),
+        email: renderEmail(
+            emails.verification({ reason, link, validity: emails.validity(expires_in_minutes), code }), emails.copyLinkHint
+        ),
         successMessage: 'Verification email sent',
-        logFields: { reason }
+        logFields: { reason, language }
     });
 });
 
 // removal_date is only sent for a deleted account
 app.post('/api/send-password-reset', async (req, res) => {
-    const { email, user_id, token, expires_in_minutes, removal_date } = req.body ?? {};
+    const { email, user_id, token, expires_in_minutes, removal_date, language } = req.body ?? {};
 
-    const invalid = validateEmailRequest({ email, user_id, token, expires_in_minutes });
+    const invalid = validateEmailRequest({ email, user_id, token, expires_in_minutes, language });
     if (invalid) {
         return rejectRequest(req, res, invalid);
     }
@@ -424,21 +259,25 @@ app.post('/api/send-password-reset', async (req, res) => {
     }
 
     const link = `${RESET_URL}?token=${encodeURIComponent(token)}`;
+    const emails = emailsIn(language);
 
     await sendEmail(res, {
         type: 'password_reset',
         userId: user_id,
         to: email,
-        email: passwordResetEmail({ link, validity: formatValidity(expires_in_minutes), removalDate: removal_date }),
+        email: renderEmail(
+            emails.passwordReset({ link, validity: emails.validity(expires_in_minutes), removalDate: removal_date }),
+            emails.copyLinkHint
+        ),
         successMessage: 'Password reset email sent',
-        logFields: { deleted_account: Boolean(removal_date) }
+        logFields: { deleted_account: Boolean(removal_date), language }
     });
 });
 
 // notice is "signup_registered" (with token and expires_in_minutes of a password reset link, if the account has a
 // password), "signup_deleted" (with removal_date) or "reenabled"
 app.post('/api/send-account-notice', async (req, res) => {
-    const { email, user_id, notice, token, expires_in_minutes, removal_date } = req.body ?? {};
+    const { email, user_id, notice, token, expires_in_minutes, removal_date, language } = req.body ?? {};
 
     if (typeof email !== 'string' || !Number.isInteger(user_id)) {
         return rejectRequest(req, res, 'email and user_id are required');
@@ -457,24 +296,29 @@ app.post('/api/send-account-notice', async (req, res) => {
     if (!isOptionalDate(removal_date)) {
         return rejectRequest(req, res, 'removal_date must be a short string');
     }
+    if (!isOptionalLanguage(language)) {
+        return rejectRequest(req, res, 'language must be an ISO 639-1 code');
+    }
 
+    const emails = emailsIn(language);
     await sendEmail(res, {
         type: 'account_notice',
         userId: user_id,
         to: email,
-        email: accountNoticeEmail({
+        email: renderEmail(emails.accountNotice({
             notice,
+            loginUrl: LOGIN_URL,
             resetLink: hasResetLink ? `${RESET_URL}?token=${encodeURIComponent(token)}` : null,
-            validity: hasResetLink ? formatValidity(expires_in_minutes) : null,
+            validity: hasResetLink ? emails.validity(expires_in_minutes) : null,
             removalDate: removal_date
-        }),
+        }), emails.copyLinkHint),
         successMessage: 'Account notice email sent',
-        logFields: { notice }
+        logFields: { notice, language }
     });
 });
 
 app.post('/api/send-already-registered', async (req, res) => {
-    const { email, user_id } = req.body ?? {};
+    const { email, user_id, language } = req.body ?? {};
 
     if (typeof email !== 'string' || !Number.isInteger(user_id)) {
         return rejectRequest(req, res, 'email and user_id are required');
@@ -482,13 +326,18 @@ app.post('/api/send-already-registered', async (req, res) => {
     if (!isValidEmail(email)) {
         return rejectRequest(req, res, 'Invalid email address');
     }
+    if (!isOptionalLanguage(language)) {
+        return rejectRequest(req, res, 'language must be an ISO 639-1 code');
+    }
 
+    const emails = emailsIn(language);
     await sendEmail(res, {
         type: 'already_registered',
         userId: user_id,
         to: email,
-        email: alreadyRegisteredEmail(),
-        successMessage: 'Already registered email sent'
+        email: renderEmail(emails.alreadyRegistered(), emails.copyLinkHint),
+        successMessage: 'Already registered email sent',
+        logFields: { language }
     });
 });
 

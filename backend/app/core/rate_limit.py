@@ -6,7 +6,7 @@ from limits import RateLimitItem, parse_many
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from app.core.errors import AIRateLimitError
+from app.core.errors import AIRateLimitError, ErrorReason
 
 
 def user_or_ip(request: Request) -> str:
@@ -59,7 +59,14 @@ def take_ai_message(user_id: int) -> None:
         limit = max(exceeded, key=lambda item: item.get_expiry())
         noun = "message" if limit.amount == 1 else "messages"
         # Without the time to wait, which the apps count down from retry_after
-        raise AIRateLimitError(f"You can send {limit.amount} {noun} to Gym-AI {_period(limit)}.", retry_after=retry_after)
+        raise AIRateLimitError(
+            f"You can send {limit.amount} {noun} to Gym-AI {_period(limit)}.",
+            ErrorReason.AI_RATE_LIMIT,
+            retry_after=retry_after,
+            count=limit.amount,
+            period="seconds" if limit.GRANULARITY.name == "second" else limit.GRANULARITY.name,
+            seconds=limit.multiples if limit.GRANULARITY.name == "second" else limit.GRANULARITY.seconds * limit.multiples,
+        )
 
     for limit in AI_MESSAGE_LIMITS:
         strategy.hit(limit, *identifiers)

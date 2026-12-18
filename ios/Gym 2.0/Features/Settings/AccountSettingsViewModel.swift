@@ -115,7 +115,7 @@ final class ProfileImageViewModel {
         if let data = try? await selectedPhoto.loadTransferable(type: Data.self), let image = UIImage(data: data) {
             imageToCrop = PickedImage(image: image)
         } else {
-            errorMessage = "The image could not be loaded."
+            errorMessage = String(localized: "The image could not be loaded.")
         }
         self.selectedPhoto = nil
     }
@@ -123,7 +123,7 @@ final class ProfileImageViewModel {
     func upload(_ image: UIImage) async {
         guard let userService = services.userService else { return }
         guard let jpeg = image.jpegData(compressionQuality: 0.85) else {
-            errorMessage = "The image could not be loaded."
+            errorMessage = String(localized: "The image could not be loaded.")
             return
         }
         isUploading = true
@@ -191,9 +191,9 @@ final class ChangeUsernameViewModel {
     /// Same rules as the backend (and the sign up)
     var usernameProblem: String? {
         if username.isEmpty { return nil }
-        if !(3...20).contains(username.count) { return "Between 3 and 20 characters." }
+        if !(3...20).contains(username.count) { return String(localized: "Between 3 and 20 characters.") }
         if username.contains(where: { !($0.isASCII && ($0.isLetter || $0.isNumber || "_.-".contains($0))) }) {
-            return "Username may only contain letters, numbers, \"_\", \".\" and \"-\"."
+            return String(localized: "Username may only contain letters, numbers, \"_\", \".\" and \"-\".")
         }
         return nil
     }
@@ -288,7 +288,7 @@ final class ChangePasswordViewModel {
     var passwordProblem: String? {
         if newPassword.isEmpty { return nil }
         if let problem = PasswordPolicy.problem(with: newPassword) { return problem }
-        if !passwordConfirmation.isEmpty && passwordConfirmation != newPassword { return "The passwords don't match." }
+        if !passwordConfirmation.isEmpty && passwordConfirmation != newPassword { return String(localized: "The passwords don't match.") }
         return nil
     }
 

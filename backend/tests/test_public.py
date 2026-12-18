@@ -69,3 +69,27 @@ def test_public_images_only_of_verified_exercises(client, make_user, catalog):
     # Not anymore once the exercise is deleted
     run_sql("UPDATE exercise SET deleted_at = now() WHERE id = :id", id=verified["id"])
     assert client.get(f"/v1/public/images/{verified_image}").status_code == 404
+
+
+def test_public_library_in_a_language(client, make_exercise, catalog):
+    squat = make_exercise("Squat")
+    bench = make_exercise("Bench Press")
+    run_sql(
+        "INSERT INTO exercise_translations (exercise_id, language, name, aliases) VALUES (:id, 'de', 'Kniebeuge', '{}')",
+        id=squat,
+    )
+    run_sql("INSERT INTO muscle_translations (muscle_id, language, name) VALUES (:id, 'de', 'Brustmuskel')", id=catalog.muscle_ids[0])
+
+    german = client.get("/v1/public/exercises", params={"language": "de"}).json()
+    english = client.get("/v1/public/exercises").json()
+    unknown = client.get("/v1/public/exercises", params={"language": "xx"}).json()
+
+    assert german["language"] == "de"
+    # Sorted by the translated names, the untranslated ones in English
+    assert [(e["id"], e["name"]) for e in german["exercises"]] == [(bench, "Bench Press"), (squat, "Kniebeuge")]
+    assert german["exercises"][1]["aliases"] == ["Squat"]
+    assert german["muscles"][0]["name"] == "Brustmuskel"
+    assert english["language"] == "en"
+    assert [e["name"] for e in english["exercises"]] == ["Bench Press", "Squat"]
+    assert unknown["language"] == "en"
+    assert client.get("/v1/public/exercises", params={"language": "German"}).status_code == 422

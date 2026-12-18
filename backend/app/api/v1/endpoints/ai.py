@@ -124,7 +124,7 @@ def stream_message(
     - `start`: `{"user_message": ...}`, the message is stored
     - `delta`: `{"content": "..."}`, the next part of the answer
     - `done`: the stored message and answer like the response of /messages. Its answer replaces the deltas.
-    - `error`: `{"error": "AIServiceUnavailableError", "detail": "..."}`, the AI failed. Nothing is stored and the
+    - `error`: `{"error": "AIServiceUnavailableError", "detail": "...", "reason": "..."}`, the AI failed. Nothing is stored and the
       message can be sent again.
 
     The AI rate limits of /messages apply, a message over them is rejected with 429 before anything is streamed.

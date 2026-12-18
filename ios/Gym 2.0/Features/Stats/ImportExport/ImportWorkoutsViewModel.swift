@@ -47,7 +47,7 @@ final class ImportWorkoutsViewModel {
 
     func importFile(url: URL) {
         guard url.startAccessingSecurityScopedResource() else {
-            self.importError = "Couldn't access file (security-scoped resource problem)."
+            self.importError = String(localized: "Couldn't access file (security-scoped resource problem).")
             return
         }
         defer { url.stopAccessingSecurityScopedResource() }
@@ -71,7 +71,7 @@ final class ImportWorkoutsViewModel {
             let file: WorkoutFile
             if isLegacyImport {
                 guard let text = String(data: data, encoding: .utf8) else {
-                    self.importError = "Could not read the file."
+                    self.importError = String(localized: "Could not read the file.")
                     return
                 }
                 file = try WorkoutFile(legacyCSV: text)
@@ -80,7 +80,7 @@ final class ImportWorkoutsViewModel {
             } else if let text = String(data: data, encoding: .utf8) {
                 file = try WorkoutFile(csv: text)
             } else {
-                self.importError = "Could not read the file."
+                self.importError = String(localized: "Could not read the file.")
                 return
             }
 
@@ -98,7 +98,7 @@ final class ImportWorkoutsViewModel {
             self.numExisting = result.existingCount
             self.invalidWorkouts = result.invalidWorkouts
             if result.workouts.isEmpty {
-                self.importError = "The file doesn't contain any new workouts."
+                self.importError = String(localized: "The file doesn't contain any new workouts.")
             } else {
                 self.showConfirmation = true
             }

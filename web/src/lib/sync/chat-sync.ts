@@ -21,6 +21,7 @@ import { prefixCharacters } from "@/lib/domain/format";
 import { storeChatIn, storeMutedChatsIn } from "@/lib/repo/chats";
 import { newUUID } from "@/lib/uuid";
 import type { Chat } from "@/types/models";
+import { t } from "@/lib/i18n";
 import type { SyncApi } from "./api";
 import { logSync } from "./log";
 
@@ -119,7 +120,7 @@ export class ChatSync {
       if (!isRejection(error)) throw error;
       logSync.error(`The server rejected a message to the chat ${chatId}: ${errorMessage(error)}`);
       await this.clearInputUUID(chatId, clientUuid);
-      return `Your message could not be sent: ${errorMessage(error)}`;
+      return t`Your message could not be sent: ${errorMessage(error)}`;
     }
   }
 
@@ -155,7 +156,7 @@ export class ChatSync {
         const current = await this.db.chats.get(chatId);
         if (current) await this.db.chats.put(withoutPendingLocation(current, clientUuid));
       });
-      return `Your location could not be sent: ${errorMessage(error)}`;
+      return t`Your location could not be sent: ${errorMessage(error)}`;
     }
   }
 

@@ -3,6 +3,7 @@
 
 import Dexie from "dexie";
 
+import { t } from "@/lib/i18n";
 import type { UUID } from "@/types/models";
 import {
   SYNC_TIME_TYPES,
@@ -58,14 +59,21 @@ export async function isAnySyncTimeMissing(db: GymDB): Promise<boolean> {
 
 // MARK: - Pending deletions (PendingDeletions)
 
-/** Messages to the user name the kind like this (PendingDeletion.Kind.displayName) */
-export const PENDING_DELETION_DISPLAY_NAMES: Record<PendingDeletionKind, string> = {
-  exercise: "exercise",
-  workout: "workout",
-  workoutExercise: "exercise of a workout",
-  workoutScheme: "workout scheme",
-  plateSet: "plate set",
-};
+/** The message when the server kept a deleted object, a sentence per kind (PendingDeletion.Kind.restoredMessage) */
+export function restoredDeletionMessage(kind: PendingDeletionKind, reason: string): string {
+  switch (kind) {
+    case "exercise":
+      return t`A deleted exercise was restored, because it could not be deleted: ${reason}`;
+    case "workout":
+      return t`A deleted workout was restored, because it could not be deleted: ${reason}`;
+    case "workoutExercise":
+      return t`A deleted exercise of a workout was restored, because it could not be deleted: ${reason}`;
+    case "workoutScheme":
+      return t`A deleted workout scheme was restored, because it could not be deleted: ${reason}`;
+    case "plateSet":
+      return t`A deleted plate set was restored, because it could not be deleted: ${reason}`;
+  }
+}
 
 /** Records the deletion of a pushed object. Objects that were never pushed (no server id) are only deleted locally. */
 export function addPendingDeletion(db: GymDB, kind: PendingDeletionKind, serverId: number | null): Promise<unknown> {

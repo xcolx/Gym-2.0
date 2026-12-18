@@ -14,6 +14,7 @@ import {
 } from "@/lib/domain/plate-calculator";
 import { useCurrentPlateSet } from "@/lib/repo/hooks";
 import type { Plate, UnitSystem } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { setPlateCalculatorShown } from "./plate-calculator-store";
 
 const format = (weight: number) => formatNumber(weight, 2);
@@ -41,16 +42,16 @@ export function PlateCalculatorPanel({
   const symbol = weightSymbol(unit);
 
   return (
-    <div className="flex w-full flex-col gap-2.5 py-2" role="region" aria-label="Plate calculator">
+    <div className="flex w-full flex-col gap-2.5 py-2" role="region" aria-label={t`Plate calculator`}>
       <div className="flex items-baseline gap-1.5">
         <span className="truncate text-subheadline font-semibold">{plateSet?.name ?? DEFAULT_PLATE_SET_NAME}</span>
         <span className="shrink-0 text-subheadline text-secondary-label">
-          {format(weightFromKilograms(deadweight, unit))} {symbol} bar
+          {t`${format(weightFromKilograms(deadweight, unit))} ${symbol} bar`}
         </span>
         <span className="flex-1" />
         <button
           type="button"
-          aria-label="Hide plate calculator"
+          aria-label={t`Hide plate calculator`}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setPlateCalculatorShown(false)}
           className="-my-2 -mr-1 self-center p-1 text-secondary-label active:opacity-50"
@@ -66,7 +67,7 @@ export function PlateCalculatorPanel({
             <div className="flex items-center gap-2" role="status">
               <TriangleAlert size={18} className="shrink-0 text-[#ff9500]" aria-hidden />
               <span className="flex-1 text-footnote">
-                {format(wanted)} {symbol} can&apos;t be loaded, the closest is {format(loading.total)} {symbol}.
+                {t`${format(wanted)} ${symbol} can't be loaded, the closest is ${format(loading.total)} ${symbol}.`}
               </span>
               <button
                 type="button"
@@ -74,14 +75,14 @@ export function PlateCalculatorPanel({
                 onClick={() => onUse(kilogramsFromEnteredWeight(loading.total, unit))}
                 className="shrink-0 whitespace-nowrap rounded-full bg-app px-2.5 py-1.5 text-footnote font-semibold text-app-foreground active:opacity-70"
               >
-                Use {format(loading.total)}
+                {t`Use ${format(loading.total)}`}
               </button>
             </div>
           )}
         </>
       ) : (
         <p className="flex min-h-[60px] items-center text-subheadline text-secondary-label">
-          Enter a weight to see the plates for each side.
+          {t`Enter a weight to see the plates for each side.`}
         </p>
       )}
     </div>
@@ -101,8 +102,8 @@ export function BarbellSide({ plates, heaviest, unit }: { plates: Plate[]; heavi
   const bar = "h-2 shrink-0 bg-[#c7c7cc] dark:bg-[#48484a]";
   const label =
     plates.length === 0
-      ? "Empty bar"
-      : `On each side: ${plates.map((plate) => `${format(plate.weight)} ${weightSymbol(unit)}`).join(", ")}`;
+      ? t`Empty bar`
+      : t`On each side: ${plates.map((plate) => `${format(plate.weight)} ${weightSymbol(unit)}`).join(", ")}`;
 
   // The bar, the collar and the plates are centered on the same line, the labels below
   const centered = "flex shrink-0 items-center";
@@ -114,7 +115,7 @@ export function BarbellSide({ plates, heaviest, unit }: { plates: Plate[]; heavi
         {plates.length === 0 && (
           <>
             <div className={`${bar} w-10`} />
-            <span className="pl-2.5 text-footnote text-secondary-label">Empty bar</span>
+            <span className="pl-2.5 text-footnote text-secondary-label">{t`Empty bar`}</span>
           </>
         )}
       </div>

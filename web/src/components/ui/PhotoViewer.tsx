@@ -6,6 +6,7 @@ import { LoaderCircle } from "lucide-react";
 
 import { modalRef, useBackToClose, useBodyScrollLock, useEscape } from "@/components/ui/overlay";
 import { imageUrl } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 const MAX_SCALE = 5;
 const DOUBLE_TAP_SCALE = 3;
@@ -20,7 +21,7 @@ export function OpensPhotoViewer({
   hash,
   children,
   className = "",
-  label = "Photo",
+  label = t`Photo`,
 }: {
   hash: string | null | undefined;
   children: ReactNode;
@@ -213,11 +214,11 @@ export function PhotoViewer({ hash, onClose }: { hash: string; onClose: () => vo
       className="fixed inset-0 z-[200] flex flex-col bg-black text-white"
       role="dialog"
       aria-modal="true"
-      aria-label="Photo"
+      aria-label={t`Photo`}
     >
       <div className="flex h-11 shrink-0 items-center justify-end px-4 pt-[env(safe-area-inset-top)] box-content">
         <button type="button" className="text-body font-semibold active:opacity-50" onClick={onClose}>
-          Done
+          {t`Done`}
         </button>
       </div>
       <div
@@ -229,8 +230,8 @@ export function PhotoViewer({ hash, onClose }: { hash: string; onClose: () => vo
         onPointerCancel={onPointerCancel}
         onWheel={onWheel}
       >
-        {!loaded && !failed && <LoaderCircle className="absolute animate-spin text-white" size={28} aria-label="Loading" />}
-        {failed && <p className="absolute px-6 text-center text-footnote text-white/70">The photo could not be loaded.</p>}
+        {!loaded && !failed && <LoaderCircle className="absolute animate-spin text-white" size={28} aria-label={t`Loading`} />}
+        {failed && <p className="absolute px-6 text-center text-footnote text-white/70">{t`The photo could not be loaded.`}</p>}
         {src && (
           // eslint-disable-next-line @next/next/no-img-element -- served by the backend through the /api proxy
           <img

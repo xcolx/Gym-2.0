@@ -4,6 +4,7 @@ import { FileQuestion } from "lucide-react";
 import { STATUS_PRIMARY_BUTTON, StatusScreen } from "@/components/shell/StatusScreen";
 import { Page } from "@/components/ui/Page";
 import { HOME_ROUTE } from "@/lib/auth/routes";
+import { t } from "@/lib/i18n";
 
 /**
  * Unknown routes and `notFound()` of the pages, e.g. a workout or scheme that was deleted on another device while it
@@ -15,11 +16,11 @@ export default function NotFound() {
     <Page>
       <StatusScreen
         icon={FileQuestion}
-        title="Page Not Found"
-        description="This page doesn't exist (anymore), e.g. because it was deleted on another device."
+        title={t`Page Not Found`}
+        description={t`This page doesn't exist (anymore), e.g. because it was deleted on another device.`}
       >
         <Link href={HOME_ROUTE} replace className={STATUS_PRIMARY_BUTTON}>
-          Go to Home
+          {t`Go to Home`}
         </Link>
       </StatusScreen>
     </Page>

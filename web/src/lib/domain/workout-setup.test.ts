@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { translator } from "@/lib/i18n";
 import { equipment, makeExercise, muscles, reference } from "@/test/fixtures";
 
 import {
@@ -37,6 +38,7 @@ describe("texts", () => {
   it("counts the exercises", () => {
     expect(exerciseCountText(1)).toBe("1 exercise");
     expect(exerciseCountText(0)).toBe("0 exercises");
+    expect(exerciseCountText(3, translator("de"))).toBe("3 Übungen");
   });
 
   it("says when a saved workout was last done", () => {
