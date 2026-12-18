@@ -9,14 +9,18 @@
 // language of the browser the app has, otherwise English. Changing it reloads the page, like iOS restarts an app whose
 // language changed, so texts computed once (e.g. constants of a module) never mix two languages.
 //
-// Everything here works without window and localStorage too: the server renders in English, and the background
-// upload of the service worker (lib/pwa/sw-background.ts) imports parts of the sync that use t.
+// Everything here works without window and localStorage too: the server renders in English (the public pages in the
+// language of their URL, with translator or PageLanguage), and the background upload of the service worker
+// (lib/pwa/sw-background.ts) imports parts of the sync that use t.
 
 import iosMessages from "./messages/ios.json";
 import webMessages from "./messages/web.json";
 
 export const LANGUAGES = ["en", "de"] as const;
 export type Language = (typeof LANGUAGES)[number];
+
+/** The languages besides English, which have their own URLs of the public pages (/de, /de/exercises) */
+export const TRANSLATED_LANGUAGES = LANGUAGES.filter((language) => language !== "en");
 
 /** The name of each language in itself, for the language picker */
 export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", de: "Deutsch" };
@@ -25,14 +29,15 @@ export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", de: "De
 export const LANGUAGE_KEY = "gym2.language";
 
 /**
- * Sets `<html lang>` before the first paint (root layout), like APP_THEME_SCRIPT. The pages matching `englishOnly`
- * stay "en" (isEnglishOnlyRoute).
+ * Sets `<html lang>` before the first paint (root layout), like APP_THEME_SCRIPT. The pages with a language of their
+ * own keep it (pageLanguageOf): the ones matching `englishOnly` "en", the ones matching `translated` the language of
+ * its first group.
  */
-export function languageScript(englishOnly: RegExp): string {
-  return `try{var l=localStorage.getItem("${LANGUAGE_KEY}"),s=${JSON.stringify(LANGUAGES)};if(s.indexOf(l)<0){l="en";var b=navigator.languages||[];for(var i=0;i<b.length;i++){var c=String(b[i]).slice(0,2).toLowerCase();if(s.indexOf(c)>=0){l=c;break}}}if(${englishOnly}.test(location.pathname))l="en";document.documentElement.lang=l}catch(e){}`;
+export function languageScript(englishOnly: RegExp, translated: RegExp): string {
+  return `try{var l=localStorage.getItem("${LANGUAGE_KEY}"),s=${JSON.stringify(LANGUAGES)};if(s.indexOf(l)<0){l="en";var b=navigator.languages||[];for(var i=0;i<b.length;i++){var c=String(b[i]).slice(0,2).toLowerCase();if(s.indexOf(c)>=0){l=c;break}}}var m=location.pathname.match(${translated});if(m)l=m[1];else if(${englishOnly}.test(location.pathname))l="en";document.documentElement.lang=l}catch(e){}`;
 }
 
-function isLanguage(value: unknown): value is Language {
+export function isLanguage(value: unknown): value is Language {
   return typeof value === "string" && (LANGUAGES as readonly string[]).includes(value);
 }
 
@@ -160,7 +165,23 @@ function numberLocale(language: Language): string {
  * for the language and pick the plural form of the translation.
  */
 export function t(strings: TemplateStringsArray, ...args: (string | number)[]): string {
-  return translate(strings.map((part) => part.replace(/%/g, "%%")).join("%@"), args);
+  return translate(templateKey(strings), args);
+}
+
+/** A `t` of a fixed language, e.g. of the language of a page (lib/i18n/page-language.tsx) */
+export type Translate = typeof t;
+
+/**
+ * `t` in a language, for the pages with a language of their own (the public pages, /de/exercises, rendered on the
+ * server), which can't use the language of the app. Name it `t` (`const t = translator(language)`), so that
+ * i18n.test.ts finds its texts.
+ */
+export function translator(language: Language): Translate {
+  return (strings, ...args) => translate(templateKey(strings), args, language);
+}
+
+function templateKey(strings: TemplateStringsArray): string {
+  return strings.map((part) => part.replace(/%/g, "%%")).join("%@");
 }
 
 /** The translation of a key in the format of the iOS catalog, with the values of its format specifiers */

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { hasTranslation, languageOf, normalizedKey, setAppLanguageForTesting, t, translate } from ".";
+import { hasTranslation, languageOf, normalizedKey, setAppLanguageForTesting, t, translate, translator } from ".";
 import webMessages from "./messages/web.json";
 import { sourceKeys } from "./source-keys";
 
@@ -10,6 +10,15 @@ describe("t", () => {
   it("is the English text without a translation", () => {
     expect(t`Delete workout`).toBe("Delete workout");
     expect(t`A text nobody translated, ${3} times`).toBe("A text nobody translated, 3 times");
+  });
+
+  it("translates into a fixed language with translator, whatever the app language", () => {
+    setAppLanguageForTesting("en");
+    const german = translator("de");
+    expect(german`Delete workout`).toBe("Training löschen");
+    expect(translator("en")`Delete workout`).toBe("Delete workout");
+    setAppLanguageForTesting("de");
+    expect(translator("en")`Delete workout`).toBe("Delete workout");
   });
 
   it("translates with the key of the iOS catalog", () => {

@@ -7,7 +7,7 @@ import { X } from "lucide-react";
 
 import { detectImageUpload, imageUrl } from "@/lib/api";
 import { EXERCISE_LIMITS } from "@/lib/domain/exercise";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n/page-language";
 
 /**
  * The server takes images up to 20 MiB (IMAGE_MAX_UPLOAD_BYTES) as JPEG, PNG, WebP or HEIC, but the reverse proxy
@@ -120,6 +120,7 @@ export function ExerciseImages({
   onRemove?: (index: number) => void;
   imageSrc?: (hash: string | null | undefined) => string | null;
 }) {
+  const t = useT();
   const swipeStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   // a swipe that started on a button (e.g. the one that removes an image) doesn't click it
   const swiped = useRef(false);

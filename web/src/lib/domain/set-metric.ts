@@ -2,15 +2,20 @@
 // kilograms, time in seconds and distance in meters.
 
 import { SET_METRICS, type Exercise, type SetMetric } from "@/types/models";
-import { t } from "@/lib/i18n";
+import { t as appT, type Translate } from "@/lib/i18n";
 
-export const SET_METRIC_NAMES: Record<SetMetric, string> = {
-  reps: t`Reps`,
-  weights: t`Weight`,
-  time: t`Time`,
-  intensity: t`Intensity`,
-  distance: t`Distance`,
-};
+/** The names of the metrics, in the language of `t` (the app language by default) */
+export function setMetricNames(t: Translate = appT): Record<SetMetric, string> {
+  return {
+    reps: t`Reps`,
+    weights: t`Weight`,
+    time: t`Time`,
+    intensity: t`Intensity`,
+    distance: t`Distance`,
+  };
+}
+
+export const SET_METRIC_NAMES: Record<SetMetric, string> = setMetricNames();
 
 interface ValueRange {
   min: number;

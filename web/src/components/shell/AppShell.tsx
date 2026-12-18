@@ -12,7 +12,7 @@ import { OpenWorkoutAtLaunch } from "@/components/workout/OpenWorkoutAtLaunch";
 import { useAppUpdate } from "@/lib/api/app-update";
 import { applyAppColor, DEFAULT_APP_COLOR } from "@/lib/app-color";
 import { AUTH_ROUTE, HOME_ROUTE, isOpenRoute, isPublicRoute, isSessionActive, startSession, useSession } from "@/lib/auth";
-import { isEnglishOnlyRoute } from "@/lib/auth/routes";
+import { pageLanguageOf } from "@/lib/auth/routes";
 import { appLanguage } from "@/lib/i18n";
 import { useDbState } from "@/lib/db";
 import { listenForInstallPrompt } from "@/lib/pwa/install-prompt";
@@ -53,10 +53,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   useApplyAppTheme();
   // false while hydrating, so a translated page renders like on the server first
   const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
-  const isEnglishOnly = isEnglishOnlyRoute(pathname);
+  const pageLanguage = pageLanguageOf(pathname);
   useEffect(() => {
-    document.documentElement.lang = isEnglishOnly ? "en" : appLanguage();
-  }, [isEnglishOnly]);
+    document.documentElement.lang = pageLanguage ?? appLanguage();
+  }, [pageLanguage]);
 
   const isOpen = isOpenRoute(pathname);
   const isPublic = isPublicRoute(pathname);
@@ -81,9 +81,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (session.status === "signedOut") void resetPush();
   }, [session.status]);
 
-  // The English-only pages are rendered on the server too, so the policy is readable without JavaScript and by crawlers.
-  // The translated ones (the pages of the emailed links) only in the browser, which knows the language.
-  if (isOpen) return isEnglishOnly || isClient ? children : null;
+  // The pages with a language of their own are rendered on the server too, so they are readable without JavaScript and
+  // by crawlers. The ones in the app language (the pages of the emailed links) only in the browser, which knows it.
+  if (isOpen) return pageLanguage !== null || isClient ? children : null;
   if (isUpdateRequired) return <UpdateRequired />;
   if (session.status === "loading" || redirectTo) return null;
 

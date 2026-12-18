@@ -66,8 +66,9 @@ const metadataRoutes = appPaths
 const pageRoutes = appPaths.filter(([appPath]) => appPath.endsWith("/page")).map(([, route]) => route);
 const INTERNAL_PAGES = new Set(["/_not-found", "/_global-error"]);
 // The public exercise library is rendered from the backend per request (lib/public-exercises.ts): precaching it would
-// make the install of the worker depend on the backend, and it's for visitors without the app, not offline use
-const ONLINE_ONLY_PAGES = new Set(["/exercises", "/exercises/[slug]"]);
+// make the install of the worker depend on the backend, and it's for visitors without the app, not offline use. In
+// every language: the translated ones are below /[lang].
+const ONLINE_ONLY_PAGES = new Set(["/exercises", "/exercises/[slug]", "/[lang]/exercises", "/[lang]/exercises/[slug]"]);
 
 const pages = [];
 for (const route of pageRoutes) {

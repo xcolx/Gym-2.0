@@ -14,7 +14,7 @@ import { Menu } from "@/components/ui/Menu";
 import { SearchField } from "@/components/ui/SearchField";
 import { exerciseSearchNames } from "@/lib/domain/exercise";
 import {
-  EXERCISE_SORT_LABELS,
+  exerciseSortLabels,
   EXERCISE_SORTS,
   exerciseSections,
   isExerciseSort,
@@ -26,7 +26,7 @@ import { fuzzyFilter } from "@/lib/domain/fuzzy-search";
 import { exerciseCountText, exerciseDetailsText, musclesWorked } from "@/lib/domain/workout-setup";
 import { useLocalStorage } from "@/lib/use-local-storage";
 import type { Equipment, Exercise, Muscle, MuscleGroup, ReferenceData } from "@/types/models";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n/page-language";
 
 /** The fields of an exercise that the list shows, filters and searches */
 export type CatalogExercise = Pick<
@@ -71,6 +71,7 @@ export function ExerciseCatalog<E extends CatalogExercise>({
   emptyAction?: ReactNode;
   personal?: PersonalExerciseData<E>;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [muscleGroup, setMuscleGroup] = useState<number | null>(null);
   const [primaryMuscle, setPrimaryMuscle] = useState<number | null>(null);
@@ -98,8 +99,9 @@ export function ExerciseCatalog<E extends CatalogExercise>({
         equipmentName: (id) => reference?.equipment.get(id)?.name,
         performedCount: (exercise) => personal?.performedCount(exercise) ?? 0,
         like: (exercise) => personal?.like(exercise),
+        t,
       }),
-    [filtered, sort, query, reference, personal],
+    [filtered, sort, query, reference, personal, t],
   );
 
   const rows = (list: E[]) => (
@@ -165,7 +167,7 @@ export function ExerciseCatalog<E extends CatalogExercise>({
               <section key={section.title}>
                 {sectionHeader(
                   index === 0
-                    ? [exerciseCountText(filtered.length), section.title].filter(Boolean).join(" · ")
+                    ? [exerciseCountText(filtered.length, t), section.title].filter(Boolean).join(" · ")
                     : section.title,
                 )}
                 {rows(section.exercises)}
@@ -229,14 +231,16 @@ function SortChip({
   options: readonly ExerciseSort[];
   onChange: (value: ExerciseSort) => void;
 }) {
+  const t = useT();
+  const labels = exerciseSortLabels(t);
   return (
     <Menu
-      label={t`Sort by, ${EXERCISE_SORT_LABELS[value]}`}
-      items={options.map((option) => ({ label: EXERCISE_SORT_LABELS[option], checked: option === value, onSelect: () => onChange(option) }))}
+      label={t`Sort by, ${labels[value]}`}
+      items={options.map((option) => ({ label: labels[option], checked: option === value, onSelect: () => onChange(option) }))}
     >
       <span className={chipClass(value !== "name")}>
         <ArrowUpDown size={13} strokeWidth={3} aria-hidden />
-        {EXERCISE_SORT_LABELS[value]}
+        {labels[value]}
       </span>
     </Menu>
   );
@@ -254,6 +258,7 @@ function FilterChip({
   options: readonly { serverId: number; name: string }[];
   onChange: (value: number | null) => void;
 }) {
+  const t = useT();
   const selected = options.find((option) => option.serverId === value);
   return (
     <Menu

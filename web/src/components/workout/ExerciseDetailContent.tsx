@@ -9,10 +9,10 @@ import { Image as ImageIcon, Sparkles } from "lucide-react";
 import { ExerciseName } from "@/components/ui/ExerciseName";
 import { HighlightedBody } from "@/components/ui/HighlightedBody";
 import { MuscleLegend, PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR } from "@/components/ui/MuscleLegend";
-import { SET_METRIC_NAMES, exerciseTrackedMetrics } from "@/lib/domain/set-metric";
+import { exerciseTrackedMetrics, setMetricNames } from "@/lib/domain/set-metric";
 import { exerciseDetailsText, musclesWorked } from "@/lib/domain/workout-setup";
 import type { Exercise, Muscle, ReferenceData } from "@/types/models";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n/page-language";
 import { ExerciseImages, type ExerciseImageItem } from "./exercise-image";
 
 /** The fields of an exercise that the detail shows */
@@ -53,6 +53,7 @@ export function ExerciseDetailContent({
   imageSrc?: (hash: string | null | undefined) => string | null;
   afterName?: ReactNode;
 }) {
+  const t = useT();
   const worked = musclesWorked([exercise], muscles);
   const description = exercise.exerciseDescription?.trim();
   const details = reference ? exerciseDetailsText(exercise, reference) : "";
@@ -117,7 +118,7 @@ export function ExerciseDetailContent({
         <div className="flex flex-wrap gap-2">
           {exerciseTrackedMetrics(exercise).map((metric) => (
             <span key={metric} className="rounded-full bg-app/15 px-3 py-1.5 text-subheadline font-medium text-app">
-              {SET_METRIC_NAMES[metric]}
+              {setMetricNames(t)[metric]}
             </span>
           ))}
         </div>
@@ -135,17 +136,17 @@ function DetailCard({ title, children }: { title: string; children: ReactNode })
   );
 }
 
-const AI_IMAGE_NOTE = t`The form isn't necessarily completely correct. It's only here to give you a general idea of the movement.`;
-
 /** AIImageTag of ExerciseDetailView.swift: marks the images of verified exercises as generated, a tap shows the note */
 function AIImageTag() {
+  const t = useT();
+  const note = t`The form isn't necessarily completely correct. It's only here to give you a general idea of the movement.`;
   const [showsNote, setShowsNote] = useState(false);
   return (
     <div className="absolute left-2.5 top-2.5 z-10 flex max-w-[calc(100%-20px)] flex-col items-start gap-1.5">
       <button
         type="button"
         aria-expanded={showsNote}
-        aria-label={t`AI-generated image. ${AI_IMAGE_NOTE}`}
+        aria-label={t`AI-generated image. ${note}`}
         onClick={() => setShowsNote((shown) => !shown)}
         className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-[5px] text-caption1 font-semibold text-white active:opacity-70"
       >
@@ -158,7 +159,7 @@ function AIImageTag() {
             <Sparkles size={15} className="fill-current" />
             {t`AI-generated image`}
           </span>
-          {AI_IMAGE_NOTE}
+          {note}
         </p>
       )}
     </div>

@@ -48,6 +48,8 @@ web/
       licenses/             the third-party licenses (web only), like the legal pages, see "Third-party licenses"
       exercises/            the public exercise library: page.tsx (/exercises) and [slug] (/exercises/<id>-<name>),
                             server components rendered alone for everyone, see "Public exercise library"
+      [lang]/               the landing page and the exercise library in the other languages (/de, /de/exercises),
+                            see "Languages"
       not-found.tsx         unknown routes and notFound() (e.g. a row deleted by a sync), inside the AppShell
       error.tsx             errors thrown while a page renders, "Try Again" / "Go to Home", inside the AppShell
       global-error.tsx      errors of the AppShell itself, own <html>, "Reload" (components/shell/StatusScreen.tsx)
@@ -64,10 +66,11 @@ web/
       ui/                   the shared SwiftUI building blocks, see "Shared UI components", and the components every
                             tab uses: HighlightedBody, PhotoViewer, ServerImage, ProfileIcon, LegalPage
       shell/                AppShell.tsx, TabBar.tsx (RootView + MainView), the status and update screens
-      exercises/            PublicExercises.tsx: the list and the detail of the public exercise library
+      exercises/            PublicExercises.tsx: the list and the detail of the public exercise library,
+                            public-routes.tsx: their pages and metadata in a language
       landing/              LandingPage.tsx and its sections (server components): LandingHeader, Hero, StartButton,
                             Features, Showcase, PrivacySection, Faq, FinalCallToAction, LandingFooter, SectionTitle,
-                            brand.ts
+                            brand.ts, landing-route.tsx (the page and its metadata in a language)
       legal/                PrivacyPolicy.tsx, TermsOfUse.tsx: the texts of /privacy and /tos (built with ui/LegalPage),
                             ThirdPartyLicenses.tsx + third-party-licenses.json (generated): /licenses
       auth/                 AuthScreen.tsx (switches the views, back through the history), WelcomeView, LoginView,
@@ -454,8 +457,9 @@ the app in Markdown for AI assistants. Keep the texts of llms.txt in line with t
 ## Public exercise library (`/exercises`, `lib/public-exercises.ts`)
 
 The verified exercises for everyone, signed in or not, and for search engines, linked from the header and the footer of
-the landing page. The pages load `GET /v1/public/exercises` on the server, directly from `BACKEND_URL` (not through the
-proxy), cached by Next.js for 5 minutes. They render per request (`connection()`), since `next build` has no backend.
+the landing page, in German at `/de/exercises` (see "Languages"). The pages load `GET /v1/public/exercises?language=`
+on the server, directly from `BACKEND_URL` (not through the proxy), cached by Next.js for 5 minutes per language. The
+slug has the name in the language (`/de/exercises/12-kniebeuge`). They render per request (`connection()`), since `next build` has no backend.
 `/exercises` is the exercise library of the app (`ExerciseCatalog`: search, filter chips, letters) with a link per
 row, `/exercises/<id>-<name>` is its detail (`ExerciseDetailContent`); a slug with an old name is redirected to the
 current one (308). Both components only get their data as props, the app wraps them with the local database
@@ -509,10 +513,25 @@ language (stored on the device) and the exercise language, the user's `dataLangu
 settings: the language of the exercises, muscles and equipment the server delivers. Changing it syncs right away, the
 exercises are then loaded again in it (`ExerciseSync`).
 
-The landing page, the legal pages, the licenses and the public exercise library stay English (`isEnglishOnlyRoute`):
-they are rendered on the server for crawlers, and the legal texts are only reviewed in English. The server renders in
-English, so the pages of the emailed links (`/verify-email`, `/reset-password`), which are translated, are only
-rendered in the browser.
+The landing page and the public exercise library are rendered on the server for crawlers, so their language is in the
+URL instead: English without a prefix (`/`, `/exercises/...`), the other languages of `TRANSLATED_LANGUAGES` below
+theirs (`/de`, `/de/exercises/...`, `app/[lang]`). `pageLanguageOf` gives the language of such a page, which the
+`<html lang>` script and the AppShell use instead of the app language. Their texts:
+
+- The landing page has server components (only the `LanguageMenu` in its header isn't), they take the `language` and
+  use `const t = translator(language)`.
+- The exercise library uses the components of the app, which take their texts from `useT()` (`lib/i18n/page-language.tsx`):
+  `t` in the language of the `PageLanguage` around them, in the app language without one. A helper with texts that
+  these components call takes the `t` to use (`exerciseCountText(count, t)`, `setMetricNames(t)`), a constant of texts
+  computed once (`SET_METRIC_NAMES`) only fits the app. So a German browser gets the English `/exercises` in English,
+  the server and the browser render the same.
+- Each page lists the others as alternates (hreflang, `languageAlternates`), like the sitemap, and has a globe in its
+  header to switch between them (`LanguageMenu`). Nobody is redirected by the language of the browser.
+- The legal pages and the licenses stay English (`ENGLISH_ONLY_ROUTE_PATTERN`): the legal texts are only reviewed in
+  English. The landing page links them in English from every language.
+
+The pages of the emailed links (`/verify-email`, `/reset-password`) are in the app language, which only the browser
+knows, so they are only rendered there.
 
 ## API layer (`lib/api`)
 

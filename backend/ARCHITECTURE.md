@@ -123,7 +123,8 @@ users who already have one there keep theirs.
 
 `/v1/public` needs no login, it's for the exercise library of the website (gym2.app/exercises).
 `GET /v1/public/exercises` returns the non-deleted verified exercises (sorted by name, without `client_uuid`, likes or
-anything of a user) with the equipment, muscle groups and muscles (without their images). `GET /v1/public/images/{hash}`
+anything of a user) with the equipment, muscle groups and muscles (without their images), in the `language` of the
+query (`en` by default, translated like for the `data_language` of a user, sorted by the translated names). `GET /v1/public/images/{hash}`
 serves an image only if it belongs to a non-deleted verified exercise, every other hash is 404, so images of custom
 exercises, chats and profiles stay behind the login of `GET /v1/images/{hash}`. It's cached publicly for a day only,
 since an exercise can stop being public.

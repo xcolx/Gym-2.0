@@ -403,33 +403,45 @@ def get_all_muscles(db: Session, data_language: str = DEFAULT_LANGUAGE) -> list[
     ]
 
 
-def get_public_library(db: Session) -> PublicExerciseLibraryResponse:
+def get_public_library(db: Session, language: str = DEFAULT_LANGUAGE) -> PublicExerciseLibraryResponse:
     """
-    The verified exercises and the reference data for the public exercise library of the website, without login.
+    The verified exercises and the reference data for the public exercise library of the website, without login, in the
+    language (English where it isn't translated), the exercises sorted by their name in it.
     """
+    language = catalog_language(language)
+    exercises = crud.get_public_exercises(db)
+    translations = _get_translations(db, exercises, language)
+    muscle_names = crud.get_muscle_names(db, language)
+    public_exercises = []
+    for exercise in exercises:
+        translated = _map_exercise(exercise, user_id=0, translation=translations.get(exercise.id))
+        public_exercises.append(PublicExerciseResponse(
+            id=exercise.id,
+            name=translated.name,
+            description=translated.description,
+            aliases=translated.aliases,
+            image_urls=exercise.image_urls,
+            muscle_group_id=exercise.muscle_group_id,
+            equipment_id=exercise.equipment_id,
+            reps=exercise.reps,
+            weights=exercise.weights,
+            time=exercise.time,
+            intensity=exercise.intensity,
+            distance=exercise.distance,
+            primary_muscle_ids=[em.muscle_id for em in exercise.exercise_muscles if em.is_primary],
+            secondary_muscle_ids=[em.muscle_id for em in exercise.exercise_muscles if not em.is_primary]
+        ))
+    if translations:
+        public_exercises.sort(key=lambda exercise: exercise.name.casefold())
     return PublicExerciseLibraryResponse(
-        exercises=[
-            PublicExerciseResponse(
-                id=exercise.id,
-                name=exercise.name,
-                description=exercise.description,
-                aliases=exercise.aliases,
-                image_urls=exercise.image_urls,
-                muscle_group_id=exercise.muscle_group_id,
-                equipment_id=exercise.equipment_id,
-                reps=exercise.reps,
-                weights=exercise.weights,
-                time=exercise.time,
-                intensity=exercise.intensity,
-                distance=exercise.distance,
-                primary_muscle_ids=[em.muscle_id for em in exercise.exercise_muscles if em.is_primary],
-                secondary_muscle_ids=[em.muscle_id for em in exercise.exercise_muscles if not em.is_primary]
-            )
-            for exercise in crud.get_public_exercises(db)
+        exercises=public_exercises,
+        equipment=get_all_equipment(db, language),
+        muscle_groups=get_all_muscle_groups(db, language),
+        muscles=[
+            PublicMuscleResponse(id=muscle.id, name=muscle_names.get(muscle.id, muscle.name))
+            for muscle in crud.get_all_muscles(db)
         ],
-        equipment=get_all_equipment(db),
-        muscle_groups=get_all_muscle_groups(db),
-        muscles=[PublicMuscleResponse.model_validate(muscle) for muscle in crud.get_all_muscles(db)]
+        language=language,
     )
 
 

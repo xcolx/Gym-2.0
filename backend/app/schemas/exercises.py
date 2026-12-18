@@ -401,3 +401,8 @@ class PublicExerciseLibraryResponse(BaseModel):
     equipment: list[EquipmentResponse] = Field(..., description="All equipment")
     muscle_groups: list[MuscleGroupResponse] = Field(..., description="All muscle groups")
     muscles: list[PublicMuscleResponse] = Field(..., description="All muscles")
+    language: str = Field(
+        "en",
+        description="The language of the names and descriptions: the requested one, or 'en' where it isn't translated",
+        examples=["de"],
+    )
