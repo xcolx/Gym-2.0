@@ -13,6 +13,7 @@ import { dayInputValue } from "@/lib/domain/past-workout-draft";
 import { MAX_WORKOUT_NAME_LENGTH } from "@/lib/domain/workout";
 import { useWorkout } from "@/lib/repo/hooks";
 import type { WorkoutWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 import { useEditPastWorkout } from "./use-edit-past-workout";
 
@@ -36,11 +37,11 @@ function EditPastWorkout({ workout }: { workout: WorkoutWithExercises }) {
       <div className="mx-auto flex w-full max-w-3xl flex-col">
         <header className="sticky top-0 z-10 flex h-11 shrink-0 items-center justify-between bg-grouped/90 px-4 backdrop-blur-xl">
           <SheetButton onClick={editor.close} className="z-10">
-            Cancel
+            {t`Cancel`}
           </SheetButton>
-          <h1 className="absolute inset-x-24 truncate text-center text-headline font-semibold">Edit workout</h1>
+          <h1 className="absolute inset-x-24 truncate text-center text-headline font-semibold">{t`Edit workout`}</h1>
           <SheetButton bold disabled={trimmedName === "" || isSaving} onClick={() => void editor.save()} className="z-10">
-            Save
+            {t`Save`}
           </SheetButton>
         </header>
 
@@ -51,8 +52,8 @@ function EditPastWorkout({ workout }: { workout: WorkoutWithExercises }) {
               <input
                 value={draft.name}
                 onChange={(event) => editor.exercisesEdits.rename(prefixCharacters(event.target.value, MAX_WORKOUT_NAME_LENGTH))}
-                placeholder="Workout name"
-                aria-label="Name of the workout"
+                placeholder={t`Workout name`}
+                aria-label={t`Name of the workout`}
                 aria-invalid={trimmedName === ""}
                 autoCorrect="off"
                 autoComplete="off"
@@ -62,11 +63,11 @@ function EditPastWorkout({ workout }: { workout: WorkoutWithExercises }) {
                 }}
                 className="w-full min-w-0 bg-transparent text-title3 font-semibold outline-none placeholder:font-normal placeholder:text-[var(--placeholder)]"
               />
-              {trimmedName === "" && <p className="text-footnote text-[#ff3b30] dark:text-[#ff453a]">Enter a name.</p>}
+              {trimmedName === "" && <p className="text-footnote text-[#ff3b30] dark:text-[#ff453a]">{t`Enter a name.`}</p>}
             </div>
 
             <label className="flex min-h-11 items-center justify-between gap-3 border-t border-separator py-2">
-              <DetailLabel icon={CalendarDays} title="Date" />
+              <DetailLabel icon={CalendarDays} title={t`Date`} />
               <input
                 type="date"
                 value={dayInputValue(draft.date)}
@@ -78,19 +79,19 @@ function EditPastWorkout({ workout }: { workout: WorkoutWithExercises }) {
 
             <label className="flex min-h-11 items-center gap-2 border-t border-separator py-2">
               <span className="flex-1">
-                <DetailLabel icon={Clock} title="Duration" />
+                <DetailLabel icon={Clock} title={t`Duration`} />
               </span>
               <input
                 value={editor.enteredTime}
                 inputMode="numeric"
                 placeholder="0"
-                aria-label="Duration in minutes"
+                aria-label={t`Duration in minutes`}
                 onChange={(event) => editor.changeDuration(event.target.value)}
                 onBlur={editor.resetEnteredTime}
                 className="h-9 w-16 rounded-lg bg-field/40 text-center font-rounded font-semibold tabular-nums outline-none focus:ring-2 focus:ring-inset focus:ring-app"
               />
               <span className="text-secondary-label" aria-hidden>
-                min
+                {t`min`}
               </span>
             </label>
 
@@ -100,20 +101,20 @@ function EditPastWorkout({ workout }: { workout: WorkoutWithExercises }) {
           </div>
 
           <div className="flex items-baseline justify-between px-1 pt-3">
-            <h2 className="text-title3 font-bold">Exercises</h2>
+            <h2 className="text-title3 font-bold">{t`Exercises`}</h2>
             <button
               type="button"
-              aria-label="Edit exercises"
+              aria-label={t`Edit exercises`}
               onClick={editor.openEditSheet}
               className="flex items-center gap-1.5 text-subheadline font-medium text-app active:opacity-50"
             >
               <List size={16} strokeWidth={2.5} aria-hidden />
-              Edit
+              {t`Edit`}
             </button>
           </div>
 
           {exercises.length === 0 && (
-            <p className="card p-4 text-subheadline text-secondary-label">This workout has no exercises. Add them with Edit.</p>
+            <p className="card p-4 text-subheadline text-secondary-label">{t`This workout has no exercises. Add them with Edit.`}</p>
           )}
 
           {exercises.map((workoutExercise, index) => (

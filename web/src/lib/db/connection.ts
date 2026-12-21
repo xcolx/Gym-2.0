@@ -4,6 +4,7 @@
 import Dexie from "dexie";
 
 import { createStore, useStore } from "@/lib/store";
+import { t } from "@/lib/i18n";
 import { DB_NAME_PREFIX, GymDB } from "./schema";
 
 type DbState =
@@ -16,8 +17,7 @@ type DbState =
 const dbStore = createStore<DbState>({ status: "closed" });
 
 const STORAGE_UNAVAILABLE_MESSAGE =
-  "Gym 2.0 can't store data in this browser, e.g. because it is a private window or storing site data is blocked. " +
-  "It needs the storage to keep your workouts on this device and to work offline.";
+  t`Gym 2.0 can't store data in this browser, e.g. because it is a private window or storing site data is blocked. It needs the storage to keep your workouts on this device and to work offline.`;
 
 export function userDbName(userId: number): string {
   return `${DB_NAME_PREFIX}${userId}`;

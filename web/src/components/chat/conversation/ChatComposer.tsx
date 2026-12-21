@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { Spinner } from "@/components/ui/controls";
 import { Menu } from "@/components/ui/Menu";
 import { MessageField } from "@/components/chat/messages";
+import { t } from "@/lib/i18n";
 
 /**
  * The bar below the messages of ChatView: the + menu (a photo or the current position) and the rounded field with the
@@ -55,18 +56,18 @@ export function ChatComposer({
       {isSendingPhoto || isLocating ? (
         <span
           role="status"
-          aria-label={isLocating ? "Determining your position" : "Sending photo"}
+          aria-label={isLocating ? t`Determining your position` : t`Sending photo`}
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-cell"
         >
           <Spinner size={18} />
         </span>
       ) : (
         <Menu
-          label="Attach"
+          label={t`Attach`}
           className="shrink-0"
           items={[
-            { label: "Photo", icon: ImageIcon, onSelect: () => photoInput.current?.click() },
-            { label: "Current Position", icon: MapPin, disabled: !canSendLocation, onSelect: onSendLocation },
+            { label: t`Photo`, icon: ImageIcon, onSelect: () => photoInput.current?.click() },
+            { label: t`Current Position`, icon: MapPin, disabled: !canSendLocation, onSelect: onSendLocation },
           ]}
         >
           <span className="flex size-9 items-center justify-center rounded-full bg-cell transition-[scale,opacity] active:scale-90 active:opacity-70">
@@ -87,8 +88,8 @@ export function ChatComposer({
       />
       <MessageField
         value={text}
-        placeholder="Message"
-        aria-label="Message"
+        placeholder={t`Message`}
+        aria-label={t`Message`}
         // Not while it's being sent: a disabled field loses the focus, which closes the keyboard on every send
         disabled={isPending && !isSending}
         onChange={(event) => onChangeText(event.target.value)}

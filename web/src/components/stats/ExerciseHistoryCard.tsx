@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/domain/format";
 import type { PersonalRecords, RecordSet } from "@/lib/domain/personal-record";
 import { entryDescriptions, type HistoryEntry } from "@/lib/domain/stats-screens";
 import type { UnitSystem } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** Whether the entry at `index` of the workout exercise belongs to the set (both sides of a unilateral set do) */
 function isInSet(set: RecordSet | null, workoutExerciseId: string, index: number): boolean {
@@ -61,9 +62,9 @@ export function ExerciseHistoryCard({
                     key={index}
                     className={`flex items-center gap-1 ${isRecord ? "font-semibold text-app" : isOneRepMax ? "font-semibold" : ""}`}
                   >
-                    {trophy === "record" && <Trophy size={12} className="fill-current" aria-label="Personal record" />}
+                    {trophy === "record" && <Trophy size={12} className="fill-current" aria-label={t`Personal record`} />}
                     {trophy === "oneRepMax" && (
-                      <Trophy size={12} className="fill-current text-silver" aria-label="Highest estimated one-rep max" />
+                      <Trophy size={12} className="fill-current text-silver" aria-label={t`Highest estimated one-rep max`} />
                     )}
                     {description}
                   </span>

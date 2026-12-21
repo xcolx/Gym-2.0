@@ -47,24 +47,25 @@ final class SyncRejections {
     /// next (full) pull, and an object that doesn't exist on the server anymore is removed.
     /// `notFound` is the backend's error for the object itself, a 404 can also be about an object it references.
     /// `syncTime` is nil for types that load everything with every pull.
-    func didReject(_ model: some ServerSynced, kind: String, name: String, error: Error, notFound: String, syncTime: SyncTime?) {
-        Logger.sync.error("The server rejected the \(kind, privacy: .public) \(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
+    func didReject(_ model: some ServerSynced, kind: Kind, name: String, error: Error, notFound: String, syncTime: SyncTime?) {
+        Logger.sync.error("The server rejected the \(kind.rawValue, privacy: .public) \(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        let reason = error.localizedDescription
         if model.serverId == nil {
             // A rejected create is sent again with every sync, it's only reported once
             if rejectedCreates[model.clientUUID] == nil {
-                report("The \(kind) “\(name)” could not be saved: \(error.localizedDescription)")
+                report(kind.notSavedMessage(name: name, reason: reason))
             }
             rejectedCreates[model.clientUUID] = SyncService.Problem(
                 id: model.clientUUID.uuidString,
-                title: "The \(kind) “\(name)” is not saved",
-                message: "\(error.localizedDescription)\n\nIt only exists on this device and is sent again with every sync. Change or delete it to fix this.",
+                title: kind.notSavedTitle(name: name),
+                message: reason + "\n\n" + String(localized: "It only exists on this device and is sent again with every sync. Change or delete it to fix this."),
                 date: rejectedCreates[model.clientUUID]?.date ?? .now
             )
         } else if case APIError.server(404, let code, _) = error, code == notFound {
-            report("The \(kind) “\(name)” doesn't exist anymore, your changes to it were discarded.")
+            report(kind.discardedMessage(name: name))
             context.delete(model)
         } else {
-            report("Your changes to the \(kind) “\(name)” were undone, because they could not be saved: \(error.localizedDescription)")
+            report(kind.undoneMessage(name: name, reason: reason))
             model.syncState = .synced
             if let syncTime {
                 SyncTime.remove(syncTime)
@@ -84,6 +85,50 @@ final class SyncRejections {
             rejectedCreates = rejectedCreates.filter { unsaved.contains($0.key) }
         } catch {
             Logger.sync.error("Checking the rejected creates failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+}
+
+extension SyncRejections {
+    /// What the server rejected. Every message is written out per kind, because the languages differ in more than
+    /// the noun (e.g. the gender of the article in German).
+    enum Kind: String {
+        case exercise, workout, workoutScheme, plateSet
+
+        func notSavedMessage(name: String, reason: String) -> String {
+            switch self {
+            case .exercise: String(localized: "The exercise “\(name)” could not be saved: \(reason)")
+            case .workout: String(localized: "The workout “\(name)” could not be saved: \(reason)")
+            case .workoutScheme: String(localized: "The workout scheme “\(name)” could not be saved: \(reason)")
+            case .plateSet: String(localized: "The plate set “\(name)” could not be saved: \(reason)")
+            }
+        }
+
+        func notSavedTitle(name: String) -> String {
+            switch self {
+            case .exercise: String(localized: "The exercise “\(name)” is not saved")
+            case .workout: String(localized: "The workout “\(name)” is not saved")
+            case .workoutScheme: String(localized: "The workout scheme “\(name)” is not saved")
+            case .plateSet: String(localized: "The plate set “\(name)” is not saved")
+            }
+        }
+
+        func discardedMessage(name: String) -> String {
+            switch self {
+            case .exercise: String(localized: "The exercise “\(name)” doesn't exist anymore, your changes to it were discarded.")
+            case .workout: String(localized: "The workout “\(name)” doesn't exist anymore, your changes to it were discarded.")
+            case .workoutScheme: String(localized: "The workout scheme “\(name)” doesn't exist anymore, your changes to it were discarded.")
+            case .plateSet: String(localized: "The plate set “\(name)” doesn't exist anymore, your changes to it were discarded.")
+            }
+        }
+
+        func undoneMessage(name: String, reason: String) -> String {
+            switch self {
+            case .exercise: String(localized: "Your changes to the exercise “\(name)” were undone, because they could not be saved: \(reason)")
+            case .workout: String(localized: "Your changes to the workout “\(name)” were undone, because they could not be saved: \(reason)")
+            case .workoutScheme: String(localized: "Your changes to the workout scheme “\(name)” were undone, because they could not be saved: \(reason)")
+            case .plateSet: String(localized: "Your changes to the plate set “\(name)” were undone, because they could not be saved: \(reason)")
+            }
         }
     }
 }

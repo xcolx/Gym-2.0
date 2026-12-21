@@ -14,6 +14,7 @@ import { errorMessage } from "@/lib/api";
 import { useBlockedUsers } from "@/lib/repo/hooks";
 import { unblockUser } from "@/lib/chat/actions";
 import type { User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** Port of BlockedUsersView.swift. The context menu of iOS is the "…" button. */
 export default function BlockedUsersPage() {
@@ -41,7 +42,7 @@ export default function BlockedUsersPage() {
   };
 
   return (
-    <FormPage title="Blocked users" inline back={SETTINGS_BACK}>
+    <FormPage title={t`Blocked users`} inline back={SETTINGS_BACK}>
       {blockedUsers && blockedUsers.length > 0 && (
         <FormSection>
           {blockedUsers.map((user) => (
@@ -57,11 +58,11 @@ export default function BlockedUsersPage() {
                     onClick={() => void run(user.serverId, () => unblockUser(user.serverId))}
                     className="rounded-full bg-app/15 px-3 py-1 text-subheadline font-medium text-app hover:bg-app/25 active:opacity-60"
                   >
-                    Unblock
+                    {t`Unblock`}
                   </button>
                   <button
                     type="button"
-                    aria-label={`More for ${user.username}`}
+                    aria-label={t`More for ${user.username}`}
                     onClick={() => setMenuTarget(user)}
                     className="-mr-1 p-1 text-app active:opacity-50"
                   >
@@ -77,8 +78,8 @@ export default function BlockedUsersPage() {
       {blockedUsers?.length === 0 && (
         <div className="flex flex-col items-center gap-3 pt-[22dvh] text-center">
           <UserRoundCheck size={56} strokeWidth={1.5} className="text-secondary-label" aria-hidden />
-          <p className="text-title2 font-bold">No blocked users</p>
-          <p className="text-secondary-label">People you block show up here.</p>
+          <p className="text-title2 font-bold">{t`No blocked users`}</p>
+          <p className="text-secondary-label">{t`People you block show up here.`}</p>
         </div>
       )}
 
@@ -88,7 +89,7 @@ export default function BlockedUsersPage() {
         onClose={() => setMenuTarget(null)}
         buttons={[
           {
-            label: "Report…",
+            label: t`Report…`,
             destructive: true,
             onSelect: () =>
               menuTarget && setReportTarget({ kind: "user", id: menuTarget.serverId, username: menuTarget.username }),
@@ -98,7 +99,7 @@ export default function BlockedUsersPage() {
 
       <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
 
-      <MessageAlert title="Something went wrong" message={error} onClose={() => setError(null)} />
+      <MessageAlert title={t`Something went wrong`} message={error} onClose={() => setError(null)} />
     </FormPage>
   );
 }

@@ -9,6 +9,7 @@ import type { WorkoutWithExercises } from "@/types/models";
 import { AppColorSegmentedPicker } from "@/components/ui/AppColorSegmentedPicker";
 import { ButtonRow, FormRow, FormSection, FormStack, LabeledRow } from "@/components/ui/Form";
 import { Sheet, SheetButton } from "@/components/ui/overlay";
+import { t } from "@/lib/i18n";
 import { canShareFile, downloadFile, shareOrDownloadFile } from "./share";
 
 /**
@@ -31,11 +32,11 @@ export function WorkoutExportSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Export workouts"
+      title={t`Export workouts`}
       grouped
       trailing={
         <SheetButton bold onClick={onClose}>
-          Done
+          {t`Done`}
         </SheetButton>
       }
     >
@@ -56,7 +57,7 @@ function WorkoutExport({ workouts, appColor }: { workouts: readonly WorkoutWithE
       setErrorMessage(null);
       return new File([exportWorkouts(workouts, format)], exportFileName(format), { type: option.mimeType });
     } catch (error) {
-      setErrorMessage(`The file could not be created: ${error instanceof Error ? error.message : String(error)}`);
+      setErrorMessage(t`The file could not be created: ${error instanceof Error ? error.message : String(error)}`);
       return null;
     }
   };
@@ -69,13 +70,13 @@ function WorkoutExport({ workouts, appColor }: { workouts: readonly WorkoutWithE
   return (
     <FormStack>
       <FormSection
-        footer={`${option.explanation} Weights are in kg, times in seconds and distances in meters, so the file can be imported again on any device.`}
+        footer={t`${option.explanation} Weights are in kg, times in seconds and distances in meters, so the file can be imported again on any device.`}
       >
-        <LabeledRow label="Workouts" value={workouts.length} />
+        <LabeledRow label={t`Workouts`} value={workouts.length} />
         <FormRow>
           <div className="w-full">
             <AppColorSegmentedPicker
-              label="Format"
+              label={t`Format`}
               options={EXPORT_FORMATS.map((item) => item.format)}
               title={(value) => EXPORT_FORMATS.find((item) => item.format === value)!.title}
               selection={format}
@@ -102,7 +103,7 @@ function WorkoutExport({ workouts, appColor }: { workouts: readonly WorkoutWithE
               }}
             >
               <Share size={20} aria-hidden />
-              Export as {option.title}
+              {t`Export as ${option.title}`}
             </ButtonRow>
             {probe && (
               <ButtonRow
@@ -113,7 +114,7 @@ function WorkoutExport({ workouts, appColor }: { workouts: readonly WorkoutWithE
                 }}
               >
                 <Download size={20} aria-hidden />
-                Save to device
+                {t`Save to device`}
               </ButtonRow>
             )}
           </>

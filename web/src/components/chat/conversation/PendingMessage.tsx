@@ -5,6 +5,7 @@ import { CircleAlert } from "lucide-react";
 import { LocationCard } from "@/components/chat/LocationCard";
 import { Spinner } from "@/components/ui/controls";
 import type { Coordinates } from "@/lib/domain/location";
+import { t } from "@/lib/i18n";
 
 /**
  * The text or position that couldn't be sent yet, e.g. offline. It's sent again by every sync until the server
@@ -36,14 +37,14 @@ export function PendingMessage({
         {isSending ? (
           <>
             <Spinner size={12} />
-            Sending…
+            {t`Sending…`}
           </>
         ) : (
           <>
             <CircleAlert size={14} className="shrink-0 fill-[#ff3b30] text-background" aria-hidden />
-            Not sent, it&apos;s sent when you&apos;re online
+            {t`Not sent, it's sent when you're online`}
             <button type="button" className="font-semibold text-app active:opacity-50" onClick={onRetry}>
-              Retry
+              {t`Retry`}
             </button>
           </>
         )}

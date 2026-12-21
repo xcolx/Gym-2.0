@@ -16,6 +16,7 @@ import { formatNumber, weightFromKilograms, weightSymbol } from "@/lib/domain/un
 import { deletePlateSet, selectPlateSet } from "@/lib/repo/plate-sets";
 import { useCurrentUser, usePlateSets, useUserSettings } from "@/lib/repo/hooks";
 import { UnitSystem, type PlateSet } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /**
  * Port of PlateSetsView.swift: the bar and plates of the plate calculator. A tap selects a set, the "…" button
@@ -24,7 +25,7 @@ import { UnitSystem, type PlateSet } from "@/types/models";
 /** All plates of the set, e.g. "20 plates" for the Olympic sets with 2 of each */
 function plateCountText(plateSet: PlateSet): string {
   const total = plateSet.plates.reduce((sum, plate) => sum + (plate.count ?? DEFAULT_PLATE_COUNT), 0);
-  return total === 1 ? "1 plate" : `${total} plates`;
+  return t`${total} plates`;
 }
 
 export default function PlateSetsPage() {
@@ -56,16 +57,15 @@ export default function PlateSetsPage() {
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate">{plateSet.name}</span>
           <span className="text-footnote text-secondary-label">
-            {formatNumber(weightFromKilograms(plateSet.deadweight, unit), 2)} {weightSymbol(unit)} bar ·{" "}
-            {plateCountText(plateSet)}
+            {t`${formatNumber(weightFromKilograms(plateSet.deadweight, unit), 2)} ${weightSymbol(unit)} bar · ${plateCountText(plateSet)}`}
           </span>
           <PlateChips plates={plateSet.plates} />
         </span>
-        {plateSet.id === current?.id && <Check size={20} strokeWidth={2.5} className="shrink-0 text-app" aria-label="Selected" />}
+        {plateSet.id === current?.id && <Check size={20} strokeWidth={2.5} className="shrink-0 text-app" aria-label={t`Selected`} />}
       </button>
       <button
         type="button"
-        aria-label={`More for ${plateSet.name}`}
+        aria-label={t`More for ${plateSet.name}`}
         onClick={() => setMenuTarget(plateSet)}
         className="-mr-2 shrink-0 p-2 text-app active:opacity-50"
       >
@@ -75,25 +75,25 @@ export default function PlateSetsPage() {
   );
 
   return (
-    <FormPage title="Barbell" inline back={SETTINGS_BACK}>
-      {publicSets.length > 0 && <FormSection header="Standard">{publicSets.map(row)}</FormSection>}
+    <FormPage title={t`Barbell`} inline back={SETTINGS_BACK}>
+      {publicSets.length > 0 && <FormSection header={t`Standard`}>{publicSets.map(row)}</FormSection>}
 
       <FormSection
-        header="Your plate sets"
-        footer="Choose the bar and the plates you train with. When you enter the weight of a barbell exercise, the plates button above the keyboard shows which plates to put on each side."
+        header={t`Your plate sets`}
+        footer={t`Choose the bar and the plates you train with. When you enter the weight of a barbell exercise, the plates button above the keyboard shows which plates to put on each side.`}
       >
         {ownSets.map(row)}
         {canAdd ? (
           <Link href="/settings/plate-sets/new" className="block w-full pl-4 hover:bg-field/15 active:bg-field/40 [&:first-child>*]:border-t-0">
             <span className="flex min-h-11 items-center gap-3 border-t border-separator py-2.5 pr-4 text-app">
               <Plus size={20} className="w-6" aria-hidden />
-              New plate set
+              {t`New plate set`}
             </span>
           </Link>
         ) : (
           <FormRow className="gap-3 text-app opacity-40">
             <Plus size={20} className="w-6" aria-hidden />
-            New plate set
+            {t`New plate set`}
           </FormRow>
         )}
       </FormSection>
@@ -107,14 +107,14 @@ export default function PlateSetsPage() {
             ? [
                 ...(menuTarget.isPublic
                   ? []
-                  : [{ label: "Edit", onSelect: () => router.push(`/settings/plate-sets/${menuTarget.id}`) }]),
+                  : [{ label: t`Edit`, onSelect: () => router.push(`/settings/plate-sets/${menuTarget.id}`) }]),
                 // A new set filled in like this one, e.g. the Olympic set without the plates missing at home
                 ...(canAdd
-                  ? [{ label: "Duplicate", onSelect: () => router.push(`/settings/plate-sets/${menuTarget.id}/duplicate`) }]
+                  ? [{ label: t`Duplicate`, onSelect: () => router.push(`/settings/plate-sets/${menuTarget.id}/duplicate`) }]
                   : []),
                 ...(menuTarget.isPublic
                   ? []
-                  : [{ label: "Delete", destructive: true, onSelect: () => setDeleteTarget(menuTarget) }]),
+                  : [{ label: t`Delete`, destructive: true, onSelect: () => setDeleteTarget(menuTarget) }]),
               ]
             : []
         }
@@ -122,12 +122,12 @@ export default function PlateSetsPage() {
 
       <Alert
         open={deleteTarget !== null}
-        title="Delete this plate set?"
-        message="If you use it, the plate calculator uses the Olympic men's barbell again."
+        title={t`Delete this plate set?`}
+        message={t`If you use it, the plate calculator uses the Olympic men's barbell again.`}
         onClose={() => setDeleteTarget(null)}
         buttons={[
-          { label: "Cancel", role: "cancel" },
-          { label: "Delete", role: "destructive", onSelect: () => deleteTarget && void deletePlateSet(deleteTarget.id) },
+          { label: t`Cancel`, role: "cancel" },
+          { label: t`Delete`, role: "destructive", onSelect: () => deleteTarget && void deletePlateSet(deleteTarget.id) },
         ]}
       />
     </FormPage>

@@ -281,10 +281,10 @@ struct NumberInsertView: View {
 
     func header(_ metric: SetMetric) -> String {
         switch metric {
-        case .reps: "Reps"
+        case .reps: String(localized: "Reps")
         case .weights: userSettings.weightUnit.weightSymbol
-        case .time: "Time"
-        case .intensity: "Level"
+        case .time: String(localized: "Time")
+        case .intensity: String(localized: "Level")
         case .distance: userSettings.distanceUnit.distanceSymbol
         }
     }
@@ -379,14 +379,15 @@ struct NumberInsertView: View {
 
     // e.g. "10000.5" as "10'000.5", numbers below 1000 stay the same
     static func groupThousands(_ number: String) -> String {
-        let parts = number.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
-        var integer = String(parts[0])
+        // a comma in German
+        let separator = number.firstIndex { $0 == "." || $0 == "," } ?? number.endIndex
+        var integer = String(number[..<separator])
         var index = integer.endIndex
         while integer.distance(from: integer.startIndex, to: index) > 3 {
             index = integer.index(index, offsetBy: -3)
             integer.insert("'", at: index)
         }
-        return parts.count > 1 ? integer + "." + parts[1] : integer
+        return integer + number[separator...]
     }
 
     // Without a point the number are seconds, "90" is 1:30. With a point it are minutes and seconds, "5.59" is 5:59,

@@ -84,7 +84,7 @@ struct WorkoutShareImageContent {
         name = workout.name
         date = workout.date.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute())
         self.notes = notes
-        lines = summaryLines.filter { $0.title != "Date" }
+        lines = summaryLines.filter { $0.title != String(localized: "Date") }
         self.columns = columns
         moreExercises = exercises.count - shown
     }
@@ -92,7 +92,7 @@ struct WorkoutShareImageContent {
     /// The lines under the name of an exercise: its sets, or the first ones and how many are left out
     static func setLines(_ entries: [String]) -> [String] {
         guard entries.count > maxLines else { return entries }
-        return entries.prefix(maxLines - 1) + ["+ \(entries.count - (maxLines - 1)) more"]
+        return entries.prefix(maxLines - 1) + [String(localized: "+ \(entries.count - (maxLines - 1)) more")]
     }
 
     /// The height a column of exercises can have, less if the notes are shown above the list
@@ -108,7 +108,7 @@ struct WorkoutShareImageContent {
     /// "+ 1 more exercise", nil if all exercises are shown
     var moreExercisesText: String? {
         guard moreExercises > 0 else { return nil }
-        return moreExercises == 1 ? "+ 1 more exercise" : "+ \(moreExercises) more exercises"
+        return String(localized: "+ \(moreExercises) more exercises")
     }
 
     /// The name of the shared file: the name of the workout without the characters a file name can't have
@@ -119,6 +119,6 @@ struct WorkoutShareImageContent {
             .joined(separator: " ")
             .split(whereSeparator: \.isWhitespace)
             .joined(separator: " ")
-        return "\(name.isEmpty ? "Workout" : name).png"
+        return "\(name.isEmpty ? String(localized: "Workout") : name).png"
     }
 }

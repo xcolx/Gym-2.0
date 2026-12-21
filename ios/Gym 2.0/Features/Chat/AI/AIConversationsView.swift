@@ -78,7 +78,7 @@ struct AIConversationsView: View {
                             HStack(spacing: 12) {
                                 ConversationIcon(systemImage: "bubble.left.and.text.bubble.right")
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(conversation.title ?? "New conversation")
+                                    Text(conversation.title ?? String(localized: "New conversation"))
                                         .font(.body.weight(.medium))
                                         .lineLimit(1)
                                     Text("Updated \(conversation.updatedAt.formatted(.relative(presentation: .named)))")

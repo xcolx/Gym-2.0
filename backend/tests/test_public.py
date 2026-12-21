@@ -45,7 +45,10 @@ def test_public_exercises_without_login(client, make_user, catalog, make_exercis
     assert [g["id"] for g in body["muscle_groups"]] == [catalog.muscle_group_id]
     assert [e["id"] for e in body["equipment"]] == [catalog.equipment_id]
     # The images of the muscles need a login
-    assert body["muscles"] == [{"id": catalog.muscle_ids[0], "name": "Pectoralis"}, {"id": catalog.muscle_ids[1], "name": "Triceps"}]
+    assert body["muscles"] == [
+        {"id": catalog.muscle_ids[0], "name": "Pectoralis", "english_name": "Pectoralis"},
+        {"id": catalog.muscle_ids[1], "name": "Triceps", "english_name": "Triceps"},
+    ]
 
 
 def test_public_images_only_of_verified_exercises(client, make_user, catalog):
@@ -69,3 +72,28 @@ def test_public_images_only_of_verified_exercises(client, make_user, catalog):
     # Not anymore once the exercise is deleted
     run_sql("UPDATE exercise SET deleted_at = now() WHERE id = :id", id=verified["id"])
     assert client.get(f"/v1/public/images/{verified_image}").status_code == 404
+
+
+def test_public_library_in_a_language(client, make_exercise, catalog):
+    squat = make_exercise("Squat")
+    bench = make_exercise("Bench Press")
+    run_sql(
+        "INSERT INTO exercise_translations (exercise_id, language, name, aliases) VALUES (:id, 'de', 'Kniebeuge', '{}')",
+        id=squat,
+    )
+    run_sql("INSERT INTO muscle_translations (muscle_id, language, name) VALUES (:id, 'de', 'Brustmuskel')", id=catalog.muscle_ids[0])
+
+    german = client.get("/v1/public/exercises", params={"language": "de"}).json()
+    english = client.get("/v1/public/exercises").json()
+    unknown = client.get("/v1/public/exercises", params={"language": "xx"}).json()
+
+    assert german["language"] == "de"
+    # Sorted by the translated names, the untranslated ones in English
+    assert [(e["id"], e["name"]) for e in german["exercises"]] == [(bench, "Bench Press"), (squat, "Kniebeuge")]
+    assert german["exercises"][1]["aliases"] == ["Squat"]
+    # The website finds its bundled image of the muscle by the English name
+    assert (german["muscles"][0]["name"], german["muscles"][0]["english_name"]) == ("Brustmuskel", "Pectoralis")
+    assert english["language"] == "en"
+    assert [e["name"] for e in english["exercises"]] == ["Bench Press", "Squat"]
+    assert unknown["language"] == "en"
+    assert client.get("/v1/public/exercises", params={"language": "German"}).status_code == 422

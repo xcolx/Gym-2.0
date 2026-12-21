@@ -97,6 +97,8 @@ describe("formatSetInput", () => {
     expect(groupThousands("999")).toBe("999");
     expect(groupThousands("1000")).toBe("1'000");
     expect(groupThousands("1234567.5")).toBe("1'234'567.5");
+    expect(groupThousands("999,5")).toBe("999,5");
+    expect(groupThousands("10000,5")).toBe("10'000,5");
   });
 });
 

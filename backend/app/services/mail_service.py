@@ -1,11 +1,12 @@
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 
 import httpx
 
 from app.core.config import settings
 from app.db.models import User
+from app.i18n import DEFAULT_LANGUAGE, format_date, resolve_language
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,14 @@ def verification_reason(user: User) -> VerificationReason:
     return "email_change" if user.email_change else "signup"
 
 
+# Every email is written in the language of the account it is about (user.language), which the mailserver has the texts
+# of (infra/mailserver/emails). No language and one it doesn't have are sent in English, like by app.i18n.
+
+
+def _language_fields(language: str | None) -> dict[str, str]:
+    return {"language": resolve_language(language)}
+
+
 def _minutes_until(expires_at: datetime) -> int:
     """The whole minutes until a link expires (at least 1), which the email states as its validity."""
     return max(1, round((expires_at - datetime.now(UTC)).total_seconds() / 60))
@@ -35,7 +44,8 @@ def send_verification_email(
     raw_token: str,
     expires_at: datetime,
     reason: VerificationReason = "signup",
-    code: str | None = None
+    code: str | None = None,
+    language: str | None = DEFAULT_LANGUAGE
 ) -> bool:
     """
     Asks the internal mailserver to send the email verification link. The reason picks the text: a new account
@@ -53,7 +63,8 @@ def send_verification_email(
                 "token": raw_token,
                 "expires_in_minutes": _minutes_until(expires_at),
                 "reason": reason,
-                **({"code": code} if code else {})
+                **({"code": code} if code else {}),
+                **_language_fields(language)
             },
             timeout=MAILSERVER_TIMEOUT_SECONDS
         )
@@ -64,16 +75,17 @@ def send_verification_email(
         return False
 
 
-def send_already_registered_email(email: str, user_id: int) -> bool:
+def send_already_registered_email(email: str, user_id: int, language: str | None = DEFAULT_LANGUAGE) -> bool:
     """
     Asks the internal mailserver to tell an address that another account (user_id) tried to change its email to it,
-    although an account with this address already exists, so nothing was changed.
+    although an account with this address already exists, so nothing was changed. language is the one of the account that
+    has the address, not of the one that asked.
     Returns True if the mailserver accepted the email, False otherwise. Failures are logged, not raised.
     """
     try:
         response = httpx.post(
             f"{settings.MAILSERVER_URL}/api/send-already-registered",
-            json={"email": email, "user_id": user_id},
+            json={"email": email, "user_id": user_id, **_language_fields(language)},
             timeout=MAILSERVER_TIMEOUT_SECONDS
         )
         response.raise_for_status()
@@ -89,7 +101,8 @@ def send_account_notice_email(
     notice: AccountNotice,
     raw_reset_token: str | None = None,
     reset_expires_at: datetime | None = None,
-    removal_date: str | None = None
+    removal_date: date | None = None,
+    language: str | None = DEFAULT_LANGUAGE
 ) -> bool:
     """
     Asks the internal mailserver to tell the address of an account (user_id) what happened with it, see AccountNotice.
@@ -97,12 +110,12 @@ def send_account_notice_email(
     "signup_deleted" the day the deleted account is removed permanently (removal_date).
     Returns True if the mailserver accepted the email, False otherwise. Failures are logged, not raised.
     """
-    payload: dict[str, str | int] = {"email": email, "user_id": user_id, "notice": notice}
+    payload: dict[str, str | int] = {"email": email, "user_id": user_id, "notice": notice, **_language_fields(language)}
     if raw_reset_token and reset_expires_at:
         payload["token"] = raw_reset_token
         payload["expires_in_minutes"] = _minutes_until(reset_expires_at)
     if removal_date:
-        payload["removal_date"] = removal_date
+        payload["removal_date"] = format_date(removal_date, language)
 
     try:
         response = httpx.post(
@@ -120,7 +133,8 @@ def send_password_reset_email(
     user_id: int,
     raw_token: str,
     expires_at: datetime,
-    removal_date: str | None = None
+    removal_date: date | None = None,
+    language: str | None = DEFAULT_LANGUAGE
 ) -> bool:
     """
     Asks the internal mailserver to send the password reset link. For a deleted account removal_date is the day it is
@@ -136,7 +150,8 @@ def send_password_reset_email(
                 "user_id": user_id,
                 "token": raw_token,
                 "expires_in_minutes": _minutes_until(expires_at),
-                **({"removal_date": removal_date} if removal_date else {})
+                **({"removal_date": format_date(removal_date, language)} if removal_date else {}),
+                **_language_fields(language)
             },
             timeout=MAILSERVER_TIMEOUT_SECONDS
         )

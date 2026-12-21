@@ -46,7 +46,7 @@ final class PendingDeletionSync {
                     if let syncTime = deletion.kind.syncTime {
                         SyncTime.remove(syncTime)
                     }
-                    rejections.report("A deleted \(deletion.kind.displayName) was restored, because it could not be deleted: \(error.localizedDescription)")
+                    rejections.report(deletion.kind.restoredMessage(reason: error.localizedDescription))
                 }
             }
             PendingDeletions.remove(deletion)

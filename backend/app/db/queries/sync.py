@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.errors import SyncTimeExpiredError
+from app.core.errors import ErrorReason, SyncTimeExpiredError
 from app.util.time import ensure_utc
 
 # The delta endpoints only accept a last sync time up to this old. Soft deleted rows are removed for good after
@@ -37,6 +37,7 @@ def check_last_sync_time(db: Session, last_sync_time: datetime) -> datetime:
     now = db.execute(text("SELECT now()")).scalar_one()
     if last_sync_time < now - DELTA_MAX_AGE:
         raise SyncTimeExpiredError(
-            f"The last sync is more than {DELTA_MAX_AGE.days} days ago. Load all data with get_all instead."
+            f"The last sync is more than {DELTA_MAX_AGE.days} days ago. Load all data with get_all instead.",
+            ErrorReason.SYNC_TIME_EXPIRED, days=DELTA_MAX_AGE.days,
         )
     return last_sync_time

@@ -1,5 +1,6 @@
 import { formatDayMonth } from "@/lib/domain/stats-overview";
 import { formatNumber } from "@/lib/domain/units";
+import { t } from "@/lib/i18n";
 
 const HEIGHT = 180;
 
@@ -12,7 +13,7 @@ export function ProgressChart({ points, label }: { points: readonly { date: Date
   if (points.length === 0) {
     return (
       <p className="flex items-center justify-center text-subheadline text-secondary-label" style={{ height: HEIGHT }}>
-        No values in this period.
+        {t`No values in this period.`}
       </p>
     );
   }

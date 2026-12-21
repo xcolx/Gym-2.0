@@ -207,7 +207,7 @@ struct ExerciseDetailView: View {
     }
 
     /// The thumbs up (true) or down (false), filled while it's active. A tap on the active one takes the like or dislike back.
-    private func likeButton(_ like: Bool, label: String, systemImage: String) -> some View {
+    private func likeButton(_ like: Bool, label: LocalizedStringKey, systemImage: String) -> some View {
         let isActive = exercise.like == like
         return Button {
             ExerciseRepository(context: context).toggleLike(like, of: exercise)
@@ -264,7 +264,7 @@ struct ExerciseDetailView: View {
         .padding(.top, 8)
     }
 
-    private func card<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func card<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(.headline)
@@ -289,7 +289,7 @@ private struct AIImageTag: View {
 
     @State private var showsNote = false
 
-    private static let note = "The form isn't necessarily completely correct. It's only here to give you a general idea of the movement."
+    private static let note = String(localized: "The form isn't necessarily completely correct. It's only here to give you a general idea of the movement.")
 
     var body: some View {
         Button {

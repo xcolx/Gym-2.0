@@ -12,6 +12,7 @@ import { isBackgroundPushSupported } from "@/lib/pwa/background-sync";
 import { useStoredLastSyncDate, useUnpushedChangeCount } from "@/lib/repo/hooks";
 import { resync, syncStore, useSyncProblems, useSyncState } from "@/lib/sync";
 import { useNow } from "@/lib/use-now";
+import { t } from "@/lib/i18n";
 
 /** Port of SyncView (SettingsView.swift): the state of the sync, the manual resync and what is out of sync */
 export default function SyncPage() {
@@ -39,11 +40,11 @@ export default function SyncPage() {
   };
 
   return (
-    <FormPage title="Sync" inline back={SETTINGS_BACK}>
+    <FormPage title={t`Sync`} inline back={SETTINGS_BACK}>
       <FormSection footer={unpushedChanges > 0 ? unpushedChangesFooter(unpushedChanges, isBackgroundPushSupported()) : undefined}>
-        <LabeledRow label="Status" value={<SyncStatusText countsChanges={false} />} />
-        {lastSyncDate && <LabeledRow label="Last synced" value={formatRelativeNamed(lastSyncDate, new Date(now))} />}
-        {unpushedChanges > 0 && <LabeledRow label="Not uploaded" value={changeCountText(unpushedChanges)} />}
+        <LabeledRow label={t`Status`} value={<SyncStatusText countsChanges={false} />} />
+        {lastSyncDate && <LabeledRow label={t`Last synced`} value={formatRelativeNamed(lastSyncDate, new Date(now))} />}
+        {unpushedChanges > 0 && <LabeledRow label={t`Not uploaded`} value={changeCountText(unpushedChanges)} />}
         {status.state === "failed" && status.failureMessage && (
           <FormRow>
             <span className="text-footnote text-[#ff3b30]">{status.failureMessage}</span>
@@ -58,7 +59,7 @@ export default function SyncPage() {
             label={
               <span className="flex items-center gap-3 text-[#ff3b30]">
                 <TriangleAlert size={20} className="w-6 shrink-0" fill="currentColor" stroke="var(--cell-bg)" aria-hidden />
-                Sync problems
+                {t`Sync problems`}
               </span>
             }
             value={<span className="text-[#ff3b30]">{problems.length}</span>}
@@ -69,16 +70,16 @@ export default function SyncPage() {
       <FormSection
         footer={
           didFinish && failure !== null ? (
-            <span className="text-[#ff3b30]">The resync failed: {failure}</span>
+            <span className="text-[#ff3b30]">{t`The resync failed: ${failure}`}</span>
           ) : didFinish ? (
-            "Everything was reloaded from the server."
+            t`Everything was reloaded from the server.`
           ) : (
-            "Uploads all changes that are not on the server yet and then loads everything again. Use it if something seems out of sync."
+            t`Uploads all changes that are not on the server yet and then loads everything again. Use it if something seems out of sync.`
           )
         }
       >
         <ButtonRow onClick={() => void start()} disabled={isResyncing} isLoading={isResyncing}>
-          Resync everything
+          {t`Resync everything`}
         </ButtonRow>
       </FormSection>
     </FormPage>

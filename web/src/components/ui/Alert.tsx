@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
 
 import { afterOverlayClose, modalRef, Portal, useEscape } from "./overlay";
 
@@ -142,7 +143,7 @@ function PromptAlertContent({
       message={message}
       onClose={onClose}
       buttons={[
-        { label: "Cancel", role: "cancel" },
+        { label: t`Cancel`, role: "cancel" },
         {
           label: confirmLabel,
           role: destructive ? "destructive" : undefined,

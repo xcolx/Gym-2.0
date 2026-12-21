@@ -11,11 +11,11 @@ import SwiftData
 
 enum MyMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [VersionedSchemaV1.self, VersionedSchemaV2.self, VersionedSchemaV3.self, VersionedSchemaV4.self, VersionedSchemaV5.self, VersionedSchemaV6.self, VersionedSchemaV7.self]
+        [VersionedSchemaV1.self, VersionedSchemaV2.self, VersionedSchemaV3.self, VersionedSchemaV4.self, VersionedSchemaV5.self, VersionedSchemaV6.self, VersionedSchemaV7.self, VersionedSchemaV8.self]
     }
     
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8]
     }
     
     static let migrateV1toV2 = MigrationStage.custom(
@@ -101,5 +101,13 @@ enum MyMigrationPlan: SchemaMigrationPlan {
     static let migrateV6toV7 = MigrationStage.lightweight(
         fromVersion: VersionedSchemaV6.self,
         toVersion: VersionedSchemaV7.self
+    )
+
+    // Only User.dataLanguage, the englishName of the equipment, muscle groups and muscles (all optional) and
+    // Exercise.otherLanguageNames (with a default) were added, so the store is migrated by SwiftData itself. The settings
+    // show English until the first sync loads it, and the names of V7 are English.
+    static let migrateV7toV8 = MigrationStage.lightweight(
+        fromVersion: VersionedSchemaV7.self,
+        toVersion: VersionedSchemaV8.self
     )
 }

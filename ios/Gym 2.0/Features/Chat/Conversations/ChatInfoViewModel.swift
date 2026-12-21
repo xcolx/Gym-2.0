@@ -44,7 +44,7 @@ struct ChatMembership {
     func status(of member: ChatMember, user: User?) -> String? {
         let relation = relation(to: user)
         guard isAdmin(member) else { return relation }
-        return relation.map { "Admin · \($0)" } ?? "Admin"
+        return relation.map { String(localized: "Admin · \($0)") } ?? String(localized: "Admin")
     }
 
     /// Whether the member is an admin of the group
@@ -55,9 +55,9 @@ struct ChatMembership {
     /// "Blocked" or "Friend", if the user is either
     func relation(to user: User?) -> String? {
         if user?.isBlocked ?? false {
-            "Blocked"
+            String(localized: "Blocked")
         } else if user?.isFriend ?? false {
-            "Friend"
+            String(localized: "Friend")
         } else {
             nil
         }
@@ -140,11 +140,11 @@ final class ChatInfoViewModel {
 
     func confirmationTitle() -> String {
         switch confirmation {
-        case .remove(_, let username): "Remove \(username) as a friend?"
-        case .block(_, let username): "Block \(username)?"
-        case .removeFromGroup(_, let username): "Remove \(username) from the group?"
-        case .leave: chat.members.count <= 1 ? "Leave and delete the group?" : "Leave the group?"
-        case .delete: chat.groupChat ? "Delete the group?" : "Delete the chat?"
+        case .remove(_, let username): String(localized: "Remove \(username) as a friend?")
+        case .block(_, let username): String(localized: "Block \(username)?")
+        case .removeFromGroup(_, let username): String(localized: "Remove \(username) from the group?")
+        case .leave: chat.members.count <= 1 ? String(localized: "Leave and delete the group?") : String(localized: "Leave the group?")
+        case .delete: chat.groupChat ? String(localized: "Delete the group?") : String(localized: "Delete the chat?")
         case nil: ""
         }
     }
@@ -297,7 +297,7 @@ final class ChatInfoViewModel {
         guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
               let upload = GroupImagePicker.upload(for: image)
         else {
-            errorMessage = "The image could not be loaded."
+            errorMessage = String(localized: "The image could not be loaded.")
             return
         }
         await updateGroup(name: nil, image: upload)

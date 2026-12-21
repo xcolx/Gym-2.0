@@ -62,7 +62,7 @@ final class NewGroupChatViewModel {
         if let data = try? await selectedPhoto.loadTransferable(type: Data.self), let picked = UIImage(data: data) {
             image = picked
         } else {
-            errorMessage = "The image could not be loaded."
+            errorMessage = String(localized: "The image could not be loaded.")
         }
         self.selectedPhoto = nil
     }

@@ -26,7 +26,15 @@ export function exerciseNote(text: string): string | null {
   return limited === "" ? null : limited;
 }
 
-/** Names of the equipment for which the bodyweight is the default weight of a set */
+/**
+ * The name to compare equipment, muscle groups and muscles with in code (`codeName` on iOS): the shown name is
+ * translated. Rows stored before translations only have their name, which is English.
+ */
+export function englishNameOf(item: { name: string; englishName?: string }): string {
+  return item.englishName ?? item.name;
+}
+
+/** English names of the equipment for which the bodyweight is the default weight of a set */
 export const BODYWEIGHT_EQUIPMENT_NAMES: ReadonlySet<string> = new Set(["Body", "Pull Up Bar"]);
 
 export function exerciseEquipment(exercise: Exercise, reference: Pick<ReferenceData, "equipment">): Equipment | null {
@@ -53,7 +61,8 @@ export function exerciseSearchNames(exercise: Pick<Exercise, "name" | "aliases">
 
 /** Whether the bodyweight is the default weight of a set of the exercise */
 export function exerciseUsesBodyweight(exercise: Exercise, reference: Pick<ReferenceData, "equipment">): boolean {
-  return BODYWEIGHT_EQUIPMENT_NAMES.has(exerciseEquipment(exercise, reference)?.name ?? "");
+  const equipment = exerciseEquipment(exercise, reference);
+  return equipment !== null && BODYWEIGHT_EQUIPMENT_NAMES.has(englishNameOf(equipment));
 }
 
 /** The like after a tap on the thumbs up (true) or down (false): the active one takes it back (Exercise.toggleLike) */

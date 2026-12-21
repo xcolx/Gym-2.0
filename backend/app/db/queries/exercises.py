@@ -7,12 +7,16 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.db.models import (
     Equipment,
+    EquipmentTranslation,
     Exercise,
     ExerciseLike,
     ExerciseMuscle,
     ExerciseNote,
+    ExerciseTranslation,
     Muscle,
     MuscleGroup,
+    MuscleGroupTranslation,
+    MuscleTranslation,
     Workout,
     WorkoutExercise,
     WorkoutScheme,
@@ -222,6 +226,48 @@ def get_all_muscle_groups(db: Session) -> list[MuscleGroup]:
 
 def get_all_muscles(db: Session) -> list[Muscle]:
     return db.query(Muscle).order_by(Muscle.id).all()
+
+
+def get_exercise_translations(db: Session, language: str, exercise_ids: list[int]) -> dict[int, ExerciseTranslation]:
+    if not exercise_ids:
+        return {}
+    statement = select(ExerciseTranslation).where(
+        ExerciseTranslation.language == language, ExerciseTranslation.exercise_id.in_(exercise_ids)
+    )
+    return {translation.exercise_id: translation for translation in db.scalars(statement)}
+
+
+def get_exercise_names(db: Session, exercise_ids: list[int]) -> dict[int, list[str]]:
+    """The translated names in all languages by exercise ID, without the exercises that aren't translated."""
+    names: dict[int, list[str]] = {}
+    if not exercise_ids:
+        return names
+    statement = (
+        select(ExerciseTranslation.exercise_id, ExerciseTranslation.name)
+        .where(ExerciseTranslation.exercise_id.in_(exercise_ids))
+        .order_by(ExerciseTranslation.language)
+    )
+    for exercise_id, name in db.execute(statement).all():
+        names.setdefault(exercise_id, []).append(name)
+    return names
+
+
+def _translated_names(db: Session, model: type[EquipmentTranslation | MuscleGroupTranslation | MuscleTranslation], key: str, language: str) -> dict[int, str]:
+    column = getattr(model, key)
+    return {row_id: name for row_id, name in db.execute(select(column, model.name).where(model.language == language)).all()}
+
+
+def get_equipment_names(db: Session, language: str) -> dict[int, str]:
+    """The translated names by equipment ID, without the equipment that isn't translated."""
+    return _translated_names(db, EquipmentTranslation, "equipment_id", language)
+
+
+def get_muscle_group_names(db: Session, language: str) -> dict[int, str]:
+    return _translated_names(db, MuscleGroupTranslation, "muscle_group_id", language)
+
+
+def get_muscle_names(db: Session, language: str) -> dict[int, str]:
+    return _translated_names(db, MuscleTranslation, "muscle_id", language)
 
 
 def get_existing_muscle_ids(db: Session, muscle_ids: list[int]) -> set[int]:

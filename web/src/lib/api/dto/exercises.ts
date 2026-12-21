@@ -7,6 +7,11 @@ export interface ExerciseDTO {
   /** The UUID sent when creating it, only for objects of the current user. Used to match a create whose response was lost. */
   clientUuid: UUIDString | null;
   name: string;
+  /**
+   * The names of a verified exercise in the other languages, English included, to recognize it in an imported file.
+   * Missing on servers before translations.
+   */
+  otherLanguageNames?: string[];
   /** Other names of the exercise, only used by the search and not shown. */
   aliases: string[];
   description: string | null;
@@ -75,6 +80,11 @@ export interface ExerciseListDTO {
   notes?: ExerciseNoteDTO[];
   /** Pass to `exerciseApi.changes()` for the next sync. Kept as the server sent it to not lose precision. */
   syncTime: string;
+  /**
+   * The language of the texts of the verified exercises, the data language of the user (English where it isn't
+   * translated). Missing on servers before translations, whose texts are English.
+   */
+  language?: string;
 }
 
 /** One changed exercise. The backend sends the exercise fields and the action in the same object, also for deletions. */
@@ -87,21 +97,29 @@ export interface ExerciseDeltaDTO {
   /** All notes of the current user like in the list, not only the changes. */
   notes?: ExerciseNoteDTO[];
   syncTime: string;
+  /** Like in the list. A delta in another language than the stored exercises isn't applied, everything is loaded. */
+  language?: string;
 }
 
 export interface EquipmentDTO {
   id: number;
   name: string;
+  /** The same in every language. Missing on servers before translations, whose names are English. */
+  englishName?: string;
 }
 
 export interface MuscleGroupDTO {
   id: number;
   name: string;
+  /** Like of the equipment */
+  englishName?: string;
 }
 
 export interface MuscleDTO {
   id: number;
   name: string;
+  /** Like of the equipment */
+  englishName?: string;
   /** Image hash, served by GET /images/{hash}. */
   imageUrl: string;
 }

@@ -68,8 +68,8 @@ final class FriendsViewModel {
 
     var confirmationTitle: String {
         switch confirmation {
-        case .remove(_, let username): "Remove \(username) as a friend?"
-        case .block(_, let username, _): "Block \(username)?"
+        case .remove(_, let username): String(localized: "Remove \(username) as a friend?")
+        case .block(_, let username, _): String(localized: "Block \(username)?")
         case nil: ""
         }
     }
@@ -87,7 +87,7 @@ final class FriendsViewModel {
             sentRequests = try await friendService.sentFriendRequests()
             requestsError = nil
         } catch {
-            requestsError = "Friend requests could not be loaded: \(error.localizedDescription)"
+            requestsError = String(localized: "Friend requests could not be loaded: \(error.localizedDescription)")
         }
     }
 
@@ -117,7 +117,7 @@ final class FriendsViewModel {
             foundUser = try await userService.user(username: username)
         } catch let error as APIError where error.status == 404 || error.status == 403 || error.status == 422 {
             // 403: one of the two blocked the other
-            searchMessage = "No user found with that username."
+            searchMessage = String(localized: "No user found with that username.")
         } catch {
             searchMessage = error.localizedDescription
         }

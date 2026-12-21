@@ -671,13 +671,27 @@ def test_user_created_at_can_be_edited(admin, make_user):
     user = make_user()
     data = {
         "user_name": user.username, "email": user.email, "email_change": "", "active": "y", "bodyweight": "",
-        "scheme_color": "", "weight_unit": "0", "distance_unit": "0", "training_cycle_days": "3", "language": "", "uses_web": "y",
+        "scheme_color": "", "weight_unit": "0", "distance_unit": "0", "training_cycle_days": "3", "language": "en", "data_language": "en", "uses_web": "y",
         "failed_login_attempts": "0", "created_at": "2024-03-01 12:30:00",
     }
 
     response = admin.post(f"/user/edit/{user.id}", data=data, follow_redirects=False)
     assert response.status_code == 302, response.text
     assert run_sql("SELECT created_at FROM \"user\" WHERE id = :id", id=user.id) == [(datetime(2024, 3, 1, 12, 30, tzinfo=UTC),)]
+
+
+def test_a_user_without_a_language_can_be_saved(admin, make_user):
+    user = make_user()
+    run_sql('UPDATE "user" SET language = NULL WHERE id = :id', id=user.id)
+    data = {
+        "user_name": user.username, "email": user.email, "email_change": "", "active": "y", "bodyweight": "",
+        "scheme_color": "", "weight_unit": "0", "distance_unit": "0", "training_cycle_days": "3", "language": "", "data_language": "en", "uses_web": "y",
+        "failed_login_attempts": "0", "created_at": "2024-03-01 12:30:00",
+    }
+
+    response = admin.post(f"/user/edit/{user.id}", data=data, follow_redirects=False)
+    assert response.status_code == 302, response.text
+    assert run_sql('SELECT language FROM "user" WHERE id = :id', id=user.id) == [(None,)]
 
 
 def test_saving_a_user_keeps_the_accuracy_of_the_bodyweight(admin, make_user):
@@ -689,7 +703,7 @@ def test_saving_a_user_keeps_the_accuracy_of_the_bodyweight(admin, make_user):
 
     data = {
         "user_name": user.username, "email": user.email, "email_change": "", "active": "y", "bodyweight": "72.57",
-        "scheme_color": "", "weight_unit": "1", "distance_unit": "0", "training_cycle_days": "3", "language": "", "uses_web": "y",
+        "scheme_color": "", "weight_unit": "1", "distance_unit": "0", "training_cycle_days": "3", "language": "en", "data_language": "en", "uses_web": "y",
         "failed_login_attempts": "0", "created_at": "2024-03-01 12:30:00",
     }
     assert admin.post(f"/user/edit/{user.id}", data=data, follow_redirects=False).status_code == 302

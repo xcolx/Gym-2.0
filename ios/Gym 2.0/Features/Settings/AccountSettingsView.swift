@@ -489,7 +489,7 @@ private struct DataTakeoutView: View {
 // MARK: - Shared
 
 enum UnpushedChanges {
-    static let message = "Some of your changes could not be uploaded, e.g. because you are offline. They stay on this device and are uploaded the next time you log in with this account."
+    static let message = String(localized: "Some of your changes could not be uploaded, e.g. because you are offline. They stay on this device and are uploaded the next time you log in with this account.")
 }
 
 private struct SaveButton: View {

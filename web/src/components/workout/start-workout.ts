@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 
 import { getWorkoutsInProgress } from "@/lib/repo";
 import type { LocalId, Workout } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { setShownWorkout } from "./workout-navigation";
 
 /** The route of the performing workout. Other features navigate to `/workout`, which opens the workout in progress. */
@@ -42,8 +43,8 @@ export function useStartWorkout() {
 
   const chooser = {
     open: showsWorkoutInProgress,
-    title: "A workout is already in progress",
-    message: "Finish or cancel it before you start a new one.",
+    title: t`A workout is already in progress`,
+    message: t`Finish or cancel it before you start a new one.`,
     onOpen: open,
     onClose: () => setShowsWorkoutInProgress(false),
   };

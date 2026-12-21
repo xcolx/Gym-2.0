@@ -3,6 +3,7 @@
 // The SwiftUI controls shared by every tab
 
 import { LoaderCircle, Minus, Plus } from "lucide-react";
+import { t } from "@/lib/i18n";
 
 /**
  * `Toggle` with a hidden label: the iOS switch, in the app color when on (MainView tints the whole app with it).
@@ -66,11 +67,11 @@ export function Stepper({
     "flex h-8 w-[46px] items-center justify-center active:bg-field/60 disabled:text-secondary-label/60 disabled:active:bg-transparent";
   return (
     <span role="group" aria-label={label} className="flex shrink-0 items-center rounded-lg bg-field/40">
-      <button type="button" aria-label={`Decrease ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className={`${button} rounded-l-lg`}>
+      <button type="button" aria-label={t`Decrease ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className={`${button} rounded-l-lg`}>
         <Minus size={16} strokeWidth={2.5} aria-hidden />
       </button>
       <span className="h-4 w-px bg-separator" aria-hidden />
-      <button type="button" aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)} className={`${button} rounded-r-lg`}>
+      <button type="button" aria-label={t`Increase ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)} className={`${button} rounded-r-lg`}>
         <Plus size={16} strokeWidth={2.5} aria-hidden />
       </button>
     </span>
@@ -79,5 +80,5 @@ export function Stepper({
 
 /** `ProgressView()`: a small spinning indicator */
 export function Spinner({ size = 20, className = "" }: { size?: number; className?: string }) {
-  return <LoaderCircle size={size} className={`shrink-0 animate-spin text-secondary-label ${className}`} aria-label="Loading" role="progressbar" />;
+  return <LoaderCircle size={size} className={`shrink-0 animate-spin text-secondary-label ${className}`} aria-label={t`Loading`} role="progressbar" />;
 }

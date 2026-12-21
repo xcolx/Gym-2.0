@@ -12,7 +12,7 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.errors import ImageNotFoundError, ImageTooLargeError, InvalidImageError
+from app.core.errors import ErrorReason, ImageNotFoundError, ImageTooLargeError, InvalidImageError
 
 # Central storage for all uploaded images. Every image is re-encoded as JPEG (which also strips EXIF data like GPS
 # positions) and stored under a random 64 character hex hash, which is the only thing the database keeps.
@@ -52,7 +52,7 @@ def read_upload(file: BinaryIO) -> bytes:
     """
     contents = file.read(settings.IMAGE_MAX_UPLOAD_BYTES + 1)
     if len(contents) > settings.IMAGE_MAX_UPLOAD_BYTES:
-        raise ImageTooLargeError(f"Images cannot be larger than {settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+        raise ImageTooLargeError(f"Images cannot be larger than {settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024)} MB.", ErrorReason.IMAGE_TOO_LARGE, max=settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024))
     return contents
 
 
@@ -62,21 +62,21 @@ def decode_image(contents: bytes) -> Image.Image:
     and decodes it into an upright RGB image. Transparent areas are filled with white, since JPEG has no alpha channel.
     """
     if not contents:
-        raise InvalidImageError("The uploaded image is empty.")
+        raise InvalidImageError("The uploaded image is empty.", ErrorReason.IMAGE_EMPTY)
     if len(contents) > settings.IMAGE_MAX_UPLOAD_BYTES:
-        raise ImageTooLargeError(f"Images cannot be larger than {settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+        raise ImageTooLargeError(f"Images cannot be larger than {settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024)} MB.", ErrorReason.IMAGE_TOO_LARGE, max=settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024))
 
     try:
         image: Image.Image = Image.open(io.BytesIO(contents), formats=ALLOWED_FORMATS)
         width, height = image.size
         if width * height > settings.IMAGE_MAX_PIXELS:
-            raise ImageTooLargeError(f"Images cannot have more than {settings.IMAGE_MAX_PIXELS} pixels.")
+            raise ImageTooLargeError(f"Images cannot have more than {settings.IMAGE_MAX_PIXELS} pixels.", ErrorReason.IMAGE_TOO_MANY_PIXELS, max=settings.IMAGE_MAX_PIXELS)
         image.load()
     except Image.DecompressionBombError as error:
-        raise ImageTooLargeError(f"Images cannot have more than {settings.IMAGE_MAX_PIXELS} pixels.") from error
+        raise ImageTooLargeError(f"Images cannot have more than {settings.IMAGE_MAX_PIXELS} pixels.", ErrorReason.IMAGE_TOO_MANY_PIXELS, max=settings.IMAGE_MAX_PIXELS) from error
     except (OSError, ValueError, SyntaxError) as error:
         # Unidentified formats and truncated or corrupt files
-        raise InvalidImageError("Unsupported or corrupt image. Allowed formats are JPEG, PNG, WebP and HEIC.") from error
+        raise InvalidImageError("Unsupported or corrupt image. Allowed formats are JPEG, PNG, WebP and HEIC.", ErrorReason.IMAGE_UNSUPPORTED) from error
 
     icc_profile = image.info.get("icc_profile")
     image = ImageOps.exif_transpose(image)
@@ -223,10 +223,10 @@ def get_image_path(image_hash: str) -> Path:
     checked to be inside the image storage, so that nothing else can be served (also not through a symbolic link).
     """
     if not is_valid_hash(image_hash):
-        raise ImageNotFoundError("Image not found.")
+        raise ImageNotFoundError("Image not found.", ErrorReason.IMAGE_NOT_FOUND)
 
     root = os.path.realpath(_storage_root())
     path = os.path.realpath(os.path.join(root, _relative_path(image_hash)))
     if not path.startswith(root + os.sep) or not os.path.isfile(path):
-        raise ImageNotFoundError("Image not found.")
+        raise ImageNotFoundError("Image not found.", ErrorReason.IMAGE_NOT_FOUND)
     return Path(path)

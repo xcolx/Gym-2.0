@@ -9,9 +9,10 @@ import { Image as ImageIcon, Sparkles } from "lucide-react";
 import { ExerciseName } from "@/components/ui/ExerciseName";
 import { HighlightedBody } from "@/components/ui/HighlightedBody";
 import { MuscleLegend, PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR } from "@/components/ui/MuscleLegend";
-import { SET_METRIC_NAMES, exerciseTrackedMetrics } from "@/lib/domain/set-metric";
+import { exerciseTrackedMetrics, setMetricNames } from "@/lib/domain/set-metric";
 import { exerciseDetailsText, musclesWorked } from "@/lib/domain/workout-setup";
 import type { Exercise, Muscle, ReferenceData } from "@/types/models";
+import { useT } from "@/lib/i18n/page-language";
 import { ExerciseImages, type ExerciseImageItem } from "./exercise-image";
 
 /** The fields of an exercise that the detail shows */
@@ -52,6 +53,7 @@ export function ExerciseDetailContent({
   imageSrc?: (hash: string | null | undefined) => string | null;
   afterName?: ReactNode;
 }) {
+  const t = useT();
   const worked = musclesWorked([exercise], muscles);
   const description = exercise.exerciseDescription?.trim();
   const details = reference ? exerciseDetailsText(exercise, reference) : "";
@@ -65,7 +67,7 @@ export function ExerciseDetailContent({
           placeholder={
             <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-field/30 text-secondary-label">
               <ImageIcon size={34} aria-hidden />
-              <span className="text-subheadline">No images yet</span>
+              <span className="text-subheadline">{t`No images yet`}</span>
             </span>
           }
         />
@@ -77,9 +79,9 @@ export function ExerciseDetailContent({
         <ExerciseName name={exercise.name} verified={exercise.verified} className="break-words text-title2 font-bold" />
         {details && <p className="text-subheadline text-secondary-label">{details}</p>}
         {exercise.aliases.length > 0 && (
-          <div className="flex flex-col gap-1.5 pt-2" aria-label={`Also known as ${exercise.aliases.join(", ")}`}>
+          <div className="flex flex-col gap-1.5 pt-2" aria-label={t`Also known as ${exercise.aliases.join(", ")}`}>
             <span className="text-caption1 font-semibold text-secondary-label" aria-hidden>
-              Also known as
+              {t`Also known as`}
             </span>
             <div className="flex flex-wrap gap-1.5" aria-hidden>
               {exercise.aliases.map((alias) => (
@@ -94,29 +96,29 @@ export function ExerciseDetailContent({
 
       {afterName}
 
-      <DetailCard title="Muscles">
+      <DetailCard title={t`Muscles`}>
         <div className="flex items-center gap-4">
           <HighlightedBody className="h-[190px] shrink-0" primaryMuscles={worked.primary} secondaryMuscles={worked.secondary} />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <MuscleLegend color={PRIMARY_MUSCLE_COLOR} title="Main" muscles={worked.primary} />
-            {worked.secondary.length > 0 && <MuscleLegend color={SECONDARY_MUSCLE_COLOR} title="Also" muscles={worked.secondary} />}
+            <MuscleLegend color={PRIMARY_MUSCLE_COLOR} title={t`Main`} muscles={worked.primary} />
+            {worked.secondary.length > 0 && <MuscleLegend color={SECONDARY_MUSCLE_COLOR} title={t`Also`} muscles={worked.secondary} />}
           </div>
         </div>
       </DetailCard>
 
-      <DetailCard title="How to">
+      <DetailCard title={t`How to`}>
         {description ? (
           <p className="whitespace-pre-wrap break-words text-subheadline">{description}</p>
         ) : (
-          <p className="text-subheadline text-secondary-label">No description yet.</p>
+          <p className="text-subheadline text-secondary-label">{t`No description yet.`}</p>
         )}
       </DetailCard>
 
-      <DetailCard title="Tracked per set">
+      <DetailCard title={t`Tracked per set`}>
         <div className="flex flex-wrap gap-2">
           {exerciseTrackedMetrics(exercise).map((metric) => (
             <span key={metric} className="rounded-full bg-app/15 px-3 py-1.5 text-subheadline font-medium text-app">
-              {SET_METRIC_NAMES[metric]}
+              {setMetricNames(t)[metric]}
             </span>
           ))}
         </div>
@@ -134,30 +136,30 @@ function DetailCard({ title, children }: { title: string; children: ReactNode })
   );
 }
 
-const AI_IMAGE_NOTE = "The form isn't necessarily completely correct. It's only here to give you a general idea of the movement.";
-
 /** AIImageTag of ExerciseDetailView.swift: marks the images of verified exercises as generated, a tap shows the note */
 function AIImageTag() {
+  const t = useT();
+  const note = t`The form isn't necessarily completely correct. It's only here to give you a general idea of the movement.`;
   const [showsNote, setShowsNote] = useState(false);
   return (
     <div className="absolute left-2.5 top-2.5 z-10 flex max-w-[calc(100%-20px)] flex-col items-start gap-1.5">
       <button
         type="button"
         aria-expanded={showsNote}
-        aria-label={`AI-generated image. ${AI_IMAGE_NOTE}`}
+        aria-label={t`AI-generated image. ${note}`}
         onClick={() => setShowsNote((shown) => !shown)}
         className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-[5px] text-caption1 font-semibold text-white active:opacity-70"
       >
         <Sparkles size={12} className="fill-current" aria-hidden />
-        AI image
+        {t`AI image`}
       </button>
       {showsNote && (
         <p className="w-[260px] max-w-full rounded-xl bg-cell p-3 text-subheadline text-secondary-label shadow-lg" aria-hidden>
           <span className="mb-1 flex items-center gap-1 text-headline font-semibold text-foreground">
             <Sparkles size={15} className="fill-current" />
-            AI-generated image
+            {t`AI-generated image`}
           </span>
-          {AI_IMAGE_NOTE}
+          {note}
         </p>
       )}
     </div>

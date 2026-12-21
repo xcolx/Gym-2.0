@@ -17,6 +17,7 @@ import {
   CHART_MODE_TITLES,
   CHART_MODES,
   CHART_RANGES,
+  chartRangeTitle,
   chartMetrics,
   chartMetricsFor,
   chartPoints,
@@ -32,6 +33,7 @@ import { distanceSymbol, formatWeight, weightSymbol } from "@/lib/domain/units";
 import { useExerciseHistory } from "@/lib/repo";
 import { useExercise, useUserSettings, type UserSettingsValues } from "@/lib/repo/hooks";
 import type { Exercise } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /**
  * Port of ExercisesStatsDetailView.swift: the totals of an exercise, its progress over time, the personal record and
@@ -51,12 +53,12 @@ export default function ExerciseStatsDetailPage() {
 
   return (
     <Page className="bg-grouped">
-      <PageHeader title={exercise.name} back={{ href: "/stats/exercises", label: "Exercises" }} />
+      <PageHeader title={exercise.name} back={{ href: "/stats/exercises", label: t`Exercises` }} />
       {history.length === 0 ? (
         <ContentUnavailable
           icon={Dumbbell}
-          title="Not done yet"
-          description="You have never done this exercise. You will see your past workouts with this exercise here."
+          title={t`Not done yet`}
+          description={t`You have never done this exercise. You will see your past workouts with this exercise here.`}
           className="pt-[16dvh]"
         />
       ) : (
@@ -68,12 +70,12 @@ export default function ExerciseStatsDetailPage() {
           {records.best && (
             <div className="flex flex-col gap-3">
             <RecordCard
-              title="Personal record"
+              title={t`Personal record`}
               value={records.best && formatRecord(records.best.values, settings)}
               entry={entryOf(records.best)}
             />
             <RecordCard
-              title="Estimated one-rep max"
+              title={t`Estimated one-rep max`}
               value={records.oneRepMax && formatWeight(records.oneRepMax.oneRepMax, settings.weightUnit)}
               detail={records.oneRepMax && formatRecord(records.oneRepMax.values, settings)}
               entry={entryOf(records.oneRepMax)}
@@ -83,7 +85,7 @@ export default function ExerciseStatsDetailPage() {
           )}
 
           <section className="flex flex-col gap-2.5">
-            <StatsSectionHeader title="History" />
+            <StatsSectionHeader title={t`History`} />
             <ExerciseHistoryCard history={history} records={records} units={settings} />
           </section>
         </div>
@@ -153,16 +155,16 @@ function ProgressCard({
   const points = chartPoints(history, metric, mode, chartRangeStart(range, new Date()), settings);
 
   return (
-    <section className="card flex flex-col gap-3 p-4" aria-label="Progress">
+    <section className="card flex flex-col gap-3 p-4" aria-label={t`Progress`}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-headline font-semibold">Progress</h2>
+        <h2 className="text-headline font-semibold">{t`Progress`}</h2>
         <span className="text-footnote text-secondary-label">
           {chartUnit(metric, weightSymbol(settings.weightUnit), distanceSymbol(settings.distanceUnit))}
         </span>
       </div>
       {canAccumulate && (
         <AppColorSegmentedPicker
-          label="Mode"
+          label={t`Mode`}
           options={CHART_MODES}
           selection={mode}
           title={(option) => CHART_MODE_TITLES[option]}
@@ -171,7 +173,7 @@ function ProgressCard({
       )}
       {metrics.length > 1 && (
         <AppColorSegmentedPicker
-          label="Value"
+          label={t`Value`}
           options={metrics}
           selection={metric}
           title={(option) => CHART_METRIC_TITLES[option]}
@@ -180,9 +182,9 @@ function ProgressCard({
       )}
       <ProgressChart
         points={points}
-        label={mode === "cumulative" ? `Total ${CHART_METRIC_TITLES[metric].toLowerCase()} over time` : `${CHART_METRIC_TITLES[metric]} per workout`}
+        label={mode === "cumulative" ? t`${CHART_METRIC_TITLES[metric]} in total over time` : t`${CHART_METRIC_TITLES[metric]} per workout`}
       />
-      <AppColorSegmentedPicker label="Period" options={CHART_RANGES} selection={range} onChange={setRange} />
+      <AppColorSegmentedPicker label={t`Period`} options={CHART_RANGES} selection={range} title={chartRangeTitle} onChange={setRange} />
     </section>
   );
 }

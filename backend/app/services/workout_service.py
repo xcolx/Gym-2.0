@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 import app.db.queries.exercises as exercise_crud
 import app.db.queries.workouts as crud
 from app.core.errors import (
+    ErrorReason,
     ExerciseNotFoundError,
     InvalidRepetitionCountError,
     InvalidWorkoutStateError,
@@ -37,7 +38,7 @@ def _get_owned_workout(db: Session, user_id: int, workout_id: int, for_update: b
     """
     db_workout = crud.get_workout_by_id(db, workout_id, for_update=for_update)
     if not db_workout or db_workout.deleted_at is not None or db_workout.user_id != user_id:
-        raise WorkoutNotFoundError(f"Workout with ID {workout_id} not found.")
+        raise WorkoutNotFoundError(f"Workout with ID {workout_id} not found.", ErrorReason.WORKOUT_NOT_FOUND)
     return db_workout
 
 
@@ -158,12 +159,12 @@ def _normalize_sets(exercise: Exercise, sets: dict) -> dict:
             normalized[field] = values
             lengths.add(len(values))
         elif values:
-            raise InvalidRepetitionCountError(f"Exercise with ID {exercise.id} does not track {field}.")
+            raise InvalidRepetitionCountError(f"Exercise with ID {exercise.id} does not track {field}.", ErrorReason.METRIC_NOT_TRACKED, metric=field)
         else:
             normalized[field] = None
 
     if len(lengths) > 1:
-        raise InvalidRepetitionCountError("All set arrays of an exercise must have the same length.")
+        raise InvalidRepetitionCountError("All set arrays of an exercise must have the same length.", ErrorReason.SET_LENGTHS_DIFFER)
 
     return normalized
 
@@ -237,7 +238,7 @@ def create_workout(db: Session, user_id: int, payload: CreateWorkoutRequest, nul
     for exercise in payload.exercises:
         db_exercise = exercise_crud.get_usable_exercise_by_id(db, exercise.exercise_id, user_id)
         if not db_exercise:
-            raise ExerciseNotFoundError(f"Exercise with ID {exercise.exercise_id} not found.")
+            raise ExerciseNotFoundError(f"Exercise with ID {exercise.exercise_id} not found.", ErrorReason.EXERCISE_NOT_FOUND)
         sets_by_exercise.append((exercise, _normalize_sets(db_exercise, _sets_from_request(exercise.model_dump(), nullable_sets))))
 
     db_workout = crud.create_workout(
@@ -283,14 +284,14 @@ def _create_workout_exercise(db: Session, user_id: int, db_workout: Workout, cha
 
     db_exercise = exercise_crud.get_usable_exercise_by_id(db, change.exercise_id, user_id)
     if not db_exercise:
-        raise ExerciseNotFoundError(f"Exercise with ID {change.exercise_id} not found.")
+        raise ExerciseNotFoundError(f"Exercise with ID {change.exercise_id} not found.", ErrorReason.EXERCISE_NOT_FOUND)
     sets = _normalize_sets(db_exercise, _sets_from_request(change.model_dump(), nullable_sets))
 
     existing_exercises = db_workout.exercises
     if len(existing_exercises) >= MAX_EXERCISES:
-        raise InvalidWorkoutStateError(f"A workout can have at most {MAX_EXERCISES} exercises.")
+        raise InvalidWorkoutStateError(f"A workout can have at most {MAX_EXERCISES} exercises.", ErrorReason.TOO_MANY_WORKOUT_EXERCISES, max=MAX_EXERCISES)
     if change.index > len(existing_exercises):
-        raise InvalidWorkoutStateError(f"Index must be between 0 and {len(existing_exercises)}.")
+        raise InvalidWorkoutStateError(f"Index must be between 0 and {len(existing_exercises)}.", ErrorReason.INDEX_OUT_OF_RANGE, max=len(existing_exercises))
 
     for ex in existing_exercises:
         if ex.index >= change.index:
@@ -352,7 +353,7 @@ def _update_workout_exercise(db: Session, user_id: int, db_workout: Workout, cha
     """
     db_workout_exercise = next((ex for ex in db_workout.exercises if ex.id == change.id), None)
     if not db_workout_exercise:
-        raise WorkoutExerciseNotFoundError(f"Workout exercise with ID {change.id} not found.")
+        raise WorkoutExerciseNotFoundError(f"Workout exercise with ID {change.id} not found.", ErrorReason.WORKOUT_EXERCISE_NOT_FOUND)
 
     changes = _sets_from_request(change.model_dump(exclude_unset=True, exclude={"op", "id"}), nullable_sets)
 
@@ -363,7 +364,7 @@ def _update_workout_exercise(db: Session, user_id: int, db_workout: Workout, cha
             # The current exercise may no longer be usable (e.g. deleted), but its tracked fields still apply
             db_exercise = exercise_crud.get_exercise_by_id(db, db_workout_exercise.exercise_id)
         if not db_exercise:
-            raise ExerciseNotFoundError(f"Exercise with ID {changes.get('exercise_id', db_workout_exercise.exercise_id)} not found.")
+            raise ExerciseNotFoundError(f"Exercise with ID {changes.get('exercise_id', db_workout_exercise.exercise_id)} not found.", ErrorReason.EXERCISE_NOT_FOUND)
 
         # All set arrays are replaced, so that fields the (new) exercise does not track become None
         changes.update(_normalize_sets(db_exercise, {
@@ -375,7 +376,7 @@ def _update_workout_exercise(db: Session, user_id: int, db_workout: Workout, cha
         new_index = changes.pop("index")
         old_index = db_workout_exercise.index
         if new_index >= len(db_workout.exercises):
-            raise InvalidWorkoutStateError(f"Index must be between 0 and {len(db_workout.exercises) - 1}.")
+            raise InvalidWorkoutStateError(f"Index must be between 0 and {len(db_workout.exercises) - 1}.", ErrorReason.INDEX_OUT_OF_RANGE, max=len(db_workout.exercises) - 1)
 
         for ex in db_workout.exercises:
             if ex is db_workout_exercise:

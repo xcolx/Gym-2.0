@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
 
 // The part of the circle covered by the arc, the rest is the opening at the bottom
 const ARC = 75;
@@ -27,7 +28,7 @@ export function MuscleCoverageGauge({ percentage, children }: { percentage: numb
     <div
       className="relative aspect-square w-full"
       role="meter"
-      aria-label="Muscles covered"
+      aria-label={t`Muscles covered`}
       aria-valuenow={percentage}
       aria-valuemin={0}
       aria-valuemax={100}
@@ -70,7 +71,7 @@ export function MuscleCoverageGauge({ percentage, children }: { percentage: numb
 
       <div className="absolute inset-x-0 -bottom-1.5 flex flex-col items-center" aria-hidden>
         <span className="font-rounded text-[34px] font-bold leading-[41px] tabular-nums">{percentage}%</span>
-        <span className="text-footnote text-secondary-label">covered</span>
+        <span className="text-footnote text-secondary-label">{t`covered`}</span>
       </div>
     </div>
   );

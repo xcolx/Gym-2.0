@@ -370,6 +370,8 @@ def test_ai_messages_are_limited_to_one_per_30_seconds(make_user, ollama, rate_l
     body = response.json()
     assert body["error"] == "AIRateLimitError"
     assert body["detail"] == "You can send 1 message to Gym-AI every 30 seconds."
+    assert body["reason"] == "ai_rate_limit"
+    assert body["params"] == {"count": 1, "period": "seconds", "seconds": 30}
     assert 1 <= body["retry_after"] <= 30
     assert response.headers["Retry-After"] == str(body["retry_after"])
     assert len(ollama.requests) == 1

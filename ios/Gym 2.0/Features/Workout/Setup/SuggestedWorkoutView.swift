@@ -38,7 +38,7 @@ struct SuggestedWorkoutView: View {
     }
 
     var body: some View {
-        EditWorkoutView(navStackTitle: "Suggested workout", workoutTitle: $workoutTitle, exerciseList: $exerciseList) {
+        EditWorkoutView(navStackTitle: String(localized: "Suggested workout"), workoutTitle: $workoutTitle, exerciseList: $exerciseList) {
             Button(action: shuffle) {
                 Image(systemName: "shuffle")
                     .font(.headline)
@@ -70,7 +70,7 @@ struct SuggestedWorkoutView: View {
             return
         }
         if workoutTitle == "" {
-            workoutTitle = "Suggested workout"
+            workoutTitle = String(localized: "Suggested workout")
         }
         let workout = Workout.create(name: workoutTitle, exercises: exerciseList, bodyWeight: userSettings.bodyweight ?? 0)
         WorkoutRepository(context: context).start(workout)

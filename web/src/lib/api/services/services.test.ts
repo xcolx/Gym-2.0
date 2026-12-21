@@ -144,6 +144,8 @@ describe("JSON bodies", () => {
       username: "anna",
       accepted_tos: true,
       accepted_privacy: true,
+      // The language of the app, English in the unit tests
+      language: "en",
     });
   });
 

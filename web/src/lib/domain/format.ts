@@ -1,24 +1,29 @@
 // Port of ios/Gym 2.0/Core/Utilities/DateFormatting.swift and small helpers shared by the domain ports.
 
+import { appLanguage, type Language } from "@/lib/i18n";
+
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 let cachedAppLocale: string | null = null;
 
 /**
- * The locale of formatted dates and numbers, like `Locale.current` in the iOS app, which is only localized in English:
- * English with the region of the device (e.g. "en-CH" for a browser in German (Switzerland)), so the names of days and
- * months are English like the rest of the app, while the order, the clock and the first weekday follow the region.
+ * The locale of formatted dates and numbers, like `Locale.current` in the iOS app: the language of the app with the
+ * region of the device (e.g. "en-CH" for English texts in a browser in German (Switzerland)), so the names of days and
+ * months are in the language of the texts, while the order, the clock and the first weekday follow the region.
  */
-export function appLocale(languages: readonly string[] | undefined = globalThis.navigator?.languages): string {
-  const useCache = languages === globalThis.navigator?.languages;
+export function appLocale(
+  languages: readonly string[] | undefined = globalThis.navigator?.languages,
+  language: Language = appLanguage(),
+): string {
+  const useCache = languages === globalThis.navigator?.languages && language === appLanguage();
   if (useCache && cachedAppLocale) return cachedAppLocale;
-  let result = "en";
+  let result: string = language;
   try {
     const preferred = languages?.[0];
     if (preferred) {
       const locale = new Intl.Locale(preferred);
       const region = locale.region ?? locale.maximize().region;
-      result = region ? `en-${region}` : "en";
+      result = region ? `${language}-${region}` : language;
     }
   } catch {
     // an invalid language tag

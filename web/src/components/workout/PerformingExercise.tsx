@@ -18,6 +18,7 @@ import { hasEnteredValues } from "@/lib/domain/workout-exercise";
 import { useReferenceData, useUserSettings } from "@/lib/repo/hooks";
 import { copySets, useExerciseHistory } from "@/lib/repo";
 import { UnitSystem, type LocalId, type WorkoutExerciseWithExercise } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /**
  * An exercise of the workout in progress: a slim title, the set table and the past times the exercise was done. Not one
@@ -64,7 +65,7 @@ export function PerformingExercise({
       <div className="flex min-h-9 shrink-0 items-center gap-2.5 px-1 pt-1">
         <span
           className="shrink-0 rounded-full bg-app/15 px-2 py-[3px] text-caption1 font-bold tabular-nums text-app"
-          aria-label={`Exercise ${number} of ${exerciseCount}`}
+          aria-label={t`Exercise ${number} of ${exerciseCount}`}
         >
           {number}/{exerciseCount}
         </span>
@@ -73,7 +74,7 @@ export function PerformingExercise({
           // The exercise can't be added again from the performing workout
           <button
             type="button"
-            aria-label={`Details of ${exercise.name}`}
+            aria-label={t`Details of ${exercise.name}`}
             onClick={() => onShowExercise(exercise.id)}
             className="-mr-2 flex size-9 shrink-0 items-center justify-center text-app active:opacity-50"
           >
@@ -88,11 +89,11 @@ export function PerformingExercise({
 
       <div className="flex min-h-0 flex-1 flex-col gap-2.5 pt-2">
         <div className="flex items-baseline gap-1.5 px-1">
-          <h2 className="text-title3 font-bold">History</h2>
+          <h2 className="text-title3 font-bold">{t`History`}</h2>
           {history && history.length > 0 && (
             <span
               className="text-subheadline tabular-nums text-secondary-label"
-              aria-label={history.length === 1 ? "1 entry" : `${history.length} entries`}
+              aria-label={t`${history.length} entries`}
             >
               {history.length}
             </span>
@@ -100,7 +101,7 @@ export function PerformingExercise({
         </div>
         {history && history.length === 0 && (
           <p className="card p-4 text-subheadline text-secondary-label">
-            You have never done this exercise. You will see your past workouts with this exercise here.
+            {t`You have never done this exercise. You will see your past workouts with this exercise here.`}
           </p>
         )}
         {history && history.length > 0 && (
@@ -111,18 +112,18 @@ export function PerformingExercise({
       <ActionSheet
         open={menuEntry !== null}
         title={menuEntry ? `${formatDate(menuEntry.workout.date)} · ${menuEntry.workout.name}` : ""}
-        buttons={menuEntry ? [{ label: "Use these sets", onSelect: () => takeSetsOver(menuEntry) }] : []}
+        buttons={menuEntry ? [{ label: t`Use these sets`, onSelect: () => takeSetsOver(menuEntry) }] : []}
         onClose={() => setMenuEntry(null)}
       />
       <Alert
         open={setsToCopy !== null}
-        title="Replace your sets?"
-        message={setsToCopy ? `The values you entered are replaced with the sets of ${formatDate(setsToCopy.workout.date)}.` : undefined}
+        title={t`Replace your sets?`}
+        message={setsToCopy ? t`The values you entered are replaced with the sets of ${formatDate(setsToCopy.workout.date)}.` : undefined}
         onClose={() => setSetsToCopy(null)}
         buttons={[
-          { label: "Cancel", role: "cancel" },
+          { label: t`Cancel`, role: "cancel" },
           {
-            label: "Replace",
+            label: t`Replace`,
             role: "destructive",
             onSelect: () => {
               if (setsToCopy) void copySets(workoutExercise.id, setsToCopy);

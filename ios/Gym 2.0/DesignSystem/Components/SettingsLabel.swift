@@ -10,12 +10,12 @@ import SwiftUI
 /// The title of a settings row with its icon in the app color
 struct SettingsLabel: View {
 
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
 
     @Environment(UserSettings.self) private var userSettings
 
-    init(_ title: String, systemImage: String) {
+    init(_ title: LocalizedStringKey, systemImage: String) {
         self.title = title
         self.systemImage = systemImage
     }

@@ -10,6 +10,7 @@ import { ExerciseRowSeparator } from "@/components/workout/ExerciseCatalog";
 import { CreateExerciseButton, ExerciseBrowser } from "@/components/workout/ExercisesSheet";
 import { useExercises } from "@/lib/repo/hooks";
 import type { LocalId } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /**
  * Port of ExerciseLibraryView.swift: all exercises to look at and create without a workout, from the workout start
@@ -29,7 +30,7 @@ export function ExerciseLibrary() {
         <ExerciseBrowser
           exercises={exercises}
           header={(create) => (
-            <PageHeader title="Exercises" inline back={{ href: "/workout", label: "Workout" }} trailing={<CreateExerciseButton onClick={create} />} />
+            <PageHeader title={t`Exercises`} inline back={{ href: "/workout", label: t`Workout` }} trailing={<CreateExerciseButton onClick={create} />} />
           )}
           row={(exercise, label) => (
             <li key={exercise.id} className="group/row relative">
@@ -49,7 +50,7 @@ export function ExerciseLibrary() {
       </div>
       {detailId && (
         <div className="flex min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)] md:pt-4">
-          <ExerciseDetail exerciseId={detailId} backLabel="Exercises" onBack={back} />
+          <ExerciseDetail exerciseId={detailId} backLabel={t`Exercises`} onBack={back} />
         </div>
       )}
     </main>

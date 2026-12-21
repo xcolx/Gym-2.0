@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/controls";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import type { UserDTO } from "@/lib/api";
 import type { FoundUserStatus } from "@/lib/domain/chat-screens";
+import { t } from "@/lib/i18n";
 
 import type { OpenContextMenu } from "./use-context-menu";
 
@@ -47,7 +48,7 @@ export function AddFriendSection({
 }) {
   const canSearch = searchText.trim() !== "";
   return (
-    <FormSection footer="Usernames are case-sensitive.">
+    <FormSection footer={t`Usernames are case-sensitive.`}>
       <FormRow rowClassName="focus-ring-within rounded-[20px]" className="py-0">
         <form
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5"
@@ -69,8 +70,8 @@ export function AddFriendSection({
             data-form-type="other"
             value={searchText}
             onChange={(event) => onChangeSearchText(event.target.value)}
-            placeholder="Add by username"
-            aria-label="Add by username"
+            placeholder={t`Add by username`}
+            aria-label={t`Add by username`}
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -84,14 +85,14 @@ export function AddFriendSection({
               <>
                 <button
                   type="button"
-                  aria-label="Clear"
+                  aria-label={t`Clear`}
                   className="shrink-0 text-tab-inactive active:opacity-50"
                   onClick={() => onChangeSearchText("")}
                 >
                   <CircleX size={18} className="fill-current text-tab-inactive [&>path]:stroke-cell" aria-hidden />
                 </button>
                 <button type="submit" className="shrink-0 font-semibold text-app active:opacity-50">
-                  Search
+                  {t`Search`}
                 </button>
               </>
             )
@@ -102,7 +103,7 @@ export function AddFriendSection({
         <FormRow
           rowClassName="select-none [-webkit-touch-callout:none]"
           onContextMenu={openContextMenu(foundUser.username, [
-            { label: "Report…", destructive: true, onSelect: () => onReport(foundUser) },
+            { label: t`Report…`, destructive: true, onSelect: () => onReport(foundUser) },
           ])}
         >
           <ProfileIcon hash={foundUser.profileIconUrl} size={44} color={foundUser.schemeColor} imageHash={foundUser.profileImageUrl} />
@@ -139,29 +140,29 @@ function FoundUserAction({
 }): ReactNode {
   switch (status) {
     case "you":
-      return <span className="text-subheadline text-secondary-label">That&apos;s you</span>;
+      return <span className="text-subheadline text-secondary-label">{t`That's you`}</span>;
     case "friends":
-      return <span className="text-subheadline text-secondary-label">Friends</span>;
+      return <span className="text-subheadline text-secondary-label">{t`Friends`}</span>;
     case "blocked":
-      return <span className="text-subheadline text-secondary-label">Blocked</span>;
+      return <span className="text-subheadline text-secondary-label">{t`Blocked`}</span>;
     case "busy":
       return <Spinner />;
     case "requested":
       return (
         <Menu
-          label={`Request to ${username}`}
-          items={[{ label: "Cancel request", icon: X, destructive: true, onSelect: onCancelRequest }]}
+          label={t`Request to ${username}`}
+          items={[{ label: t`Cancel request`, icon: X, destructive: true, onSelect: onCancelRequest }]}
         >
           <span className={capsuleButtonClass(false)}>
             <Clock size={14} aria-hidden />
-            Requested
+            {t`Requested`}
           </span>
         </Menu>
       );
     case "add":
       return (
         <button type="button" className={`${capsuleButtonClass(true)} px-5`} onClick={onAdd}>
-          Add
+          {t`Add`}
         </button>
       );
   }

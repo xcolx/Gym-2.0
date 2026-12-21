@@ -108,8 +108,11 @@ export async function forwardToBackend(
     if (request.signal.aborted) return new Response(null, { status: 499 });
     const timedOut = timeout.signal.aborted;
     console.error(`[proxy] ${request.method} ${new URL(target).pathname} failed`, error);
+    // The reason is translated by the app (lib/api/error-reasons.ts), like the ones of the backend
     return Response.json(
-      { detail: timedOut ? "The server didn't answer in time." : "The server could not be reached." },
+      timedOut
+        ? { detail: "The server didn't answer in time.", reason: "server_timeout" }
+        : { detail: "The server could not be reached.", reason: "server_unreachable" },
       { status: timedOut ? 504 : 502 },
     );
   } finally {

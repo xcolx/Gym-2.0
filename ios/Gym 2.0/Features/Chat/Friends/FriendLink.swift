@@ -47,7 +47,7 @@ enum FriendLink {
 
     /// The text of "Share" and "Copy link" on the screen with the own QR code
     static func inviteText(username: String) -> String {
-        "\(username) wants to add you as a friend on Gym 2.0. Open this link to find them and send a friend request: \(url(username: username).absoluteString)"
+        String(localized: "\(username) wants to add you as a friend on Gym 2.0. Open this link to find them and send a friend request: \(url(username: username).absoluteString)")
     }
 }
 

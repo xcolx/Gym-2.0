@@ -73,7 +73,7 @@ describe("forwardToBackend", () => {
     });
     const response = await forwardToBackend(new Request("http://localhost/api/v1/users/me"), target, { fetchImpl: unreachable });
     expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ detail: "The server could not be reached." });
+    expect(await response.json()).toEqual({ detail: "The server could not be reached.", reason: "server_unreachable" });
 
     const hanging = vi.fn(
       (_url: string | URL | Request, init?: RequestInit) =>
@@ -81,6 +81,7 @@ describe("forwardToBackend", () => {
     );
     const late = await forwardToBackend(new Request("http://localhost/api/v1/users/me"), target, { fetchImpl: hanging, timeoutMs: 10 });
     expect(late.status).toBe(504);
+    expect(await late.json()).toEqual({ detail: "The server didn't answer in time.", reason: "server_timeout" });
     vi.restoreAllMocks();
   });
 

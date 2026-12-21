@@ -13,7 +13,7 @@ import UIKit
 struct ProfileImageCropView: View {
 
     let image: UIImage
-    let cancelTitle: String
+    let cancelTitle: LocalizedStringKey
     let onCancel: () -> Void
     let onChoose: (UIImage) -> Void
 
@@ -27,7 +27,7 @@ struct ProfileImageCropView: View {
     @State private var lastOffset: CGSize = .zero
 
     /// - Parameter initialZoom: e.g. to frame a photo taken with the camera as its viewfinder did
-    init(image: UIImage, initialZoom: CGFloat = 1, cancelTitle: String = "Cancel", onCancel: @escaping () -> Void, onChoose: @escaping (UIImage) -> Void) {
+    init(image: UIImage, initialZoom: CGFloat = 1, cancelTitle: LocalizedStringKey = "Cancel", onCancel: @escaping () -> Void, onChoose: @escaping (UIImage) -> Void) {
         self.image = image
         self.cancelTitle = cancelTitle
         self.onCancel = onCancel

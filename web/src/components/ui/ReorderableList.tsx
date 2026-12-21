@@ -2,6 +2,7 @@
 
 import { GripVertical } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
 
 const DELETE_W = 80;
 
@@ -65,7 +66,7 @@ export function ReorderableList({
                 onDelete(index);
               }}
             >
-              Delete
+              {t`Delete`}
             </button>
           )}
           <div
@@ -121,7 +122,7 @@ export function ReorderableList({
               <span
                 role="button"
                 tabIndex={0}
-                aria-label={`Move ${item.label}`}
+                aria-label={t`Move ${item.label}`}
                 className="flex h-full w-12 shrink-0 cursor-grab touch-none items-center justify-center text-tab-inactive active:cursor-grabbing"
                 onPointerDown={(event) => {
                   event.stopPropagation();

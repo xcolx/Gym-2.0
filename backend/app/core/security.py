@@ -2,12 +2,13 @@ import hashlib
 import hmac
 import secrets
 import string
+from dataclasses import dataclass
 from datetime import datetime
 
 import bcrypt
 
 from app.core.config import settings
-from app.core.errors import WeakPasswordError
+from app.core.errors import ErrorReason, WeakPasswordError
 
 PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 50
@@ -15,13 +16,25 @@ PASSWORD_MIN_CHAR_CATEGORIES = 2
 BCRYPT_MAX_BYTES = 72
 
 
-def get_password_policy_violation(password: str) -> str | None:
+@dataclass(frozen=True)
+class PasswordViolation:
+    """Why a password doesn't meet the policy: the English message and the reason with its params for the apps."""
+    message: str
+    reason: ErrorReason
+    params: dict[str, int]
+
+
+def get_password_policy_violation(password: str) -> PasswordViolation | None:
     """
-    Returns a message describing the violation, or None if the password is valid.
+    Returns the violation, or None if the password is valid.
     Policy: 8 to 50 characters with at least two of: lowercase letters, uppercase letters, digits, special characters.
     """
     if len(password) < PASSWORD_MIN_LENGTH or len(password) > PASSWORD_MAX_LENGTH:
-        return f"Password must be between {PASSWORD_MIN_LENGTH} and {PASSWORD_MAX_LENGTH} characters."
+        return PasswordViolation(
+            f"Password must be between {PASSWORD_MIN_LENGTH} and {PASSWORD_MAX_LENGTH} characters.",
+            ErrorReason.PASSWORD_LENGTH,
+            {"min": PASSWORD_MIN_LENGTH, "max": PASSWORD_MAX_LENGTH},
+        )
 
     has_lower = any(c.islower() for c in password)
     has_upper = any(c.isupper() for c in password)
@@ -29,9 +42,11 @@ def get_password_policy_violation(password: str) -> str | None:
     has_special = any(not c.isalnum() for c in password)
 
     if sum((has_lower, has_upper, has_digit, has_special)) < PASSWORD_MIN_CHAR_CATEGORIES:
-        return (
+        return PasswordViolation(
             "Password must contain at least two of the following: lowercase letters, "
-            "uppercase letters, digits, special characters."
+            "uppercase letters, digits, special characters.",
+            ErrorReason.PASSWORD_CHARACTERS,
+            {"count": PASSWORD_MIN_CHAR_CATEGORIES},
         )
 
     return None
@@ -40,7 +55,7 @@ def get_password_policy_violation(password: str) -> str | None:
 def validate_password_strength(password: str) -> None:
     violation = get_password_policy_violation(password)
     if violation:
-        raise WeakPasswordError(violation)
+        raise WeakPasswordError(violation.message, violation.reason, **violation.params)
 
 def _password_bytes(password: str) -> bytes:
     """

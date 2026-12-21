@@ -340,7 +340,7 @@ private struct CreateExerciseContentView: View {
     }
 
     private func count(_ muscles: [Muscle]) -> String {
-        muscles.isEmpty ? "None" : "\(muscles.count)"
+        muscles.isEmpty ? String(localized: "None") : "\(muscles.count)"
     }
 
     // MARK: - Details
@@ -350,12 +350,12 @@ private struct CreateExerciseContentView: View {
             Button {
                 model.showsMuscleGroupDialog = true
             } label: {
-                FormValueRow(title: "Muscle group", systemImage: "figure.strengthtraining.traditional", value: model.muscleGroup?.name ?? "Select", isMissing: model.missingSelectionWarning && model.muscleGroup == nil)
+                FormValueRow(title: "Muscle group", systemImage: "figure.strengthtraining.traditional", value: model.muscleGroup?.name ?? String(localized: "Select"), isMissing: model.missingSelectionWarning && model.muscleGroup == nil)
             }
             Button {
                 model.showsEquipmentDialog = true
             } label: {
-                FormValueRow(title: "Equipment", systemImage: "dumbbell", value: model.equipment?.name ?? "Select", isMissing: model.missingSelectionWarning && model.equipment == nil)
+                FormValueRow(title: "Equipment", systemImage: "dumbbell", value: model.equipment?.name ?? String(localized: "Select"), isMissing: model.missingSelectionWarning && model.equipment == nil)
             }
         } header: {
             Text("Details")
@@ -398,7 +398,7 @@ private struct CreateExerciseContentView: View {
             if !model.canChangeTrackedMetrics {
                 Text("You have already done a workout with this exercise, so the tracked values can't be changed.")
             } else if model.missingSelectionWarning && model.trackedMetrics.isEmpty {
-                ProblemText("Select at least one value.")
+                ProblemText(String(localized: "Select at least one value."))
             }
         }
     }
@@ -407,7 +407,7 @@ private struct CreateExerciseContentView: View {
 /// A row of the form that opens a choice, with the chosen value on the right, red while it's missing
 private struct FormValueRow: View {
 
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     var iconColor: Color? = nil
     let value: String
@@ -468,7 +468,7 @@ enum MuscleRole: Identifiable {
 /// from `other`, the muscles of the other role.
 private struct MusclePickerView: View {
 
-    let title: String
+    let title: LocalizedStringKey
     let allMuscles: [Muscle]
     @Binding var selected: [Muscle]
     @Binding var other: [Muscle]

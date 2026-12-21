@@ -1,6 +1,6 @@
 import { errorMessage, errorStatus, isRejection } from "@/lib/api";
 import {
-  PENDING_DELETION_DISPLAY_NAMES,
+  restoredDeletionMessage,
   getPendingDeletions,
   removePendingDeletion,
   removeSyncTime,
@@ -38,9 +38,7 @@ export async function pushDeletions(ctx: SyncContext, kinds: PendingDeletionKind
           );
           const syncTime = SYNC_TIME_OF_DELETION[deletion.kind];
           if (syncTime) await removeSyncTime(ctx.db, syncTime);
-          ctx.report(
-            `A deleted ${PENDING_DELETION_DISPLAY_NAMES[deletion.kind]} was restored, because it could not be deleted: ${errorMessage(error)}`,
-          );
+          ctx.report(restoredDeletionMessage(deletion.kind, errorMessage(error)));
         }
       }
       await removePendingDeletion(ctx.db, deletion);

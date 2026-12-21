@@ -14,6 +14,9 @@ struct ExerciseDTO: Decodable, Identifiable, Equatable {
     /// The UUID sent when creating it, only for objects of the current user. Used to match a create whose response was lost.
     let clientUuid: UUID?
     let name: String
+    /// The names of a verified exercise in the other languages, English included, to recognize it in an imported file.
+    /// Missing on servers before translations.
+    var otherLanguageNames: [String]?
     /// Other names of the exercise, only used by the search and not shown.
     let aliases: [String]
     let description: String?
@@ -115,6 +118,9 @@ struct ExerciseListDTO: Decodable {
     let notes: [ExerciseNoteDTO]?
     /// Pass to `ExerciseService.changes(since:)` for the next sync. Kept as the server sent it to not lose precision.
     let syncTime: String
+    /// The language of the texts of the verified exercises, the data language of the user (English where it isn't
+    /// translated). Missing on servers before translations, whose texts are English.
+    var language: String?
 }
 
 struct ExerciseDeltaDTO: Decodable {
@@ -124,6 +130,9 @@ struct ExerciseDeltaDTO: Decodable {
     /// All notes of the current user like in the list, not only the changes.
     let notes: [ExerciseNoteDTO]?
     let syncTime: String
+    /// Like in the list. Only the changed exercises are in it, so a delta in another language than the stored
+    /// exercises is not applied but everything loaded again.
+    var language: String?
 }
 
 /// One changed exercise. The backend sends the exercise fields and the action in the same object.
@@ -152,16 +161,22 @@ struct ExerciseChangeDTO: Decodable {
 struct EquipmentDTO: Decodable, Identifiable, Equatable {
     let id: Int
     let name: String
+    /// The same in every language. Missing on servers before translations, whose names are English.
+    var englishName: String?
 }
 
 struct MuscleGroupDTO: Decodable, Identifiable, Equatable {
     let id: Int
     let name: String
+    /// Like of the equipment
+    var englishName: String?
 }
 
 struct MuscleDTO: Decodable, Identifiable, Equatable {
     let id: Int
     let name: String
+    /// Like of the equipment
+    var englishName: String?
     /// Image hash, served by GET /images/{hash}.
     let imageUrl: String
 }

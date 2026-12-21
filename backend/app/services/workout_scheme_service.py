@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 import app.db.queries.exercises as exercise_crud
 import app.db.queries.workouts as crud
-from app.core.errors import ExerciseNotFoundError, WorkoutSchemeNotFoundError
+from app.core.errors import ErrorReason, ExerciseNotFoundError, WorkoutSchemeNotFoundError
 from app.db.models import WorkoutScheme
 from app.db.queries.sync import check_last_sync_time
 from app.schemas import (
@@ -27,7 +27,7 @@ def _get_owned_scheme(db: Session, user_id: int, workout_scheme_id: int, for_upd
     """
     db_scheme = crud.get_workout_scheme_by_id(db, workout_scheme_id, for_update=for_update)
     if not db_scheme or db_scheme.deleted_at is not None or db_scheme.user_id != user_id:
-        raise WorkoutSchemeNotFoundError(f"Workout scheme with ID {workout_scheme_id} not found.")
+        raise WorkoutSchemeNotFoundError(f"Workout scheme with ID {workout_scheme_id} not found.", ErrorReason.WORKOUT_SCHEME_NOT_FOUND)
     return db_scheme
 
 
@@ -37,7 +37,7 @@ def _create_scheme_exercises(db: Session, user_id: int, db_scheme: WorkoutScheme
     """
     for exercise in sorted(exercises, key=lambda ex: ex.index):
         if not exercise_crud.get_usable_exercise_by_id(db, exercise.exercise_id, user_id):
-            raise ExerciseNotFoundError(f"Exercise with ID {exercise.exercise_id} not found.")
+            raise ExerciseNotFoundError(f"Exercise with ID {exercise.exercise_id} not found.", ErrorReason.EXERCISE_NOT_FOUND)
         db_scheme.exercises.append(
             crud.create_workout_scheme_exercise(
                 db=db,

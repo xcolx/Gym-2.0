@@ -71,6 +71,19 @@ describe("units", () => {
     expect(formatNumber(1.5, 2)).toBe("1.5");
     expect(formatNumber(-0.04, 1)).toBe("0");
   });
+
+  it("uses the decimal separator of the locale", () => {
+    expect(formatWeight(82.5, metric, "de-DE")).toBe("82,5 kg");
+    expect(formatDistance(1500, metric, "de-DE")).toBe("1,5 km");
+    expect(formatDistance(400, metric, "de-DE")).toBe("400 m");
+    expect(formatVolume(3_750, metric, "de-DE")).toBe("3,8k kg");
+    expect(formatNumber(80.5, 2, "de-DE")).toBe("80,5");
+    expect(formatNumber(80, 2, "de-DE")).toBe("80");
+    // not grouped, input fields read it again
+    expect(formatNumber(12_345.5, 1, "de-DE")).toBe("12345,5");
+    // Switzerland writes a point in German too
+    expect(formatWeight(82.5, metric, "de-CH")).toBe("82.5 kg");
+  });
 });
 
 describe("rounding like String(format:) of Foundation", () => {

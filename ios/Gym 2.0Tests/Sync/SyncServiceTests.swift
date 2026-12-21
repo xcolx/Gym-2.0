@@ -398,6 +398,34 @@ extension GlobalStateTests {
             #expect(query == "last_sync_time=t0%2B00:00&nullable_sets=true")
         }
 
+        @Test func loadsEveryExerciseAgainWhenTheDataLanguageChanged() async throws {
+            let sync = try await makeSync()
+            // Servers before translations send no language, their exercises are English
+            await sync.sync()
+            #expect(ExerciseLanguage.stored == "en")
+            #expect(try store.context.fetchAll(Exercise.self).map(\.name) == ["Squat"])
+
+            // The user changed the data language: the delta only has the changed exercises, so everything is loaded
+            backend.on("GET", "/exercises/delta") { _ in .json(#"{"updates": [], "sync_time": "t2", "language": "de"}"#) }
+            backend.on("GET", "/exercises") { _ in
+                .json(#"{"exercises": [\#(FakeBackend.exerciseJSON(id: 7, name: "Kniebeuge"))], "sync_time": "t3", "language": "de"}"#)
+            }
+            await sync.sync()
+            #expect(sync.state == .idle)
+            #expect(try store.context.fetchAll(Exercise.self).map(\.name) == ["Kniebeuge"])
+            #expect(ExerciseLanguage.stored == "de")
+            #expect(SyncTime.get(.exercises) == "t3")
+
+            // In the same language the deltas are applied again
+            let lists = backend.requests("GET", "/exercises").count
+            await sync.sync()
+            #expect(backend.requests("GET", "/exercises").count == lists)
+            #expect(SyncTime.get(.exercises) == "t2")
+
+            await sync.deleteLocalData()
+            #expect(ExerciseLanguage.stored == "en")
+        }
+
         @Test func storesTheMutedChatsOfEveryPull() async throws {
             backend.on("GET", "/chats") { _ in .json(#"{"chats": [], "muted_chat_ids": [4, 9], "sync_time": "t1"}"#) }
             let sync = try await makeSync()
@@ -704,6 +732,56 @@ extension GlobalStateTests {
             #expect(backend.requests("POST", "/workouts").isEmpty)
             #expect(backend.requests("DELETE", "/workouts/6").isEmpty)
             #expect(UserDefaults.standard.object(forKey: "syncUserId") as? Int == 1)
+        }
+
+        @Test func tellsTheServerTheLanguageOfTheAppWhenItDiffers() async throws {
+            let germanUser = FakeBackend.userJSON.replacingOccurrences(of: #""language": "en""#, with: #""language": "de""#)
+            backend.on("GET", "/users/me") { _ in .json(germanUser) }
+            backend.on("PATCH", "/users/me") { _ in .json(#"{"success": true, "message": "Profile updated successfully."}"#) }
+            let sync = try await makeSync()
+
+            await sync.sync()
+
+            // The tests run with the app in English (the Test action of the scheme)
+            let updates = backend.requests("PATCH", "/users/me").map { $0.json as? [String: String] }
+            #expect(updates == [["language": "en"]])
+            let user = try #require(try store.context.fetch(FetchDescriptor<User>()).first { $0.isCurrentUser })
+            #expect(user.language == "en")
+        }
+
+        @Test func pushesTheDataLanguageAndLoadsTheExercisesInIt() async throws {
+            let sync = try await makeSync()
+            await sync.sync()
+            let settings = UserSettings(context: store.context)
+            #expect(settings.dataLanguage == "en")
+
+            // Like the server: the user and the exercises are in German once it's changed
+            backend.on("PATCH", "/users/me") { _ in
+                let germanUser = FakeBackend.userJSON.replacingOccurrences(of: #""language": "en""#, with: #""language": "en", "data_language": "de""#)
+                backend.on("GET", "/users/me") { _ in .json(germanUser) }
+                backend.on("GET", "/exercises/delta") { _ in .json(#"{"updates": [], "sync_time": "t2", "language": "de"}"#) }
+                backend.on("GET", "/exercises") { _ in
+                    .json(#"{"exercises": [\#(FakeBackend.exerciseJSON(id: 7, name: "Kniebeuge"))], "sync_time": "t3", "language": "de"}"#)
+                }
+                return .json(#"{"success": true, "message": "Profile updated successfully."}"#)
+            }
+            settings.setDataLanguage("de")
+            #expect(settings.dataLanguage == "de")
+            await sync.sync()
+
+            let sent = backend.requests("PATCH", "/users/me").compactMap { $0.json?["data_language"] as? String }
+            #expect(sent == ["de"])
+            #expect(try store.context.fetchAll(Exercise.self).map(\.name) == ["Kniebeuge"])
+            #expect(settings.dataLanguage == "de")
+            #expect(!sync.hasUnpushedChanges)
+        }
+
+        @Test func sendsNoLanguageWhenTheServerHasTheOneOfTheApp() async throws {
+            let sync = try await makeSync()
+
+            await sync.sync()
+
+            #expect(backend.requests("PATCH", "/users/me").isEmpty)
         }
 
         @Test func doesNothingWhileSignedOut() async throws {

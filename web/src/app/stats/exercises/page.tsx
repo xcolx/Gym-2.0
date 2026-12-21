@@ -10,8 +10,8 @@ import { Menu } from "@/components/ui/Menu";
 import { Page, PageHeader } from "@/components/ui/Page";
 import { SearchField } from "@/components/ui/SearchField";
 import {
-  countOf,
   EXERCISE_STATS_SORTS,
+  exerciseStatsSortTitle,
   exerciseStatsRows,
   formatDayMonth,
   shownExerciseStatsRows,
@@ -19,6 +19,7 @@ import {
 } from "@/lib/domain/stats-overview";
 import { useFinishedWorkouts } from "@/lib/repo/hooks";
 import { useLocalStorage } from "@/lib/use-local-storage";
+import { t } from "@/lib/i18n";
 
 /** Port of ExercisesStatsView.swift: the exercises done in the finished workouts, with how often and when they were last done */
 export default function ExercisesStatsPage() {
@@ -32,13 +33,13 @@ export default function ExercisesStatsPage() {
   return (
     <Page className="bg-grouped">
       <PageHeader
-        title="Exercises"
-        back={{ href: "/stats", label: "Statistics" }}
+        title={t`Exercises`}
+        back={{ href: "/stats", label: t`Statistics` }}
         trailing={
           <Menu
-            label="Sort"
+            label={t`Sort`}
             items={EXERCISE_STATS_SORTS.map((option) => ({
-              label: option,
+              label: exerciseStatsSortTitle(option),
               checked: option === sort,
               onSelect: () => setSort(option),
             }))}
@@ -47,22 +48,22 @@ export default function ExercisesStatsPage() {
           </Menu>
         }
       />
-      <SearchField value={searchText} onChange={setSearchText} label="Search exercises" className="mx-4 mb-3" />
+      <SearchField value={searchText} onChange={setSearchText} label={t`Search exercises`} className="mx-4 mb-3" />
 
       {rows && shownRows && (
         <div className="px-4 pb-6">
           {rows.length === 0 ? (
             <ContentUnavailable
               icon={Dumbbell}
-              title="No exercises yet"
-              description="The exercises of your finished workouts show up here."
+              title={t`No exercises yet`}
+              description={t`The exercises of your finished workouts show up here.`}
               className="pt-[16dvh]"
             />
           ) : shownRows.length === 0 ? (
             <ContentUnavailable
               icon={Search}
-              title={`No results for “${searchText}”`}
-              description="Check the spelling or try a new search."
+              title={t`No results for “${searchText}”`}
+              description={t`Check the spelling or try a new search.`}
               className="pt-[16dvh]"
             />
           ) : (
@@ -77,7 +78,7 @@ export default function ExercisesStatsPage() {
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <ExerciseName name={exercise.name} verified={exercise.verified} />
                       <span className="text-subheadline text-secondary-label">
-                        {countOf(workoutCount, "workout", "workouts")} · {formatDayMonth(lastDate)}
+                        {t`${workoutCount} workouts`} · {formatDayMonth(lastDate)}
                       </span>
                     </span>
                     <ChevronRight size={18} strokeWidth={2.5} className="shrink-0 text-tab-inactive/70" aria-hidden />

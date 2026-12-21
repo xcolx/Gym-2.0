@@ -31,6 +31,23 @@ describe("interestingFacts", () => {
   });
   const fact = (title: string) => facts.find((f) => f.title === title)?.text;
 
+  it("finds the bodyweight and leg exercises of a translated catalog", () => {
+    const translated = <Item extends { name: string }>(items: Item[]) =>
+      items.map((item) => ({ ...item, name: `${item.name} (de)`, englishName: item.name }));
+    const german = interestingFacts({
+      workouts,
+      equipment: translated(equipment),
+      muscleGroups: translated(muscleGroups),
+      memberSince: new Date(2026, 8, 1),
+      weightUnit: UnitSystem.metric,
+      distanceUnit: UnitSystem.metric,
+      now: new Date(2026, 9, 15),
+      weekStartsOn: 1,
+      locale: "en-US",
+    });
+    expect(german).toEqual(facts);
+  });
+
   it("builds the facts the data allows", () => {
     expect(facts.map((f) => f.title)).toEqual([
       "Let's watch Tik Tok",

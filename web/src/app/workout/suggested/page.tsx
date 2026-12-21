@@ -12,8 +12,9 @@ import { suggestionExerciseIds, suggestionRoute, suggestionSettings, useSuggestW
 import { startWorkout } from "@/lib/repo";
 import { useExerciseMap } from "@/lib/repo/hooks";
 import type { Exercise, LocalId } from "@/types/models";
+import { t } from "@/lib/i18n";
 
-const DEFAULT_SUGGESTED_WORKOUT_NAME = "Suggested workout";
+const DEFAULT_SUGGESTED_WORKOUT_NAME = t`Suggested workout`;
 
 /**
  * Port of SuggestedWorkoutView.swift. The query has the local ids of the exercises and the settings (suggestionRoute),
@@ -56,15 +57,15 @@ function SuggestedWorkout({ initialList }: { initialList: Exercise[] }) {
 
   return (
     <EditWorkout
-      navTitle="Suggested workout"
-      back={{ href: "/workout/suggested/settings", label: "Back" }}
+      navTitle={t`Suggested workout`}
+      back={{ href: "/workout/suggested/settings", label: t`Back` }}
       workoutTitle={title}
       onWorkoutTitleChange={setTitle}
       exerciseList={list}
       onExerciseListChange={setList}
     >
       {settings && (
-        <SquareActionButton label="Shuffle" onClick={shuffle}>
+        <SquareActionButton label={t`Shuffle`} onClick={shuffle}>
           <Shuffle size={21} aria-hidden />
         </SquareActionButton>
       )}

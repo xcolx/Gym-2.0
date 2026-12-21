@@ -6,6 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 
 import { getMeta, useDb, type GymDB } from "@/lib/db";
+import { englishNameOf } from "@/lib/domain/exercise";
 import { unitOrMetric } from "@/lib/domain/units";
 import { DEFAULT_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
 import { currentPlateSet, sortPlateSets } from "@/lib/domain/plate-calculator";
@@ -182,6 +183,8 @@ export interface UserSettingsValues {
   notifyWorkoutReminders: boolean;
   /** Whether the friends are told when the user works out, on until turned off */
   shareWorkouts: boolean;
+  /** The language of the exercise catalog the server delivers, English until the user chooses another one */
+  dataLanguage: string;
   /** False until the first sync loaded the current user. The settings can't be changed before. */
   isAvailable: boolean;
 }
@@ -202,6 +205,7 @@ export function useUserSettings(): UserSettingsValues | undefined {
       notifyFriendWorkouts: user?.notifyFriendWorkouts ?? true,
       notifyWorkoutReminders: user?.notifyWorkoutReminders ?? true,
       shareWorkouts: user?.shareWorkouts ?? true,
+      dataLanguage: user?.dataLanguage ?? "en",
       isAvailable: user !== null,
     };
   }, [user]);
@@ -216,7 +220,7 @@ export function useUsesBarbell(exerciseId: LocalId | null | undefined): boolean 
       async (db) => {
         const exercise = exerciseId ? await db.exercises.get(exerciseId) : undefined;
         const equipment = exercise ? await db.equipment.get(exercise.equipmentId) : undefined;
-        return equipment?.name === "Barbell";
+        return equipment !== undefined && englishNameOf(equipment) === "Barbell";
       },
       [exerciseId],
     ) ?? false

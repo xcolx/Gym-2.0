@@ -18,6 +18,7 @@ import { memberCountText, messageRows } from "@/lib/domain/chat-feature";
 import { locationProblemAlert } from "@/lib/domain/location";
 import { useChat } from "@/lib/repo";
 import type { ChatWithMembers, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 import { ChatComposer } from "./ChatComposer";
 import { LocationCompose } from "./LocationCompose";
@@ -34,11 +35,11 @@ export function ChatConversationScreen({ chatId }: { chatId: number }) {
   if (chat === null) {
     return (
       <ChatScreen>
-        <PageHeader inline title="" back={{ href: "/chat", label: "Chats" }} />
+        <PageHeader inline title="" back={{ href: "/chat", label: t`Chats` }} />
         <ContentUnavailable
           icon={MessageSquareWarning}
-          title="Chat not available"
-          description="You're no longer a member of this chat."
+          title={t`Chat not available`}
+          description={t`You're no longer a member of this chat.`}
           className="flex-1"
         />
       </ChatScreen>
@@ -64,7 +65,7 @@ function ChatConversation({ chat }: { chat: ChatWithMembers }) {
       <PageHeader
         inline
         title={title}
-        back={{ href: "/chat", label: "Chats" }}
+        back={{ href: "/chat", label: t`Chats` }}
         principal={<TitleButton chat={chat} users={users} currentUserId={currentUserId} title={title} />}
       />
 
@@ -100,8 +101,8 @@ function ChatConversation({ chat }: { chat: ChatWithMembers }) {
         {messages.length === 0 && !isPending && !pendingLocation && (
           <ContentUnavailable
             icon={MessagesSquare}
-            title="No messages yet"
-            description="Say hi!"
+            title={t`No messages yet`}
+            description={t`Say hi!`}
             className="pointer-events-none absolute inset-0"
           />
         )}
@@ -133,7 +134,7 @@ function ChatConversation({ chat }: { chat: ChatWithMembers }) {
           onSend={conversation.sendComposedLocation}
         />
       )}
-      <MessageAlert title="Not sent" message={conversation.error} onClose={conversation.clearError} />
+      <MessageAlert title={t`Not sent`} message={conversation.error} onClose={conversation.clearError} />
       <Alert
         open={locationProblem !== null}
         title={locationProblem?.title ?? ""}
@@ -143,12 +144,12 @@ function ChatConversation({ chat }: { chat: ChatWithMembers }) {
       />
       <ActionSheet
         open={menuMessage !== null}
-        title="Message"
-        message={menuMessage?.senderId === currentUserId ? "Deleting removes it for everyone in this chat." : undefined}
+        title={t`Message`}
+        message={menuMessage?.senderId === currentUserId ? t`Deleting removes it for everyone in this chat.` : undefined}
         buttons={menuMessage ? conversation.menuButtons(menuMessage) : []}
         onClose={conversation.closeMenu}
       />
-      <MessageAlert title="Not deleted" message={conversation.deleteError} onClose={conversation.clearDeleteError} />
+      <MessageAlert title={t`Not deleted`} message={conversation.deleteError} onClose={conversation.clearDeleteError} />
       <ReportDialog target={conversation.reportTarget} onClose={conversation.closeReport} />
     </ChatScreen>
   );
@@ -169,7 +170,7 @@ function TitleButton({
   return (
     <Link
       href={`/chat/${chat.serverId}/info`}
-      aria-label={`${title}, chat info`}
+      aria-label={t`${title}, chat info`}
       className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-field/20 active:opacity-60"
     >
       {/* A tap opens the chat info, not the photo */}

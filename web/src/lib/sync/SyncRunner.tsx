@@ -9,6 +9,7 @@ import { useDb } from "@/lib/db";
 import { pollsChats } from "@/lib/domain/chat-feature";
 import { isBackgroundPushSupported, requestBackgroundPush } from "@/lib/pwa/background-sync";
 import { useUnpushedChangeCount } from "@/lib/repo/hooks";
+import { t } from "@/lib/i18n";
 import { CHAT_LIST_POLL_INTERVAL_MS, useChatPolling } from "./chat-polling";
 import { dismissRejectedChanges, startSyncEngine } from "./engine";
 import { useRejectedChanges } from "./state";
@@ -69,7 +70,7 @@ function RejectedChangesAlert() {
   return (
     <Alert
       open={messages.length > 0}
-      title="Not saved"
+      title={t`Not saved`}
       message={messages.join("\n\n")}
       buttons={[{ label: "OK", role: "cancel" }]}
       onClose={dismissRejectedChanges}

@@ -4,6 +4,7 @@
 
 import { ChevronLeft, Circle, CircleAlert, CircleCheck, Eye, EyeOff, type LucideIcon } from "lucide-react";
 import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
 
 /** The app icon on the welcome screen, in the shape of the home screen icons */
 export function AppMark({ size }: { size: number }) {
@@ -32,7 +33,7 @@ export function AuthBackBar({ onBack }: { onBack?: () => void }) {
         <button
           type="button"
           onClick={onBack}
-          aria-label="Back"
+          aria-label={t`Back`}
           className="flex size-11 items-center justify-center rounded-full text-app hover:bg-field/25 active:opacity-50"
         >
           <ChevronLeft size={30} strokeWidth={2.25} aria-hidden />
@@ -111,7 +112,7 @@ export function AuthTextField({
         <button
           type="button"
           onClick={() => setShowsPassword(!showsPassword)}
-          aria-label={showsPassword ? "Hide password" : "Show password"}
+          aria-label={showsPassword ? t`Hide password` : t`Show password`}
           className="-mr-2 flex size-9 shrink-0 items-center justify-center rounded-full text-secondary-label hover:bg-field/25"
         >
           {showsPassword ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
@@ -135,7 +136,7 @@ export function PasswordRule({ title, isMet }: { title: string; isMet: boolean }
         <Circle size={16} aria-hidden />
       )}
       {title}
-      <span className="sr-only">{isMet ? ", met" : ", not met"}</span>
+      <span className="sr-only">{isMet ? t`, met` : t`, not met`}</span>
     </li>
   );
 }

@@ -1,5 +1,7 @@
 // The requests of ios/Gym 2.0/Core/Services/AuthService.swift. Features use lib/auth/session.ts instead.
 
+import { appLanguage } from "@/lib/i18n";
+
 import { send } from "../client";
 import type { AuthClient, AuthResponse, LegalAcceptance, VerifyEmailResponse } from "../dto";
 
@@ -16,7 +18,8 @@ export const authApi = {
     send<AuthResponse>({
       method: "POST",
       path: "/auth/signup/email",
-      json: { client: AUTH_CLIENT, email, password, username, ...acceptance },
+      // The language of the verification email and of the account's push notifications and emails
+      json: { client: AUTH_CLIENT, email, password, username, ...acceptance, language: appLanguage() },
     }),
 
   resendVerificationEmail: (email: string) =>

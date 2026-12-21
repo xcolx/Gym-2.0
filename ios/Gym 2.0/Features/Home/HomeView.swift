@@ -70,7 +70,7 @@ struct HomeView: View {
 private struct TotalView: View {
 
     let value: String
-    let label: String
+    let label: LocalizedStringKey
 
     var body: some View {
         VStack(spacing: 2) {

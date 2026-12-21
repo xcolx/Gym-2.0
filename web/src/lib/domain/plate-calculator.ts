@@ -9,6 +9,7 @@
 
 import type { LocalId, Plate, PlateSet, UnitSystem } from "@/types/models";
 import { DEFAULT_PLATE_COUNT, MAX_PLATE_COUNT, MIN_PLATE_COUNT } from "@/lib/api/mapping";
+import { t } from "@/lib/i18n";
 import { formatNumber, kilogramsFromWeight, weightFromKilograms, weightSymbol } from "./units";
 
 export interface PlateLoading {
@@ -210,8 +211,7 @@ function enteredKilograms(text: string, unit: UnitSystem): number | null {
   return Math.round(kilogramsFromWeight(value, unit) * 1000) / 1000;
 }
 
-const formatLimit = (kilograms: number, unit: UnitSystem) =>
-  `${formatNumber(weightFromKilograms(kilograms, unit), 2)} ${weightSymbol(unit)}`;
+const formatLimit = (kilograms: number, unit: UnitSystem) => formatNumber(weightFromKilograms(kilograms, unit), 2);
 
 /** The rules of the server (backend/app/schemas/plate_sets.py), like `PlateSetEditor.isValid` */
 export function checkPlateSetDraft(
@@ -226,18 +226,18 @@ export function checkPlateSetDraft(
 
   let barProblem: string | null = null;
   if (name.length > MAX_PLATE_SET_NAME_LENGTH) {
-    barProblem = `The name can have at most ${MAX_PLATE_SET_NAME_LENGTH} characters.`;
+    barProblem = t`The name can have at most ${MAX_PLATE_SET_NAME_LENGTH} characters.`;
   } else if (invalidDeadweight) {
-    barProblem = `Enter the weight of the empty bar, at most ${formatLimit(MAX_DEADWEIGHT, unit)}.`;
+    barProblem = t`Enter the weight of the empty bar, at most ${formatLimit(MAX_DEADWEIGHT, unit)} ${weightSymbol(unit)}.`;
   }
 
   let platesProblem: string | null = null;
   if (plates.length === 0) {
-    platesProblem = "Add at least one plate.";
+    platesProblem = t`Add at least one plate.`;
   } else if (invalidPlates.some(Boolean)) {
-    platesProblem = `Enter a weight above 0 and up to ${formatLimit(MAX_PLATE_WEIGHT, unit)} for every plate.`;
+    platesProblem = t`Enter a weight above 0 and up to ${formatLimit(MAX_PLATE_WEIGHT, unit)} ${weightSymbol(unit)} for every plate.`;
   } else if (new Set(plates).size !== plates.length) {
-    platesProblem = "Every weight can only be in the set once.";
+    platesProblem = t`Every weight can only be in the set once.`;
   }
 
   const valid = name !== "" && barProblem === null && platesProblem === null;

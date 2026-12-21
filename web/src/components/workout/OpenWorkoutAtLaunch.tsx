@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { HOME_ROUTE } from "@/lib/auth/routes";
 import { getWorkoutsInProgress } from "@/lib/repo";
+import { t } from "@/lib/i18n";
 import { InProgressWorkoutChooser } from "./InProgressWorkoutChooser";
 import { activeWorkoutRoute } from "./start-workout";
 import { setShownWorkout } from "./workout-navigation";
@@ -40,8 +41,8 @@ export function OpenWorkoutAtLaunch() {
   return (
     <InProgressWorkoutChooser
       open={showsChooser}
-      title="Several workouts are in progress"
-      message="Which one do you want to continue now?"
+      title={t`Several workouts are in progress`}
+      message={t`Which one do you want to continue now?`}
       onOpen={(workout) => {
         setShownWorkout(workout.id);
         router.push(activeWorkoutRoute(workout.id));

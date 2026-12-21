@@ -15,6 +15,7 @@ import {
   useUserSettings,
 } from "@/lib/repo/hooks";
 import type { Muscle } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** Port of HomeView.swift */
 export default function HomePage() {
@@ -39,9 +40,9 @@ export default function HomePage() {
         <ProfileBanner user={user} schemeColor={settings.schemeColor} />
         <Totals
           totals={[
-            { value: String(workouts.length), label: "Workouts" },
-            { value: timeWorkedOutShort(workouts), label: "Trained" },
-            { value: String(summaryOfWorkouts(workouts).sets), label: "Sets" },
+            { value: String(workouts.length), label: t`Workouts` },
+            { value: timeWorkedOutShort(workouts), label: t`Trained` },
+            { value: String(summaryOfWorkouts(workouts).sets), label: t`Sets` },
           ]}
         />
         <RecentMuscles

@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 
 import { detectImageUpload, imageUrl } from "@/lib/api";
 import { EXERCISE_LIMITS } from "@/lib/domain/exercise";
+import { useT } from "@/lib/i18n/page-language";
 
 /**
  * The server takes images up to 20 MiB (IMAGE_MAX_UPLOAD_BYTES) as JPEG, PNG, WebP or HEIC, but the reverse proxy
@@ -119,6 +120,7 @@ export function ExerciseImages({
   onRemove?: (index: number) => void;
   imageSrc?: (hash: string | null | undefined) => string | null;
 }) {
+  const t = useT();
   const swipeStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   // a swipe that started on a button (e.g. the one that removes an image) doesn't click it
   const swiped = useRef(false);
@@ -177,7 +179,7 @@ export function ExerciseImages({
       <div
         key={image.key}
         className={pageClass}
-        aria-label={`Image ${index + 1} of ${images.length}`}
+        aria-label={t`Image ${index + 1} of ${images.length}`}
         aria-hidden={!shown}
         inert={!shown}
       >
@@ -185,7 +187,7 @@ export function ExerciseImages({
         {onRemove && (
           <button
             type="button"
-            aria-label={`Remove image ${index + 1}`}
+            aria-label={t`Remove image ${index + 1}`}
             onClick={() => onRemove(index)}
             className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white active:opacity-50"
           >
@@ -219,14 +221,14 @@ export function ExerciseImages({
         {Array.from({ length: pageCount }, (_, index) => renderPage(index))}
       </div>
       {loops && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-1 flex justify-center" role="tablist" aria-label="Images">
+        <div className="pointer-events-none absolute inset-x-0 bottom-1 flex justify-center" role="tablist" aria-label={t`Images`}>
           {Array.from({ length: pageCount }, (_, index) => (
             <button
               key={index}
               type="button"
               role="tab"
               aria-selected={index === shownPage}
-              aria-label={index < images.length ? `Image ${index + 1}` : trailing?.label}
+              aria-label={index < images.length ? t`Image ${index + 1}` : trailing?.label}
               onClick={() => show(index)}
               className="pointer-events-auto flex h-5 w-3.5 items-center justify-center"
             >

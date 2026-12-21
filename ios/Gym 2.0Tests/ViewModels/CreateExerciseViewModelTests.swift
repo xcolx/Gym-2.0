@@ -89,7 +89,8 @@ import UIKit
         #expect(model.nameProblem == "The name can be at most 50 characters long.")
         model.name = "Fine"
         model.exerciseDescription = String(repeating: "a", count: 1001)
-        #expect(model.problem == "The description can be at most 1000 characters long.")
+        // The limit is formatted like every number of a localized text, e.g. "1,000" or "1'000"
+        #expect(model.problem == "The description can be at most \(1000.formatted()) characters long.")
     }
 
     // MARK: - Creating
@@ -118,6 +119,13 @@ import UIKit
         #expect(exercise.syncState == .created)
         // saved right away
         #expect(!store.context.hasChanges)
+    }
+
+    @Test func tracksOnlyTheRepsOfTranslatedResistanceBands() {
+        let model = model()
+        equipment(4).apply(EquipmentDTO(id: 4, name: "Widerstandsband", englishName: "Resistance Band"))
+        model.select(equipment(4))
+        #expect(model.trackedMetrics == [.reps])
     }
 
     @Test func tracksOnlyTheRepsOfResistanceBands() {

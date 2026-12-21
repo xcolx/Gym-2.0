@@ -68,7 +68,7 @@ extension GlobalStateTests {
             ])
             #expect(try store.context.fetchAll(Exercise.self).isEmpty)
             #expect(try store.context.fetchAll(Workout.self).isEmpty)
-            #expect(PendingDeletion.Kind.workoutExercise.displayName == "exercise of a workout")
+            #expect(PendingDeletion.Kind.workoutExercise.restoredMessage(reason: "Gone.") == "A deleted exercise of a workout was restored, because it could not be deleted: Gone.")
         }
 
         @Test func keepsTheSchemesAWorkoutWasStartedFrom() {

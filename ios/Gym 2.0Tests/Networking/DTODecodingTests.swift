@@ -173,5 +173,7 @@ struct DTODecodingTests {
         #expect(muscles == [MuscleDTO(id: 1, name: "Chest", imageUrl: "hash")])
         let equipment = try await decode([EquipmentDTO].self, #"[{"id": 1, "name": "Barbell"}]"#)
         #expect(equipment == [EquipmentDTO(id: 1, name: "Barbell")])
+        let translated = try await decode([EquipmentDTO].self, #"[{"id": 1, "name": "Langhantel", "english_name": "Barbell"}]"#)
+        #expect(translated.map(\.codeName) == ["Barbell"])
     }
 }

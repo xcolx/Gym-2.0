@@ -2,6 +2,7 @@
 // those are in lib/repo/workouts.ts and use the pure functions below).
 
 import type { LocalId, Muscle, ReferenceData, Workout, WorkoutExercise, WorkoutExerciseWithExercise } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { exercisePrimaryMuscles, exerciseSecondaryMuscles } from "./exercise";
 import { prefixUnicodeScalars, startOfWeek } from "./format";
 import { entryCount, isEntryEmpty, removeEntry, type SetArrays } from "./workout-exercise";
@@ -45,7 +46,7 @@ export function durationInput(text: string): { text: string; minutes: number | n
 }
 
 /** The name a free workout gets when none was entered (FreeWorkoutView) */
-export const DEFAULT_FREE_WORKOUT_NAME = "Free workout";
+export const DEFAULT_FREE_WORKOUT_NAME = t`Free workout`;
 
 /** Finished workouts started in the current week (Workout.currentWeek(), `date > startOfWeek && !inProgress`) */
 export function isInCurrentWeek(workout: Workout, now: Date = new Date(), weekStartsOn?: number): boolean {

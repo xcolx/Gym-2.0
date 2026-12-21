@@ -10,7 +10,7 @@ import SwiftData
 
 extension Exercise {
 
-    // Names of the equipment for which the bodyweight is the default weight of a set
+    // English names of the equipment for which the bodyweight is the default weight of a set
     static let bodyweightEquipmentNames: Set<String> = ["Body", "Pull Up Bar"]
 
     // At most this many images, e.g. one per keyframe of the movement (MAX_EXERCISE_IMAGES of the server)
@@ -42,7 +42,7 @@ extension Exercise {
     }
 
     var usesBodyweight: Bool {
-        Self.bodyweightEquipmentNames.contains(equipment?.name ?? "")
+        Self.bodyweightEquipmentNames.contains(equipment?.codeName ?? "")
     }
 
     // A tap on the thumbs up (true) or down (false), the active one takes the like or dislike back.

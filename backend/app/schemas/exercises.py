@@ -2,6 +2,9 @@ from typing import Annotated
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic_core import PydanticCustomError
+
+from app.core.errors import ErrorReason
 
 MAX_EXERCISE_NOTE_LENGTH = 256  # CHECK of exercise_note.note
 
@@ -84,7 +87,7 @@ class CreateExerciseRequest(BaseModel):
     @model_validator(mode="after")
     def check_tracks_metric(self):
         if not (self.reps or self.weights or self.time or self.intensity or self.distance):
-            raise ValueError("An exercise has to track at least one metric (reps, weights, time, intensity or distance).")
+            raise PydanticCustomError(ErrorReason.EXERCISE_NEEDS_METRIC, "An exercise has to track at least one metric (reps, weights, time, intensity or distance).")
         return self
 
     @model_validator(mode="after")
@@ -116,6 +119,11 @@ class ExerciseResponse(BaseModel):
         description="Name of the exercise",
         examples=["Barbell Bench Press", "Dumbbell Bicep Curl"]
     )
+    other_language_names: list[str] = Field(
+        default_factory=list,
+        description="The names of a verified exercise in the other languages, English included, to recognize it in an imported file",
+        examples=[["Langhantel-Bankdrücken"], []]
+    )
     description: str | None = Field(
         None,
         description="Detailed instructions or description of the exercise",
@@ -123,7 +131,10 @@ class ExerciseResponse(BaseModel):
     )
     aliases: list[str] = Field(
         default_factory=list,
-        description="Other names of the exercise, only used by the search of the clients and not meant to be shown",
+        description=(
+            "Other names of the exercise, only used by the search of the clients and not meant to be shown. A translated "
+            "exercise has its translated aliases, then the English name and aliases."
+        ),
         examples=[["Military Press", "Overhead Press"], []]
     )
     image_urls: list[str] = Field(
@@ -197,6 +208,11 @@ class EquipmentResponse(BaseModel):
         description="The name of the equipment (e.g., Barbell, Dumbbell)",
         examples=["Barbell", "Dumbbell", "Kettlebell"]
     )
+    english_name: str = Field(
+        ...,
+        description="The English name, the same in every language, to recognize it in code",
+        examples=["Barbell"]
+    )
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -213,6 +229,11 @@ class MuscleGroupResponse(BaseModel):
         description="The major muscle group name (e.g., Chest, Back, Legs)",
         examples=["Chest", "Back", "Legs"]
     )
+    english_name: str = Field(
+        ...,
+        description="The English name, the same in every language, to recognize it in code",
+        examples=["Chest"]
+    )
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -228,6 +249,11 @@ class MuscleResponse(BaseModel):
         max_length=25,
         description="The specific muscle name (e.g., Biceps Brachii, Latissimus Dorsi)",
         examples=["Biceps", "Triceps", "Quads"]
+    )
+    english_name: str = Field(
+        ...,
+        description="The English name, the same in every language, to recognize it in code",
+        examples=["Biceps"]
     )
     image_url: str = Field(
         ...,
@@ -317,6 +343,15 @@ class ExerciseDeltaResponse(BaseModel):
         description="Database timestamp of this response in ISO 8601 format. Pass it as last_sync_time for the next sync.",
         examples=["2024-06-01T18:30:00.123456+00:00"]
     )
+    language: str = Field(
+        "en",
+        description=(
+            "The language of the names, descriptions and aliases of the verified exercises (ISO 639-1): the data "
+            "language of the user, English if the catalog isn't translated into it. A client that synced in another "
+            "language loads everything again with GET /exercises, the deltas only contain changed exercises."
+        ),
+        examples=["en", "de"],
+    )
 
 
 class ExerciseListResponse(BaseModel):
@@ -336,6 +371,15 @@ class ExerciseListResponse(BaseModel):
         ...,
         description="Database timestamp of this response in ISO 8601 format. Pass it as last_sync_time to /exercises/delta for the next sync.",
         examples=["2024-06-01T18:30:00.123456+00:00"]
+    )
+    language: str = Field(
+        "en",
+        description=(
+            "The language of the names, descriptions and aliases of the verified exercises (ISO 639-1): the data "
+            "language of the user, English if the catalog isn't translated into it. A client that synced in another "
+            "language loads everything again with GET /exercises, the deltas only contain changed exercises."
+        ),
+        examples=["en", "de"],
     )
 
 
@@ -368,6 +412,7 @@ class PublicMuscleResponse(BaseModel):
     """
     id: int = Field(..., description="The unique identifier for the individual muscle", examples=[1])
     name: str = Field(..., description="The specific muscle name", examples=["Biceps"])
+    english_name: str = Field(..., description="The English name, the same in every language, to recognize it in code", examples=["Biceps"])
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -377,3 +422,8 @@ class PublicExerciseLibraryResponse(BaseModel):
     equipment: list[EquipmentResponse] = Field(..., description="All equipment")
     muscle_groups: list[MuscleGroupResponse] = Field(..., description="All muscle groups")
     muscles: list[PublicMuscleResponse] = Field(..., description="All muscles")
+    language: str = Field(
+        "en",
+        description="The language of the names and descriptions: the requested one, or 'en' where it isn't translated",
+        examples=["de"],
+    )

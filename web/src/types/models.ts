@@ -85,6 +85,11 @@ export interface User {
   notifyFriendWorkouts?: boolean | null;
   notifyWorkoutReminders?: boolean | null;
   shareWorkouts?: boolean | null;
+  /**
+   * The language of the exercise catalog the server delivers (ISO 639-1), independent of the language of the app. Can
+   * be changed offline. Null (or missing in the rows stored before it was added) until the server sent it, English then.
+   */
+  dataLanguage?: string | null;
 
   isCurrentUser: boolean;
   isFriend: boolean;
@@ -95,19 +100,26 @@ export interface User {
 
 export interface Muscle {
   serverId: number;
+  /** In the data language of the user, never compare it: see `englishNameOf()` in lib/domain/exercise.ts. */
   name: string;
+  /** The same in every language. Missing in the rows stored before translations, whose name is English. */
+  englishName?: string;
   /** Image hash of the body with the muscle highlighted. */
   imageUrl: string;
 }
 
 export interface MuscleGroup {
   serverId: number;
+  /** Both like of a muscle */
   name: string;
+  englishName?: string;
 }
 
 export interface Equipment {
   serverId: number;
+  /** Both like of a muscle */
   name: string;
+  englishName?: string;
 }
 
 // MARK: - Exercises
@@ -121,6 +133,11 @@ export interface Exercise {
   clientUUID: UUID;
 
   name: string;
+  /**
+   * The names of a verified exercise in the other languages, English included, to recognize it in an imported file.
+   * Missing in the rows stored before translations.
+   */
+  otherLanguageNames?: string[];
   /** Other names of the exercise, only used by the search and not shown. */
   aliases: string[];
   exerciseDescription: string | null;
