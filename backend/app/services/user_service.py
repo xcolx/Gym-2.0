@@ -71,6 +71,8 @@ def update_user_profile(db: Session, user: User, payload: UpdateUserRequest) -> 
         raise InvalidUserActionError("Training cycle cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="training_cycle_days")
     if "data_language" in update_data and update_data["data_language"] is None:
         raise InvalidUserActionError("Data language cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="data_language")
+    if "tutorial_seen" in update_data and update_data["tutorial_seen"] is None:
+        raise InvalidUserActionError("Tutorial seen cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="tutorial_seen")
 
     notification_preferences = {
         column: update_data.pop(field) for field, column in NOTIFICATION_PREFERENCE_FIELDS.items() if field in update_data
@@ -295,6 +297,7 @@ def get_user_profile(db: Session, current_user: User, target_id: int) -> UserRes
             share_workouts=privacy.share_workouts if privacy else True,
             language=target_user.language,
             data_language=target_user.data_language,
+            tutorial_seen=target_user.tutorial_seen,
             created_at=to_iso(target_user.created_at),
             accepted_tos=to_iso(target_user.accepted_tos) if target_user.accepted_tos else None,
             accepted_privacy=to_iso(target_user.accepted_privacy) if target_user.accepted_privacy else None

@@ -142,25 +142,32 @@ function PlateSetRow() {
  * Below the training section, with the explanation as its footer.
  */
 export function TrainingCycleSection({ settings }: { settings: UserSettingsValues }) {
-  const days = settings.trainingCycleDays;
   return (
     <FormSection footer={TRAINING_CYCLE_FOOTER}>
-      <FormRow className="py-1.5">
-        <span className="flex-1">
-          <SettingsLabel icon={CalendarSync} title={t`Training cycle`} />
-        </span>
-        <span className="text-secondary-label tabular-nums" aria-live="polite">
+      <TrainingCycleRow days={settings.trainingCycleDays} />
+    </FormSection>
+  );
+}
+
+/** The stepper of the training cycle, also on the last page of the tutorial (Onboarding.tsx) */
+export function TrainingCycleRow({ days }: { days: number }) {
+  return (
+    <FormRow className="py-1.5">
+      {/* The days go below the title if they don't fit next to it, e.g. in German on a small phone */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+        <SettingsLabel icon={CalendarSync} title={t`Training cycle`} />
+        <span className="ml-auto whitespace-nowrap text-secondary-label tabular-nums" aria-live="polite">
           {t`${days} days`}
         </span>
-        <Stepper
-          label={t`Training cycle`}
-          value={days}
-          min={MIN_TRAINING_CYCLE_DAYS}
-          max={MAX_TRAINING_CYCLE_DAYS}
-          onChange={(next) => void setTrainingCycleDays(next)}
-        />
-      </FormRow>
-    </FormSection>
+      </span>
+      <Stepper
+        label={t`Training cycle`}
+        value={days}
+        min={MIN_TRAINING_CYCLE_DAYS}
+        max={MAX_TRAINING_CYCLE_DAYS}
+        onChange={(next) => void setTrainingCycleDays(next)}
+      />
+    </FormRow>
   );
 }
 
@@ -215,7 +222,8 @@ function BodyweightRow({ settings }: { settings: UserSettingsValues }) {
   );
 }
 
-function UnitRow({
+/** A unit in the app color picker, also on the last page of the tutorial (Onboarding.tsx) */
+export function UnitRow({
   title,
   icon,
   metric,
@@ -303,8 +311,11 @@ export function LanguageSection({ settings }: { settings: UserSettingsValues }) 
   );
 }
 
-/** AppLanguagePicker of SettingsView.swift. Stored on this device, picking one reloads the page in it (lib/i18n). */
-function AppLanguageRow() {
+/**
+ * AppLanguagePicker of SettingsView.swift. Stored on this device, picking one reloads the page in it (lib/i18n), after
+ * `onChange`. Also in the tutorial (Onboarding.tsx).
+ */
+export function AppLanguageRow({ onChange }: { onChange?: () => void }) {
   const stored = storedLanguage();
   const current = stored ? LANGUAGE_NAMES[stored] : t`System`;
   const options: { label: string; language: Language | null }[] = [
@@ -322,7 +333,9 @@ function AppLanguageRow() {
           label,
           checked: language === stored,
           onSelect: () => {
-            if (language !== stored) setLanguage(language);
+            if (language === stored) return;
+            onChange?.();
+            setLanguage(language);
           },
         }))}
       >
@@ -337,9 +350,10 @@ function AppLanguageRow() {
 
 /**
  * DataLanguagePicker of SettingsView.swift. A change is pushed by the sync, which then loads the exercises, muscles and
- * equipment again in it: started right away, so they don't stay in the old language until the next pull.
+ * equipment again in it: started right away, so they don't stay in the old language until the next pull. Also in the
+ * tutorial (Onboarding.tsx).
  */
-function DataLanguageRow({ language }: { language: string }) {
+export function DataLanguageRow({ language }: { language: string }) {
   const current = LANGUAGE_NAMES[language as Language] ?? language;
   return (
     <FormRow className="py-1.5">
@@ -365,8 +379,11 @@ function DataLanguageRow({ language }: { language: string }) {
   );
 }
 
-/** The presets and the color picker of the browser for any other color, with a ring around the chosen one */
-function AppColorSwatches({ color }: { color: string }) {
+/**
+ * The presets and the color picker of the browser for any other color, with a ring around the chosen one. Also on the
+ * last page of the tutorial (Onboarding.tsx).
+ */
+export function AppColorSwatches({ color }: { color: string }) {
   const selected = color.toUpperCase();
   const isCustom = !APP_COLOR_PRESETS.includes(selected);
   const ring = "ring-2 ring-foreground/80 ring-inset";

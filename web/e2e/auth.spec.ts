@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { PASSWORD, createUser, logIn, newUsername, passwordResetToken, verificationLink } from "./helpers";
+import { PASSWORD, createUser, logIn, newUsername, passwordResetToken, skipTutorial, verificationLink } from "./helpers";
 
 test("signs up, verifies the email with the link and is logged in on both pages", async ({ page, request }) => {
   const username = newUsername("signup");
@@ -26,6 +26,7 @@ test("signs up, verifies the email with the link and is logged in on both pages"
   // The link of the email in another tab logs in, the tab with the hint follows
   const { userId, token } = await verificationLink(request, email);
   const linkPage = await page.context().newPage();
+  await skipTutorial(linkPage);
   await linkPage.goto(`/verify-email?user_id=${userId}&token=${encodeURIComponent(token)}`);
   await linkPage.getByRole("button", { name: "Verify email" }).click();
   await expect(linkPage).toHaveURL(/\/home$/);

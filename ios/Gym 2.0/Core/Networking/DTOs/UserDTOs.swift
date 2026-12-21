@@ -41,6 +41,8 @@ struct UserDTO: Decodable, Identifiable, Equatable {
     let language: String?
     /// The language of the exercise catalog the server delivers, only for the current user. Nil from older servers.
     var dataLanguage: String? = nil
+    /// Whether the user finished or skipped the welcome tutorial, only for the current user. Nil from older servers.
+    var tutorialSeen: Bool? = nil
     let createdAt: Date?
     /// When the user last accepted the terms of use and the privacy policy. Nil if it isn't recorded.
     let acceptedTos: Date?
@@ -111,6 +113,8 @@ struct ProfileUpdate: Encodable, Equatable {
     var language: String?
     /// The language of the exercise catalog the server delivers (ISO 639-1), chosen in the settings
     var dataLanguage: String?
+    /// The user finished or skipped the welcome tutorial. Never sent as false, see User.profileUpdate.
+    var tutorialSeen: Bool?
 }
 
 struct UsernameUpdate: Encodable {

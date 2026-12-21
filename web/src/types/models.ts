@@ -90,6 +90,11 @@ export interface User {
    * be changed offline. Null (or missing in the rows stored before it was added) until the server sent it, English then.
    */
   dataLanguage?: string | null;
+  /**
+   * Whether the user finished or skipped the welcome tutorial (`useTutorial()`). Can be changed offline. Null (or missing
+   * in the rows stored before it was added) until the server sent it.
+   */
+  tutorialSeen?: boolean | null;
 
   isCurrentUser: boolean;
   isFriend: boolean;

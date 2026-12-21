@@ -14,8 +14,8 @@ import SwiftData
 ///
 /// The backend has no delta for users, so every pull loads the current user, the friends and the blocked users again.
 /// Other chat members are only loaded once, when they're first needed. Users that are none of these are removed.
-/// The settings of the current user (bodyweight, scheme color, units, training cycle, plate set) can be changed offline
-/// and are pushed.
+/// The settings of the current user (bodyweight, scheme color, units, training cycle, plate set, ...) can be changed
+/// offline and are pushed, like that the user has seen the welcome tutorial.
 @MainActor
 final class UserSync {
 

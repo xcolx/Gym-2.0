@@ -88,6 +88,11 @@ export function setDataLanguage(language: string): Promise<void> {
   return updateSettings(() => ({ dataLanguage: language }));
 }
 
+/** The user finished or skipped the welcome tutorial. Can't be undone, see `profileUpdate`. */
+export function setTutorialSeen(): Promise<void> {
+  return updateSettings(() => ({ tutorialSeen: true }));
+}
+
 /** The app color as hex code, e.g. "#FF0000" (uppercase, as the server stores it) */
 export function setSchemeColor(hex: string): Promise<void> {
   if (!isHexColor(hex)) return Promise.reject(new Error(`Invalid hex color: ${hex}`));

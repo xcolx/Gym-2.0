@@ -110,6 +110,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             "plate_set_id": plate_set_crud.get_selected_plate_set_id(db, user.id),
             "language": user.language,
             "data_language": user.data_language,
+            "tutorial_seen": user.tutorial_seen,
             "timezone": user.timezone,
             "notification_preferences": {
                 "friend_requests": preferences.friend_requests if preferences else True,

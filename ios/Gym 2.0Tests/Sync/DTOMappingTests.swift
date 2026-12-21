@@ -309,6 +309,13 @@ struct DTOMappingTests {
         user.apply(userDTO(notifyWorkoutReminders: false))
         #expect(user.notifyWorkoutReminders == false)
         #expect(user.profileUpdate.notifyWorkoutReminders == false)
+
+        // Every setting is pushed at once: a false would take back that the user has seen it on another device
+        #expect(user.tutorialSeen == nil && user.profileUpdate.tutorialSeen == nil)
+        user.tutorialSeen = false
+        #expect(user.profileUpdate.tutorialSeen == nil)
+        user.tutorialSeen = true
+        #expect(user.profileUpdate.tutorialSeen == true)
     }
 
     func chatDTO(name: String? = "Gym", isPublic: Bool = true) -> ChatDTO {

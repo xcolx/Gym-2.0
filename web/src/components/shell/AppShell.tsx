@@ -7,6 +7,8 @@ import { PushNotifications } from "./PushNotifications";
 import { TabBar } from "./TabBar";
 import { UpdateNotice, UpdateRequired } from "./UpdateScreens";
 import { LegalUpdateScreen } from "@/components/legal/LegalUpdateScreen";
+import { Onboarding } from "@/components/onboarding/Onboarding";
+import { useTutorial } from "@/components/onboarding/use-tutorial";
 import { useLegalUpdate } from "@/components/legal/use-legal-update";
 import { OpenWorkoutAtLaunch } from "@/components/workout/OpenWorkoutAtLaunch";
 import { useAppUpdate } from "@/lib/api/app-update";
@@ -37,6 +39,8 @@ const subscribeNothing = () => () => {};
  * - retired API version (410): only the update screen (UpdateRequiredView.swift)
  * - the terms of use or the privacy policy changed since the user accepted them: only the screen to accept them
  *   (LegalUpdateView.swift), while the sync keeps running
+ * - then the welcome tutorial (OnboardingView.swift) instead of the app for users who haven't seen it, while the sync
+ *   keeps running
  * Everywhere: the appearance of this device (AppTheme), the service worker (offline app, updates) and the update
  * notice.
  */
@@ -47,6 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const dbState = useDbState();
   const { isUpdateRequired } = useAppUpdate();
   const outdatedDocuments = useLegalUpdate();
+  const tutorial = useTutorial();
 
   useEffect(() => startSession(), []);
   useEffect(() => registerServiceWorker(), []);
@@ -107,6 +112,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         <AppColor />
         <SyncRunner />
         <LegalUpdateScreen outdated={outdatedDocuments} />
+      </>
+    );
+
+  // Reading whether the user has seen it takes a moment too
+  if (tutorial.isShown === undefined) return null;
+  if (tutorial.isShown)
+    return (
+      <>
+        <AppColor />
+        <SyncRunner />
+        <Onboarding onFinish={tutorial.finish} />
       </>
     );
 

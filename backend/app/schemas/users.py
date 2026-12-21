@@ -98,6 +98,12 @@ class UpdateUserRequest(BaseModel):
         "Where the catalog isn't translated into it, it's English.",
         examples=["en", "de"]
     )
+    tutorial_seen: bool | None = Field(
+        None,
+        description="Whether the user finished or skipped the welcome tutorial, which the apps show once per account. "
+        "false for new users.",
+        examples=[True]
+    )
 
 
     @field_validator("bodyweight")
@@ -296,6 +302,11 @@ class UserResponse(BaseModel):
         max_length=2,
         description="The language of the exercise catalog the server delivers in ISO 639-1 format, see PATCH /v1/users/me.",
         examples=["en", "de"]
+    )
+    tutorial_seen: bool | None = Field( # only if requested user is current user
+        None,
+        description="Whether the user finished or skipped the welcome tutorial of the apps.",
+        examples=[True]
     )
     created_at: str | None = Field( # only if requested user is current user
         None,

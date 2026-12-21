@@ -255,8 +255,9 @@ private struct BodyweightRow: View {
 
 // MARK: - App color
 
-/// A choice of colors that work as the app color, and the color picker for any other
-private struct AppColorSwatches: View {
+/// A choice of colors that work as the app color, and the color picker for any other. Also on the last page of the
+/// tutorial (OnboardingView).
+struct AppColorSwatches: View {
 
     private static let presets = ["#FF0000", "#FF9500", "#FFCC00", "#34C759", "#00C7BE", "#007AFF", "#5856D6", "#AF52DE", "#FF2D55"]
 
@@ -477,8 +478,8 @@ private struct LinkRow: View {
 // MARK: - Language
 
 /// The language of the app. iOS reads it when the app starts, so a new one is shown after the next start, which the
-/// alert says. The Settings app shows and changes the same choice.
-private struct AppLanguagePicker: View {
+/// alert says. The Settings app shows and changes the same choice. Also in the tutorial (OnboardingView).
+struct AppLanguagePicker: View {
 
     @State private var chosen = AppLanguage.chosen
     @State private var restartLanguage: String?
@@ -514,8 +515,8 @@ private struct AppLanguagePicker: View {
 }
 
 /// The language of the exercises, muscles and equipment the server delivers. A change is pushed with the next sync,
-/// which then loads them again in it.
-private struct DataLanguagePicker: View {
+/// which then loads them again in it. Also in the tutorial (OnboardingView).
+struct DataLanguagePicker: View {
 
     @Environment(UserSettings.self) private var userSettings
     @Environment(SyncService.self) private var syncService

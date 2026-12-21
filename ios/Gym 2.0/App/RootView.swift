@@ -7,11 +7,11 @@
 
 import SwiftUI
 
-/// Login first, then the import of the V2 data if there is any, then the app. Only the update screen once the
-/// backend no longer supports this app version, and only the screen to accept the terms of use or the privacy policy
-/// once they changed since the user accepted them. The links of the emails that open the app (EmailLink) show their sheet
-/// on top, signed in or not. A friend link (FriendLink) opens the friends in the chat tab once signed in, a tapped push
-/// notification its chat (PushService).
+/// Login first, then the import of the V2 data if there is any, then the welcome tutorial (OnboardingView) for users who
+/// haven't seen it (TutorialService), then the app. Only the update screen once the backend no longer supports this app
+/// version, and only the screen to accept the terms of use or the privacy policy once they changed since the user accepted
+/// them. The links of the emails that open the app (EmailLink) show their sheet on top, signed in or not. A friend link
+/// (FriendLink) opens the friends in the chat tab once signed in, a tapped push notification its chat (PushService).
 struct RootView: View {
 
     /// Shown once after the launch, see CustomContainer
@@ -24,6 +24,8 @@ struct RootView: View {
     @Environment(LegacyImportService.self) private var legacyImportService
     @Environment(AppUpdateService.self) private var appUpdateService
     @Environment(LegalService.self) private var legalService
+    @Environment(TutorialService.self) private var tutorialService
+    @Environment(UserSettings.self) private var userSettings
     @Environment(PushService.self) private var pushService
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -44,6 +46,8 @@ struct RootView: View {
                         LegalUpdateView(outdated: outdated)
                     } else if legacyImportService.isPending {
                         LegacyImportView()
+                    } else if tutorialService.isShown {
+                        OnboardingView { tutorialService.finish() }
                     } else {
                         MainView()
                     }
@@ -77,6 +81,8 @@ struct RootView: View {
                 }
             }
         }
+        // If the tutorial was finished before the first sync stored the user
+        .onChange(of: userSettings.tutorialSeen) { tutorialService.storeIfFinished() }
         .environment(openedFriendLink)
         .sheet(item: $emailLink) { link in
             EmailLinkView(model: EmailLinkViewModel(auth: authService, link: link))
@@ -85,6 +91,7 @@ struct RootView: View {
         .animation(.default, value: legacyImportService.isPending)
         .animation(.default, value: appUpdateService.isUpdateRequired)
         .animation(.default, value: legalService.outdatedDocuments)
+        .animation(.default, value: tutorialService.isShown)
         .alert("Update available", isPresented: $appUpdateService.showsUpdateNotice) {
             Button("Later", role: .cancel) {}
             Button("Open the App Store") {
