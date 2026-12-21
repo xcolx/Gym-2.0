@@ -193,6 +193,7 @@
         }
       }
     },
+    "%lld of the %lld exercises before trained the same muscles": "Dieselben Muskeln trainiert: %1$lld von %2$lld Übungen davor",
     "%lld of your workouts started at 9 pm or later, when others were already on the couch. Who needs sleep anyway?": {
       "plural": {
         "one": "%lld deiner Trainings hat um 21 Uhr oder später begonnen, als andere schon auf dem Sofa lagen. Wer braucht schon Schlaf?",
@@ -360,6 +361,7 @@
     "Admin · %@": "Admin · %@",
     "After your first workout you will see here how much you trained each muscle.": "Nach deinem ersten Training siehst du hier, wie viel du jeden Muskel trainiert hast.",
     "All": "Alle",
+    "All %lld exercises before trained the same muscles": "Alle %lld Übungen davor haben dieselben Muskeln trainiert",
     "All of your progress and all data stored on Gym 2.0 will be deleted: your workouts, workout schemes, exercises, stats, chats, friends and your profile. Your messages, chats and profile image are deleted right away and can't be restored. The rest is removed permanently after 30 days, unless you log in again before that. Enter your password to confirm.": "Dein gesamter Fortschritt und alle auf Gym 2.0 gespeicherten Daten werden gelöscht: deine Trainings, Trainingspläne, Übungen, Statistiken, Chats, Freunde und dein Profil. Deine Nachrichten, Chats und dein Profilbild werden sofort gelöscht und können nicht wiederhergestellt werden. Der Rest wird nach 30 Tagen endgültig entfernt, außer du meldest dich vorher wieder an. Gib zur Bestätigung dein Passwort ein.",
     "All workouts with their exercises and sets, for other apps and backups.": "Alle Trainings mit ihren Übungen und Sätzen, für andere Apps und Backups.",
     "All your friends are already in the group.": "Alle deine Freunde sind bereits in der Gruppe.",
@@ -730,6 +732,7 @@
     "No workouts match “%@”": "Keine Trainings passen zu „%@“",
     "No workouts yet": "Noch keine Trainings",
     "None": "Keine",
+    "None of the %lld exercises before trained the same muscles": "Keine der %lld Übungen davor hat dieselben Muskeln trainiert",
     "Not a Gym 2.0 friend code": "Kein Gym 2.0-Freundescode",
     "Not deleted": "Nicht gelöscht",
     "Not done yet": "Noch nicht gemacht",
@@ -840,6 +843,7 @@
     "Room to Grow": "Luft nach oben",
     "Row %lld doesn't have %lld columns.": "Zeile %lld hat nicht %lld Spalten.",
     "Row %lld has an invalid workout id or date.": "Zeile %lld hat eine ungültige Trainings-ID oder ein ungültiges Datum.",
+    "Same muscles: %@": "Dieselben Muskeln: %@",
     "Save": "Sichern",
     "Save for the future": "Für die Zukunft speichern",
     "Save or share file": "Datei sichern oder teilen",
@@ -886,6 +890,7 @@
     "Show password": "Passwort anzeigen",
     "Show plate calculator": "Scheibenrechner anzeigen",
     "Show this code to others so they can find you.": "Zeig diesen Code anderen, damit sie dich finden können.",
+    "Show workout": "Training anzeigen",
     "Shuffle": "Mischen",
     "Sign in at gym2.app with the same account to use it in the browser.": "Melde dich auf gym2.app mit demselben Konto an, um es im Browser zu nutzen.",
     "Signing up with %@ is not available yet.": "Die Registrierung mit %@ ist noch nicht verfügbar.",
@@ -958,6 +963,8 @@
     "The description can be at most %lld characters long.": "Die Beschreibung darf höchstens %lld Zeichen lang sein.",
     "The download couldn't be prepared: %@": "Der Download konnte nicht vorbereitet werden: %@",
     "The equipment “%@” of your exercise “%@” doesn't exist anymore.": "Das Equipment „%@“ deiner Übung „%@“ existiert nicht mehr.",
+    "The exercise before trained other muscles": "Die Übung davor hat andere Muskeln trainiert",
+    "The exercise before trained the same muscles": "Die Übung davor hat dieselben Muskeln trainiert",
     "The exercise can't be deleted because it is part of a workout scheme.": "Die Übung kann nicht gelöscht werden, weil sie Teil eines Trainingsplans ist.",
     "The exercise can't be deleted because it is part of a workout.": "Die Übung kann nicht gelöscht werden, weil sie Teil eines Trainings ist.",
     "The exercise doesn't track one of the given values.": "Die Übung erfasst einen der angegebenen Werte nicht.",

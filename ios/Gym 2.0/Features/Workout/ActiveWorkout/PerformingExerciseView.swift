@@ -127,7 +127,7 @@ struct PerformingExerciseView: View {
                     .cardBackground()
                 Spacer(minLength: 0)
             } else {
-                ExerciseHistoryCard(workoutExercises: filteredPastWorkoutExercises, records: records, scrolls: true, onUseSets: useSets)
+                ExerciseHistoryCard(workoutExercises: filteredPastWorkoutExercises, records: records, scrolls: true, previewsWorkouts: true, onUseSets: useSets)
                     .scrollDismissesKeyboard(.interactively)
             }
         }

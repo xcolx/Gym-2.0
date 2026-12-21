@@ -792,6 +792,12 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   `PromptAlert` (with a text field, e.g. rename and the ReportDialog of components/chat).
 - `ui/ActionSheet.tsx`: `ActionSheet({ open, title, message?, buttons, onClose })` (`.actionSheet` /
   `.confirmationDialog`, scrolls long lists, closed by Cancel, outside, Escape and back).
+- `ui/ContextPreview.tsx`: `ContextPreview({ open, onClose, label, actions })` (ContextMenuPreview.swift: the children
+  on a blurred background above a menu of `{ label, icon?, onSelect }` actions, a tap on the preview runs the first;
+  the lift of the finger of the long press counts for nothing, the preview doesn't scroll), opened with
+  `useLongPressMenu`. E.g. the recap of a past workout on a row of the history of an exercise in the workout in
+  progress, above "Show workout" and "Use these sets" (`ExerciseHistoryCard` with `previewsWorkouts` and `onUseSets`,
+  components/workout/PastWorkoutRecap.tsx).
 - `ui/controls.tsx`: `Switch` (Toggle in the app color), `Spinner`
   (ProgressView); `ui/AppColorSegmentedPicker.tsx` (AppColorSegmentedPicker.swift); `ui/Page.tsx`: `Page`,
   `PageHeader` (the navigation bar of every screen, large or `inline` title, `back`, `leading`/`trailing` toolbar
@@ -862,6 +868,9 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   `schemeDetails`, `exerciseDetailsText` ("Chest · Barbell"), `pickedPositions`, `withoutLastPick`, `moved`,
   `formatWorkoutMinutes`, `isAlwaysAvailable`. `active-workout.ts` (the workout in progress): `doneSetCount`,
   `doneSetsText`, `exercisesWithSetsText`, `canRemoveSet`.
+- `workout-recap.ts` (WorkoutRecap.swift): `workoutRecapContent` (a past workout seen from one of its exercises: notes,
+  position, which exercises before it trained the same primary muscles), `sharedPrimaryMuscleIds`,
+  `earlierExercisesText`.
 
 ## Friend links and QR codes (`lib/domain/friend-link.ts`)
 
@@ -956,6 +965,7 @@ backend, also offline. What is still different from iOS or left to do:
 | Features/Workout/* | app/workout/**, components/workout/ |
 | Features/Stats/* | app/stats/**, components/stats/, lib/domain/stats-screens.ts, stats-overview.ts, workout-file.ts, legacy-workout-import.ts, lib/repo/stats-feature.ts |
 | Features/Settings/SyncProblemsView.swift, SettingsView (SyncView) | app/settings/sync/problems/page.tsx, app/settings/sync/page.tsx |
+| DesignSystem/Components/ContextMenuPreview.swift | components/ui/ContextPreview.tsx, use-long-press-menu.ts |
 | DesignSystem/Components/* | components/ui/ (HighlightedBody, PhotoViewer, ServerImage, ProfileIcon, AppColorSegmentedPicker) |
 | @Query | lib/repo/hooks.ts |
 
