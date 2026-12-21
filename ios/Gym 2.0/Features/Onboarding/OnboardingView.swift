@@ -8,8 +8,9 @@
 import SwiftUI
 import SwiftData
 
-/// The welcome tutorial before the app: a few pages that show the main features, and the settings to make the app
-/// yours on the last one. It can be skipped on every page. Shown instead of the app and not on top of it (RootView).
+/// The welcome tutorial before the app: a few pages that show the main features, and the languages and settings to
+/// make the app yours on the last ones. It can be skipped on every page. Shown instead of the app and not on top of it
+/// (RootView).
 struct OnboardingView: View {
 
     /// Called when the user finished or skipped the tutorial
@@ -70,7 +71,7 @@ struct OnboardingView: View {
 // MARK: - Pages
 
 enum OnboardingPage: Int, CaseIterable, Identifiable {
-    case welcome, workouts, trackingSets, exercises, progress, social, personalize
+    case welcome, workouts, trackingSets, exercises, progress, social, language, personalize
 
     var id: Int { rawValue }
 
@@ -78,7 +79,7 @@ enum OnboardingPage: Int, CaseIterable, Identifiable {
         OnboardingPage(rawValue: rawValue + 1)
     }
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch self {
         case .welcome: "Welcome to Gym 2.0"
         case .workouts: "Start a workout"
@@ -86,11 +87,12 @@ enum OnboardingPage: Int, CaseIterable, Identifiable {
         case .exercises: "Exercise library"
         case .progress: "See your progress"
         case .social: "Train together"
+        case .language: "Your languages"
         case .personalize: "Make it yours"
         }
     }
 
-    var subtitle: String {
+    var subtitle: LocalizedStringResource {
         switch self {
         case .welcome: "A free workout tracker without ads. Here's a quick look at what it can do."
         case .workouts: "Everything starts in the Workout tab."
@@ -98,6 +100,7 @@ enum OnboardingPage: Int, CaseIterable, Identifiable {
         case .exercises: "Find out how an exercise is done and which muscles it trains."
         case .progress: "Home shows how much of your body you trained in your training cycle."
         case .social: "Chat with your friends and ask the AI about your training."
+        case .language: "The app and its exercises can be in different languages."
         case .personalize: "You can change all of this later in the settings."
         }
     }
@@ -137,23 +140,24 @@ enum OnboardingPage: Int, CaseIterable, Identifiable {
             OnboardingFeature(icon: .symbol("figure.wave"), title: "Working out together", text: "Your friends get a notification when you work out, unless you turn it off."),
             OnboardingFeature(icon: .asset("Gym-AI"), title: "AI chat", text: "Ask questions about your training."),
         ]
-        case .personalize: []
+        case .language, .personalize: []
         }
     }
 }
 
 struct OnboardingFeature: Identifiable {
 
-    enum Icon {
+    enum Icon: Hashable {
         case symbol(String)
         case asset(String)
     }
 
     let icon: Icon
-    let title: String
-    let text: String
+    let title: LocalizedStringResource
+    let text: LocalizedStringResource
 
-    var id: String { title }
+    /// Every feature of a page has its own icon
+    var id: Icon { icon }
 }
 
 private struct OnboardingPageView: View {
@@ -168,15 +172,18 @@ private struct OnboardingPageView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, 8)
 
-                Text(page.title)
+                OnboardingText(page.title)
                     .font(.largeTitle.bold())
-                Text(page.subtitle)
+                OnboardingText(page.subtitle)
                     .foregroundStyle(.secondary)
                     .padding(.bottom, 8)
 
-                if page == .personalize {
+                switch page {
+                case .language:
+                    OnboardingLanguages()
+                case .personalize:
                     OnboardingSettings()
-                } else {
+                default:
                     VStack(alignment: .leading, spacing: 18) {
                         ForEach(page.features) { feature in
                             FeatureRow(feature: feature)
@@ -197,6 +204,23 @@ private struct OnboardingPageView: View {
     }
 }
 
+/// A text without hyphenation. On iOS 26.5 SwiftUI measured some hyphenated texts a line shorter than it drew them and
+/// cut them off ("…"), e.g. "Füge Freunde über ihren Benutzernamen, QR-Code oder Link hinzu.". There is no hyphenation
+/// for the language "zxx" (no linguistic content). A localized `Text` keeps its own language, a `String` doesn't.
+private struct OnboardingText: View {
+
+    let text: LocalizedStringResource
+
+    init(_ text: LocalizedStringResource) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(verbatim: String(localized: text))
+            .typesettingLanguage(Locale.Language(identifier: "zxx"))
+    }
+}
+
 private struct FeatureRow: View {
 
     let feature: OnboardingFeature
@@ -206,13 +230,10 @@ private struct FeatureRow: View {
             icon
                 .frame(width: 36, height: 36)
                 .accessibilityHidden(true)
-            // On iOS 26.5 SwiftUI measured the text "Track your workouts anywhere. Everything syncs once you're
-            // online again." a line shorter than it draws it and cut it off ("…"), in any layout of this row. Check
-            // that a changed text isn't cut off.
             VStack(alignment: .leading, spacing: 2) {
-                Text(feature.title)
+                OnboardingText(feature.title)
                     .font(.headline)
-                Text(feature.text)
+                OnboardingText(feature.text)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -250,11 +271,14 @@ private struct OnboardingHero: View {
     @Query(filter: #Predicate<Exercise> { $0.verified }, sort: \Exercise.name) private var exercises: [Exercise]
     @Query private var muscles: [Muscle]
 
-    /// The first exercise of the library whose name contains one of these
-    private static let demoExerciseNames = ["bench press", "squat", "pull-up", "deadlift"]
+    private static let demoExerciseNames = ["bench press", "squat"]
 
+    /// The first exercise of the library whose English name contains the name, shown in the exercise language
     private func demoExercise(_ name: String) -> Exercise? {
-        exercises.first { $0.name.localizedCaseInsensitiveContains(name) && !$0.primaryMuscleIds.isEmpty }
+        exercises.first { exercise in
+            !exercise.primaryMuscleIds.isEmpty
+                && ([exercise.name] + exercise.otherLanguageNames).contains { $0.localizedCaseInsensitiveContains(name) }
+        }
     }
 
     var body: some View {
@@ -281,7 +305,7 @@ private struct OnboardingHero: View {
                 SymbolHero(systemImage: "books.vertical.fill")
             }
         case .progress:
-            let demo = Self.demoExerciseNames.prefix(2).compactMap(demoExercise)
+            let demo = Self.demoExerciseNames.compactMap(demoExercise)
             if !demo.isEmpty, !muscles.isEmpty {
                 let worked = demo.musclesWorked(in: muscles)
                 MuscleCoverageGaugeView(percentage: Int((Double(worked.primary.count) / Double(muscles.count) * 100).rounded())) {
@@ -297,6 +321,8 @@ private struct OnboardingHero: View {
             SymbolHero(systemImage: "dumbbell.fill")
         case .social:
             SymbolHero(systemImage: "bubble.left.and.bubble.right.fill")
+        case .language:
+            SymbolHero(systemImage: "globe")
         case .personalize:
             SymbolHero(systemImage: "paintpalette.fill")
         }
@@ -319,6 +345,53 @@ private struct SymbolHero: View {
             .shadow(color: userSettings.appColor.opacity(0.3), radius: 16, y: 8)
             .frame(maxHeight: .infinity)
             .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Languages
+
+/// The two languages of the settings tab, each with what it changes. The app language is stored on this device, the
+/// exercise language on the server, so it can only be changed once the first sync loaded the current user.
+private struct OnboardingLanguages: View {
+
+    @Environment(UserSettings.self) private var userSettings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                LabeledContent {
+                    AppLanguagePicker()
+                        .labelsHidden()
+                        .fixedSize()
+                } label: {
+                    SettingsLabel("App language", systemImage: "globe")
+                }
+                explanation("The language of the menus and texts of the app, and of the notifications and emails you get.")
+            }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 6) {
+                LabeledContent {
+                    DataLanguagePicker()
+                        .labelsHidden()
+                        .fixedSize()
+                        .disabled(!userSettings.isAvailable)
+                } label: {
+                    SettingsLabel("Exercise language", systemImage: "character.book.closed")
+                }
+                explanation("The language of the names and descriptions of the exercises, muscles and equipment. Choose the one you use in the gym, e.g. “Squat” or “Kniebeuge”.")
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground()
+    }
+
+    private func explanation(_ text: LocalizedStringResource) -> some View {
+        OnboardingText(text)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
     }
 }
 
@@ -353,7 +426,7 @@ private struct OnboardingSettings: View {
                         SettingsLabel("Training cycle", systemImage: "calendar.badge.clock")
                     }
                 }
-                Text("The days in which you train all your muscles once.")
+                OnboardingText("The days in which you train all your muscles once.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -370,7 +443,7 @@ private struct OnboardingSettings: View {
         }
     }
 
-    private func unitPicker(_ title: String, systemImage: String, metric: String, imperial: String, selection: Binding<UnitSystem>) -> some View {
+    private func unitPicker(_ title: LocalizedStringKey, systemImage: String, metric: String, imperial: String, selection: Binding<UnitSystem>) -> some View {
         LabeledContent {
             AppColorSegmentedPicker(options: [UnitSystem.metric, .imperial], selection: selection) { $0 == .metric ? metric : imperial }
                 .frame(width: 120)

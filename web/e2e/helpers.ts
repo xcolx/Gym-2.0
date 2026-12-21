@@ -77,7 +77,16 @@ export async function createUser(
   return { username, email, id };
 }
 
+/**
+ * Skips the welcome tutorial whenever it's in the way: until the backend remembers who has seen it (AppShell.tsx), it's
+ * shown instead of the app after every load
+ */
+export async function skipTutorial(page: Page): Promise<void> {
+  await page.addLocatorHandler(page.getByRole("button", { name: "Skip", exact: true }), (skip) => skip.click());
+}
+
 export async function logIn(page: Page, user: TestUser): Promise<void> {
+  await skipTutorial(page);
   await page.goto("/auth");
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByPlaceholder("Email").fill(user.email);

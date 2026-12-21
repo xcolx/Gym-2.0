@@ -102,7 +102,7 @@ web/
         past-workout/       PastWorkoutDetailScreen.tsx, PastWorkoutExerciseList.tsx, use-past-workout-detail.ts,
                             EditPastWorkoutScreen.tsx, use-edit-past-workout.ts (the draft of EditPastWorkoutView)
       home/, settings/      components of one tab
-      onboarding/           Onboarding.tsx (OnboardingView.swift): the welcome tutorial, see "New terms" below
+      onboarding/           Onboarding.tsx (OnboardingView.swift): the welcome tutorial, see "Welcome tutorial" below
     lib/
       store.ts              createStore/useStore: tiny observable value (the web @Observable)
       uuid.ts               newUUID(), also outside secure contexts
@@ -244,7 +244,10 @@ the 0 in the set arrays of version 1, which meant "not entered", to null. Versio
 - Welcome tutorial: after the new terms, the AppShell renders only `Onboarding` (and the sync) instead of the app until
   the user finishes or skips it. For now it is shown after every load and login, to test it; it will be shown once per
   account with a field of the user on the backend. The pages are a horizontal scroll snap container (swipe, trackpad,
-  Continue, the dots, the arrow keys), the last one has the app color, the units and the training cycle of the settings.
+  Continue, the dots, the arrow keys). The last two have rows of the settings: the app and the exercise language, with
+  what each one changes, then the app color, the units and the training cycle. Picking an app language reloads the page,
+  so the tutorial remembers in the `sessionStorage` to go on at the languages. The end-to-end tests skip the tutorial
+  with `skipTutorial` of `e2e/helpers.ts`.
 - Every 401 of a request (except the login) ends the session (`onUnauthorized` in the client).
 - Email verification: the "Check your email" screen keeps the password of the sign up or login and logs in by itself
   once the email is verified (`useLoginWhenVerified`: when the page is shown again and every 30 seconds, stops after

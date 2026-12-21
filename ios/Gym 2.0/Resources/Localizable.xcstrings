@@ -4,6 +4,16 @@
     "" : {
       "shouldTranslate" : false
     },
+    "A free workout tracker without ads. Here's a quick look at what it can do." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein kostenloser Trainingstracker ohne Werbung. Hier siehst du kurz, was er kann."
+          }
+        }
+      }
+    },
     "A group needs at least one admin. Make another member admin first." : {
       "localizations" : {
         "de" : {
@@ -144,6 +154,26 @@
         }
       }
     },
+    "Add friends by their username, QR code or link." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Freunde über ihren Benutzernamen, QR-Code oder Link hinzu."
+          }
+        }
+      }
+    },
+    "AI chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI-Chat"
+          }
+        }
+      }
+    },
     "An exercise can have at most %lld images." : {
       "localizations" : {
         "de" : {
@@ -174,6 +204,46 @@
         }
       }
     },
+    "Ask questions about your training." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle Fragen zu deinem Training."
+          }
+        }
+      }
+    },
+    "Bring your workouts along as JSON or CSV files, or take them with you." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring deine Trainings als JSON- oder CSV-Dateien mit oder exportiere sie."
+          }
+        }
+      }
+    },
+    "Chat with your friends and ask the AI about your training." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chatte mit deinen Freunden und frag die KI zu deinem Training."
+          }
+        }
+      }
+    },
+    "Create the exercises that aren't in the library yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle die Übungen, die es in der Bibliothek noch nicht gibt."
+          }
+        }
+      }
+    },
     "Device language" : {
       "localizations" : {
         "de" : {
@@ -184,12 +254,52 @@
         }
       }
     },
+    "Direct and group chats with photos." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einzel- und Gruppenchats mit Fotos."
+          }
+        }
+      }
+    },
+    "During a workout you go through your exercises one by one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Während eines Trainings gehst du deine Übungen eine nach der anderen durch."
+          }
+        }
+      }
+    },
+    "End the workout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Training beenden"
+          }
+        }
+      }
+    },
     "every %lld seconds" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "alle %lld Sekunden"
+          }
+        }
+      }
+    },
+    "Every day you trained in the last year at a glance." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Tage, an denen du im letzten Jahr trainiert hast, auf einen Blick."
           }
         }
       }
@@ -214,12 +324,52 @@
         }
       }
     },
+    "Everything starts in the Workout tab." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles beginnt im Tab „Training“."
+          }
+        }
+      }
+    },
     "Exercise language" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Übungssprache"
+          }
+        }
+      }
+    },
+    "Find out how an exercise is done and which muscles it trains." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finde heraus, wie eine Übung geht und welche Muskeln sie trainiert."
+          }
+        }
+      }
+    },
+    "Get a workout for the muscles you haven't trained this week, for the time and equipment you have." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erhalte ein Training für die Muskeln, die du diese Woche noch nicht trainiert hast, passend zu deiner Zeit und deinem Equipment."
+          }
+        }
+      }
+    },
+    "Get started" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los geht's"
           }
         }
       }
@@ -254,6 +404,16 @@
         }
       }
     },
+    "Home shows how much of your body you trained in your training cycle." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start zeigt, wie viel von deinem Körper du in deinem Trainingszyklus trainiert hast."
+          }
+        }
+      }
+    },
     "Images can't be larger than %lld MB." : {
       "localizations" : {
         "de" : {
@@ -270,6 +430,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bilder dürfen nicht mehr als %lld Pixel haben."
+          }
+        }
+      }
+    },
+    "Import and export" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import und Export"
           }
         }
       }
@@ -294,12 +464,42 @@
         }
       }
     },
+    "Keep a note on an exercise, e.g. the settings of a machine." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib dir etwas zu einer Übung auf, z. B. die Einstellungen eines Geräts."
+          }
+        }
+      }
+    },
+    "Log every set as you do it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trage jeden Satz ein, sobald du ihn gemacht hast."
+          }
+        }
+      }
+    },
     "Logging in with %@ is not available yet." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Anmeldung mit %@ ist noch nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Make it yours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passe Gym 2.0 an"
           }
         }
       }
@@ -320,6 +520,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aus einer öffentlichen Gruppe können keine Mitglieder entfernt werden."
+          }
+        }
+      }
+    },
+    "On your iPhone and the web" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deinem iPhone und im Web"
           }
         }
       }
@@ -350,6 +560,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur Gruppen haben Mitglieder, die hinzugefügt, entfernt oder zu Admins gemacht werden können, und nur Gruppen können öffentlich werden."
+          }
+        }
+      }
+    },
+    "Page %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite %lld von %lld"
           }
         }
       }
@@ -394,6 +614,26 @@
         }
       }
     },
+    "Pick your exercises and add more as you go." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle deine Übungen und füge nach und nach weitere hinzu."
+          }
+        }
+      }
+    },
+    "Plate calculator" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheibenrechner"
+          }
+        }
+      }
+    },
     "Provide a new name or image." : {
       "localizations" : {
         "de" : {
@@ -410,6 +650,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gib einen Grund für die Meldung an."
+          }
+        }
+      }
+    },
+    "Repeat a workout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Training wiederholen"
           }
         }
       }
@@ -444,12 +694,82 @@
         }
       }
     },
+    "Save the workouts you do often and start them with one tap." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichere Trainings, die du oft machst, und starte sie mit einem Tipp."
+          }
+        }
+      }
+    },
+    "See the muscles you trained and celebrate what you've done." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieh, welche Muskeln du trainiert hast, und feiere, was du geschafft hast."
+          }
+        }
+      }
+    },
+    "See what you did the last times you trained the exercise." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieh, was du die letzten Male bei dieser Übung geschafft hast."
+          }
+        }
+      }
+    },
+    "See which plates to put on the barbell." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieh, welche Scheiben auf die Langhantel gehören."
+          }
+        }
+      }
+    },
+    "See your progress" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Fortschritt"
+          }
+        }
+      }
+    },
+    "Sign in at gym2.app with the same account to use it in the browser." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich auf gym2.app mit demselben Konto an, um es im Browser zu nutzen."
+          }
+        }
+      }
+    },
     "Signing up with %@ is not available yet." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Registrierung mit %@ ist noch nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Skip" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überspringen"
           }
         }
       }
@@ -470,6 +790,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf dem Server ist etwas schiefgelaufen. Bitte versuche es erneut."
+          }
+        }
+      }
+    },
+    "Start a workout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Training starten"
+          }
+        }
+      }
+    },
+    "Start one of your past workouts again from the statistics." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte eines deiner vergangenen Trainings erneut aus der Statistik."
+          }
+        }
+      }
+    },
+    "Swipe through the images" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durch die Bilder wischen"
+          }
+        }
+      }
+    },
+    "The app and its exercises can be in different languages." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App und ihre Übungen können in verschiedenen Sprachen sein."
           }
         }
       }
@@ -500,6 +860,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Körpergewicht muss zwischen 0,01 und 999,99 kg liegen."
+          }
+        }
+      }
+    },
+    "The days in which you train all your muscles once." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tage, in denen du alle deine Muskeln einmal trainierst."
           }
         }
       }
@@ -574,12 +944,42 @@
         }
       }
     },
+    "The language of the menus and texts of the app, and of the notifications and emails you get." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sprache der Menüs und Texte der App sowie der Mitteilungen und E-Mails, die du bekommst."
+          }
+        }
+      }
+    },
+    "The language of the names and descriptions of the exercises, muscles and equipment. Choose the one you use in the gym, e.g. “Squat” or “Kniebeuge”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sprache der Namen und Beschreibungen der Übungen, Muskeln und des Equipments. Wähle die, die du im Gym verwendest, z. B. „Squat“ oder „Kniebeuge“."
+          }
+        }
+      }
+    },
     "The last sync is more than %lld days ago." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die letzte Synchronisierung ist mehr als %lld Tage her."
+          }
+        }
+      }
+    },
+    "The main muscles are shown in red, the secondary ones in orange." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die primären Muskeln sind rot, die sekundären orange."
           }
         }
       }
@@ -690,6 +1090,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Es gibt keine ausstehende Änderung der E-Mail-Adresse."
+          }
+        }
+      }
+    },
+    "They play the movement like a flip book." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie zeigen die Bewegung wie ein Daumenkino."
           }
         }
       }
@@ -1034,12 +1444,92 @@
         }
       }
     },
+    "Track your sets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sätze aufzeichnen"
+          }
+        }
+      }
+    },
+    "Track your workouts anywhere. They sync once you're back online." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichne deine Trainings überall auf. Sie werden synchronisiert, sobald du wieder online bist."
+          }
+        }
+      }
+    },
+    "Train together" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemeinsam trainieren"
+          }
+        }
+      }
+    },
     "Unsupported or corrupt image. Allowed formats are JPEG, PNG, WebP and HEIC." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nicht unterstütztes oder beschädigtes Bild. Erlaubt sind JPEG, PNG, WebP und HEIC."
+          }
+        }
+      }
+    },
+    "Weight and reps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gewicht und Wiederholungen"
+          }
+        }
+      }
+    },
+    "Welcome to Gym 2.0" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Willkommen bei Gym 2.0"
+          }
+        }
+      }
+    },
+    "Working out together" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammen trainieren"
+          }
+        }
+      }
+    },
+    "Workout schemes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trainingspläne"
+          }
+        }
+      }
+    },
+    "Works offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funktioniert offline"
           }
         }
       }
@@ -1100,6 +1590,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Du bist nicht mit diesem Benutzer befreundet."
+          }
+        }
+      }
+    },
+    "You can change all of this later in the settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst alles später in den Einstellungen ändern."
           }
         }
       }
@@ -1294,12 +1794,52 @@
         }
       }
     },
+    "Your friends get a notification when you work out, unless you turn it off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Freunde bekommen eine Mitteilung, wenn du trainierst, außer du schaltest das aus."
+          }
+        }
+      }
+    },
+    "Your languages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Sprachen"
+          }
+        }
+      }
+    },
     "Your message contains words that aren't allowed. See the Terms of Use at gym2.app/tos." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Nachricht enthält Wörter, die nicht erlaubt sind. Siehe die Nutzungsbedingungen unter gym2.app/tos."
+          }
+        }
+      }
+    },
+    "Your own exercises" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Übungen"
+          }
+        }
+      }
+    },
+    "Your past workouts, the progress of each exercise and how you split your training." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine vergangenen Trainings, der Fortschritt jeder Übung und wie du dein Training aufteilst."
           }
         }
       }
