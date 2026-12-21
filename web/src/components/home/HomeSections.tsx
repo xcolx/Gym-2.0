@@ -9,6 +9,7 @@ import { appColorForeground } from "@/lib/app-color";
 import { formatMonthYear } from "@/lib/domain/format";
 import { notTrainedMuscles, progressPercentage } from "@/lib/domain/home";
 import type { Muscle, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /**
  * Port of ProfileBannerView.swift: profile image, username and account creation date of the current user, centered on
@@ -19,12 +20,12 @@ export function ProfileBanner({ user, schemeColor }: { user: User | null; scheme
   return (
     <div className="flex flex-col items-center gap-1 bg-linear-to-b from-app/45 to-app/15 px-4 pb-[52px] pt-[calc(12px+env(safe-area-inset-top))] md:rounded-3xl md:pt-6">
       <div className="mb-1.5">
-        <ProfileIcon hash={image} imageHash={image} size={96} color={schemeColor} label="Open profile image" />
+        <ProfileIcon hash={image} imageHash={image} size={96} color={schemeColor} label={t`Open profile image`} />
       </div>
       {/* Empty until the first sync loaded the user */}
       <p className="max-w-full truncate text-title2 font-bold">{user?.username ?? " "}</p>
       {user?.createdAt && (
-        <p className="text-subheadline text-secondary-label">Training since {formatMonthYear(user.createdAt)}</p>
+        <p className="text-subheadline text-secondary-label">{t`Training since ${formatMonthYear(user.createdAt)}`}</p>
       )}
     </div>
   );
@@ -73,7 +74,7 @@ export function RecentMuscles({
 
   return (
     <section className="card m-4 flex flex-col gap-3 p-4">
-      <h2 className="text-headline font-semibold">{days === 1 ? "Muscles · today" : `Muscles · last ${days} days`}</h2>
+      <h2 className="text-headline font-semibold">{days === 1 ? t`Muscles · today` : t`Muscles · last ${days} days`}</h2>
 
       <div className="mx-auto w-full max-w-[340px]">
         <MuscleCoverageGauge percentage={progressPercentage(trained, muscles)}>
@@ -95,11 +96,11 @@ export function RecentMuscles({
         (shownMuscles.length === 0 ? (
           <p className="flex items-center gap-1.5 text-subheadline font-medium text-app">
             <BadgeCheck size={18} className="fill-current stroke-[var(--cell-bg)]" aria-hidden />
-            Every muscle trained
+            {t`Every muscle trained`}
           </p>
         ) : (
           <>
-            <p className="text-subheadline text-secondary-label">Not trained yet</p>
+            <p className="text-subheadline text-secondary-label">{t`Not trained yet`}</p>
             <ul className="flex flex-wrap gap-1.5">
               {shownMuscles.map((muscle) => {
                 const isSelected = muscle.serverId === selected?.serverId;
@@ -109,7 +110,7 @@ export function RecentMuscles({
                     <button
                       type="button"
                       aria-pressed={isSelected}
-                      aria-label={isSlightlyTrained ? `${muscle.name}, trained slightly` : undefined}
+                      aria-label={isSlightlyTrained ? t`${muscle.name}, trained slightly` : undefined}
                       onClick={(event) => {
                         // a tap next to the chips deselects the muscle
                         event.stopPropagation();
@@ -137,7 +138,7 @@ export function RecentMuscles({
             {isSelectedSlightlyTrained && (
               <p className="flex items-center gap-[5px] text-caption1 text-secondary-label" aria-hidden>
                 <span className="size-[7px] rounded-full bg-[var(--secondary-muscle)]" />
-                Trained slightly
+                {t`Trained slightly`}
               </p>
             )}
           </>

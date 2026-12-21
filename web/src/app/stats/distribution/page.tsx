@@ -10,10 +10,12 @@ import {
   CATEGORY_CRITERIA,
   distributionRows,
   VALUE_CRITERIA,
+  criteriaTitle,
   type CategoryCriteria,
   type ValueCriteria,
 } from "@/lib/domain/muscle-distribution";
 import { useFinishedWorkouts, useMuscleGroups, useMuscles } from "@/lib/repo/hooks";
+import { t } from "@/lib/i18n";
 
 /** Port of DistributionByMuscleView.swift: how much each muscle or muscle group was trained, the most first */
 export default function DistributionPage() {
@@ -23,7 +25,7 @@ export default function DistributionPage() {
   const muscles = useMuscles();
   const muscleGroups = useMuscleGroups();
 
-  const header = <PageHeader title="Muscle distribution" inline back={{ href: "/stats", label: "Statistics" }} />;
+  const header = <PageHeader title={t`Muscle distribution`} inline back={{ href: "/stats", label: t`Statistics` }} />;
   if (!workouts || !muscles || !muscleGroups) return <Page className="bg-grouped">{header}</Page>;
 
   const rows = distributionRows(workouts, muscles, muscleGroups, value, category);
@@ -35,20 +37,20 @@ export default function DistributionPage() {
       {workouts.length === 0 ? (
         <ContentUnavailable
           icon={Dumbbell}
-          title="No workouts yet"
-          description="After your first workout you will see here how much you trained each muscle."
+          title={t`No workouts yet`}
+          description={t`After your first workout you will see here how much you trained each muscle.`}
           className="pt-[18dvh]"
         />
       ) : (
         <div className="flex flex-col gap-3 px-4 pb-6 pt-2">
           <AppColorSegmentedPicker
-            label="Category"
+            label={t`Category`}
             options={CATEGORY_CRITERIA}
             selection={category}
-            title={(option) => (option === "Muscle Group" ? "Muscle group" : option)}
+            title={criteriaTitle}
             onChange={setCategory}
           />
-          <AppColorSegmentedPicker label="Value" options={VALUE_CRITERIA} selection={value} onChange={setValue} />
+          <AppColorSegmentedPicker label={t`Value`} options={VALUE_CRITERIA} selection={value} title={criteriaTitle} onChange={setValue} />
 
           <ul className="card mt-1 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-3 p-4" aria-label={`${value} per ${category.toLowerCase()}`}>
             {rows.map((row) => (
@@ -66,7 +68,7 @@ export default function DistributionPage() {
           </ul>
 
           {category === "Muscle" && value !== "Workouts" && (
-            <p className="px-1 text-footnote text-secondary-label">A secondary muscle counts a third of a set.</p>
+            <p className="px-1 text-footnote text-secondary-label">{t`A secondary muscle counts a third of a set.`}</p>
           )}
         </div>
       )}

@@ -21,6 +21,7 @@ from app.db.models import (
     Equipment,
     Exercise,
     ExerciseMuscle,
+    ExerciseTranslation,
     Muscle,
     MuscleGroup,
     PlateSet,
@@ -45,6 +46,8 @@ PARENT_ROWS: dict[type, tuple[ParentModel, str]] = {
     WorkoutExercise: (Workout, "workout_id"),
     WorkoutSchemeExercise: (WorkoutScheme, "workout_scheme_id"),
     ExerciseMuscle: (Exercise, "exercise_id"),
+    # Also marks the translation as current: it has the updated_at of the exercise (app.admin.translations)
+    ExerciseTranslation: (Exercise, "exercise_id"),
 }
 
 

@@ -2,8 +2,10 @@
 
 import { Lock, Mail, RotateCcwKey, User } from "lucide-react";
 
+import { LinkedText } from "@/components/ui/LinkedText";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
+import { t } from "@/lib/i18n";
 
 import { AuthCheckbox, AuthMessage, AuthPage, AuthSwitchLink, AuthTextField, PasswordRule } from "./AuthParts";
 import { useSignUp } from "./use-auth-forms";
@@ -30,16 +32,16 @@ export function SignUpView({
 
   return (
     <AuthPage
-      title="Create account"
-      subtitle="Your workouts are saved to your account, so they're safe on every device."
+      title={t`Create account`}
+      subtitle={t`Your workouts are saved to your account, so they're safe on every device.`}
       onBack={onBack}
       onSubmit={form.submit}
       bottom={
         <>
           <PrimaryButton type="submit" isLoading={isLoading} disabled={!canSubmit}>
-            Create account
+            {t`Create account`}
           </PrimaryButton>
-          <AuthSwitchLink question="Already have an account?" action="Log in" onClick={showLogin} />
+          <AuthSwitchLink question={t`Already have an account?`} action={t`Log in`} onClick={showLogin} />
         </>
       }
     >
@@ -47,7 +49,7 @@ export function SignUpView({
         icon={Mail}
         type="email"
         name="email"
-        placeholder="Email"
+        placeholder={t`Email`}
         autoComplete="email"
         inputMode="email"
         enterKeyHint="next"
@@ -58,7 +60,7 @@ export function SignUpView({
       <AuthTextField
         icon={User}
         name="username"
-        placeholder="Username"
+        placeholder={t`Username`}
         autoComplete="username"
         enterKeyHint="next"
         value={form.username}
@@ -70,7 +72,7 @@ export function SignUpView({
         icon={Lock}
         type="password"
         name="new-password"
-        placeholder="Password"
+        placeholder={t`Password`}
         autoComplete="new-password"
         enterKeyHint="next"
         value={form.password}
@@ -80,30 +82,24 @@ export function SignUpView({
         icon={RotateCcwKey}
         type="password"
         name="repeat-password"
-        placeholder="Repeat password"
+        placeholder={t`Repeat password`}
         autoComplete="new-password"
         enterKeyHint="done"
         value={form.passwordConfirmation}
         onChange={(event) => form.setPasswordConfirmation(event.target.value)}
       />
 
-      <ul className="mb-2 flex flex-col gap-1.5 px-1" aria-label="Password rules">
-        <PasswordRule title="8 to 50 characters" isMet={passwordRules.hasValidLength} />
-        <PasswordRule title="Two of: lowercase, uppercase, digits, symbols" isMet={passwordRules.hasEnoughKinds} />
-        <PasswordRule title="Passwords match" isMet={passwordRules.passwordsMatch} />
+      <ul className="mb-2 flex flex-col gap-1.5 px-1" aria-label={t`Password rules`}>
+        <PasswordRule title={t`8 to 50 characters`} isMet={passwordRules.hasValidLength} />
+        <PasswordRule title={t`Two of: lowercase, uppercase, digits, symbols`} isMet={passwordRules.hasEnoughKinds} />
+        <PasswordRule title={t`Passwords match`} isMet={passwordRules.passwordsMatch} />
       </ul>
 
       <AuthCheckbox checked={form.acceptsTermsOfUse} onChange={form.setAcceptsTermsOfUse}>
-        I&apos;m at least 16 years old and accept the{" "}
-        <a href={TERMS_ROUTE} target="_blank" rel="noopener noreferrer" className="text-app hover:underline">
-          Terms of Use
-        </a>
+        <LinkedText text={t`I'm at least 16 years old and accept the [Terms of Use](https://gym2.app/tos)`} href={TERMS_ROUTE} className="text-app hover:underline" />
       </AuthCheckbox>
       <AuthCheckbox checked={form.acceptsPrivacyPolicy} onChange={form.setAcceptsPrivacyPolicy}>
-        I accept the{" "}
-        <a href={PRIVACY_ROUTE} target="_blank" rel="noopener noreferrer" className="text-app hover:underline">
-          Privacy Policy
-        </a>
+        <LinkedText text={t`I accept the [Privacy Policy](https://gym2.app/privacy)`} href={PRIVACY_ROUTE} className="text-app hover:underline" />
       </AuthCheckbox>
 
       {error && <AuthMessage text={error} style="error" />}

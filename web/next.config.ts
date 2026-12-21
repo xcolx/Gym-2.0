@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { TRANSLATED_LANGUAGES } from "./src/lib/i18n";
+
 // /api/:path* is forwarded to BACKEND_URL/:path* by src/proxy.ts at runtime, not by a rewrite here, which `next build`
 // would freeze. See "Backend proxy" in ARCHITECTURE.md.
 
@@ -49,6 +51,9 @@ const PERMISSIONS_POLICY = [
   "screen-wake-lock=(self)",
 ].join(", ");
 
+/** The landing page and the exercise library in the languages besides English (TRANSLATED_LANGUAGES of lib/i18n) */
+const TRANSLATED_PAGES = `(?:${TRANSLATED_LANGUAGES.join("|")})(?:$|/exercises(?:/|$)|/opengraph-image)`;
+
 const nextConfig: NextConfig = {
   // For the production Docker image
   output: "standalone",
@@ -77,12 +82,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Everything except the pages for search engines (INDEXED_ROUTES of lib/site.ts and the pages of the public
-        // exercises below /exercises), robots.txt, the sitemap,
+        // Everything except the pages for search engines (INDEXED_ROUTES of lib/site.ts, the pages of the public
+        // exercises below /exercises and both in the other languages, /de and /de/exercises), robots.txt, the sitemap,
         // llms.txt, the Open Graph image and the icons (the image of the structured data): the pages of the app need an
         // account and are empty for a crawler (the AppShell renders nothing before it redirects to /auth). robots.txt
         // allows them, so crawlers see this header.
-        source: "/((?!$|privacy$|tos$|exercises(?:/|$)|api(?:/|$)|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|opengraph-image|icons/).*)",
+        source: `/((?!$|privacy$|tos$|exercises(?:/|$)|${TRANSLATED_PAGES}|api(?:/|$)|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|opengraph-image|icons/).*)`,
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
       {

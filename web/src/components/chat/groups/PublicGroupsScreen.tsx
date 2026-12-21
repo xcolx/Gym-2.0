@@ -9,6 +9,7 @@ import { Alert, MessageAlert } from "@/components/ui/Alert";
 import { ActionSheet } from "@/components/ui/ActionSheet";
 import { ReportDialog } from "@/components/chat/ReportDialog";
 import { Spinner } from "@/components/ui/controls";
+import { t } from "@/lib/i18n";
 
 import { PublicGroupRow } from "./PublicGroupRow";
 import { usePublicGroups } from "./use-public-groups";
@@ -20,11 +21,11 @@ export function PublicGroupsScreen() {
 
   return (
     <Page className="bg-grouped">
-      <PageHeader inline title="Public groups" back={{ href: "/chat", label: "Chats" }} />
+      <PageHeader inline title={t`Public groups`} back={{ href: "/chat", label: t`Chats` }} />
       <SearchField
         value={screen.searchText}
         onChange={screen.setSearchText}
-        label="Search public groups"
+        label={t`Search public groups`}
         className="mx-4 mb-4"
       />
 
@@ -50,9 +51,9 @@ export function PublicGroupsScreen() {
             <Spinner />
           </div>
         ) : loadError !== null ? (
-          <ContentUnavailable icon={WifiOff} title="Could not load the groups" description={loadError} className="flex-1">
+          <ContentUnavailable icon={WifiOff} title={t`Could not load the groups`} description={loadError} className="flex-1">
             <button type="button" className={PLAIN_BUTTON} onClick={() => void screen.reload()}>
-              Try again
+              {t`Try again`}
             </button>
           </ContentUnavailable>
         ) : (
@@ -60,15 +61,15 @@ export function PublicGroupsScreen() {
           (screen.searchText.trim() === "" ? (
             <ContentUnavailable
               icon={Globe}
-              title="No public groups yet"
-              description="Create a group and make it public so others can join."
+              title={t`No public groups yet`}
+              description={t`Create a group and make it public so others can join.`}
               className="flex-1"
             />
           ) : (
             <ContentUnavailable
               icon={Search}
-              title={`No results for “${screen.searchText}”`}
-              description="Check the spelling or try a new search."
+              title={t`No results for “${screen.searchText}”`}
+              description={t`Check the spelling or try a new search.`}
               className="flex-1"
             />
           ))
@@ -77,22 +78,22 @@ export function PublicGroupsScreen() {
 
       <Alert
         open={pendingJoin !== null}
-        title="Join the group?"
+        title={t`Join the group?`}
         message={pendingJoin?.warning}
         buttons={[
-          { label: "Cancel", role: "cancel" },
-          { label: "Join", onSelect: screen.joinPending },
+          { label: t`Cancel`, role: "cancel" },
+          { label: t`Join`, onSelect: screen.joinPending },
         ]}
         onClose={screen.closePendingJoin}
       />
       <ActionSheet
         open={menuGroup !== null}
-        title={menuGroup?.name ?? "Group"}
-        buttons={[{ label: "Report…", destructive: true, onSelect: screen.reportMenuGroup }]}
+        title={menuGroup?.name ?? t`Group`}
+        buttons={[{ label: t`Report…`, destructive: true, onSelect: screen.reportMenuGroup }]}
         onClose={screen.closeMenu}
       />
       <ReportDialog target={screen.reportTarget} onClose={screen.closeReport} />
-      <MessageAlert title="Could not join" message={screen.error} onClose={screen.clearError} />
+      <MessageAlert title={t`Could not join`} message={screen.error} onClose={screen.clearError} />
     </Page>
   );
 }

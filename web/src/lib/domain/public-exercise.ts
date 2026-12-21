@@ -1,6 +1,7 @@
 // The public exercise library (/exercises): the exercises of GET /v1/public/exercises in the shape of the app's models,
 // so the list and the detail of the app can show them, and their URLs.
 
+import { t as appT, type Translate } from "@/lib/i18n";
 import type { Equipment, Muscle, MuscleGroup } from "@/types/models";
 
 /** GET /v1/public/exercises, camelCased */
@@ -23,7 +24,7 @@ export interface PublicLibraryDTO {
   }[];
   equipment: { id: number; name: string }[];
   muscleGroups: { id: number; name: string }[];
-  muscles: { id: number; name: string }[];
+  muscles: { id: number; name: string; englishName?: string }[];
 }
 
 /** A verified exercise with the fields the list and the detail of the app use */
@@ -98,14 +99,19 @@ export function publicLibraryFromDTO(dto: PublicLibraryDTO): PublicLibrary {
       tracksDistance: exercise.distance,
     })),
     muscleGroups: dto.muscleGroups.map(({ id, name }) => ({ serverId: id, name })),
-    muscles: dto.muscles.map(({ id, name }) => ({ serverId: id, name, imageUrl: "" })),
+    muscles: dto.muscles.map(({ id, name, englishName }) => ({ serverId: id, name, englishName, imageUrl: "" })),
     equipment: dto.equipment.map(({ id, name }) => ({ serverId: id, name })),
   };
 }
 
-/** The description for search engines: the start of the instructions, or what the exercise trains */
-export function publicExerciseMetaDescription(exercise: PublicExercise, details: string): string {
+/**
+ * The description for search engines: the start of the instructions, or what the exercise trains, in the language of
+ * `t` (the app language by default)
+ */
+export function publicExerciseMetaDescription(exercise: PublicExercise, details: string, t: Translate = appT): string {
   const text = exercise.exerciseDescription?.replace(/\s+/g, " ").trim();
   if (text) return text.length <= 155 ? text : `${text.slice(0, 154).replace(/\s+\S*$/, "")}…`;
-  return `How to do ${exercise.name}${details ? ` (${details})` : ""}: the muscles it trains and what to track per set, in Gym 2.0.`;
+  return details
+    ? t`How to do ${exercise.name} (${details}): the muscles it trains and what to track per set, in Gym 2.0.`
+    : t`How to do ${exercise.name}: the muscles it trains and what to track per set, in Gym 2.0.`;
 }

@@ -6,12 +6,14 @@
 import { useEffect, useState } from "react";
 
 import { imageApi, isApiError } from "@/lib/api";
+import { englishNameOf } from "@/lib/domain/exercise";
 import { makeMuscleMask, maskSize } from "@/lib/domain/muscle-mask";
+import { useT } from "@/lib/i18n/page-language";
 import type { Muscle } from "@/types/models";
 
 const BODY_SRC = "/images/Highlighted%20Body";
 
-/** The muscles with a bundled image, by name */
+/** The muscles with a bundled image, by English name */
 const BUNDLED_MUSCLES = new Set([
   "Abductors",
   "Abs",
@@ -37,12 +39,12 @@ const BUNDLED_MUSCLES = new Set([
 const bundledSrc = (name: string) => `${BODY_SRC}/Muscles/${encodeURIComponent(name)}.png`;
 
 // The masks as object URLs, made once per page load (MuscleMaskCache): of the server's images by hash, of the bundled
-// images by name, and the one shown for a muscle by hash and name
+// images by English name, and the one shown for a muscle by hash and English name
 const serverMasks = new Map<string, Promise<{ mask: string | null; retry: boolean }>>();
 const bundledMasks = new Map<string, Promise<string | null>>();
 const resolvedMasks = new Map<string, string | null>();
 
-const cacheKey = (muscle: Muscle) => `${muscle.imageUrl}|${muscle.name}`;
+const cacheKey = (muscle: Muscle) => `${muscle.imageUrl}|${englishNameOf(muscle)}`;
 
 /** The colored part of an image as a white PNG with its opacity, null if it can't be decoded */
 async function maskFromImage(image: Blob): Promise<string | null> {
@@ -63,13 +65,14 @@ async function maskFromImage(image: Blob): Promise<string | null> {
 }
 
 function bundledMask(muscle: Muscle): Promise<string | null> {
-  if (!BUNDLED_MUSCLES.has(muscle.name)) return Promise.resolve(null);
-  let promise = bundledMasks.get(muscle.name);
+  const name = englishNameOf(muscle);
+  if (!BUNDLED_MUSCLES.has(name)) return Promise.resolve(null);
+  let promise = bundledMasks.get(name);
   if (!promise) {
-    promise = fetch(bundledSrc(muscle.name))
+    promise = fetch(bundledSrc(name))
       .then(async (response) => (response.ok ? maskFromImage(await response.blob()) : null))
       .catch(() => null);
-    bundledMasks.set(muscle.name, promise);
+    bundledMasks.set(name, promise);
   }
   return promise;
 }
@@ -156,6 +159,7 @@ export function HighlightedBody({
   focusedMuscle?: { muscle: Muscle; color: string } | null;
   className?: string;
 }) {
+  const t = useT();
   const layer = "pointer-events-none absolute inset-0 h-full w-full object-contain";
   return (
     <div className={`relative aspect-[1051/1261] ${className}`}>
@@ -180,7 +184,7 @@ export function HighlightedBody({
       {/* eslint-disable @next/next/no-img-element */}
       <img
         src={`${BODY_SRC}/highlighted_body_black.png`}
-        alt="Body with trained muscles highlighted"
+        alt={t`Body with trained muscles highlighted`}
         className={`${layer} dark:hidden`}
       />
       <img src={`${BODY_SRC}/highlighted_body_white.png`} alt="" className={`${layer} hidden dark:block`} />

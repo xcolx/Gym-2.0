@@ -41,7 +41,7 @@ final class WorkoutSync {
                 guard error.isRejection else { throw error }
                 guard !workout.isGone else { continue }
                 let restore = workout.serverId != nil
-                rejections.didReject(workout, kind: "workout", name: workout.name, error: error, notFound: "WorkoutNotFoundError", syncTime: .workouts)
+                rejections.didReject(workout, kind: .workout, name: workout.name, error: error, notFound: "WorkoutNotFoundError", syncTime: .workouts)
                 if restore && !workout.isGone {
                     workout.workoutExercises.forEach { $0.syncState = .synced }
                 }

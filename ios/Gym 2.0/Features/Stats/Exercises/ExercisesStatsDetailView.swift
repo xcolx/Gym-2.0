@@ -87,34 +87,34 @@ struct ExercisesStatsDetailView: View {
     private func statTiles(_ summary: StatsSummary, records: PersonalRecords) -> some View {
         let weightUnit = userSettings.weightUnit
         let distanceUnit = userSettings.distanceUnit
-        let recordTile = ("Personal record", records.best.map { format($0.values) } ?? "–")
+        let recordTile = (String(localized: "Personal record"), records.best.map { format($0.values) } ?? "–")
         var tiles: [(title: String, value: String)] = [
-            ("Workouts", "\(summary.workouts)"),
-            ("Sets", "\(summary.sets)"),
+            (String(localized: "Workouts"), "\(summary.workouts)"),
+            (String(localized: "Sets"), "\(summary.sets)"),
         ]
         if exercise.tracksReps {
-            tiles.append(("Total reps", "\(Int(summary.reps.total))"))
-            tiles.append(("Avg reps per set", average(summary.reps) { UnitSystem.number($0, maxDecimals: 1) }))
+            tiles.append((String(localized: "Total reps"), "\(Int(summary.reps.total))"))
+            tiles.append((String(localized: "Avg reps per set"), average(summary.reps) { UnitSystem.number($0, maxDecimals: 1) }))
         }
         if exercise.tracksWeights {
             if exercise.tracksReps {
-                tiles.append(("Volume", weightUnit.formatVolume(kilograms: summary.volume)))
+                tiles.append((String(localized: "Volume"), weightUnit.formatVolume(kilograms: summary.volume)))
             }
             tiles.append(recordTile)
         }
         if exercise.tracksTime {
-            tiles.append(("Total time", StatsSummary.formatTime(seconds: summary.time.total)))
-            tiles.append(("Avg time per set", average(summary.time) { StatsSummary.formatTime(seconds: $0) }))
-            tiles.append(("Longest set", maximum(summary.time) { StatsSummary.formatTime(seconds: $0) }))
+            tiles.append((String(localized: "Total time"), StatsSummary.formatTime(seconds: summary.time.total)))
+            tiles.append((String(localized: "Avg time per set"), average(summary.time) { StatsSummary.formatTime(seconds: $0) }))
+            tiles.append((String(localized: "Longest set"), maximum(summary.time) { StatsSummary.formatTime(seconds: $0) }))
         }
         if exercise.tracksIntensity {
-            tiles.append(("Avg intensity", average(summary.intensity, StatsSummary.formatIntensity)))
-            tiles.append(("Highest intensity", maximum(summary.intensity, StatsSummary.formatIntensity)))
+            tiles.append((String(localized: "Avg intensity"), average(summary.intensity, StatsSummary.formatIntensity)))
+            tiles.append((String(localized: "Highest intensity"), maximum(summary.intensity, StatsSummary.formatIntensity)))
         }
         if exercise.tracksDistance {
-            tiles.append(("Total distance", distanceUnit.formatDistance(meters: summary.distance.total)))
-            tiles.append(("Avg distance per set", average(summary.distance) { distanceUnit.formatDistance(meters: $0) }))
-            tiles.append(("Longest set", maximum(summary.distance) { distanceUnit.formatDistance(meters: $0) }))
+            tiles.append((String(localized: "Total distance"), distanceUnit.formatDistance(meters: summary.distance.total)))
+            tiles.append((String(localized: "Avg distance per set"), average(summary.distance) { distanceUnit.formatDistance(meters: $0) }))
+            tiles.append((String(localized: "Longest set"), maximum(summary.distance) { distanceUnit.formatDistance(meters: $0) }))
         }
         // With the weight tiles if the exercise tracks weights, else last
         if !exercise.tracksWeights {
@@ -208,7 +208,7 @@ struct ExercisesStatsDetailView: View {
     }
 
     /// A record with the set it was done in. `detail` is the set, if the value isn't the set itself.
-    private func recordCard(_ title: String, value: String, detail: String? = nil, set: RecordSet, color: Color? = nil) -> some View {
+    private func recordCard(_ title: LocalizedStringKey, value: String, detail: String? = nil, set: RecordSet, color: Color? = nil) -> some View {
         let color = color ?? userSettings.appColor
         return HStack(spacing: 14) {
             Image(systemName: "trophy.fill")
@@ -262,12 +262,12 @@ enum ExerciseChartMetric: String, Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .heaviest: "Heaviest"
-        case .volume: "Volume"
-        case .reps: "Reps"
-        case .time: "Time"
-        case .intensity: "Intensity"
-        case .distance: "Distance"
+        case .heaviest: String(localized: "Heaviest")
+        case .volume: String(localized: "Volume")
+        case .reps: String(localized: "Reps")
+        case .time: String(localized: "Time")
+        case .intensity: String(localized: "Intensity")
+        case .distance: String(localized: "Distance")
         }
     }
 
@@ -286,9 +286,9 @@ enum ExerciseChartMetric: String, Hashable, CaseIterable {
     func unit(weightUnit: UnitSystem, distanceUnit: UnitSystem) -> String {
         switch self {
         case .heaviest, .volume: weightUnit.weightSymbol
-        case .reps: "reps"
+        case .reps: String(localized: "reps")
         case .time: "min"
-        case .intensity: "level"
+        case .intensity: String(localized: "level")
         case .distance: distanceUnit.distanceSymbol
         }
     }
@@ -373,8 +373,8 @@ enum ExerciseChartMode: String, Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .cumulative: "Cumulative"
-        case .single: "Single"
+        case .cumulative: String(localized: "Cumulative")
+        case .single: String(localized: "Single")
         }
     }
 }

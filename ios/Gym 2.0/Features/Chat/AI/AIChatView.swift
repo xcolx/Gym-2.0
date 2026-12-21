@@ -29,9 +29,9 @@ struct AIChatView: View {
 
     /// Tapped in an empty conversation, they fill the field
     private static let examples = [
-        "How many sets per week for chest?",
-        "What should I eat after training?",
-        "Give me a 3-day full body plan",
+        String(localized: "How many sets per week for chest?"),
+        String(localized: "What should I eat after training?"),
+        String(localized: "Give me a 3-day full body plan"),
     ]
 
     var body: some View {
@@ -107,7 +107,7 @@ struct AIChatView: View {
             .background(.bar)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle(viewModel.title ?? "New conversation")
+        .navigationTitle(viewModel.title ?? String(localized: "New conversation"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadIfNeeded() }
         .onDisappear { viewModel.close() }

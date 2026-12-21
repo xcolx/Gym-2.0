@@ -33,6 +33,7 @@ private func serverNotes(_ notes: String?) -> String {
 extension Muscle {
     func apply(_ dto: MuscleDTO) {
         name = dto.name
+        englishName = dto.englishName
         imageUrl = dto.imageUrl
     }
 }
@@ -40,12 +41,14 @@ extension Muscle {
 extension MuscleGroup {
     func apply(_ dto: MuscleGroupDTO) {
         name = dto.name
+        englishName = dto.englishName
     }
 }
 
 extension Equipment {
     func apply(_ dto: EquipmentDTO) {
         name = dto.name
+        englishName = dto.englishName
     }
 }
 
@@ -85,6 +88,7 @@ extension Exercise {
         }
         syncState = .synced
         name = dto.name
+        otherLanguageNames = dto.otherLanguageNames ?? []
         aliases = dto.aliases
         exerciseDescription = dto.description
         imageUrls = dto.imageUrls
@@ -115,7 +119,7 @@ extension Workout {
         }
         return NewWorkout(
             clientUuid: clientUUID,
-            name: serverName(name, fallback: "Workout"),
+            name: serverName(name, fallback: String(localized: "Workout")),
             date: date,
             duration: Limits.duration.clamped(duration),
             inProgress: inProgress,
@@ -127,7 +131,7 @@ extension Workout {
 
     /// The notes are always sent, an empty text removes them. The last change is sent once there is one.
     var updateRequest: WorkoutUpdate {
-        WorkoutUpdate(name: serverName(name, fallback: "Workout"), date: date, duration: Limits.duration.clamped(duration), inProgress: inProgress, notes: serverNotes(notes), lastChange: lastChange)
+        WorkoutUpdate(name: serverName(name, fallback: String(localized: "Workout")), date: date, duration: Limits.duration.clamped(duration), inProgress: inProgress, notes: serverNotes(notes), lastChange: lastChange)
     }
 
     var sortedWorkoutExercises: [WorkoutExercise] {
@@ -236,13 +240,13 @@ extension WorkoutScheme {
     /// Nil while an exercise of the scheme has no server id yet.
     var newSchemeRequest: NewWorkoutScheme? {
         guard let drafts = exerciseDrafts else { return nil }
-        return NewWorkoutScheme(clientUuid: clientUUID, name: serverName(name, fallback: "Workout"), exercises: drafts)
+        return NewWorkoutScheme(clientUuid: clientUUID, name: serverName(name, fallback: String(localized: "Workout")), exercises: drafts)
     }
 
     /// Replaces the name and the complete exercise list. Nil while an exercise has no server id yet.
     var updateRequest: WorkoutSchemeUpdate? {
         guard let drafts = exerciseDrafts else { return nil }
-        return WorkoutSchemeUpdate(name: serverName(name, fallback: "Workout"), exercises: drafts)
+        return WorkoutSchemeUpdate(name: serverName(name, fallback: String(localized: "Workout")), exercises: drafts)
     }
 
     private var exerciseDrafts: [WorkoutSchemeExerciseDraft]? {
@@ -298,12 +302,12 @@ extension PlateSet {
 
     /// Creates it on the server with the client UUID, so that a create sent again returns the existing set
     var newPlateSetRequest: PlateSetRequest {
-        PlateSetRequest(clientUuid: clientUUID, name: serverName(name, fallback: "Barbell"), deadweight: PlateSet.serverWeight(deadweight), plates: serverPlates)
+        PlateSetRequest(clientUuid: clientUUID, name: serverName(name, fallback: String(localized: "Barbell")), deadweight: PlateSet.serverWeight(deadweight), plates: serverPlates)
     }
 
     /// Replaces the name, deadweight and plates
     var updateRequest: PlateSetRequest {
-        PlateSetRequest(name: serverName(name, fallback: "Barbell"), deadweight: PlateSet.serverWeight(deadweight), plates: serverPlates)
+        PlateSetRequest(name: serverName(name, fallback: String(localized: "Barbell")), deadweight: PlateSet.serverWeight(deadweight), plates: serverPlates)
     }
 
     /// Like the server: rounded to grams, each weight once, 2 to 100 of every plate
@@ -352,7 +356,8 @@ extension User {
             notifyMessages: notifyMessages,
             notifyFriendWorkouts: notifyFriendWorkouts,
             notifyWorkoutReminders: notifyWorkoutReminders,
-            shareWorkouts: shareWorkouts
+            shareWorkouts: shareWorkouts,
+            dataLanguage: dataLanguage
         )
     }
 
@@ -376,6 +381,7 @@ extension User {
         notifyFriendWorkouts = dto.notifyFriendWorkouts
         notifyWorkoutReminders = dto.notifyWorkoutReminders
         shareWorkouts = dto.shareWorkouts
+        dataLanguage = dto.dataLanguage
     }
 }
 

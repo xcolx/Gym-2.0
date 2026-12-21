@@ -17,6 +17,7 @@ npm run typecheck  # tsc --noEmit
 npm run lint
 npm test           # vitest run (unit tests of src/lib, IndexedDB via fake-indexeddb)
 npm run licenses   # scripts/generate-licenses.mjs, see Third-party licenses
+npm run messages   # scripts/generate-messages.mjs, the translations of the iOS app, see Languages
 npm run build      # the licenses, next build, then scripts/generate-sw.mjs writes the service worker public/sw.js
 ```
 
@@ -47,6 +48,8 @@ web/
       licenses/             the third-party licenses (web only), like the legal pages, see "Third-party licenses"
       exercises/            the public exercise library: page.tsx (/exercises) and [slug] (/exercises/<id>-<name>),
                             server components rendered alone for everyone, see "Public exercise library"
+      [lang]/               the landing page and the exercise library in the other languages (/de, /de/exercises),
+                            see "Languages"
       not-found.tsx         unknown routes and notFound() (e.g. a row deleted by a sync), inside the AppShell
       error.tsx             errors thrown while a page renders, "Try Again" / "Go to Home", inside the AppShell
       global-error.tsx      errors of the AppShell itself, own <html>, "Reload" (components/shell/StatusScreen.tsx)
@@ -63,10 +66,11 @@ web/
       ui/                   the shared SwiftUI building blocks, see "Shared UI components", and the components every
                             tab uses: HighlightedBody, PhotoViewer, ServerImage, ProfileIcon, LegalPage
       shell/                AppShell.tsx, TabBar.tsx (RootView + MainView), the status and update screens
-      exercises/            PublicExercises.tsx: the list and the detail of the public exercise library
+      exercises/            PublicExercises.tsx: the list and the detail of the public exercise library,
+                            public-routes.tsx: their pages and metadata in a language
       landing/              LandingPage.tsx and its sections (server components): LandingHeader, Hero, StartButton,
                             Features, Showcase, PrivacySection, Faq, FinalCallToAction, LandingFooter, SectionTitle,
-                            brand.ts
+                            brand.ts, landing-route.tsx (the page and its metadata in a language)
       legal/                PrivacyPolicy.tsx, TermsOfUse.tsx: the texts of /privacy and /tos (built with ui/LegalPage),
                             ThirdPartyLicenses.tsx + third-party-licenses.json (generated): /licenses
       auth/                 AuthScreen.tsx (switches the views, back through the history), WelcomeView, LoginView,
@@ -447,14 +451,15 @@ robots.txt, because a crawler that may not fetch a page never sees the header. A
 
 The landing page also has the Smart App Banner of Safari (`itunes` metadata, the App Store ID of the iOS app), the
 structured data of the app as JSON-LD (`WebApplication`), and links to the App Store in the hero and the footer.
-`app/opengraph-image.tsx` renders the 1200×630 link preview at build time for every route, `public/llms.txt` describes
+`app/opengraph-image.tsx` (and `app/[lang]/` in the other languages) renders the 1200×630 link preview at build time for every route, `public/llms.txt` describes
 the app in Markdown for AI assistants. Keep the texts of llms.txt in line with the landing page.
 
 ## Public exercise library (`/exercises`, `lib/public-exercises.ts`)
 
 The verified exercises for everyone, signed in or not, and for search engines, linked from the header and the footer of
-the landing page. The pages load `GET /v1/public/exercises` on the server, directly from `BACKEND_URL` (not through the
-proxy), cached by Next.js for 5 minutes. They render per request (`connection()`), since `next build` has no backend.
+the landing page, in German at `/de/exercises` (see "Languages"). The pages load `GET /v1/public/exercises?language=`
+on the server, directly from `BACKEND_URL` (not through the proxy), cached by Next.js for 5 minutes per language. The
+slug has the name in the language (`/de/exercises/12-kniebeuge`). They render per request (`connection()`), since `next build` has no backend.
 `/exercises` is the exercise library of the app (`ExerciseCatalog`: search, filter chips, letters) with a link per
 row, `/exercises/<id>-<name>` is its detail (`ExerciseDetailContent`); a slug with an old name is redirected to the
 current one (308). Both components only get their data as props, the app wraps them with the local database
@@ -471,8 +476,65 @@ an inline script before the first paint and by the AppShell. `globals.css` switc
 cells; a sheet makes both lighter in the dark appearance like iOS), `text-secondary-label`, `bg-field`,
 `border-separator`, `bg-bar` and `text-tab-inactive`; the `card` utility for cards.
 
-Dates and numbers are formatted with `appLocale()` of `lib/domain/format.ts`: English with the region of the browser
-(`en-CH` for `de-CH`), like `Locale.current` of the iOS app, which is only localized in English.
+Dates and numbers are formatted with `appLocale()` of `lib/domain/format.ts`: the language of the app with the region
+of the browser (`en-CH` for English in a browser in `de-CH`, `de-CH` for German), like `Locale.current` on iOS.
+
+## Languages (`lib/i18n`, Localizable.xcstrings)
+
+The app is in English and German, like the iOS app. Every text the user sees is written in English as a tagged
+template, `` t`Remove ${username} from the group?` ``, the web's `String(localized:)`. Its key is the key of the iOS
+String Catalog (`"Remove %@ from the group?"`, a value is `%@`, a `%` of the text `%%`), so both apps share the
+translations:
+
+- `messages/ios.json` is generated from `ios/Gym 2.0/Resources/Localizable.xcstrings` by `npm run messages`. Run it
+  after the catalog changed and commit the file (the Docker build has no `ios/` folder).
+- `messages/web.json` has the texts only the web app has, and the English plural forms of keys iOS only pluralizes in
+  German.
+- A number value picks the plural form of the translation (`` t`${count} sets` `` is "1 set" / "3 sets"), so write one
+  text with the count instead of `count === 1 ? ... : ...`. Numbers are formatted for the language (`1’000`).
+- Write a sentence as one text: no `t` parts joined with `+`, no words like "workout scheme" put into a sentence (German
+  articles depend on the noun), no `.toLowerCase()` of a translated text. A link or bold part of a sentence uses the
+  Markdown of the iOS key with `LinkedText` / `BoldText` of `components/ui/LinkedText.tsx`.
+- Values that are stored or compared (sort options, the CSV columns, the IndexedDB schema) stay English, with a
+  function for their title (`criteriaTitle`, `exerciseStatsSortTitle`). Log messages stay English.
+- The names of the equipment, muscle groups and muscles come translated from the server: never compare `name`, compare
+  `englishNameOf(item)` (e.g. "Barbell" for the plate calculator, the bundled muscle images). An import finds an
+  exercise by its name in every language (`otherLanguageNames`).
+- `i18n.test.ts` fails for a text of the sources without a German translation and for a translation with other values
+  than its key.
+- The errors of the API are shown by their `reason` (`lib/api/error-reasons.ts`, the backend's `ErrorReason`), the
+  English `detail` only for a reason the app doesn't know. `error-reasons.test.ts` fails for a reason of
+  `backend/app/core/errors.py` without a text.
+
+The language is decided once per page load (`appLanguage()`): the one picked in the settings (Appearance → Language,
+per device in `localStorage["gym2.language"]`), otherwise the first language of the browser the app has, otherwise
+English. Picking one reloads the page, like iOS restarts an app whose language changed, so texts computed once (e.g.
+constants of a module) never mix two languages. `<html lang>` is set by an inline script before the first paint and by
+the AppShell. The server sends the push notifications and emails in it: the signup sends `appLanguage()`, and every
+pull of the user updates `user.language` when it differs (`UserSync.updateLanguage`). Settings → Language has the app
+language (stored on the device) and the exercise language, the user's `dataLanguage` on the server like the other
+settings: the language of the exercises, muscles and equipment the server delivers. Changing it syncs right away, the
+exercises are then loaded again in it (`ExerciseSync`).
+
+The landing page and the public exercise library are rendered on the server for crawlers, so their language is in the
+URL instead: English without a prefix (`/`, `/exercises/...`), the other languages of `TRANSLATED_LANGUAGES` below
+theirs (`/de`, `/de/exercises/...`, `app/[lang]`). `pageLanguageOf` gives the language of such a page, which the
+`<html lang>` script and the AppShell use instead of the app language. Their texts:
+
+- The landing page has server components (only the `LanguageMenu` in its header isn't), they take the `language` and
+  use `const t = translator(language)`.
+- The exercise library uses the components of the app, which take their texts from `useT()` (`lib/i18n/page-language.tsx`):
+  `t` in the language of the `PageLanguage` around them, in the app language without one. A helper with texts that
+  these components call takes the `t` to use (`exerciseCountText(count, t)`, `setMetricNames(t)`), a constant of texts
+  computed once (`SET_METRIC_NAMES`) only fits the app. So a German browser gets the English `/exercises` in English,
+  the server and the browser render the same.
+- Each page lists the others as alternates (hreflang, `languageAlternates`), like the sitemap, and has a globe in its
+  header to switch between them (`LanguageMenu`). Nobody is redirected by the language of the browser.
+- The legal pages and the licenses stay English (`ENGLISH_ONLY_ROUTE_PATTERN`): the legal texts are only reviewed in
+  English. The landing page links them in English from every language.
+
+The pages of the emailed links (`/verify-email`, `/reset-password`) are in the app language, which only the browser
+knows, so they are only rendered there.
 
 ## API layer (`lib/api`)
 
@@ -764,7 +826,7 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   (`chartMetrics`, `chartValue`, `chartRangeStart`).
 - `interesting-facts.ts`: `interestingFacts({ workouts, equipment, muscleGroups, memberSince, weightUnit, distanceUnit, now?, weekStartsOn?, locale? })`, `formatCount`.
 - `format.ts` (DateFormatting.swift): `formatDate` (dd.MM.yy), `formatMonthYear`, `timeFromDate` (HH:mm), `startOfWeek`, `firstWeekday`, `roundHalfAwayFromZero`,
-  `appLocale()` (English with the browser's region), `characterCount` (unicode scalars like the server's limits), `prefixCharacters` (grapheme clusters like Swift's `prefix`).
+  `appLocale()` (the app language with the browser's region), `characterCount` (unicode scalars like the server's limits), `prefixCharacters` (grapheme clusters like Swift's `prefix`).
 - `relative-date.ts`: `formatRelativeNamed(date, now?)` (`.relative(presentation: .named)`).
 - `set-input.ts` (NumberInsertView): `isWithoutValue` (an empty field removes the value, "0" is one), `parseSetInput`, `formatSetInput`, `displaySetInput`, `setInputChange`, `setInputHeader`, `setLabel`, `toggleSign`, `secondsFromText`.
 - Screens: `stats-screens.ts`, `muscle-distribution.ts`, `muscle-mask.ts`, `workout-file.ts` (WorkoutFile.swift import/export),
@@ -818,6 +880,8 @@ login like on every other route and loses the search.
 - Don't call the API to change synced data. Online-only actions call `lib/api` and store the result locally.
 - Handle `undefined` (loading) from hooks; never assume reference data exists (empty before the first sync).
 - Keep texts and behavior identical to the iOS views; name the Swift file in a comment (`/** Port of X.swift */`).
+  Write texts with `` t`...` `` (see [Languages](#languages-libi18n-localizablexcstrings)) and add the German of a
+  text iOS doesn't have to `lib/i18n/messages/web.json`.
 - Before committing: `npm run typecheck && npm run lint && npm test && npm run build`.
 
 ## Known gaps

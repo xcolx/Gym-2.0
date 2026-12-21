@@ -35,6 +35,7 @@ import { toggledId, withId } from "@/lib/domain/id-set";
 import { popTo } from "@/lib/navigation";
 import { useCurrentUserId, useFriends } from "@/lib/repo";
 import type { ChatMember, ChatWithMembers, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /**
  * The state and actions of ChatInfoView.swift: the friend actions for the members, leaving and deleting the chat and
@@ -131,7 +132,7 @@ export function useChatInfo(chat: ChatWithMembers, users: Map<number, User>) {
       if (user.isFriend) {
         if (chat.groupChat) {
           items.push({
-            label: "Message",
+            label: t`Message`,
             icon: MessageCircle,
             onSelect: () =>
               void run(userId, async () => {
@@ -140,14 +141,14 @@ export function useChatInfo(chat: ChatWithMembers, users: Map<number, User>) {
           });
         }
         items.push({
-          label: "Remove friend",
+          label: t`Remove friend`,
           icon: UserMinus,
           destructive: true,
           onSelect: () => setConfirmation({ kind: "remove", id: userId, username }),
         });
       } else {
         items.push({
-          label: "Add friend",
+          label: t`Add friend`,
           icon: UserPlus,
           onSelect: () =>
             void run(userId, async () => {
@@ -156,7 +157,7 @@ export function useChatInfo(chat: ChatWithMembers, users: Map<number, User>) {
         });
       }
       items.push({
-        label: "Block",
+        label: t`Block`,
         icon: Hand,
         destructive: true,
         onSelect: () => setConfirmation({ kind: "block", id: userId, username }),
@@ -164,7 +165,7 @@ export function useChatInfo(chat: ChatWithMembers, users: Map<number, User>) {
     }
     if (userId !== currentUserId && user) {
       items.push({
-        label: "Report…",
+        label: t`Report…`,
         icon: MessageSquareWarning,
         destructive: true,
         onSelect: () => setReportTarget({ kind: "user", id: userId, username }),
@@ -173,14 +174,14 @@ export function useChatInfo(chat: ChatWithMembers, users: Map<number, User>) {
     const makesAdmin = adminChange(chat, member, isAdmin, currentUserId);
     if (makesAdmin !== null) {
       items.push({
-        label: makesAdmin ? "Make admin" : "Remove admin",
+        label: makesAdmin ? t`Make admin` : t`Remove admin`,
         icon: makesAdmin ? ShieldCheck : ShieldOff,
         onSelect: () => void run(userId, () => setGroupAdmin(chatId, userId, makesAdmin)),
       });
     }
     if (canRemoveMember(chat, userId, isAdmin, currentUserId)) {
       items.push({
-        label: "Remove from group",
+        label: t`Remove from group`,
         icon: UserRoundX,
         destructive: true,
         onSelect: () => setConfirmation({ kind: "removeFromGroup", id: userId, username }),

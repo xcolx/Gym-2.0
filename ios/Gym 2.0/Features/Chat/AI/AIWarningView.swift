@@ -65,7 +65,7 @@ struct AIWarningView: View {
         }
     }
 
-    private func point(_ title: String, systemImage: String, text: String) -> some View {
+    private func point(_ title: LocalizedStringKey, systemImage: String, text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: systemImage)
                 .font(.title3)

@@ -5,6 +5,7 @@
 
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Flag } from "lucide-react";
+import { t } from "@/lib/i18n";
 
 export interface WorkoutPagerHandle {
   show(index: number): void;
@@ -71,7 +72,7 @@ export function WorkoutPager({
       <div
         className="flex h-7 shrink-0 items-center gap-1 px-4 pb-1"
         role="tablist"
-        aria-label={shownPage < pages.length ? `Exercise ${shownPage + 1} of ${pages.length}` : "Finish"}
+        aria-label={shownPage < pages.length ? t`Exercise ${shownPage + 1} of ${pages.length}` : t`Finish`}
       >
         {pages.map((p, index) => (
           <button
@@ -94,7 +95,7 @@ export function WorkoutPager({
           type="button"
           role="tab"
           aria-selected={shownPage === pages.length}
-          aria-label="Finish"
+          aria-label={t`Finish`}
           onClick={() => show(pages.length)}
           className={`flex size-7 shrink-0 items-center justify-center ${shownPage === pages.length ? "text-app" : "text-secondary-label"}`}
         >
@@ -107,7 +108,7 @@ export function WorkoutPager({
         onScroll={onScroll}
         className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {[...pages, { key: "finish", label: "Finish", content: finish }].map((p, index) => (
+        {[...pages, { key: "finish", label: t`Finish`, content: finish }].map((p, index) => (
           <section
             key={p.key}
             aria-label={p.label}

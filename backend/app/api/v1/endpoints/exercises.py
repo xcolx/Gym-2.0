@@ -74,13 +74,14 @@ def _read_images(images: list[UploadFile] | None) -> list[bytes]:
 def get_all(
     request: Request,
     db: Session = DbSession,
-    user = Depends(get_current_user)
+    user = Depends(get_current_user),
 ):
     """
     Retrieves all non-deleted exercises that are verified or were created by the current user,
-    together with the sync_time to pass to /exercises/delta for the next sync.
+    together with the sync_time to pass to /exercises/delta for the next sync. The verified exercises are in the
+    data language of the user where they are translated.
     """
-    return exercise_service.get_all_exercises(db, user.id)
+    return exercise_service.get_all_exercises(db, user.id, user.data_language)
 
 
 @router.get("/delta", status_code=status.HTTP_200_OK, response_model=ExerciseDeltaResponse)
@@ -89,13 +90,13 @@ def get_delta(
     request: Request,
     last_sync_time: datetime,
     db: Session = DbSession,
-    user = Depends(get_current_user)
+    user = Depends(get_current_user),
 ):
     """
     Retrieves exercises that have been created or updated since the provided timestamp.
     A last_sync_time older than 28 days is rejected with 400 (SyncTimeExpiredError): load everything with GET /exercises instead.
     """
-    return exercise_service.get_exercise_delta(db, user.id, last_sync_time)
+    return exercise_service.get_exercise_delta(db, user.id, last_sync_time, user.data_language)
 
 
 @router.get("/equipment", status_code=status.HTTP_200_OK, response_model=list[EquipmentResponse])
@@ -103,9 +104,9 @@ def get_delta(
 def get_equipment(
     request: Request,
     db: Session = DbSession,
-    user = Depends(get_current_user)
+    user = Depends(get_current_user),
 ):
-    return exercise_service.get_all_equipment(db)
+    return exercise_service.get_all_equipment(db, user.data_language)
 
 
 @router.get("/muscle-groups", status_code=status.HTTP_200_OK, response_model=list[MuscleGroupResponse])
@@ -113,9 +114,9 @@ def get_equipment(
 def get_muscle_groups(
     request: Request,
     db: Session = DbSession,
-    user = Depends(get_current_user)
+    user = Depends(get_current_user),
 ):
-    return exercise_service.get_all_muscle_groups(db)
+    return exercise_service.get_all_muscle_groups(db, user.data_language)
 
 
 @router.get("/muscles", status_code=status.HTTP_200_OK, response_model=list[MuscleResponse])
@@ -123,9 +124,9 @@ def get_muscle_groups(
 def get_muscles(
     request: Request,
     db: Session = DbSession,
-    user = Depends(get_current_user)
+    user = Depends(get_current_user),
 ):
-    return exercise_service.get_all_muscles(db)
+    return exercise_service.get_all_muscles(db, user.data_language)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=ExerciseResponse)

@@ -21,7 +21,7 @@ struct GlobalStateTests {}
 final class GlobalStateSnapshot {
 
     static let defaultsKeys = ["pendingDeletions", "pendingSchemePerformances", "syncUserId", "workoutLastChange",
-        "workoutSchemeOrigin", "mutedChats"]
+        "workoutSchemeOrigin", "mutedChats", "syncTime.exercises.language"]
         + SyncTime.allCases.map { "syncTime.\($0.rawValue)" }
 
     private var defaults: [String: Any] = [:]

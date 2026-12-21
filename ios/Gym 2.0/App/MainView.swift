@@ -133,7 +133,7 @@ struct MainView: View {
         }
         .environment(\.celebrateWorkout, CelebrateWorkoutAction { minutes, badges in
             let screen = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds ?? .zero
-            let target = UIApplication.shared.tabBarItemCenter(titled: "Stats")
+            let target = UIApplication.shared.tabBarItemCenter(titled: String(localized: "Stats"))
                 ?? CGPoint(x: screen.width * 0.7, y: screen.height - 50)
             celebration = WorkoutCelebration(durationMinutes: minutes, badges: badges, target: target)
         })

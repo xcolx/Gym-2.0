@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ChatDTO } from "@/lib/api/dto";
+import { setAppLanguageForTesting } from "@/lib/i18n";
 import type { ChatWithMembers, Message, User } from "@/types/models";
 import {
   adminChange,
@@ -189,6 +190,9 @@ describe("chat info", () => {
   it("says what kind of chat it is below its name", () => {
     expect(chatInfoSubtitle(chat(), users, ME)).toBe("Private group · 3 members");
     expect(chatInfoSubtitle(chat({ isPublic: true }), users, ME)).toBe("Public group · 3 members");
+    setAppLanguageForTesting("de");
+    expect(chatInfoSubtitle(chat(), users, ME)).toBe("Private Gruppe · 3 Mitglieder");
+    setAppLanguageForTesting(null);
     const direct = (otherId: number) =>
       chat({
         groupChat: false,

@@ -39,8 +39,8 @@ enum InterestingFactsCalculator {
         let summary = StatsCalculator.summary(of: workouts)
         let workoutExercises = workouts.flatMap(\.workoutExercises)
 
-        let bodyEquipmentIds = Set(equipment.filter { Exercise.bodyweightEquipmentNames.contains($0.name) }.map(\.serverId))
-        let legsMuscleGroupIds = Set(muscleGroups.filter { $0.name == legsMuscleGroupName }.map(\.serverId))
+        let bodyEquipmentIds = Set(equipment.filter { Exercise.bodyweightEquipmentNames.contains($0.codeName) }.map(\.serverId))
+        let legsMuscleGroupIds = Set(muscleGroups.filter { $0.codeName == legsMuscleGroupName }.map(\.serverId))
         let bodyExercises = workoutExercises.filter { bodyEquipmentIds.contains($0.exercise?.equipmentId ?? -1) }
         let legExercises = workoutExercises.filter { legsMuscleGroupIds.contains($0.exercise?.muscleGroupId ?? -1) }
 
@@ -49,30 +49,30 @@ enum InterestingFactsCalculator {
         // MARK: Let's watch Tik Tok
         let tikToks = Double(summary.duration) * 60 / tikTokSeconds
         facts.append(InterestingFact(
-            title: "Let's watch Tik Tok",
-            text: "You have worked out a total time of \(StatsSummary.formatDuration(minutes: summary.duration)). The average TikTok video is 42.7 seconds long. That means if you had decided not to work out every single time, you could have watched about \(formatCount(tikToks)) TikTok videos. But would these videos have made you stronger?"
+            title: String(localized: "Let's watch Tik Tok"),
+            text: String(localized: "You have worked out a total time of \(StatsSummary.formatDuration(minutes: summary.duration)). The average TikTok video is 42.7 seconds long. That means if you had decided not to work out every single time, you could have watched about \(formatCount(tikToks)) TikTok videos. But would these videos have made you stronger?")
         ))
 
         // MARK: Stay in Bed
         facts.append(InterestingFact(
-            title: "Stay in Bed",
-            text: "Every day you can decide to get up and do something productive like a workout or just stay in bed. Till now you have decided a total of \(workouts.count) \(workouts.count == 1 ? "time" : "times") that you want to do a workout. Keep up the good work!"
+            title: String(localized: "Stay in Bed"),
+            text: String(localized: "Every day you can decide to get up and do something productive like a workout or just stay in bed. Till now you have decided a total of \(workouts.count) times that you want to do a workout. Keep up the good work!")
         ))
 
         // MARK: Move your body
         let bodyReps = bodyExercises.reduce(0) { $0 + $1.totalReps }
         let bodyVolume = bodyExercises.reduce(0) { $0 + $1.volume }
         if bodyReps > 0 {
-            var text = "No machine, no barbell, just you: with bodyweight exercises you have moved your own body \(formatCount(Double(bodyReps), "time", "times"))."
+            var text = String(localized: "No machine, no barbell, just you: with bodyweight exercises you have moved your own body \(formatCount(Double(bodyReps), String(localized: "time", comment: "Singular in “moved your own body 1 time”"), String(localized: "times", comment: "Plural in “moved your own body 2.5 times”"))).")
             if bodyVolume > 0 {
-                text += " That adds up to \(weightUnit.formatVolume(kilograms: bodyVolume)) of you."
+                text += " " + String(localized: "That adds up to \(weightUnit.formatVolume(kilograms: bodyVolume)) of you.")
             }
-            text += " Your body is the only equipment you always have with you!"
-            facts.append(InterestingFact(title: "Move your body", text: text))
+            text += " " + String(localized: "Your body is the only equipment you always have with you!")
+            facts.append(InterestingFact(title: String(localized: "Move your body"), text: text))
         } else {
             facts.append(InterestingFact(
-                title: "Move your body",
-                text: "You haven't moved your own bodyweight yet. Push ups, squats or pull ups need little to no equipment, so you can do them almost everywhere. Give them a try!"
+                title: String(localized: "Move your body"),
+                text: String(localized: "You haven't moved your own bodyweight yet. Push ups, squats or pull ups need little to no equipment, so you can do them almost everywhere. Give them a try!")
             ))
         }
 
@@ -81,13 +81,13 @@ enum InterestingFactsCalculator {
         if legVolume > 0 {
             let elephants = legVolume / elephantKilograms
             facts.append(InterestingFact(
-                title: "Strong Legs",
-                text: "With your legs you have pressed a total of \(weightUnit.formatVolume(kilograms: legVolume)). An elephant weighs about 6 tons on average, so you have pressed about \(formatCount(elephants, "elephant", "elephants")). Never skip leg day!"
+                title: String(localized: "Strong Legs"),
+                text: String(localized: "With your legs you have pressed a total of \(weightUnit.formatVolume(kilograms: legVolume)). An elephant weighs about 6 tons on average, so you have pressed about \(formatCount(elephants, String(localized: "elephant", comment: "Singular in “pressed about 1 elephant”"), String(localized: "elephants", comment: "Plural in “pressed about 2.5 elephants”"))). Never skip leg day!")
             ))
         } else {
             facts.append(InterestingFact(
-                title: "Strong Legs",
-                text: "An elephant weighs about 6 tons. You haven't pressed a single one with your legs yet, because there is no weighted leg exercise in your workouts. Time for leg day!"
+                title: String(localized: "Strong Legs"),
+                text: String(localized: "An elephant weighs about 6 tons. You haven't pressed a single one with your legs yet, because there is no weighted leg exercise in your workouts. Time for leg day!")
             ))
         }
 
@@ -95,11 +95,11 @@ enum InterestingFactsCalculator {
         if summary.volume > 0 {
             let share = summary.volume / blueWhaleKilograms
             let comparison = share < 1
-                ? "That is \(formatCount(share * 100))% of a blue whale, the heaviest animal on earth, which weighs up to 150 tons."
-                : "A blue whale, the heaviest animal on earth, weighs up to 150 tons. You have lifted about \(formatCount(share)) of them!"
+                ? String(localized: "That is \(formatCount(share * 100))% of a blue whale, the heaviest animal on earth, which weighs up to 150 tons.")
+                : String(localized: "A blue whale, the heaviest animal on earth, weighs up to 150 tons. You have lifted about \(formatCount(share)) of them!")
             facts.append(InterestingFact(
-                title: "Heavy Lifter",
-                text: "In all your workouts together you have lifted \(weightUnit.formatVolume(kilograms: summary.volume)). " + comparison
+                title: String(localized: "Heavy Lifter"),
+                text: String(localized: "In all your workouts together you have lifted \(weightUnit.formatVolume(kilograms: summary.volume)).") + " " + comparison
             ))
         }
 
@@ -107,11 +107,11 @@ enum InterestingFactsCalculator {
         if summary.distance.total > 0 {
             let marathons = summary.distance.total / marathonMeters
             let comparison = marathons < 1
-                ? "That is \(formatCount(marathons * 100))% of a marathon (42.195 km)."
-                : "That is about \(formatCount(marathons, "marathon", "marathons")) (42.195 km each)."
+                ? String(localized: "That is \(formatCount(marathons * 100))% of a marathon (42.195 km).")
+                : String(localized: "That is about \(formatCount(marathons, String(localized: "marathon", comment: "Singular in “about 1 marathon”"), String(localized: "marathons", comment: "Plural in “about 2.5 marathons”"))) (42.195 km each).")
             facts.append(InterestingFact(
-                title: "Marathon",
-                text: "You have covered a distance of \(distanceUnit.formatDistance(meters: summary.distance.total)) in your workouts. " + comparison
+                title: String(localized: "Marathon"),
+                text: String(localized: "You have covered a distance of \(distanceUnit.formatDistance(meters: summary.distance.total)) in your workouts.") + " " + comparison
             ))
         }
 
@@ -119,11 +119,11 @@ enum InterestingFactsCalculator {
         if let longest = workouts.map(\.duration).max(), longest > 0 {
             let titanics = Double(longest) / Double(titanicMinutes)
             let comparison = longest <= titanicMinutes
-                ? "In that time you could have watched \(formatCount(titanics * 100))% of Titanic (3 h 14 min), one of the longest blockbusters."
-                : "That is even longer than Titanic (3 h 14 min), one of the longest blockbusters. Now that's dedication!"
+                ? String(localized: "In that time you could have watched \(formatCount(titanics * 100))% of Titanic (3 h 14 min), one of the longest blockbusters.")
+                : String(localized: "That is even longer than Titanic (3 h 14 min), one of the longest blockbusters. Now that's dedication!")
             facts.append(InterestingFact(
-                title: "Movie Night",
-                text: "Your longest workout lasted \(StatsSummary.formatDuration(minutes: longest)). " + comparison
+                title: String(localized: "Movie Night"),
+                text: String(localized: "Your longest workout lasted \(StatsSummary.formatDuration(minutes: longest)).") + " " + comparison
             ))
         }
 
@@ -140,8 +140,8 @@ enum InterestingFactsCalculator {
             let favorite = weekdays.first { workoutsPerWeekday[$0] == count } ?? 0
             let percent = Double(count) / Double(workouts.count) * 100
             facts.append(InterestingFact(
-                title: "Favorite Day",
-                text: "\(calendar.weekdaySymbols[favorite]) seems to be your favorite day to work out: \(count) of your \(workouts.count) \(workouts.count == 1 ? "workout" : "workouts") (\(formatCount(percent))%) took place on a \(calendar.weekdaySymbols[favorite])."
+                title: String(localized: "Favorite Day"),
+                text: String(localized: "\(calendar.weekdaySymbols[favorite]) seems to be your favorite day to work out: \(count) of your \(workouts.count) workouts (\(formatCount(percent))%) took place on a \(calendar.weekdaySymbols[favorite]).")
             ))
         }
 
@@ -150,13 +150,13 @@ enum InterestingFactsCalculator {
         let lateWorkouts = workouts.filter { calendar.component(.hour, from: $0.date) >= 21 }.count
         if earlyWorkouts > 0 && earlyWorkouts >= lateWorkouts {
             facts.append(InterestingFact(
-                title: "Early Bird",
-                text: "\(earlyWorkouts) of your workouts started before 8 am, while most people were still asleep. The early bird catches the gains!"
+                title: String(localized: "Early Bird"),
+                text: String(localized: "\(earlyWorkouts) of your workouts started before 8 am, while most people were still asleep. The early bird catches the gains!")
             ))
         } else if lateWorkouts > 0 {
             facts.append(InterestingFact(
-                title: "Night Owl",
-                text: "\(lateWorkouts) of your workouts started at 9 pm or later, when others were already on the couch. Who needs sleep anyway?"
+                title: String(localized: "Night Owl"),
+                text: String(localized: "\(lateWorkouts) of your workouts started at 9 pm or later, when others were already on the couch. Who needs sleep anyway?")
             ))
         }
 
@@ -165,11 +165,11 @@ enum InterestingFactsCalculator {
         let firstDate = ([memberSince] + workouts.map(\.date)).compactMap { $0 }.min()
         if let firstDate, let days = calendar.dateComponents([.day], from: firstDate, to: now).day, days >= 7 {
             let minutesPerWeek = Double(summary.duration) / (Double(days) / 7)
-            let average = "Since you started tracking with Gym 2.0 you have trained \(StatsSummary.formatDuration(minutes: Int(minutesPerWeek.rounded()))) per week on average. The WHO recommends at least 150 minutes of physical activity per week."
+            let average = String(localized: "Since you started tracking with Gym 2.0 you have trained \(StatsSummary.formatDuration(minutes: Int(minutesPerWeek.rounded()))) per week on average. The WHO recommends at least 150 minutes of physical activity per week.")
             if minutesPerWeek >= recommendedMinutesPerWeek {
-                facts.append(InterestingFact(title: "Above the Recommendation", text: average + " You beat that with your workouts alone. Keep up the good work!"))
+                facts.append(InterestingFact(title: String(localized: "Above the Recommendation"), text: average + " " + String(localized: "You beat that with your workouts alone. Keep up the good work!")))
             } else {
-                facts.append(InterestingFact(title: "Room to Grow", text: average + " Every walk or bike ride counts too, so keep moving and stand out from the crowd!"))
+                facts.append(InterestingFact(title: String(localized: "Room to Grow"), text: average + " " + String(localized: "Every walk or bike ride counts too, so keep moving and stand out from the crowd!")))
             }
         }
 
@@ -185,7 +185,7 @@ enum InterestingFactsCalculator {
         return Int(value.rounded()).formatted()
     }
 
-    /// e.g. "1 elephant" or "2.5 elephants", decided by the rounded number that is shown
+    /// e.g. "1 elephant" or "2.5 elephants", decided by the rounded number that is shown. The words are localized by the caller.
     static func formatCount(_ value: Double, _ singular: String, _ plural: String) -> String {
         let count = formatCount(value)
         return count + " " + (count == "1" ? singular : plural)

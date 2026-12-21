@@ -7,6 +7,7 @@ import { aiApi } from "@/lib/api";
 import { AIChatModel } from "@/lib/domain/ai-chat";
 import { useStore } from "@/lib/store";
 import { useOnline } from "@/lib/use-online";
+import { t } from "@/lib/i18n";
 import { AIMessage, AIStreamingAnswer, AITypingIndicator, GymAIImage } from "./ai-messages";
 import { BottomAnchoredScroll, ChatScreen, scrollToBottom } from "./ChatScreen";
 import { Spinner } from "@/components/ui/controls";
@@ -15,7 +16,7 @@ import { ContentUnavailable, PLAIN_BUTTON } from "./chat-controls";
 import { MessageField } from "./messages";
 
 /** Tapped in an empty conversation, they fill the field */
-const EXAMPLES = ["How many sets per week for chest?", "What should I eat after training?", "Give me a 3-day full body plan"];
+const EXAMPLES = [t`How many sets per week for chest?`, t`What should I eat after training?`, t`Give me a 3-day full body plan`];
 
 /** Port of AIChatView.swift. Without a conversation, a new one is started with the first message. */
 export function AIChat({ conversationId }: { conversationId: number | null }) {
@@ -44,7 +45,7 @@ export function AIChat({ conversationId }: { conversationId: number | null }) {
     void model.send(text);
   };
 
-  const title = state.title ?? (state.conversationId !== null && state.messages.length === 0 && !state.loadError ? "" : "New conversation");
+  const title = state.title ?? (state.conversationId !== null && state.messages.length === 0 && !state.loadError ? "" : t`New conversation`);
 
   return (
     <ChatScreen>
@@ -73,12 +74,12 @@ export function AIChat({ conversationId }: { conversationId: number | null }) {
         ) : state.loadError !== null ? (
           <ContentUnavailable
             icon={WifiOff}
-            title="Could not load the conversation"
+            title={t`Could not load the conversation`}
             description={state.loadError}
             className="absolute inset-0 bg-grouped"
           >
             <button type="button" className={PLAIN_BUTTON} onClick={() => void model.load()}>
-              Try again
+              {t`Try again`}
             </button>
           </ContentUnavailable>
         ) : (
@@ -88,9 +89,9 @@ export function AIChat({ conversationId }: { conversationId: number | null }) {
               <span className="rounded-full shadow-[0_4px_8px_rgba(0,0,0,0.15)]">
                 <GymAIImage size={72} />
               </span>
-              <h2 className="text-title2 font-bold">Ask Gym-AI</h2>
+              <h2 className="text-title2 font-bold">{t`Ask Gym-AI`}</h2>
               <p className="text-subheadline text-secondary-label">
-                Questions about training, exercises, workout plans, recovery or nutrition.
+                {t`Questions about training, exercises, workout plans, recovery or nutrition.`}
               </p>
               <div className="flex w-full max-w-sm flex-col gap-2 pt-2">
                 {EXAMPLES.map((example) => (
@@ -115,15 +116,15 @@ export function AIChat({ conversationId }: { conversationId: number | null }) {
       {!online && (
         <p role="status" className="flex shrink-0 items-center justify-center gap-2 px-4 py-2 text-footnote text-secondary-label">
           <WifiOff size={15} aria-hidden />
-          You&apos;re offline. Gym-AI needs a connection.
+          {t`You're offline. Gym-AI needs a connection.`}
         </p>
       )}
       <div className="flex shrink-0 border-t border-separator/60 bg-bar px-4 py-2 backdrop-blur-xl">
         <MessageField
           ref={inputRef}
           value={userInput}
-          placeholder="Ask Gym-AI…"
-          aria-label="Ask Gym-AI"
+          placeholder={t`Ask Gym-AI…`}
+          aria-label={t`Ask Gym-AI`}
           autoCorrect="off"
           onChange={(event) => setUserInput(event.target.value)}
           canSend={canSend}

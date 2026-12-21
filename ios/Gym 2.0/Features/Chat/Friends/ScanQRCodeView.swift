@@ -92,7 +92,7 @@ struct ScanQRCodeView: View {
         }
     }
 
-    private func unavailable(_ title: String, systemImage: String, message: String, showsSettings: Bool) -> some View {
+    private func unavailable(_ title: LocalizedStringKey, systemImage: String, message: LocalizedStringKey, showsSettings: Bool) -> some View {
         ContentUnavailableView {
             Label(title, systemImage: systemImage)
         } description: {

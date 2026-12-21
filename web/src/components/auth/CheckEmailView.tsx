@@ -3,7 +3,9 @@
 import { Mail } from "lucide-react";
 
 import { Spinner } from "@/components/ui/controls";
+import { BoldText } from "@/components/ui/LinkedText";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { t } from "@/lib/i18n";
 
 import { AuthBackBar, AuthMessage } from "./AuthParts";
 import { useLoginWhenVerified, useResendVerification, useVerifyEmailCode, VERIFY_CODE_LENGTH } from "./use-auth-forms";
@@ -41,10 +43,12 @@ export function CheckEmailView({
           <span className="absolute right-[22px] top-[25px] size-3.5 rounded-full border-2 border-[color-mix(in_srgb,var(--app-color)_12%,var(--grouped-bg))] bg-app" />
         </span>
 
-        <h1 className="mt-5 text-title font-bold">Check your email</h1>
+        <h1 className="mt-5 text-title font-bold">{t`Check your email`}</h1>
         <p className="mt-2 text-secondary-label">
-          We sent a link and a code to <strong className="font-semibold text-foreground">{email}</strong>. Open the link or
-          enter the code to verify your email address. You&apos;ll be logged in here once it&apos;s verified.
+          <BoldText
+            text={t`We sent a link and a code to **${email}**. Open the link or enter the code to verify your email address. You'll be logged in here once it's verified.`}
+            className="font-semibold text-foreground"
+          />
         </p>
         {message && <p className="mt-3 text-footnote text-secondary-label">{message}</p>}
 
@@ -58,8 +62,8 @@ export function CheckEmailView({
               autoComplete="one-time-code"
               pattern="[0-9]*"
               maxLength={VERIFY_CODE_LENGTH + 2}
-              placeholder="6-digit code"
-              aria-label="6-digit code from the email"
+              placeholder={t`6-digit code`}
+              aria-label={t`6-digit code from the email`}
               className="h-[52px] w-full min-w-0 bg-transparent text-center font-mono text-title2 font-semibold tracking-[0.3em] outline-none placeholder:font-sans placeholder:text-body placeholder:font-normal placeholder:tracking-normal placeholder:text-[var(--placeholder)] disabled:opacity-60"
             />
             {verification.isLoading && (
@@ -77,14 +81,14 @@ export function CheckEmailView({
 
         <div className="flex-[2]" />
 
-        <PrimaryButton onClick={showLogin}>Go to log in</PrimaryButton>
+        <PrimaryButton onClick={showLogin}>{t`Go to log in`}</PrimaryButton>
         <button
           type="button"
           disabled={isLoading}
           onClick={() => void resend()}
           className="mt-4 flex min-h-6 items-center text-subheadline font-medium text-app hover:underline active:opacity-50 disabled:opacity-40"
         >
-          {isLoading ? <Spinner /> : "Didn't get it? Send it again"}
+          {isLoading ? <Spinner /> : t`Didn't get it? Send it again`}
         </button>
         {resendMessage && (
           <p role="status" className="mt-1.5 text-footnote text-secondary-label">

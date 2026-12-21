@@ -6,7 +6,7 @@ It can be fooled with spaces between the letters, the reports are the second lin
 import re
 import unicodedata
 
-from app.core.errors import ObjectionableContentError
+from app.core.errors import ErrorReason, ObjectionableContentError
 
 # Slurs, sexual content and harassment (English and German), rejected in messages and usernames
 MESSAGE_WORDS = [
@@ -100,15 +100,16 @@ def is_objectionable_group_name(name: str) -> bool:
 def check_message(content: str) -> None:
     if contains_objectionable_words(content):
         raise ObjectionableContentError(
-            "Your message contains words that aren't allowed. See the Terms of Use at gym2.app/tos."
+            "Your message contains words that aren't allowed. See the Terms of Use at gym2.app/tos.",
+            ErrorReason.MESSAGE_OBJECTIONABLE,
         )
 
 
 def check_username(username: str) -> None:
     if is_objectionable_username(username):
-        raise ObjectionableContentError("This username isn't allowed. Please choose another one.")
+        raise ObjectionableContentError("This username isn't allowed. Please choose another one.", ErrorReason.USERNAME_OBJECTIONABLE)
 
 
 def check_group_name(name: str) -> None:
     if is_objectionable_group_name(name):
-        raise ObjectionableContentError("This group name isn't allowed. Please choose another one.")
+        raise ObjectionableContentError("This group name isn't allowed. Please choose another one.", ErrorReason.GROUP_NAME_OBJECTIONABLE)

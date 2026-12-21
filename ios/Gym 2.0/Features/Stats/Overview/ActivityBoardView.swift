@@ -49,7 +49,7 @@ struct ActivityBoardView: View {
                 Group {
                     if let selectedDay {
                         let minutes = minutesByDay[selectedDay] ?? 0
-                        Text("\(selectedDay.formatted(.dateTime.day().month())): \(minutes == 0 ? "no workout" : StatsSummary.formatDuration(minutes: minutes))")
+                        Text("\(selectedDay.formatted(.dateTime.day().month())): \(minutes == 0 ? String(localized: "no workout") : StatsSummary.formatDuration(minutes: minutes))")
                     } else {
                         Text("\(StatsSummary.formatDuration(minutes: minutesThisYear)) in the last year")
                     }

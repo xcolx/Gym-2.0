@@ -3,6 +3,7 @@
 
 import type { ChatDTO, UserDTO } from "@/lib/api/dto";
 import type { Chat, ChatMember, ChatWithMembers, Message, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { appLocale, characterCount, prefixCharacters, timeFromDate } from "./format";
 
 /** ChatView.maxMessageLength, the backend's limit of a message (and of a photo caption) */
@@ -24,7 +25,7 @@ export function chatPreview(chat: Chat, users: ReadonlyMap<number, User>, curren
   if (text === null) return null;
   const senderId = chat.latestMessageSenderId;
   if (!(chat.groupChat || senderId === currentUserId) || senderId === null) return text;
-  const sender = senderId === currentUserId ? "You" : (users.get(senderId)?.username ?? "Unknown");
+  const sender = senderId === currentUserId ? t`You` : (users.get(senderId)?.username ?? t`Unknown`);
   return `${sender}: ${text}`;
 }
 
@@ -62,9 +63,9 @@ export function formatMessageTime(date: Date, locale: string = appLocale()): str
  * month in this year and the day, month and year before
  */
 export function formatDaySeparator(date: Date, locale: string = appLocale(), now: Date = new Date()): string {
-  if (isSameDay(date, now)) return "Today";
+  if (isSameDay(date, now)) return t`Today`;
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (isSameDay(date, yesterday)) return "Yesterday";
+  if (isSameDay(date, yesterday)) return t`Yesterday`;
   if (date.getFullYear() === now.getFullYear()) {
     return date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
   }
@@ -126,7 +127,7 @@ export function messageRows(
       isOwn,
       senderName:
         chat.groupChat && !isOwn && startsRun
-          ? ((message.senderId === null ? undefined : users.get(message.senderId)?.username) ?? "Unknown user")
+          ? ((message.senderId === null ? undefined : users.get(message.senderId)?.username) ?? t`Unknown user`)
           : null,
       startsRun,
       endsRun: next === null ? !isPending : !continuesRun(message, next),
@@ -169,18 +170,18 @@ export function sortedChatMembers(
 
 /** "Blocked" or "Friend", null for anyone else (ChatMembership.relation) */
 export function userRelation(user: User | undefined): string | null {
-  return user?.isBlocked ? "Blocked" : user?.isFriend ? "Friend" : null;
+  return user?.isBlocked ? t`Blocked` : user?.isFriend ? t`Friend` : null;
 }
 
 /** The line below a member: "You" for the current user and the relation, null for neither */
 export function memberDetails(userId: number, user: User | undefined, currentUserId: number | null): string | null {
-  const details = [userId === currentUserId ? "You" : null, userRelation(user)].filter((detail) => detail !== null);
+  const details = [userId === currentUserId ? t`You` : null, userRelation(user)].filter((detail) => detail !== null);
   return details.length > 0 ? details.join(" · ") : null;
 }
 
 /** The line below the name in the header of the chat info: the kind of group and its members, or the relation */
 export function chatInfoSubtitle(chat: ChatWithMembers, users: ReadonlyMap<number, User>, currentUserId: number | null): string | null {
-  if (chat.groupChat) return `${chat.isPublic ? "Public group" : "Private group"} · ${memberCountText(chat.members.length)}`;
+  if (chat.groupChat) return `${chat.isPublic ? t`Public group` : t`Private group`} · ${memberCountText(chat.members.length)}`;
   const otherId = chat.members.find((member) => member.userId !== currentUserId)?.userId;
   return userRelation(otherId === undefined ? undefined : users.get(otherId));
 }
@@ -214,16 +215,16 @@ export function leaveGroupConfirmation(
   const memberCount = chat.members.length;
   const rejoin =
     chat.isPublic || memberCount <= 1
-      ? "You can join it again in the public groups, as long as it has members."
-      : "Only an admin can add you again.";
+      ? t`You can join it again in the public groups, as long as it has members.`
+      : t`Only an admin can add you again.`;
   const isOnlyAdmin =
     isChatAdmin(chat, currentUserId) &&
     !chat.members.some((member) => member.admin === true && member.userId !== currentUserId);
   return {
-    title: memberCount <= 1 ? "Leave and delete the group?" : "Leave the group?",
+    title: memberCount <= 1 ? t`Leave and delete the group?` : t`Leave the group?`,
     message:
       isOnlyAdmin && memberCount > 1
-        ? `${rejoin} You're its only admin, so a random member becomes admin.`
+        ? `${rejoin} ${t`You're its only admin, so a random member becomes admin.`}`
         : rejoin,
   };
 }
@@ -231,8 +232,8 @@ export function leaveGroupConfirmation(
 /** The footer below the name and image of a group */
 export function groupFooter(isPublic: boolean): string {
   return isPublic
-    ? "Public group: everyone can find and join it. Members can't be added or removed."
-    : "Private group: only its members can see it, and its admins can add and remove members.";
+    ? t`Public group: everyone can find and join it. Members can't be added or removed.`
+    : t`Private group: only its members can see it, and its admins can add and remove members.`;
 }
 
 /** A valid group name: trimmed, not empty and at most 25 characters */
@@ -257,19 +258,18 @@ export type ReportTarget =
 export function reportTitle(target: ReportTarget): string {
   switch (target.kind) {
     case "user":
-      return `Report ${target.username}`;
+      return t`Report ${target.username}`;
     case "chat":
-      return `Report ${target.name}`;
+      return t`Report ${target.name}`;
     case "message":
-      return target.senderName === null ? "Report message" : `Report message from ${target.senderName}`;
+      return target.senderName === null ? t`Report message` : t`Report message from ${target.senderName}`;
   }
 }
 
 export function reportMessage(target: ReportTarget): string {
-  const reviewed = "The report is reviewed within 24 hours.";
-  if (target.kind === "user" && target.blocks) return `They will be blocked as well. ${reviewed}`;
-  if (target.kind === "message" && target.deletes) return `It will be deleted for everyone as well. ${reviewed}`;
-  return reviewed;
+  if (target.kind === "user" && target.blocks) return t`They will be blocked as well. The report is reviewed within 24 hours.`;
+  if (target.kind === "message" && target.deletes) return t`It will be deleted for everyone as well. The report is reviewed within 24 hours.`;
+  return t`The report is reviewed within 24 hours.`;
 }
 
 /** The reason as it is sent: trimmed and at most 500 characters. Null if it is empty. */
@@ -290,7 +290,7 @@ export function filterPublicGroups(groups: readonly ChatDTO[], search: string): 
 }
 
 export function memberCountText(count: number): string {
-  return count === 1 ? "1 member" : `${count} members`;
+  return t`${count} members`;
 }
 
 /**
@@ -302,7 +302,9 @@ export function blockedMembersWarning(group: ChatDTO, blockedUsers: readonly Use
   const names = blockedUsers.filter((user) => memberIds.has(user.serverId)).map((user) => user.username);
   if (names.length === 0) return null;
   const list = new Intl.ListFormat("en", { type: "conjunction" }).format(names);
-  return `${list}, who you blocked, ${names.length === 1 ? "is a member" : "are members"} of this group. In a group you see each other's messages.`;
+  return names.length === 1
+    ? t`${list}, who you blocked, is a member of this group. In a group you see each other's messages.`
+    : t`${list}, who you blocked, are members of this group. In a group you see each other's messages.`;
 }
 
 /** The friends screen loads the friend requests again this often while it is visible (the backend allows 30 a minute) */

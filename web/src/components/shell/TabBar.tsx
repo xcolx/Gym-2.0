@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChartLine, Dumbbell, House, MessagesSquare, Settings, type LucideIcon } from "lucide-react";
+import { t } from "@/lib/i18n";
 
 type Tab = { name: string; href: string; icon: LucideIcon; filled?: boolean };
 
 // Same order and labels as the TabView in MainView.swift
 const TABS: Tab[] = [
-  { name: "Home", href: "/home", icon: House, filled: true },
+  { name: t`Home`, href: "/home", icon: House, filled: true },
   // outlined like on iOS, which fills the other symbols
-  { name: "Chat", href: "/chat", icon: MessagesSquare },
-  { name: "Workout", href: "/workout", icon: Dumbbell },
-  { name: "Stats", href: "/stats", icon: ChartLine },
-  { name: "Settings", href: "/settings", icon: Settings },
+  { name: t`Chat`, href: "/chat", icon: MessagesSquare },
+  { name: t`Workout`, href: "/workout", icon: Dumbbell },
+  { name: t`Stats`, href: "/stats", icon: ChartLine },
+  { name: t`Settings`, href: "/settings", icon: Settings },
 ];
 
 /** A bottom tab bar on phones, a sidebar with the same items on wider screens */
@@ -25,7 +26,7 @@ export function TabBar() {
     <>
       {/* Phone / small tablet */}
       <nav
-        aria-label="Tabs"
+        aria-label={t`Tabs`}
         className="fixed inset-x-0 bottom-0 z-50 border-t border-separator bg-bar backdrop-blur-xl md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
@@ -52,7 +53,7 @@ export function TabBar() {
       </nav>
 
       {/* Laptop / desktop */}
-      <nav aria-label="Tabs" className="fixed inset-y-0 left-0 z-50 hidden w-[var(--sidebar-w)] flex-col border-r border-separator bg-bar px-3 py-6 md:flex">
+      <nav aria-label={t`Tabs`} className="fixed inset-y-0 left-0 z-50 hidden w-[var(--sidebar-w)] flex-col border-r border-separator bg-bar px-3 py-6 md:flex">
         <div className="mb-8 flex items-center gap-3 px-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.png" alt="" className="h-9 w-9 rounded-[9px]" />

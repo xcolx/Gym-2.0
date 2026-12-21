@@ -140,7 +140,7 @@ private struct ChatInfoContentView: View {
             Section {
                 if chat.groupChat {
                     Button("Report group…", systemImage: "exclamationmark.bubble", role: .destructive) {
-                        model.reportTarget = .chat(id: chat.serverId, name: chat.name ?? "Group")
+                        model.reportTarget = .chat(id: chat.serverId, name: chat.name ?? String(localized: "Group"))
                     }
                     Button(role: .destructive) {
                         model.confirmation = .leave
@@ -215,10 +215,10 @@ private struct ChatInfoContentView: View {
                 Text("They can't see the group anymore. An admin can add them again.")
             case .leave:
                 let rejoin = chat.isPublic || chat.members.count <= 1
-                    ? "You can join it again in the public groups, as long as it has members."
-                    : "Only an admin can add you again."
+                    ? String(localized: "You can join it again in the public groups, as long as it has members.")
+                    : String(localized: "Only an admin can add you again.")
                 Text(membership.isOnlyAdmin && chat.members.count > 1
-                     ? "\(rejoin) You're its only admin, so a random member becomes admin."
+                     ? rejoin + " " + String(localized: "You're its only admin, so a random member becomes admin.")
                      : rejoin)
             case .delete:
                 Text(chat.groupChat
@@ -238,7 +238,7 @@ private struct ChatInfoContentView: View {
         @Bindable var model = model
         let title = chat.title(users: users, currentUserId: currentUserId)
         let subtitle: String? = if chat.groupChat {
-            "\(chat.isPublic ? "Public group" : "Private group") · \(chat.members.count == 1 ? "1 member" : "\(chat.members.count) members")"
+            (chat.isPublic ? String(localized: "Public group") : String(localized: "Private group")) + " · " + String(localized: "\(chat.members.count) members")
         } else {
             membership.relation(to: chat.otherMemberId(currentUserId: currentUserId).flatMap { users[$0] })
         }
@@ -371,9 +371,9 @@ private struct ChatInfoContentView: View {
     @ViewBuilder
     private func memberRow(_ member: ChatMember, user: User?) -> some View {
         let userId = member.userId
-        let username = user?.username ?? "Unknown user"
+        let username = user?.username ?? String(localized: "Unknown user")
         let membership = membership
-        let details = [userId == currentUserId ? "You" : nil, membership.relation(to: user)].compactMap { $0 }
+        let details = [userId == currentUserId ? String(localized: "You") : nil, membership.relation(to: user)].compactMap { $0 }
         HStack(spacing: 12) {
             ProfileIconView(hash: user?.profileIconUrl ?? "", size: 40, color: user?.schemeColor, imageHash: user?.profileImageUrl)
             VStack(alignment: .leading, spacing: 1) {
@@ -521,7 +521,7 @@ private struct AddMembersView: View {
 /// A button with its icon above its title, for the actions of a direct chat
 private struct ActionTile: View {
 
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     var isDestructive = false
     let action: () -> Void

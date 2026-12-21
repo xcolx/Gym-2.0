@@ -12,6 +12,7 @@ import { shareText } from "@/components/stats/share";
 import { DEFAULT_APP_COLOR } from "@/lib/app-color";
 import { friendInviteText, friendLink } from "@/lib/domain/friend-link";
 import { useCurrentUser } from "@/lib/repo";
+import { t } from "@/lib/i18n";
 
 import { QrCodeImage } from "./QrCodeImage";
 
@@ -39,7 +40,7 @@ export function MyQrCodeSheet({ open, onClose }: { open: boolean; onClose: () =>
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="My QR code" grouped trailing={<SheetButton bold onClick={onClose}>Done</SheetButton>}>
+    <Sheet open={open} onClose={onClose} title={t`My QR code`} grouped trailing={<SheetButton bold onClick={onClose}>{t`Done`}</SheetButton>}>
       {user ? (
         // Without scrolling: the QR code is 300 px and only shrinks on screens too short for everything
         <div className="flex h-full flex-col gap-5 px-4 pt-2">
@@ -52,17 +53,17 @@ export function MyQrCodeSheet({ open, onClose }: { open: boolean; onClose: () =>
               <QrCodeImage
                 text={friendLink(user.username)}
                 color={user.schemeColor ?? DEFAULT_APP_COLOR}
-                label={`QR code of ${user.username}`}
+                label={t`QR code of ${user.username}`}
                 className="h-full w-full drop-shadow-[0_4px_12px_rgba(0,0,0,0.12)]"
               />
             </div>
             <p className="shrink-0 text-center text-subheadline text-secondary-label">
-              Show this code to others so they can find you.
+              {t`Show this code to others so they can find you.`}
             </p>
           </div>
 
           <div className="mt-auto flex shrink-0 flex-col gap-5">
-            <FormSection header="Your link" footer="Send the link to someone who isn't next to you.">
+            <FormSection header={t`Your link`} footer={t`Send the link to someone who isn't next to you.`}>
               <FormRow>
                 <span className="min-w-0 flex-1 truncate select-all text-secondary-label">{friendLink(user.username)}</span>
                 <button
@@ -71,7 +72,7 @@ export function MyQrCodeSheet({ open, onClose }: { open: boolean; onClose: () =>
                   onClick={() => void copy(user.username)}
                 >
                   {copied ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
-                  {copied ? "Copied" : "Copy link"}
+                  {copied ? t`Copied` : t`Copy link`}
                 </button>
               </FormRow>
             </FormSection>
@@ -84,7 +85,7 @@ export function MyQrCodeSheet({ open, onClose }: { open: boolean; onClose: () =>
               }}
             >
               <Share size={19} strokeWidth={2.25} aria-hidden />
-              Share
+              {t`Share`}
             </PrimaryButton>
           </div>
         </div>

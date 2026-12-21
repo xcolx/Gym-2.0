@@ -11,6 +11,7 @@ import { useStartWorkout } from "@/components/workout/start-workout";
 import { startWorkoutFromScheme, updateScheme } from "@/lib/repo";
 import { useScheme } from "@/lib/repo/hooks";
 import type { WorkoutSchemeWithExercises } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** Port of SchemeWorkoutView.swift */
 export default function SchemePage() {
@@ -45,7 +46,7 @@ function SchemeWorkout({ scheme }: { scheme: WorkoutSchemeWithExercises }) {
   return (
     <EditWorkout
       navTitle={scheme.name}
-      back={{ href: "/workout", label: "Workout" }}
+      back={{ href: "/workout", label: t`Workout` }}
       workoutTitle={title}
       onWorkoutTitleChange={setTitle}
       exerciseList={list}
@@ -69,11 +70,11 @@ function SchemeWorkout({ scheme }: { scheme: WorkoutSchemeWithExercises }) {
       <InProgressWorkoutChooser {...chooser} />
       <Alert
         open={asksToSave}
-        title="Do you want to save these changes for future use?"
-        message="Otherwise it's only changed for this time."
+        title={t`Do you want to save these changes for future use?`}
+        message={t`Otherwise it's only changed for this time.`}
         buttons={[
-          { label: "Just once", role: "cancel", onSelect: () => void begin(false) },
-          { label: "Save for the future", onSelect: () => void begin(true) },
+          { label: t`Just once`, role: "cancel", onSelect: () => void begin(false) },
+          { label: t`Save for the future`, onSelect: () => void begin(true) },
         ]}
         onClose={() => setAsksToSave(false)}
       />

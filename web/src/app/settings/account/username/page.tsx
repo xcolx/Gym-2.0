@@ -12,6 +12,7 @@ import { goBack } from "@/lib/navigation";
 import { useCurrentUser } from "@/lib/repo/hooks";
 import { changeUsername } from "@/lib/repo/settings-feature";
 import type { User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** Port of ChangeUsernameView (AccountSettingsView.swift) */
 export default function ChangeUsernamePage() {
@@ -47,14 +48,14 @@ function ChangeUsername({ user }: { user: User }) {
 
   const message = problem ?? error;
   return (
-    <FormPage title="Username" inline back={ACCOUNT_BACK}>
+    <FormPage title={t`Username`} inline back={ACCOUNT_BACK}>
       <form onSubmit={save} className="contents">
         <FormSection
-          footer={message ? <span className="text-[#ff3b30]">{message}</span> : "Your username can be changed once a minute."}
+          footer={message ? <span className="text-[#ff3b30]">{message}</span> : t`Your username can be changed once a minute.`}
         >
           <InputRow
             name="username"
-            placeholder="Username"
+            placeholder={t`Username`}
             autoComplete="username"
             autoCapitalize="none"
             autoCorrect="off"

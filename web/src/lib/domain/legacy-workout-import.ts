@@ -56,8 +56,14 @@ export function matchLegacyExercises(names: Iterable<string>, exercises: readonl
   for (const exercise of sorted) {
     if (!byName.has(exercise.name)) byName.set(exercise.name, exercise);
   }
-  // The shown names before the aliases, so that an alias never wins over another exercise's name
-  for (const pass of [(exercise: Exercise) => [exercise.name], (exercise: Exercise) => exercise.aliases]) {
+  // The shown names before the ones in the other languages and the aliases, so that those never win over another
+  // exercise's name
+  const passes = [
+    (exercise: Exercise) => [exercise.name],
+    (exercise: Exercise) => exercise.otherLanguageNames ?? [],
+    (exercise: Exercise) => exercise.aliases,
+  ];
+  for (const pass of passes) {
     for (const exercise of sorted) {
       for (const key of pass(exercise).flatMap(keys)) {
         if (key !== "" && !byKey.has(key)) byKey.set(key, exercise);
@@ -78,7 +84,7 @@ export function matchLegacyExercises(names: Iterable<string>, exercises: readonl
       continue;
     }
     const loose = sorted.filter((exercise) =>
-      exerciseSearchNames(exercise).some((exerciseName) => namesMatchLoosely(name, exerciseName)),
+      [...exerciseSearchNames(exercise), ...(exercise.otherLanguageNames ?? [])].some((exerciseName) => namesMatchLoosely(name, exerciseName)),
     );
     // Only if it's clear which one, a verified exercise wins over custom ones
     const candidates = loose.some((exercise) => exercise.verified)

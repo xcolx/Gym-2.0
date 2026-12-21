@@ -36,7 +36,8 @@ backend/
     db/queries/         the queries (crud), no business rules
     db/session.py       get_db: one session per request, committed before the response, rolled back on any error
     schemas/            Pydantic request and response models, the value limits (e.g. MAX_EXERCISES)
-    core/               config, errors (AppException subclasses → JSON {error, detail}), deps (DbSession,
+    i18n/               the texts sent to users in their language (push notifications, dates of emails)
+    core/               config, errors (AppException subclasses → JSON {error, detail, reason, params}), deps (DbSession,
                         get_current_user), cookies, security, rate_limit, request_stats, content and nudity filters
     admin/              the sqladmin interface (dashboard, traffic, image moderation)
     jobs/prune.py       nightly cleanup (python -m app.jobs.prune)
@@ -122,7 +123,8 @@ users who already have one there keep theirs.
 
 `/v1/public` needs no login, it's for the exercise library of the website (gym2.app/exercises).
 `GET /v1/public/exercises` returns the non-deleted verified exercises (sorted by name, without `client_uuid`, likes or
-anything of a user) with the equipment, muscle groups and muscles (without their images). `GET /v1/public/images/{hash}`
+anything of a user) with the equipment, muscle groups and muscles (without their images), in the `language` of the
+query (`en` by default, translated like for the `data_language` of a user, sorted by the translated names). `GET /v1/public/images/{hash}`
 serves an image only if it belongs to a non-deleted verified exercise, every other hash is 404, so images of custom
 exercises, chats and profiles stay behind the login of `GET /v1/images/{hash}`. It's cached publicly for a day only,
 since an exercise can stop being public.
@@ -213,6 +215,50 @@ see `infra/README.md`, Push notifications).
 - `chat_user.muted`: a muted chat sends the member no notifications of its messages (`PUT` and
   `DELETE /v1/chats/{id}/mute`). `GET /v1/chats` and `GET /v1/chats/delta` return `muted_chat_ids`, the complete list,
   like the likes of exercises. Only the member sees it, `members` doesn't include it.
+
+## Languages (`app/i18n`, `user.language`)
+
+`user.language` (ISO 639-1, never null) is the language of what the server sends a user. The apps send the language
+they are shown in with the signup (`language`, `en` if missing) and update it with `PATCH /v1/users/me` when it
+differs, so the last app used decides. The apps show their own texts; the messages of the API responses stay English.
+`user.data_language` (also ISO 639-1, `en` by default, changed with `PATCH /v1/users/me`) is separate: the language of
+the exercise catalog the server delivers, so a user can use the apps in German and keep the exercise names in English.
+
+- Push notifications: `push_service` builds the title and body per recipient language (`_queue` takes a function of the
+  language) from the keys of `app/i18n/<language>.py`. Names (users, groups, workouts) and message previews stay as they
+  are.
+- Emails: the texts are in the mailserver (`infra/mailserver/emails/<language>.js`). `mail_service` sends the language
+  of the account the email is about (for the "already registered" email the account that has the address) and formats
+  the dates in it (`format_date`).
+- A language the server has no texts for gets English ones (`resolve_language`). To add a language, copy
+  `app/i18n/en.py` and `infra/mailserver/emails/en.js`, translate them and register them in `LANGUAGES` of
+  `app/i18n/__init__.py` and `emails/index.js`. `tests/test_i18n.py` and `emails.test.js` check that every language has
+  every text with the same placeholders.
+- Plurals are a key per CLDR category (`<key>.one`, `<key>.other`), picked by `translate_plural`.
+- Exercise catalog: the names of the equipment, muscle groups and muscles and the names, descriptions and aliases of the
+  verified exercises have a table each (`*_translations`, the English row is the source, a missing translation shows
+  the English text) for the languages of `TRANSLATED_LANGUAGES` (every language of `LANGUAGES` but English). The admins
+  translate them on the edit pages of the English rows, on the Translations page (a table per kind with the missing
+  and outdated ones, and a CSV file of the missing ones with the English texts in place to replace and upload) or in
+  the tables of the Translations menu; the dashboard counts the missing ones per language (`app/admin/translations.py`).
+  An exercise translation is outdated when the exercise changed after it; saving it updates the exercise, like its
+  muscles. The API sends the verified exercises, the equipment, the muscle groups and the muscles in the
+  `data_language` of the user (`catalog_language`: English where it isn't translated): the translated name, the
+  translated description or else the English one, and as aliases the translated ones followed by the English name and
+  aliases, so the search still finds the English names. Code never compares a translated name: the equipment, muscle
+  groups and muscles also have their `english_name`, by which the apps recognize e.g. the barbell (plate calculator), and
+  the exercises `other_language_names`, so a file exported in another language can be imported. `GET /exercises` and the deltas state the
+  `language`; a client whose language changed since its last sync loads everything again, the deltas only contain the
+  exercises that changed. Users' own exercises stay as they wrote them.
+- Errors: the "detail" of an error response stays English. Next to it is the `reason` (`ErrorReason` in
+  `app/core/errors.py`, e.g. `incorrect_password`) and, for a message with values, its `params` (e.g. `{"max": 25}`),
+  which the apps show in their language (`APIErrorReason.swift`, `error-reasons.ts`), and "detail" for a reason they
+  don't know. Every raised `AppException` takes one (`raise PermissionDeniedError("Incorrect password.",
+  ErrorReason.INCORRECT_PASSWORD)`, `tests/test_errors.py` checks it), the session errors (401), the rate limit (429)
+  and the retired versions (410) too. A 422 gets the reason of its first error: a validator raises
+  `PydanticCustomError(ErrorReason.X, "message")`, the common errors of texts get `text_too_long` etc.
+  (`main.validation_reason`), the others `invalid_request`. A reason is part of the API: reword "detail" freely, but
+  never rename a reason, add a new one with its texts in both apps (their tests fail for a reason without one).
 
 ## Terms of use and privacy policy
 

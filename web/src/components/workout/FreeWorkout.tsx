@@ -9,6 +9,7 @@ import { useStartWorkout } from "@/components/workout/start-workout";
 import { DEFAULT_FREE_WORKOUT_NAME } from "@/lib/domain/workout";
 import { startWorkout } from "@/lib/repo";
 import type { Exercise } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** Port of FreeWorkoutView.swift, empty or prefilled with the name and exercises of a repeated past workout */
 export function FreeWorkout({
@@ -24,8 +25,8 @@ export function FreeWorkout({
 
   return (
     <EditWorkout
-      navTitle="Free workout"
-      back={{ href: "/workout", label: "Workout" }}
+      navTitle={t`Free workout`}
+      back={{ href: "/workout", label: t`Workout` }}
       workoutTitle={title}
       onWorkoutTitleChange={setTitle}
       exerciseList={list}

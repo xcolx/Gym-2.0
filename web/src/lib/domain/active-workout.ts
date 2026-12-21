@@ -1,6 +1,7 @@
 // The UI-independent parts of WhilstWorkoutView.swift, EndWorkoutView.swift and EditPerformingWorkoutView.swift
 
 import type { WorkoutExercise } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { entryCount, isEntryEmpty, type SetArrays } from "./workout-exercise";
 
 /**
@@ -23,13 +24,13 @@ export function doneSetCount(
 
 /** The sets of an exercise on the finish page: "Empty", "1 set", "3 sets" */
 export function doneSetsText(count: number): string {
-  if (count === 0) return "Empty";
-  return count === 1 ? "1 set" : `${count} sets`;
+  if (count === 0) return t`Empty`;
+  return t`${count} sets`;
 }
 
 /** Below the title of the finish page: "2 of 3 exercises have sets" */
 export function exercisesWithSetsText(done: number, total: number): string {
-  return `${done} of ${total} ${total === 1 ? "exercise has" : "exercises have"} sets`;
+  return t`${done} of ${total} exercises have sets`;
 }
 
 /** One set is always left, a unilateral set has an entry per side (EditWorkoutExerciseView.canRemoveSet) */

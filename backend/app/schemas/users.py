@@ -1,6 +1,8 @@
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic_core import PydanticCustomError
 
+from app.core.errors import ErrorReason
 from app.core.security import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 from app.schemas.fields import NormalizedEmail, StrongPassword, Username
 
@@ -84,8 +86,17 @@ class UpdateUserRequest(BaseModel):
     language: str | None = Field(
         None,
         pattern=r"^[a-z]{2}$",
-        description="User's preferred language in ISO 639-1 format (e.g., 'en' for English).",
+        description="The language of the user's push notifications and emails in ISO 639-1 format. 'en' for new "
+        "users. No language (null) and one the server has no texts for get English ones.",
         examples=["en", "de", "fr"]
+    )
+    data_language: str | None = Field(
+        None,
+        pattern=r"^[a-z]{2}$",
+        description="The language of the exercise catalog the server delivers (equipment, muscle groups, muscles and "
+        "the verified exercises) in ISO 639-1 format, independent of the language of the apps. 'en' for new users. "
+        "Where the catalog isn't translated into it, it's English.",
+        examples=["en", "de"]
     )
 
 
@@ -97,7 +108,7 @@ class UpdateUserRequest(BaseModel):
             return value
         value = round(value, 2)
         if not 0.01 <= value <= 999.99:
-            raise ValueError("Bodyweight must be between 0.01 and 999.99 kg.")
+            raise PydanticCustomError(ErrorReason.BODYWEIGHT_OUT_OF_RANGE, "Bodyweight must be between 0.01 and 999.99 kg.")
         return value
 
 
@@ -279,6 +290,12 @@ class UserResponse(BaseModel):
         max_length=2,
         description="User's preferred language in ISO 639-1 format (e.g., 'en' for English).",
         examples=["en", "de", "fr"]
+    )
+    data_language: str | None = Field( # only if requested user is current user
+        None,
+        max_length=2,
+        description="The language of the exercise catalog the server delivers in ISO 639-1 format, see PATCH /v1/users/me.",
+        examples=["en", "de"]
     )
     created_at: str | None = Field( # only if requested user is current user
         None,

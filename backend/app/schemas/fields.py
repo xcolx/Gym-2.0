@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from pydantic import AfterValidator, BeforeValidator, EmailStr, StringConstraints
+from pydantic_core import PydanticCustomError
 
 from app.core import security
 
@@ -8,7 +9,8 @@ from app.core import security
 def _check_password_strength(value: str) -> str:
     violation = security.get_password_policy_violation(value)
     if violation:
-        raise ValueError(violation)
+        # The reason as the type, so that the response has it (main.validation_reason)
+        raise PydanticCustomError(violation.reason, violation.message, violation.params)
     return value
 
 

@@ -14,7 +14,7 @@ import uuid
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -148,8 +148,9 @@ class SentMail:
     user_id: int
     token: str | None
     reason: str | None = None  # Of a verification, or the notice of an account notice
-    removal_date: str | None = None
+    removal_date: date | None = None
     code: str | None = None  # The 6-digit code of a signup's verification
+    language: str = "en"  # Of the account the email is about
 
 
 @dataclass
@@ -168,21 +169,27 @@ def outbox(monkeypatch) -> Outbox:
     """Replaces the calls to the mailserver, the sent emails (with their tokens) are collected instead."""
     box = Outbox()
 
-    def send_verification_email(email, user_id, raw_token, expires_at, reason="signup", code=None):
-        box.mails.append(SentMail("verification", email, user_id, raw_token, reason, code=code))
+    def send_verification_email(email, user_id, raw_token, expires_at, reason="signup", code=None, language="en"):
+        box.mails.append(SentMail("verification", email, user_id, raw_token, reason, code=code, language=language))
         return box.accept
 
-    def send_password_reset_email(email, user_id, raw_token, expires_at, removal_date=None):
-        box.mails.append(SentMail("password_reset", email, user_id, raw_token, removal_date=removal_date))
+    def send_password_reset_email(email, user_id, raw_token, expires_at, removal_date=None, language="en"):
+        box.mails.append(
+            SentMail("password_reset", email, user_id, raw_token, removal_date=removal_date, language=language)
+        )
         return box.accept
 
-    def send_account_notice_email(email, user_id, notice, raw_reset_token=None, reset_expires_at=None, removal_date=None):
+    def send_account_notice_email(
+        email, user_id, notice, raw_reset_token=None, reset_expires_at=None, removal_date=None, language="en"
+    ):
         assert (raw_reset_token is None) == (reset_expires_at is None)
-        box.mails.append(SentMail("account_notice", email, user_id, raw_reset_token, notice, removal_date))
+        box.mails.append(
+            SentMail("account_notice", email, user_id, raw_reset_token, notice, removal_date, language=language)
+        )
         return box.accept
 
-    def send_already_registered_email(email, user_id):
-        box.mails.append(SentMail("already_registered", email, user_id, None))
+    def send_already_registered_email(email, user_id, language="en"):
+        box.mails.append(SentMail("already_registered", email, user_id, None, language=language))
         return box.accept
 
     monkeypatch.setattr(mail_service, "send_verification_email", send_verification_email)

@@ -25,10 +25,10 @@ enum ReportTarget: Identifiable {
 
     var title: String {
         switch self {
-        case .user(_, let username, _, _): "Report \(username)"
-        case .chat(_, let name): "Report \(name)"
-        case .message(_, let senderName?, _): "Report Message from \(senderName)"
-        case .message(_, nil, _): "Report Message"
+        case .user(_, let username, _, _): String(localized: "Report \(username)")
+        case .chat(_, let name): String(localized: "Report \(name)")
+        case .message(_, let senderName?, _): String(localized: "Report Message from \(senderName)")
+        case .message(_, nil, _): String(localized: "Report Message")
         }
     }
 }
@@ -101,9 +101,9 @@ private struct ReportAlert: ViewModifier {
                 if case .message(let id, _, true) = target {
                     try await delete?(id)
                 }
-                result = ("Report Sent", "Thank you. The report is reviewed within 24 hours.")
+                result = (String(localized: "Report Sent"), String(localized: "Thank you. The report is reviewed within 24 hours."))
             } catch {
-                result = ("Could not report", error.localizedDescription)
+                result = (String(localized: "Could not report"), error.localizedDescription)
             }
         }
     }

@@ -1,7 +1,9 @@
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
+from pydantic_core import PydanticCustomError
 
+from app.core.errors import ErrorReason
 from app.schemas.workouts import Name
 
 # The limits of a plate set (CHECK constraints of plate_sets in V10__add_plate_sets.sql where the database has them)
@@ -53,7 +55,7 @@ class PlateRequest(BaseModel):
     def rounded(cls, value: float) -> float:
         value = _round_weight(value)
         if value <= 0:
-            raise ValueError("The weight of a plate must be above 0 kg.")
+            raise PydanticCustomError(ErrorReason.PLATE_WEIGHT_NOT_POSITIVE, "The weight of a plate must be above 0 kg.")
         return value
 
 
@@ -90,7 +92,7 @@ class PlateSetRequest(BaseModel):
     def weights_are_unique(cls, plates: list[PlateRequest]) -> list[PlateRequest]:
         weights = [plate.weight for plate in plates]
         if len(set(weights)) != len(weights):
-            raise ValueError("Every weight can only be in a plate set once.")
+            raise PydanticCustomError(ErrorReason.PLATE_WEIGHT_TWICE, "Every weight can only be in a plate set once.")
         return plates
 
 

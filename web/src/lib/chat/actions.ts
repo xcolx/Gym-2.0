@@ -7,6 +7,7 @@ import type { ReportTarget } from "@/lib/domain/chat-feature";
 import { deleteChatLocally, deleteMessageLocally, removeChatMemberLocally, setChatMutedLocally } from "@/lib/repo/chats";
 import { storeUser, updateStoredUser } from "@/lib/repo/user";
 import { storeChatAndMembers, sync } from "@/lib/sync/engine";
+import { t } from "@/lib/i18n";
 
 /**
  * `FriendActions.didChange`: the stored users were updated right away, so the lists change without waiting, and the
@@ -25,7 +26,7 @@ function didChange(): void {
 export async function sendFriendRequest(userId: number): Promise<string> {
   const result = await friendApi.sendFriendRequest(userId);
   didChange();
-  return result.message ?? "Friend request sent.";
+  return result.message ?? t`Friend request sent.`;
 }
 
 /** Cancels the request the current user sent to the user */

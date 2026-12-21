@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { makeWorkout, muscles } from "@/test/fixtures";
-import { notTrainedMuscles, progressPercentage, timeWorkedOutShort } from "./home";
+import { formatHours, notTrainedMuscles, progressPercentage, timeWorkedOutShort } from "./home";
 
 const workouts = (...durations: number[]) => durations.map((duration) => makeWorkout({ duration }));
 
@@ -17,6 +17,11 @@ describe("timeWorkedOutShort", () => {
   it("shows whole hours from almost ten hours on instead of 10.0", () => {
     expect(timeWorkedOutShort(workouts(598))).toBe("10 h");
     expect(timeWorkedOutShort(workouts(600, 120))).toBe("12 h");
+  });
+
+  it("uses the decimal separator of the locale", () => {
+    expect(formatHours(150, "de-DE")).toBe("2,5 h");
+    expect(formatHours(150, "de-CH")).toBe("2.5 h");
   });
 });
 

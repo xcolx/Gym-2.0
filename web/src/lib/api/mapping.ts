@@ -21,6 +21,7 @@ import type {
 } from "@/types/models";
 import { prefixUnicodeScalars } from "@/lib/domain/format";
 import { newUUID } from "@/lib/uuid";
+import { t } from "@/lib/i18n";
 import type {
   ChatDTO,
   ChatMemberDTO,
@@ -122,11 +123,24 @@ export function findMatching<Row extends ServerSyncedRow>(
 
 // MARK: - Reference data
 
-export const muscleFromDTO = (dto: MuscleDTO): Muscle => ({ serverId: dto.id, name: dto.name, imageUrl: dto.imageUrl });
+export const muscleFromDTO = (dto: MuscleDTO): Muscle => ({
+  serverId: dto.id,
+  name: dto.name,
+  englishName: dto.englishName,
+  imageUrl: dto.imageUrl,
+});
 
-export const muscleGroupFromDTO = (dto: MuscleGroupDTO): MuscleGroup => ({ serverId: dto.id, name: dto.name });
+export const muscleGroupFromDTO = (dto: MuscleGroupDTO): MuscleGroup => ({
+  serverId: dto.id,
+  name: dto.name,
+  englishName: dto.englishName,
+});
 
-export const equipmentFromDTO = (dto: EquipmentDTO): Equipment => ({ serverId: dto.id, name: dto.name });
+export const equipmentFromDTO = (dto: EquipmentDTO): Equipment => ({
+  serverId: dto.id,
+  name: dto.name,
+  englishName: dto.englishName,
+});
 
 // MARK: - Exercises
 
@@ -141,6 +155,7 @@ export function exerciseFromDTO(dto: ExerciseDTO, existing?: Exercise | null): E
     syncState: "synced",
     clientUUID: lowercaseUUID(dto.clientUuid) ?? existing?.clientUUID ?? newUUID(),
     name: dto.name,
+    otherLanguageNames: dto.otherLanguageNames ?? [],
     aliases: dto.aliases ?? [],
     exerciseDescription: dto.description,
     imageUrls: dto.imageUrls ?? [],
@@ -246,7 +261,7 @@ export function newWorkoutRequest(
   }
   return {
     clientUuid: workout.clientUUID,
-    name: serverName(workout.name, "Workout"),
+    name: serverName(workout.name, t`Workout`),
     date: serverDateString(workout.date),
     duration: clampDuration(workout.duration),
     inProgress: workout.inProgress,
@@ -262,7 +277,7 @@ export function newWorkoutRequest(
  */
 export function workoutUpdateRequest(workout: Workout): WorkoutUpdate {
   return {
-    name: serverName(workout.name, "Workout"),
+    name: serverName(workout.name, t`Workout`),
     date: serverDateString(workout.date),
     duration: clampDuration(workout.duration),
     inProgress: workout.inProgress,
@@ -382,7 +397,7 @@ export function newSchemeRequest(
 ): NewWorkoutScheme | null {
   const drafts = schemeExerciseDrafts(rows, exercises);
   if (!drafts) return null;
-  return { clientUuid: scheme.clientUUID, name: serverName(scheme.name, "Workout"), exercises: drafts };
+  return { clientUuid: scheme.clientUUID, name: serverName(scheme.name, t`Workout`), exercises: drafts };
 }
 
 /** Replaces the name and the complete exercise list. Null while an exercise has no server id yet. */
@@ -393,7 +408,7 @@ export function schemeUpdateRequest(
 ): WorkoutSchemeUpdate | null {
   const drafts = schemeExerciseDrafts(rows, exercises);
   if (!drafts) return null;
-  return { name: serverName(scheme.name, "Workout"), exercises: drafts };
+  return { name: serverName(scheme.name, t`Workout`), exercises: drafts };
 }
 
 interface AppliedScheme {
@@ -487,6 +502,7 @@ export function userFromDTO(dto: UserDTO, existing?: User | null, includingSetti
     notifyFriendWorkouts: dto.notifyFriendWorkouts ?? null,
     notifyWorkoutReminders: dto.notifyWorkoutReminders ?? null,
     shareWorkouts: dto.shareWorkouts ?? null,
+    dataLanguage: dto.dataLanguage ?? null,
   };
 }
 
@@ -505,6 +521,7 @@ export function profileUpdate(user: User): ProfileUpdate {
     ...definedPreference("notifyFriendWorkouts", user.notifyFriendWorkouts),
     ...definedPreference("notifyWorkoutReminders", user.notifyWorkoutReminders),
     ...definedPreference("shareWorkouts", user.shareWorkouts),
+    ...(user.dataLanguage ? { dataLanguage: user.dataLanguage } : {}),
   };
 }
 
@@ -571,7 +588,7 @@ export function plateSetRequest(plateSet: PlateSet, create: boolean): PlateSetRe
   ).filter((plate) => plate.weight > 0);
   return {
     ...(create ? { clientUuid: plateSet.clientUUID } : {}),
-    name: serverName(plateSet.name, "Barbell"),
+    name: serverName(plateSet.name, t`Barbell`),
     deadweight: serverPlateWeight(plateSet.deadweight),
     plates,
   };

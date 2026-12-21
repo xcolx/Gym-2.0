@@ -1,6 +1,7 @@
 // Port of ios/Gym 2.0/Core/Persistence/Extensions/Chat+Helpers.swift
 
 import type { Chat, ChatMember, Message, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 type ChatWithMembers = Chat & { members: readonly ChatMember[] };
 
@@ -16,10 +17,10 @@ export function otherMemberId(chat: ChatWithMembers, currentUserId: number | nul
 
 /** The group name, or the username of the other member of a direct chat */
 export function chatTitle(chat: ChatWithMembers, users: ReadonlyMap<number, User>, currentUserId: number | null): string {
-  if (chat.groupChat) return chat.name ?? "Group";
+  if (chat.groupChat) return chat.name ?? t`Group`;
   const otherId = otherMemberId(chat, currentUserId);
-  if (otherId === null) return "Chat";
-  return users.get(otherId)?.username ?? "Unknown user";
+  if (otherId === null) return t`Chat`;
+  return users.get(otherId)?.username ?? t`Unknown user`;
 }
 
 /** Direct chats with a blocked user are hidden. They stay on the server and come back once the user is unblocked. */
@@ -44,10 +45,10 @@ export function sendingBlockedReason(
   if (!other) {
     // Friends are always stored, but before the first user sync none are known yet
     if (currentUserId === null || !users.has(currentUserId)) return null;
-    return "You can only send messages to friends.";
+    return t`You can only send messages to friends.`;
   }
-  if (other.isBlocked) return `You blocked ${other.username}. Unblock them in the settings to send messages.`;
-  if (!other.isFriend) return "You can only send messages to friends.";
+  if (other.isBlocked) return t`You blocked ${other.username}. Unblock them in the settings to send messages.`;
+  if (!other.isFriend) return t`You can only send messages to friends.`;
   return null;
 }
 

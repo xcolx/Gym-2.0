@@ -1,6 +1,7 @@
 import { isApiError, isRejection } from "@/lib/api";
 import type { GymDB } from "@/lib/db";
 import type { Exercise } from "@/types/models";
+import { t } from "@/lib/i18n";
 import type { SyncApi } from "./api";
 import type { SyncStatus } from "./state";
 
@@ -23,7 +24,7 @@ export interface SyncContext {
 /** Thrown inside a running sync after `stop()`, ends it quietly */
 export class SyncStoppedError extends Error {
   constructor() {
-    super("The sync was stopped.");
+    super(t`The sync was stopped.`);
     this.name = "SyncStoppedError";
   }
 }

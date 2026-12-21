@@ -1,6 +1,13 @@
 from app.admin.dashboard import GymAdmin
 from app.admin.image_moderation import ImagesView
 from app.admin.traffic import TrafficView
+from app.admin.translations import (
+    EquipmentTranslationAdmin,
+    ExerciseTranslationAdmin,
+    MuscleGroupTranslationAdmin,
+    MuscleTranslationAdmin,
+    TranslationsView,
+)
 from app.admin.views import (
     AIConversationAdmin,
     AIMessageAdmin,
@@ -45,5 +52,6 @@ all_admin_views = [
     WorkoutAdmin, WorkoutExerciseAdmin, WorkoutSchemeAdmin, WorkoutSchemeExerciseAdmin, PlateSetAdmin, UserPlateSetAdmin,
     ChatAdmin, ChatUserAdmin, MessageAdmin, AIConversationAdmin, AIMessageAdmin,
     PushSubscriptionAdmin, PushOutboxAdmin, PushFriendRequestNoticeAdmin, PushFriendWorkoutNoticeAdmin,
-    ImagesView, TrafficView, RequestStatAdmin,
+    EquipmentTranslationAdmin, MuscleGroupTranslationAdmin, MuscleTranslationAdmin, ExerciseTranslationAdmin,
+    ImagesView, TranslationsView, TrafficView, RequestStatAdmin,
 ]

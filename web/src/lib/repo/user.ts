@@ -80,6 +80,14 @@ export function setShareWorkouts(isOn: boolean): Promise<void> {
   return updateSettings(() => ({ shareWorkouts: isOn }));
 }
 
+/**
+ * The language of the exercises, muscles and equipment the server delivers. The sync pushes it before it pulls and then
+ * loads every exercise again in it (ExerciseSync).
+ */
+export function setDataLanguage(language: string): Promise<void> {
+  return updateSettings(() => ({ dataLanguage: language }));
+}
+
 /** The app color as hex code, e.g. "#FF0000" (uppercase, as the server stores it) */
 export function setSchemeColor(hex: string): Promise<void> {
   if (!isHexColor(hex)) return Promise.reject(new Error(`Invalid hex color: ${hex}`));

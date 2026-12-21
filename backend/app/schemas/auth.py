@@ -54,6 +54,14 @@ class EmailSignUpRequest(EmailLoginRequest):
         description="Whether the user accepted the current privacy policy. If not, the apps ask after the login.",
         examples=[True]
     )
+    # Optional, since older versions of the apps don't send it
+    language: str = Field(
+        "en",
+        pattern=r"^[a-z]{2}$",
+        description="The language of the app in ISO 639-1 format, the language of the verification email and of the "
+        "user's push notifications and emails (user.language). The apps keep it up to date with PATCH /v1/users/me.",
+        examples=["en", "de"]
+    )
 
 
 class ResendVerificationRequest(BaseModel):

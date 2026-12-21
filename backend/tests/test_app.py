@@ -15,11 +15,11 @@ def test_api_responses_have_security_headers(client):
     assert response.headers["x-frame-options"] == "DENY"
 
 
-def test_errors_have_name_and_detail(make_user):
+def test_errors_have_name_detail_and_reason(make_user):
     response = make_user().client.get("/v1/workouts/delta", params={"last_sync_time": "2000-01-01T00:00:00Z"})
 
     assert response.status_code == 400
-    assert set(response.json()) == {"error", "detail"}
+    assert set(response.json()) == {"error", "detail", "reason", "params"}
 
 
 def test_retired_api_version_answers_410(client, monkeypatch):

@@ -11,6 +11,7 @@ import { characterCount, prefixUnicodeScalars } from "@/lib/domain/format";
 import { setExerciseLike, setExerciseNote } from "@/lib/repo";
 import { useExercise, useMuscles, useReferenceData } from "@/lib/repo/hooks";
 import type { Exercise, LocalId } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { CreateExercise } from "./CreateExercise";
 import { ExerciseDetailContent } from "./ExerciseDetailContent";
 import { exerciseImageItems } from "./exercise-image";
@@ -64,7 +65,7 @@ export function ExerciseDetail({
           {/* verified exercises can't be changed */}
           {canEdit && (
             <button type="button" onClick={() => setEditing(true)} className="px-2 text-body text-app active:opacity-50">
-              Edit
+              {t`Edit`}
             </button>
           )}
         </div>
@@ -84,7 +85,7 @@ export function ExerciseDetail({
         <BottomActionBar inSheet>
           <PrimaryButton onClick={() => onAdd(exercise)}>
             <Plus size={20} strokeWidth={2.5} className="mr-1.5" aria-hidden />
-            {pickedCount === 0 ? "Add to workout" : `Add again (${pickedCount + 1}×)`}
+            {pickedCount === 0 ? t`Add to workout` : t`Add again (${pickedCount + 1}×)`}
           </PrimaryButton>
         </BottomActionBar>
       )}
@@ -103,7 +104,7 @@ function LikeButtons({ exercise }: { exercise: Exercise }) {
       <button
         key={String(value)}
         type="button"
-        aria-label={value ? "Like" : "Dislike"}
+        aria-label={value ? t`Like` : t`Dislike`}
         aria-pressed={active}
         onClick={() => void setExerciseLike(exercise.id, toggledLike(exercise, value))}
         className="flex h-11 w-10 items-center justify-center text-app active:opacity-50"
@@ -157,7 +158,7 @@ function ExerciseNoteCard({ exercise }: { exercise: Exercise }) {
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-headline font-semibold">
           <NotebookPen size={18} className="shrink-0 text-app" aria-hidden />
-          Notes
+          {t`Notes`}
         </h2>
         {/* only close to the limit */}
         {length > EXERCISE_LIMITS.note - 50 && (
@@ -183,8 +184,8 @@ function ExerciseNoteCard({ exercise }: { exercise: Exercise }) {
           // The note as it's stored (trimmed), or the one of a sync while the field was focused
           setText(save() ?? stored);
         }}
-        placeholder="Machine settings, more weight next time, …"
-        aria-label="Notes"
+        placeholder={t`Machine settings, more weight next time, …`}
+        aria-label={t`Notes`}
         rows={2}
         className="h-[2lh] w-full resize-none bg-transparent text-subheadline outline-none placeholder:text-[var(--placeholder)]"
       />

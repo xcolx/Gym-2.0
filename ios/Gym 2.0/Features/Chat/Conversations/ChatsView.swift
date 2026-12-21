@@ -254,7 +254,7 @@ struct ChatRowView: View {
         guard chat.groupChat || chat.latestMessageSenderId == currentUserId, let senderId = chat.latestMessageSenderId else {
             return text
         }
-        let sender = senderId == currentUserId ? "You" : users[senderId]?.username ?? "Unknown"
+        let sender = senderId == currentUserId ? String(localized: "You") : users[senderId]?.username ?? String(localized: "Unknown")
         return "\(sender): \(text)"
     }
 
@@ -280,7 +280,7 @@ struct ChatRowView: View {
                         .foregroundStyle(unread > 0 ? userSettings.appColor : .secondary)
                 }
                 HStack(alignment: .top) {
-                    Text(preview ?? "No messages yet")
+                    Text(preview ?? String(localized: "No messages yet"))
                         .font(.subheadline.weight(unread > 0 ? .medium : .regular))
                         .foregroundStyle(unread > 0 ? .primary : .secondary)
                         .lineLimit(2, reservesSpace: false)

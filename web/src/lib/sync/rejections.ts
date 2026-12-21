@@ -2,6 +2,7 @@ import { errorMessage, isApiError } from "@/lib/api";
 import { removeSyncTime, type SyncTimeType } from "@/lib/db";
 import { clearPlateSetSelection } from "@/lib/repo/plate-sets";
 import type { Exercise, LocalId, PlateSet, Workout, WorkoutScheme } from "@/types/models";
+import { t } from "@/lib/i18n";
 import type { SyncContext } from "./context";
 import { logSync } from "./log";
 import type { SyncProblem } from "./state";
@@ -21,6 +22,42 @@ const REJECTION_INFO: Record<RejectedRow["type"], { kind: string; notFound: stri
   plateSet: { kind: "plate set", notFound: "PlateSetNotFoundError", syncTime: null },
 };
 
+/** The messages about a rejected change, a sentence per type so each can be translated as a whole (SyncRejections.Kind) */
+const REJECTION_TEXTS: Record<
+  RejectedRow["type"],
+  {
+    notSaved: (name: string, message: string) => string;
+    notSavedTitle: (name: string) => string;
+    discarded: (name: string) => string;
+    undone: (name: string, message: string) => string;
+  }
+> = {
+  exercise: {
+    notSaved: (name, message) => t`The exercise “${name}” could not be saved: ${message}`,
+    notSavedTitle: (name) => t`The exercise “${name}” is not saved`,
+    discarded: (name) => t`The exercise “${name}” doesn't exist anymore, your changes to it were discarded.`,
+    undone: (name, message) => t`Your changes to the exercise “${name}” were undone, because they could not be saved: ${message}`,
+  },
+  workoutScheme: {
+    notSaved: (name, message) => t`The workout scheme “${name}” could not be saved: ${message}`,
+    notSavedTitle: (name) => t`The workout scheme “${name}” is not saved`,
+    discarded: (name) => t`The workout scheme “${name}” doesn't exist anymore, your changes to it were discarded.`,
+    undone: (name, message) => t`Your changes to the workout scheme “${name}” were undone, because they could not be saved: ${message}`,
+  },
+  workout: {
+    notSaved: (name, message) => t`The workout “${name}” could not be saved: ${message}`,
+    notSavedTitle: (name) => t`The workout “${name}” is not saved`,
+    discarded: (name) => t`The workout “${name}” doesn't exist anymore, your changes to it were discarded.`,
+    undone: (name, message) => t`Your changes to the workout “${name}” were undone, because they could not be saved: ${message}`,
+  },
+  plateSet: {
+    notSaved: (name, message) => t`The plate set “${name}” could not be saved: ${message}`,
+    notSavedTitle: (name) => t`The plate set “${name}” is not saved`,
+    discarded: (name) => t`The plate set “${name}” doesn't exist anymore, your changes to it were discarded.`,
+    undone: (name, message) => t`Your changes to the plate set “${name}” were undone, because they could not be saved: ${message}`,
+  },
+};
+
 /**
  * The server rejected a change. A create stays local, an update is replaced by the server's version with the next
  * (full) pull, and an object that doesn't exist on the server anymore is removed. `notFound` is the backend's error
@@ -29,6 +66,7 @@ const REJECTION_INFO: Record<RejectedRow["type"], { kind: string; notFound: stri
 export async function didReject(ctx: SyncContext, target: RejectedRow, error: unknown): Promise<void> {
   const { kind, notFound, syncTime } = REJECTION_INFO[target.type];
   const { row } = target;
+  const texts = REJECTION_TEXTS[target.type];
   const message = errorMessage(error);
   logSync.error(`The server rejected the ${kind} ${row.name}: ${message}`);
 
@@ -36,19 +74,19 @@ export async function didReject(ctx: SyncContext, target: RejectedRow, error: un
     const key = row.clientUUID.toLowerCase();
     const existing = ctx.status().rejectedCreates[key];
     // A rejected create is sent again with every sync, it's only reported once
-    if (!existing) ctx.report(`The ${kind} “${row.name}” could not be saved: ${message}`);
+    if (!existing) ctx.report(texts.notSaved(row.name, message));
     const problem: SyncProblem = {
       id: key,
-      title: `The ${kind} “${row.name}” is not saved`,
-      message: `${message}\n\nIt only exists on this device and is sent again with every sync. Change or delete it to fix this.`,
+      title: texts.notSavedTitle(row.name),
+      message: `${message}\n\n${t`It only exists on this device and is sent again with every sync. Change or delete it to fix this.`}`,
       date: existing?.date ?? new Date(),
     };
     ctx.setStatus((status) => ({ ...status, rejectedCreates: { ...status.rejectedCreates, [key]: problem } }));
   } else if (isApiError(error) && error.kind === "server" && error.status === 404 && error.code === notFound) {
-    ctx.report(`The ${kind} “${row.name}” doesn't exist anymore, your changes to it were discarded.`);
+    ctx.report(texts.discarded(row.name));
     await ctx.transaction(() => deleteLocally(ctx, target.type, row.id));
   } else {
-    ctx.report(`Your changes to the ${kind} “${row.name}” were undone, because they could not be saved: ${message}`);
+    ctx.report(texts.undone(row.name, message));
     await ctx.transaction(async () => {
       await markSynced(ctx, target.type, row.id);
       if (syncTime) await removeSyncTime(ctx.db, syncTime);

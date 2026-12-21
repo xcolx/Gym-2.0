@@ -19,6 +19,7 @@ import {
 import { addPendingDeletion, getSyncTime, removeSyncTime, setSyncTime } from "@/lib/db";
 import { exercisesById } from "@/lib/repo/queries";
 import type { Exercise, LocalId, Workout, WorkoutExercise } from "@/types/models";
+import { t } from "@/lib/i18n";
 import { exercisesByServerId, isExerciseNotFound, loadDelta, sameJSON, type SyncContext } from "./context";
 import { logSync } from "./log";
 import { deleteLocally, didReject } from "./rejections";
@@ -112,11 +113,11 @@ export class WorkoutSync {
     if (result.removed > 0) {
       logSync.error(`Removed ${result.removed} exercises without an exercise from the workout ${result.name}`);
       this.ctx.report(
-        `An exercise of the workout “${result.name}” was deleted on another device. Its sets were removed from the workout, they can't be saved without it.`,
+        t`An exercise of the workout “${result.name}” was deleted on another device. Its sets were removed from the workout, they can't be saved without it.`,
       );
     }
     if (result.restored) {
-      this.ctx.report(`Your changes to an exercise of the workout “${result.name}” were undone, because the exercise was deleted on another device.`);
+      this.ctx.report(t`Your changes to an exercise of the workout “${result.name}” were undone, because the exercise was deleted on another device.`);
     }
   }
 
@@ -132,8 +133,11 @@ export class WorkoutSync {
     if (blocked.has(key)) return;
     blocked.set(key, {
       id: `workout-${key}`,
-      title: `The workout “${workout.name}” is not saved`,
-      message: `It contains the exercise “${exercise.name}”, which could not be saved. The workout ${workout.serverId === null ? "only exists on this device" : "is only changed on this device"} and is sent again with every sync. Change the exercise or remove it from the workout to fix this.`,
+      title: t`The workout “${workout.name}” is not saved`,
+      message:
+        workout.serverId === null
+          ? t`It contains the exercise “${exercise.name}”, which could not be saved. The workout only exists on this device and is sent again with every sync. Change the exercise or remove it from the workout to fix this.`
+          : t`It contains the exercise “${exercise.name}”, which could not be saved. The workout is only changed on this device and is sent again with every sync. Change the exercise or remove it from the workout to fix this.`,
       date: this.ctx.status().blockedWorkouts[key]?.date ?? new Date(),
     });
   }

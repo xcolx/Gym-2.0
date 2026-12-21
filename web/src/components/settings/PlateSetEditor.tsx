@@ -27,8 +27,9 @@ import { createPlateSet, deletePlateSet, updatePlateSet } from "@/lib/repo/plate
 import { useUserSettings } from "@/lib/repo/hooks";
 import { newUUID } from "@/lib/uuid";
 import { UnitSystem, type PlateSet } from "@/types/models";
+import { t } from "@/lib/i18n";
 
-const BACK = { href: "/settings/plate-sets", label: "Barbell" } as const;
+const BACK = { href: "/settings/plate-sets", label: t`Barbell` } as const;
 const invalid = "text-[#ff3b30] dark:text-[#ff453a]";
 
 /** `edit`: an own set. `source`: what a new set starts with, the default set if null. */
@@ -44,7 +45,7 @@ export function PlateSetEditor({
   const router = useRouter();
   const unit = useUserSettings()?.weightUnit ?? UnitSystem.metric;
   const source = mode.kind === "edit" ? mode.plateSet : mode.source;
-  const [name, setName] = useState(mode.kind === "edit" ? mode.plateSet.name : (mode.name ?? "My barbell"));
+  const [name, setName] = useState(mode.kind === "edit" ? mode.plateSet.name : (mode.name ?? t`My barbell`));
   const [deadweight, setDeadweight] = useState(() => draftWeight(source?.deadweight ?? DEFAULT_DEADWEIGHT, unit));
   const [plates, setPlates] = useState<PlateDraft[]>(() =>
     (source?.plates ?? DEFAULT_PLATES).map((plate) => ({
@@ -79,13 +80,13 @@ export function PlateSetEditor({
   };
 
   return (
-    <FormPage title={mode.kind === "edit" ? "Edit Plate Set" : "New Plate Set"} inline back={BACK}>
+    <FormPage title={mode.kind === "edit" ? t`Edit Plate Set` : t`New Plate Set`} inline back={BACK}>
       <form onSubmit={save} className="contents">
         <FormSection footer={check.barProblem && <span className={invalid}>{check.barProblem}</span>}>
           <FormRow className="py-0" rowClassName="focus-ring-within">
             <input
-              aria-label="Name"
-              placeholder="Name"
+              aria-label={t`Name`}
+              placeholder={t`Name`}
               maxLength={MAX_PLATE_SET_NAME_LENGTH + 10}
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -94,7 +95,7 @@ export function PlateSetEditor({
           </FormRow>
           <FormRow className="py-0">
             <label htmlFor="plate-set-bar" className="flex-1">
-              Bar
+              {t`Bar`}
             </label>
             <input
               id="plate-set-bar"
@@ -109,12 +110,12 @@ export function PlateSetEditor({
         </FormSection>
 
         <FormSection
-          header="Plates"
+          header={t`Plates`}
           footer={
             check.platesProblem ? (
               <span className={invalid}>{check.platesProblem}</span>
             ) : (
-              "The count is how many of a plate you have for both sides together, each side gets half of them."
+              t`The count is how many of a plate you have for both sides together, each side gets half of them.`
             )
           }
         >
@@ -122,15 +123,15 @@ export function PlateSetEditor({
             <FormRow key={plate.key} className="gap-2.5 py-0">
               <input
                 type="color"
-                aria-label={`Color of plate ${index + 1}`}
+                aria-label={t`Color of plate ${index + 1}`}
                 value={plate.color.toLowerCase()}
                 onChange={(event) => changePlate(plate.key, { color: event.target.value.toUpperCase() })}
                 className="size-8 shrink-0 cursor-pointer rounded-full border border-separator bg-transparent p-0 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
               />
               <input
-                aria-label={`Weight of plate ${index + 1}`}
+                aria-label={t`Weight of plate ${index + 1}`}
                 inputMode="decimal"
-                placeholder="Weight"
+                placeholder={t`Weight`}
                 value={plate.weight}
                 onChange={(event) => changePlate(plate.key, { weight: event.target.value })}
                 className={`h-11 min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--placeholder)] ${
@@ -142,7 +143,7 @@ export function PlateSetEditor({
                 ×{plate.count}
               </span>
               <Stepper
-                label={`Count of plate ${index + 1}`}
+                label={t`Count of plate ${index + 1}`}
                 value={plate.count}
                 min={MIN_PLATE_COUNT}
                 max={MAX_PLATE_COUNT}
@@ -150,7 +151,7 @@ export function PlateSetEditor({
               />
               <button
                 type="button"
-                aria-label={`Remove plate ${index + 1}`}
+                aria-label={t`Remove plate ${index + 1}`}
                 onClick={() => setPlates((list) => list.filter((entry) => entry.key !== plate.key))}
                 className="-mr-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#ff3b30] text-white active:opacity-60"
               >
@@ -165,7 +166,7 @@ export function PlateSetEditor({
             }
           >
             <Plus size={20} className="w-6" aria-hidden />
-            Add plate
+            {t`Add plate`}
           </ButtonRow>
         </FormSection>
 
@@ -175,7 +176,7 @@ export function PlateSetEditor({
           <FormSection>
             <ButtonRow destructive onClick={() => setAsksToDelete(true)}>
               <Trash2 size={20} className="w-6" aria-hidden />
-              Delete Plate Set
+              {t`Delete Plate Set`}
             </ButtonRow>
           </FormSection>
         )}
@@ -183,12 +184,12 @@ export function PlateSetEditor({
 
       <Alert
         open={asksToDelete}
-        title="Delete this plate set?"
-        message="If you use it, the plate calculator uses the Olympic men's barbell again."
+        title={t`Delete this plate set?`}
+        message={t`If you use it, the plate calculator uses the Olympic men's barbell again.`}
         onClose={() => setAsksToDelete(false)}
         buttons={[
-          { label: "Cancel", role: "cancel" },
-          { label: "Delete", role: "destructive", onSelect: () => void remove() },
+          { label: t`Cancel`, role: "cancel" },
+          { label: t`Delete`, role: "destructive", onSelect: () => void remove() },
         ]}
       />
     </FormPage>

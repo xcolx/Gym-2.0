@@ -23,10 +23,10 @@ extension Chat {
     /// The group name, or the username of the other member of a direct chat
     func title(users: [Int: User], currentUserId: Int?) -> String {
         if groupChat {
-            return name ?? "Group"
+            return name ?? String(localized: "Group")
         }
-        guard let otherId = otherMemberId(currentUserId: currentUserId) else { return "Chat" }
-        return users[otherId]?.username ?? "Unknown user"
+        guard let otherId = otherMemberId(currentUserId: currentUserId) else { return String(localized: "Chat") }
+        return users[otherId]?.username ?? String(localized: "Unknown user")
     }
 
     /// The messages of others the user hasn't read yet
@@ -48,13 +48,13 @@ extension Chat {
         guard let other = users[otherId] else {
             // Friends are always stored, but before the first user sync none are known yet
             guard let currentUserId, users[currentUserId] != nil else { return nil }
-            return "You can only send messages to friends."
+            return String(localized: "You can only send messages to friends.")
         }
         if other.isBlocked {
-            return "You blocked \(other.username). Unblock them in the settings to send messages."
+            return String(localized: "You blocked \(other.username). Unblock them in the settings to send messages.")
         }
         if !other.isFriend {
-            return "You can only send messages to friends."
+            return String(localized: "You can only send messages to friends.")
         }
         return nil
     }

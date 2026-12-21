@@ -3,6 +3,7 @@
 import { MapPin } from "lucide-react";
 
 import { formatCoordinates, mapsUrl, type Coordinates } from "@/lib/domain/location";
+import { t } from "@/lib/i18n";
 
 /** The link that opens the position in Apple Maps or Google Maps (`mapsUrl`) */
 export function useMapsUrl(location: Coordinates): string {
@@ -20,7 +21,7 @@ export function LocationCard({ location, isOwn }: { location: Coordinates; isOwn
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Location ${formatCoordinates(location)}, open in Maps`}
+      aria-label={t`Location ${formatCoordinates(location)}, open in Maps`}
       className="flex items-center gap-2.5 py-2 pl-2 pr-3.5 active:opacity-70"
     >
       <span
@@ -31,7 +32,7 @@ export function LocationCard({ location, isOwn }: { location: Coordinates; isOwn
         <MapPin size={20} aria-hidden />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="font-semibold">Location</span>
+        <span className="font-semibold">{t`Location`}</span>
         <span className={`text-caption1 tabular-nums ${isOwn ? "opacity-80" : "text-secondary-label"}`}>
           {formatCoordinates(location)}
         </span>

@@ -19,7 +19,7 @@ enum WorkoutSuggestion {
 
     /// Bodyweight exercises are always possible
     static func isAlwaysAvailable(_ pieceOfEquipment: Equipment) -> Bool {
-        pieceOfEquipment.name == "Body"
+        pieceOfEquipment.codeName == "Body"
     }
 
     static func exerciseCount(minutes: Double) -> Int {

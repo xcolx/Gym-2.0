@@ -8,6 +8,7 @@ import { Spinner } from "@/components/ui/controls";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import { isMemberAdmin, memberCountText, memberDetails } from "@/lib/domain/chat-feature";
 import type { ChatMember, ChatWithMembers, User } from "@/types/models";
+import { t } from "@/lib/i18n";
 
 /** The members of a group with the menu of the actions for each, and "Add members" for the admins of a private group */
 export function MembersSection({
@@ -38,13 +39,13 @@ export function MembersSection({
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-app/15" aria-hidden>
             <UserPlus size={19} strokeWidth={2.25} />
           </span>
-          Add members
+          {t`Add members`}
         </PressableRow>
       )}
       {members.map((member) => {
         const { userId } = member;
         const user = users.get(userId);
-        const username = user?.username ?? "Unknown user";
+        const username = user?.username ?? t`Unknown user`;
         const details = memberDetails(userId, user, currentUserId);
         const actions = memberActions(member, user, username);
         return (
@@ -56,7 +57,7 @@ export function MembersSection({
             </div>
             {isMemberAdmin(chat, member) && (
               <span className="shrink-0 rounded-full bg-app/15 px-2 py-[3px] text-[11px] font-semibold leading-[13px] text-app">
-                Admin
+                {t`Admin`}
               </span>
             )}
             {busyIds.has(userId) ? (
@@ -65,7 +66,7 @@ export function MembersSection({
               </span>
             ) : (
               actions.length > 0 && (
-                <Menu label={`Actions for ${username}`} items={actions}>
+                <Menu label={t`Actions for ${username}`} items={actions}>
                   <span className="flex size-7 items-center justify-center rounded-full bg-app/15 text-app">
                     <Ellipsis size={18} strokeWidth={2.5} aria-hidden />
                   </span>

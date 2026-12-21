@@ -13,6 +13,7 @@ import { MessageAlert } from "@/components/ui/Alert";
 import { Spinner, Switch } from "@/components/ui/controls";
 import { afterOverlayClose, Sheet, SheetButton } from "@/components/ui/overlay";
 import { FormRow, FormSection, FormStack, PressableRow } from "@/components/ui/Form";
+import { t } from "@/lib/i18n";
 import { groupImageUpload } from "./image-upload";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import { GroupImagePicker } from "./images";
@@ -50,7 +51,7 @@ function NewGroupForm({ onClose, onCreate }: { onClose: () => void; onCreate: (c
   const pick = async (file: File) => {
     const upload = await groupImageUpload(file);
     if (!upload) {
-      setError("The image could not be loaded.");
+      setError(t`The image could not be loaded.`);
       return;
     }
     setImage({ upload, url: URL.createObjectURL(upload.data) });
@@ -88,15 +89,15 @@ function NewGroupForm({ onClose, onCreate }: { onClose: () => void; onCreate: (c
     <Sheet
       open
       onClose={onClose}
-      title="New group"
+      title={t`New group`}
       grouped
-      leading={<SheetButton onClick={onClose}>Cancel</SheetButton>}
+      leading={<SheetButton onClick={onClose}>{t`Cancel`}</SheetButton>}
       trailing={
         isCreating ? (
           <Spinner />
         ) : (
           <SheetButton bold disabled={!canCreate} onClick={create}>
-            Create
+            {t`Create`}
           </SheetButton>
         )
       }
@@ -105,8 +106,8 @@ function NewGroupForm({ onClose, onCreate }: { onClose: () => void; onCreate: (c
         <FormSection
           footer={
             isPublic
-              ? "Everyone can find and join a public group, so it can be created without members."
-              : "Only the members you add can see the group. Add at least one friend."
+              ? t`Everyone can find and join a public group, so it can be created without members.`
+              : t`Only the members you add can see the group. Add at least one friend.`
           }
         >
           <FormRow className="gap-4" rowClassName="focus-ring-within rounded-[20px]">
@@ -114,20 +115,20 @@ function NewGroupForm({ onClose, onCreate }: { onClose: () => void; onCreate: (c
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Group name"
-              aria-label="Group name"
+              placeholder={t`Group name`}
+              aria-label={t`Group name`}
               className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-tab-inactive"
             />
           </FormRow>
           <FormRow className="justify-between">
-            <span>Public</span>
-            <Switch label="Public" checked={isPublic} onChange={setIsPublic} />
+            <span>{t`Public`}</span>
+            <Switch label={t`Public`} checked={isPublic} onChange={setIsPublic} />
           </FormRow>
         </FormSection>
 
-        <FormSection header="Members">
+        <FormSection header={t`Members`}>
           {friends !== undefined && friends.length === 0 && (
-            <FormRow className="text-secondary-label">Add friends first to create a group with them.</FormRow>
+            <FormRow className="text-secondary-label">{t`Add friends first to create a group with them.`}</FormRow>
           )}
           {(friends ?? []).map((friend) => (
             <SelectableFriendRow
@@ -140,7 +141,7 @@ function NewGroupForm({ onClose, onCreate }: { onClose: () => void; onCreate: (c
         </FormSection>
       </FormStack>
 
-      <MessageAlert title="Could not create the group" message={error} onClose={() => setError(null)} />
+      <MessageAlert title={t`Could not create the group`} message={error} onClose={() => setError(null)} />
     </Sheet>
   );
 }
@@ -152,9 +153,9 @@ export function SelectableFriendRow({ friend, selected, onToggle }: { friend: Us
       <ProfileIcon hash={friend.profileIconUrl} size={36} color={friend.schemeColor} />
       <span className="flex-1 truncate">{friend.username}</span>
       {selected ? (
-        <CircleCheck size={22} className="text-app" aria-label="Selected" />
+        <CircleCheck size={22} className="text-app" aria-label={t`Selected`} />
       ) : (
-        <Circle size={22} className="text-app" aria-label="Not selected" />
+        <Circle size={22} className="text-app" aria-label={t`Not selected`} />
       )}
     </PressableRow>
   );

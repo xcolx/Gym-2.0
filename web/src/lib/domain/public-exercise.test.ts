@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { translator } from "@/lib/i18n";
+
 import {
   publicExerciseIdOfSlug,
   publicExerciseMetaDescription,
@@ -29,7 +31,7 @@ const DTO: PublicLibraryDTO = {
   ],
   equipment: [{ id: 2, name: "Barbell" }],
   muscleGroups: [{ id: 1, name: "Chest" }],
-  muscles: [{ id: 3, name: "Chest" }],
+  muscles: [{ id: 3, name: "Brust", englishName: "Chest" }],
 };
 
 describe("publicExerciseSlug", () => {
@@ -69,7 +71,7 @@ describe("publicLibraryFromDTO", () => {
       tracksReps: true,
       tracksTime: false,
     });
-    expect(library.muscles).toEqual([{ serverId: 3, name: "Chest", imageUrl: "" }]);
+    expect(library.muscles).toEqual([{ serverId: 3, name: "Brust", englishName: "Chest", imageUrl: "" }]);
     expect(library.equipment).toEqual([{ serverId: 2, name: "Barbell" }]);
   });
 });
@@ -87,6 +89,9 @@ describe("publicExerciseMetaDescription", () => {
   it("says what the exercise is without a description", () => {
     expect(publicExerciseMetaDescription({ ...exercise, exerciseDescription: null }, "Chest · Barbell")).toBe(
       "How to do Barbell Bench Press (Chest · Barbell): the muscles it trains and what to track per set, in Gym 2.0.",
+    );
+    expect(publicExerciseMetaDescription({ ...exercise, exerciseDescription: null }, "", translator("de"))).toBe(
+      "So geht Barbell Bench Press: die trainierten Muskeln und was du pro Satz aufzeichnest, in Gym 2.0.",
     );
   });
 });

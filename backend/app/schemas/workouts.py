@@ -2,6 +2,9 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, field_validator, model_validator
+from pydantic_core import PydanticCustomError
+
+from app.core.errors import ErrorReason
 
 # The limits match the column types of the workout_exercise table, so that invalid
 # values are rejected with a 422 instead of failing in the database.
@@ -147,14 +150,14 @@ class CreateWorkoutRequest(BaseModel):
     @model_validator(mode="after")
     def indexes_are_consecutive(self):
         if sorted(ex.index for ex in self.exercises) != list(range(len(self.exercises))):
-            raise ValueError("Exercise indexes must be unique and consecutive, starting at 0.")
+            raise PydanticCustomError(ErrorReason.EXERCISE_INDEXES_INVALID, "Exercise indexes must be unique and consecutive, starting at 0.")
         return self
 
     @model_validator(mode="after")
     def client_uuids_are_unique(self):
         client_uuids = [ex.client_uuid for ex in self.exercises if ex.client_uuid is not None]
         if len(client_uuids) != len(set(client_uuids)):
-            raise ValueError("The client UUIDs of the exercises must be unique.")
+            raise PydanticCustomError(ErrorReason.CLIENT_UUIDS_NOT_UNIQUE, "The client UUIDs of the exercises must be unique.")
         return self
 
 
@@ -236,7 +239,7 @@ class UpdateWorkoutExerciseChange(BaseModel):
     def not_null(cls, value):
         # Only runs for fields that were sent. They may be omitted, but not explicitly set to null.
         if value is None:
-            raise ValueError("Field cannot be null.")
+            raise PydanticCustomError(ErrorReason.FIELD_NULL, "Field cannot be null.")
         return value
 
 WorkoutExerciseChange = Annotated[CreateWorkoutExerciseChange | UpdateWorkoutExerciseChange, Field(discriminator="op")]
@@ -287,7 +290,7 @@ class UpdateWorkoutRequest(BaseModel):
     def not_null(cls, value):
         # Only runs for fields that were sent. They may be omitted, but not explicitly set to null.
         if value is None:
-            raise ValueError("Field cannot be null.")
+            raise PydanticCustomError(ErrorReason.FIELD_NULL, "Field cannot be null.")
         return value
 
     @field_validator("notes")

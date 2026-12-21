@@ -15,9 +15,9 @@ enum PasswordPolicy {
     static func problem(with password: String) -> String? {
         // The server counts unicode scalars
         let length = password.unicodeScalars.count
-        if length < 8 { return "At least 8 characters." }
-        if length > 50 { return "At most 50 characters." }
-        if !hasEnoughKinds(password) { return "Use at least two of: lowercase letters, uppercase letters, digits, special characters." }
+        if length < 8 { return String(localized: "At least 8 characters.") }
+        if length > 50 { return String(localized: "At most 50 characters.") }
+        if !hasEnoughKinds(password) { return String(localized: "Use at least two of: lowercase letters, uppercase letters, digits, special characters.") }
         return nil
     }
 

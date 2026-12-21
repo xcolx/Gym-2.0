@@ -96,7 +96,7 @@ private struct ChatContentView: View {
                                 isOwn: message.senderId == currentUserId,
                                 // the sender's name above the first of their messages in a row in groups
                                 senderName: chat.groupChat && message.senderId != currentUserId && startsRun
-                                    ? message.senderId.flatMap { users[$0]?.username } ?? "Unknown user"
+                                    ? message.senderId.flatMap { users[$0]?.username } ?? String(localized: "Unknown user")
                                     : nil,
                                 startsRun: startsRun,
                                 endsRun: endsRun,
@@ -364,8 +364,8 @@ private struct DaySeparator: View {
 
     private var text: String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "Today" }
-        if calendar.isDateInYesterday(date) { return "Yesterday" }
+        if calendar.isDateInToday(date) { return String(localized: "Today") }
+        if calendar.isDateInYesterday(date) { return String(localized: "Yesterday") }
         if calendar.isDate(date, equalTo: .now, toGranularity: .year) {
             return date.formatted(.dateTime.weekday(.wide).day().month(.wide))
         }

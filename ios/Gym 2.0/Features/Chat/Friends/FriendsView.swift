@@ -275,7 +275,7 @@ private struct FriendsContentView: View {
             Section("Sent") {
                 ForEach(model.sentRequests, id: \.receiver.id) { request in
                     HStack(spacing: 12) {
-                        PersonRow(user: request.receiver, detail: "Waiting · sent \(request.timestamp.formatted(.relative(presentation: .named)))")
+                        PersonRow(user: request.receiver, detail: String(localized: "Waiting · sent \(request.timestamp.formatted(.relative(presentation: .named)))"))
                         if model.busyIds.contains(request.receiver.id) {
                             ProgressView()
                         } else {
@@ -395,9 +395,9 @@ private struct PersonRow: View {
 /// Why a found user can't be added, in place of the button
 private struct StatusText: View {
 
-    let text: String
+    let text: LocalizedStringKey
 
-    init(_ text: String) {
+    init(_ text: LocalizedStringKey) {
         self.text = text
     }
 

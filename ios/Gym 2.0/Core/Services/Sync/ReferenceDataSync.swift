@@ -27,10 +27,10 @@ final class ReferenceDataSync {
         let equipment = try await exerciseService.equipment()
 
         try replace(Muscle.self, with: muscles, id: \.serverId) { dto in
-            Muscle(serverId: dto.id, name: dto.name, imageUrl: dto.imageUrl)
+            Muscle(serverId: dto.id, name: dto.name, englishName: dto.englishName, imageUrl: dto.imageUrl)
         } update: { $0.apply($1) }
-        try replace(MuscleGroup.self, with: muscleGroups, id: \.serverId) { MuscleGroup(serverId: $0.id, name: $0.name) } update: { $0.apply($1) }
-        try replace(Equipment.self, with: equipment, id: \.serverId) { Equipment(serverId: $0.id, name: $0.name) } update: { $0.apply($1) }
+        try replace(MuscleGroup.self, with: muscleGroups, id: \.serverId) { MuscleGroup(serverId: $0.id, name: $0.name, englishName: $0.englishName) } update: { $0.apply($1) }
+        try replace(Equipment.self, with: equipment, id: \.serverId) { Equipment(serverId: $0.id, name: $0.name, englishName: $0.englishName) } update: { $0.apply($1) }
     }
 
     /// Makes the local reference data match the server's

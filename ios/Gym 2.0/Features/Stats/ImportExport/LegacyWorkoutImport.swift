@@ -69,8 +69,9 @@ enum LegacyWorkoutImport {
         for exercise in sorted where byName[exercise.name] == nil {
             byName[exercise.name] = exercise
         }
-        // The shown names before the aliases, so that an alias never wins over another exercise's name
-        let passes: [(Exercise) -> [String]] = [{ [$0.name] }, { $0.aliases }]
+        // The shown names before the ones in the other languages and the aliases, so that those never win over another
+        // exercise's name
+        let passes: [(Exercise) -> [String]] = [{ [$0.name] }, { $0.otherLanguageNames }, { $0.aliases }]
         for exerciseNames in passes {
             for exercise in sorted {
                 for key in exerciseNames(exercise).flatMap(keys(of:)) where !key.isEmpty && byKey[key] == nil {
@@ -86,7 +87,7 @@ enum LegacyWorkoutImport {
                 continue
             }
             let loose = sorted.filter { exercise in
-                exercise.searchNames.contains { namesMatchLoosely(name, $0) }
+                (exercise.searchNames + exercise.otherLanguageNames).contains { namesMatchLoosely(name, $0) }
             }
             // Only if it's clear which one, a verified exercise wins over custom ones
             let candidates = loose.contains(where: \.verified) ? loose.filter(\.verified) : loose

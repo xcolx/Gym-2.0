@@ -9,6 +9,7 @@ import {
   exerciseSearchNames,
   exerciseSecondaryMuscles,
   exerciseTrackedMetrics,
+  englishNameOf,
   exerciseUsesBodyweight,
   musclesWithIds,
   exerciseNote,
@@ -35,6 +36,13 @@ describe("reference data of an exercise", () => {
     expect(exerciseUsesBodyweight(makeExercise({ equipmentId: 1 }), reference)).toBe(false);
     expect(exerciseUsesBodyweight(makeExercise({ equipmentId: 2 }), reference)).toBe(true);
     expect(exerciseUsesBodyweight(makeExercise({ equipmentId: 3 }), reference)).toBe(true);
+  });
+
+  it("recognizes translated equipment by its English name", () => {
+    const german = { equipment: new Map([[2, { serverId: 2, name: "Körper", englishName: "Body" }]]) };
+    expect(exerciseUsesBodyweight(makeExercise({ equipmentId: 2 }), german)).toBe(true);
+    // a row stored before translations
+    expect(englishNameOf({ name: "Body" })).toBe("Body");
   });
 });
 

@@ -159,10 +159,10 @@ extension WorkoutFile {
                         "\(exercise.unilateral ? index / 2 + 1 : index + 1)",
                         set.side ?? "",
                         set.reps.map { "\($0)" } ?? "",
-                        set.weight.map { UnitSystem.number($0, maxDecimals: 2) } ?? "",
+                        set.weight.map { UnitSystem.number($0, maxDecimals: 2, locale: UnitSystem.fileLocale) } ?? "",
                         set.time.map { "\($0)" } ?? "",
-                        set.intensity.map { UnitSystem.number($0, maxDecimals: 2) } ?? "",
-                        set.distance.map { UnitSystem.number($0, maxDecimals: 3) } ?? "",
+                        set.intensity.map { UnitSystem.number($0, maxDecimals: 2, locale: UnitSystem.fileLocale) } ?? "",
+                        set.distance.map { UnitSystem.number($0, maxDecimals: 3, locale: UnitSystem.fileLocale) } ?? "",
                         workout.notes ?? ""
                     ])
                 }
@@ -348,10 +348,16 @@ extension WorkoutFile {
     /// tracked values missing in the file stay without a value.
     func makeWorkouts(context: ModelContext) throws -> ImportResult {
         let exercises = try context.fetchAll(Exercise.self).filter { $0.syncState != .deleted }
-        // Verified exercises first, if a custom exercise has the same name
+        // Verified exercises first, if a custom exercise has the same name. The names in the other languages are for a
+        // file that was exported in one of them, the shown name of another exercise wins.
+        let sorted = exercises.sorted { $0.verified && !$1.verified }
         var exercisesByName: [String: Exercise] = [:]
-        for exercise in exercises.sorted(by: { $0.verified && !$1.verified }) where exercisesByName[exercise.name] == nil {
-            exercisesByName[exercise.name] = exercise
+        for names in [{ [$0.name] }, { $0.otherLanguageNames }] as [(Exercise) -> [String]] {
+            for exercise in sorted {
+                for name in names(exercise) where exercisesByName[name] == nil {
+                    exercisesByName[name] = exercise
+                }
+            }
         }
         let existingWorkouts = try context.fetchAll(Workout.self)
         let existingIds = Set(existingWorkouts.map(\.clientUUID))
@@ -449,7 +455,7 @@ private extension WorkoutFile.SetEntry {
 struct WorkoutFileError: LocalizedError {
     let errorDescription: String?
 
-    init(_ message: String) {
-        errorDescription = message
+    init(_ message: LocalizedStringResource) {
+        errorDescription = String(localized: message)
     }
 }

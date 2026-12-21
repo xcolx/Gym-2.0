@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { PushNotifications } from "./PushNotifications";
 import { TabBar } from "./TabBar";
@@ -12,6 +12,8 @@ import { OpenWorkoutAtLaunch } from "@/components/workout/OpenWorkoutAtLaunch";
 import { useAppUpdate } from "@/lib/api/app-update";
 import { applyAppColor, DEFAULT_APP_COLOR } from "@/lib/app-color";
 import { AUTH_ROUTE, HOME_ROUTE, isOpenRoute, isPublicRoute, isSessionActive, startSession, useSession } from "@/lib/auth";
+import { pageLanguageOf } from "@/lib/auth/routes";
+import { appLanguage } from "@/lib/i18n";
 import { useDbState } from "@/lib/db";
 import { listenForInstallPrompt } from "@/lib/pwa/install-prompt";
 import { resetPush } from "@/lib/pwa/push";
@@ -19,9 +21,12 @@ import { registerServiceWorker } from "@/lib/pwa/service-worker";
 import { useUserSettings } from "@/lib/repo/hooks";
 import { SyncRunner } from "@/lib/sync/SyncRunner";
 import { useApplyAppTheme } from "@/lib/use-app-theme";
+import { t } from "@/lib/i18n";
 
 // As early as possible: Chrome offers the installation right after the page loaded
 if (typeof window !== "undefined") listenForInstallPrompt();
+
+const subscribeNothing = () => () => {};
 
 /**
  * The root of the app (RootView.swift): starts the session, guards the routes and shows the update screens.
@@ -46,6 +51,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => startSession(), []);
   useEffect(() => registerServiceWorker(), []);
   useApplyAppTheme();
+  // false while hydrating, so a translated page renders like on the server first
+  const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  const pageLanguage = pageLanguageOf(pathname);
+  useEffect(() => {
+    document.documentElement.lang = pageLanguage ?? appLanguage();
+  }, [pageLanguage]);
 
   const isOpen = isOpenRoute(pathname);
   const isPublic = isPublicRoute(pathname);
@@ -70,8 +81,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (session.status === "signedOut") void resetPush();
   }, [session.status]);
 
-  // Rendered on the server too, so the policy is readable without JavaScript and by crawlers
-  if (isOpen) return children;
+  // The pages with a language of their own are rendered on the server too, so they are readable without JavaScript and
+  // by crawlers. The ones in the app language (the pages of the emailed links) only in the browser, which knows it.
+  if (isOpen) return pageLanguage !== null || isClient ? children : null;
   if (isUpdateRequired) return <UpdateRequired />;
   if (session.status === "loading" || redirectTo) return null;
 
@@ -125,10 +137,10 @@ function AppColor() {
 function StorageUnavailable({ message }: { message: string }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-title font-bold">Storage unavailable</h1>
+      <h1 className="text-title font-bold">{t`Storage unavailable`}</h1>
       <p className="max-w-md text-secondary-label">{message}</p>
       <button type="button" className="text-app" onClick={() => window.location.reload()}>
-        Try again
+        {t`Try again`}
       </button>
     </main>
   );

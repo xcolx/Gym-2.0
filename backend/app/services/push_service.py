@@ -13,6 +13,7 @@ import app.db.queries.users as user_crud
 from app.core.config import settings
 from app.db.models import Chat, PushOutbox, PushSubscription, User
 from app.db.models import Session as UserSession
+from app.i18n import DEFAULT_LANGUAGE, resolve_language, translate, translate_plural
 from app.schemas.push import ApnsSubscriptionRequest, PushSubscriptionRequest
 from app.services.push_clients import EXPIRATION_SECONDS, ApnsClient, Outcome, WebPushClient
 
@@ -80,13 +81,17 @@ def _shorten(text: str) -> str:
     return text if len(text) <= MAX_BODY_LENGTH else text[:MAX_BODY_LENGTH - 1].rstrip() + "…"
 
 
-def _queue(db: Session, user_ids: list[int], kind: NotificationKind, title: str, body: str, **data: Any) -> None:
+# The title and body of a notification in a language (a code of app.i18n.LANGUAGES)
+Texts = Callable[[str], tuple[str, str]]
+
+
+def _queue(db: Session, user_ids: list[int], kind: NotificationKind, texts: Texts, **data: Any) -> None:
     """
     Queues a notification for every device of the users, sent by the push worker once the transaction is committed.
-    The payload is the same for APNs and Web Push, the sender turns it into theirs: kind, title and body to show, badge
-    (the user's unread messages), thread (notifications of the same thread are grouped and a newer one replaces an older
-    one on the web) and data for the app to open the right screen (chat_id, user_id, workout_id). Not for the users who
-    turned the kind off (PREFERENCE_OF_KIND).
+    The payload is the same for APNs and Web Push, the sender turns it into theirs: kind, title and body to show (in the
+    language of the user, built by texts), badge (the user's unread messages), thread (notifications of the same thread
+    are grouped and a newer one replaces an older one on the web) and data for the app to open the right screen
+    (chat_id, user_id, workout_id). Not for the users who turned the kind off (PREFERENCE_OF_KIND).
     """
     platforms = _enabled_platforms()
     if not platforms or not user_ids:
@@ -97,6 +102,8 @@ def _queue(db: Session, user_ids: list[int], kind: NotificationKind, title: str,
         return
 
     badges = crud.get_unread_counts(db, user_ids)
+    languages = user_crud.get_languages(db, user_ids)
+    texts_by_language: dict[str, tuple[str, str]] = {}
     if "chat_id" in data:
         thread = f"chat-{data['chat_id']}"
     elif "workout_id" in data:
@@ -105,6 +112,10 @@ def _queue(db: Session, user_ids: list[int], kind: NotificationKind, title: str,
         thread = "friends"
     queued = 0
     for user_id in user_ids:
+        language = resolve_language(languages.get(user_id, DEFAULT_LANGUAGE))
+        if language not in texts_by_language:
+            texts_by_language[language] = texts(language)
+        title, body = texts_by_language[language]
         payload = {"kind": kind, "title": title, "body": _shorten(body), "badge": badges[user_id], "thread": thread, **data}
         queued += crud.enqueue(db, user_id, payload, platforms)
     if queued:
@@ -121,11 +132,13 @@ def notify_new_message(db: Session, sender: User, chat: Chat, message_id: int, p
     blocked_ids = user_crud.get_block_partner_ids(db, sender.id, recipient_ids)
     recipient_ids = [user_id for user_id in recipient_ids if user_id not in blocked_ids]
 
-    if chat.group_chat:
-        title, body = chat.name or "Group", f"{sender.user_name}: {preview}"
-    else:
-        title, body = sender.user_name, preview
-    _queue(db, recipient_ids, "message", title, body, chat_id=chat.id, message_id=message_id, user_id=sender.id)
+    def texts(language: str) -> tuple[str, str]:
+        if not chat.group_chat:
+            return sender.user_name, preview
+        title = chat.name or translate("push.group", language)
+        return title, translate("push.message.group_body", language, username=sender.user_name, preview=preview)
+
+    _queue(db, recipient_ids, "message", texts, chat_id=chat.id, message_id=message_id, user_id=sender.id)
 
 
 # A sender's friend requests notify the same receiver at most once in this time: cancelling and sending again (or a
@@ -139,20 +152,26 @@ def notify_friend_request(db: Session, sender: User, receiver_id: int) -> None:
         db, sender.id, receiver_id, FRIEND_REQUEST_NOTICE_INTERVAL
     ):
         return
-    _queue(db, [receiver_id], "friend_request", "Friend request", f"{sender.user_name} wants to be your friend.",
-           user_id=sender.id)
+    _queue(db, [receiver_id], "friend_request", lambda language: (
+        translate("push.friend_request.title", language),
+        translate("push.friend_request.body", language, username=sender.user_name),
+    ), user_id=sender.id)
 
 
 def notify_friend_request_accepted(db: Session, accepter: User, sender_id: int) -> None:
     """Tells the sender of a friend request that it was accepted."""
-    _queue(db, [sender_id], "friend_accepted", "New friend", f"{accepter.user_name} accepted your friend request.",
-           user_id=accepter.id)
+    _queue(db, [sender_id], "friend_accepted", lambda language: (
+        translate("push.friend_accepted.title", language),
+        translate("push.friend_accepted.body", language, username=accepter.user_name),
+    ), user_id=accepter.id)
 
 
 def notify_added_to_group(db: Session, adder: User, chat: Chat, member_ids: list[int]) -> None:
     """Tells the users that the adder added them to the group chat."""
-    _queue(db, member_ids, "group_added", chat.name or "Group", f"{adder.user_name} added you to the group.",
-           chat_id=chat.id, user_id=adder.id)
+    _queue(db, member_ids, "group_added", lambda language: (
+        chat.name or translate("push.group", language),
+        translate("push.group_added.body", language, username=adder.user_name),
+    ), chat_id=chat.id, user_id=adder.id)
 
 
 # A workout tells the friends once it is in progress this long, so one that is started and cancelled right away doesn't
@@ -161,7 +180,6 @@ FRIEND_WORKOUT_DELAY = timedelta(minutes=5)
 FRIEND_WORKOUT_MAX_AGE = timedelta(hours=3)
 # A recipient gets at most this many of the notifications a day (in the recipient's time zone), one per friend
 MAX_FRIEND_WORKOUT_NOTICES_PER_DAY = 3
-FRIEND_WORKOUT_BODY = "Perfect timing to get your own workout in today. Let's go!"
 # The time zone of the users whose apps didn't send one yet, like the default of user.timezone
 DEFAULT_TIMEZONE = "Europe/Zurich"
 
@@ -224,15 +242,16 @@ def notify_friend_workout(db: Session, user_id: int, now: datetime) -> None:
             db, friend.id, days[friend.id][0], user.id, MAX_FRIEND_WORKOUT_NOTICES_PER_DAY
         )
     ]
-    _queue(db, recipient_ids, "friend_workout", f"{user.user_name} is working out", FRIEND_WORKOUT_BODY,
-           user_id=user.id)
+    _queue(db, recipient_ids, "friend_workout", lambda language: (
+        translate("push.friend_workout.title", language, username=user.user_name),
+        translate("push.friend_workout.body", language),
+    ), user_id=user.id)
 
 
 # A workout in progress without a change for this long reminds the user to end it, once until the next change
 WORKOUT_REMINDER_DELAY = timedelta(minutes=20)
 # Workouts inactive for longer aren't reminded of anymore: e.g. one whose last change was synced only hours later
 WORKOUT_REMINDER_MAX_AGE = timedelta(hours=6)
-WORKOUT_REMINDER_TITLE = "Did you forget to end your workout?"
 
 
 def remind_inactive_workouts(db: Session, limit: int = 50) -> int:
@@ -253,8 +272,10 @@ def remind_inactive_workouts(db: Session, limit: int = 50) -> int:
 
 def notify_inactive_workout(db: Session, user_id: int, workout_id: int, name: str, inactive: timedelta) -> None:
     minutes = int(inactive.total_seconds() // 60)
-    body = f"You haven't changed “{name}” for {minutes} minutes. Tap to open it."
-    _queue(db, [user_id], "workout_reminder", WORKOUT_REMINDER_TITLE, body, workout_id=workout_id)
+    _queue(db, [user_id], "workout_reminder", lambda language: (
+        translate("push.workout_reminder.title", language),
+        translate_plural("push.workout_reminder.body", minutes, language, name=name),
+    ), workout_id=workout_id)
 
 
 # Delivery (the push worker): a notification that failed for a temporary reason is tried again after RETRY_DELAY,

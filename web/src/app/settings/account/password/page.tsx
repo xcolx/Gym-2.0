@@ -10,6 +10,7 @@ import { errorMessage, userApi } from "@/lib/api";
 import { newPasswordProblem } from "@/lib/auth/validation";
 import { goBack } from "@/lib/navigation";
 import { useCurrentUser } from "@/lib/repo/hooks";
+import { t } from "@/lib/i18n";
 
 /** Port of ChangePasswordView (AccountSettingsView.swift) */
 export default function ChangePasswordPage() {
@@ -44,7 +45,7 @@ export default function ChangePasswordPage() {
 
   const message = problem ?? error;
   return (
-    <FormPage title="Password" inline back={ACCOUNT_BACK}>
+    <FormPage title={t`Password`} inline back={ACCOUNT_BACK}>
       <form onSubmit={save} className="contents">
         {/* For password managers: the account the password belongs to */}
         <input type="text" name="username" autoComplete="username" className="hidden" readOnly value={user?.email ?? ""} />
@@ -52,7 +53,7 @@ export default function ChangePasswordPage() {
           <InputRow
             type="password"
             name="current-password"
-            placeholder="Current password"
+            placeholder={t`Current password`}
             autoComplete="current-password"
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
@@ -63,14 +64,14 @@ export default function ChangePasswordPage() {
             message ? (
               <span className="text-[#ff3b30]">{message}</span>
             ) : (
-              "You stay logged in on this device and are logged out on all others."
+              t`You stay logged in on this device and are logged out on all others.`
             )
           }
         >
           <InputRow
             type="password"
             name="new-password"
-            placeholder="New password"
+            placeholder={t`New password`}
             autoComplete="new-password"
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
@@ -78,7 +79,7 @@ export default function ChangePasswordPage() {
           <InputRow
             type="password"
             name="repeat-new-password"
-            placeholder="Repeat new password"
+            placeholder={t`Repeat new password`}
             autoComplete="new-password"
             value={passwordConfirmation}
             onChange={(event) => setPasswordConfirmation(event.target.value)}
@@ -89,7 +90,7 @@ export default function ChangePasswordPage() {
 
       <Alert
         open={showsSuccess}
-        title="Password changed"
+        title={t`Password changed`}
         onClose={() => setShowsSuccess(false)}
         buttons={[{ label: "OK", isDefault: true, onSelect: () => goBack(router, ACCOUNT_BACK.href) }]}
       />

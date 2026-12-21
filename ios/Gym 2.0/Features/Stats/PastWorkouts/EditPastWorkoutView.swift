@@ -172,7 +172,7 @@ private struct EditPastWorkoutContentView: View {
         .cardBackground()
     }
 
-    private func detailLabel(_ title: String, systemImage: String) -> some View {
+    private func detailLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
         Label {
             Text(title)
         } icon: {

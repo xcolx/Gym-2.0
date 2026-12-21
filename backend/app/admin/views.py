@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
-from wtforms.validators import NumberRange
+from wtforms.validators import NumberRange, Regexp
 
 import app.db.queries.chat as chat_crud
 import app.db.queries.exercises as exercise_crud
@@ -33,6 +33,7 @@ from app.admin.base import (
     truncate,
 )
 from app.admin.images import ImageFileField, ImageListFileField, ImagePreset, ImageUploadMixin
+from app.admin.translations import TranslationFieldsMixin
 from app.db.models import (
     AIConversation,
     AIMessage,
@@ -97,30 +98,34 @@ def _name_similarity(a: str, b: str) -> float:
     return SequenceMatcher(None, a, b).ratio()
 
 
-class EquipmentAdmin(AdminView, model=Equipment):
+class EquipmentAdmin(TranslationFieldsMixin, AdminView, model=Equipment):
     name_plural = "Equipment"
     category = "Exercise Catalog"
+    translation_kind = "equipment"
     column_list = ["id", "name"]
     column_searchable_list = ["name"]
     column_sortable_list = ["id", "name"]
-    column_details_list = ["id", "name"]
+    column_details_list = ["id", "name", "translations"]
     column_formatters_detail = {"id": related_links(("Exercises", "exercise", "equipment_id"))}
     form_columns = ["name"]
 
 
-class MuscleGroupAdmin(AdminView, model=MuscleGroup):
+class MuscleGroupAdmin(TranslationFieldsMixin, AdminView, model=MuscleGroup):
     category = "Exercise Catalog"
+    translation_kind = "muscle_group"
     column_list = ["id", "name"]
     column_searchable_list = ["name"]
     column_sortable_list = ["id", "name"]
-    column_details_list = ["id", "name"]
+    column_details_list = ["id", "name", "translations"]
     column_formatters_detail = {"id": related_links(("Exercises", "exercise", "muscle_group_id"))}
     form_columns = ["name"]
 
 
-class MuscleAdmin(ImageUploadMixin, AdminView, model=Muscle):
+class MuscleAdmin(TranslationFieldsMixin, ImageUploadMixin, AdminView, model=Muscle):
     category = "Exercise Catalog"
+    translation_kind = "muscle"
     column_list = ["id", "image_url", "name"]
+    column_details_list = ["id", "image_url", "name", "translations"]
     column_searchable_list = ["name"]
     column_sortable_list = ["id", "name"]
     column_labels = {"image_url": "Image"}
@@ -134,12 +139,14 @@ class MuscleAdmin(ImageUploadMixin, AdminView, model=Muscle):
     image_columns = {"image_url": MUSCLE_IMAGE_PRESET}
 
 
-class ExerciseAdmin(SoftDeleteMixin, ImageUploadMixin, AdminView, model=Exercise):
+class ExerciseAdmin(TranslationFieldsMixin, SoftDeleteMixin, ImageUploadMixin, AdminView, model=Exercise):
     """
     Verified exercises are visible to every user, unverified ones only to the user who created them.
-    Created exercises are verified catalog exercises unless the checkbox is cleared.
+    Created exercises are verified catalog exercises unless the checkbox is cleared. The translations are only needed
+    for the verified ones.
     """
     category = "Exercise Catalog"
+    translation_kind = "exercise"
     column_list = ["id", "image_urls", "name", "verified", "muscle_group_id", "equipment_id", "user_id", "created_at", "deleted_at"]
     column_searchable_list = ["name", "description"]
     column_sortable_list = ["id", "name", "verified", "muscle_group_id", "equipment_id", "user_id", "created_at", "updated_at", "deleted_at"]
@@ -174,7 +181,7 @@ class ExerciseAdmin(SoftDeleteMixin, ImageUploadMixin, AdminView, model=Exercise
         "user_id": link_to("user"),
     }
     column_details_exclude_list = ["exercise_muscles"]
-    column_export_exclude_list = ["exercise_muscles"]
+    column_export_exclude_list = ["exercise_muscles", "translations"]
     form_columns = [
         "name", "aliases", "description", "image_urls", "muscle_group_id", "equipment_id", "verified", "user_id",
         "reps", "weights", "time", "intensity", "distance"
@@ -415,7 +422,7 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
     }
     form_columns = [
         "user_name", "email", "email_change", "active", "bodyweight", "scheme_color", "weight_unit", "distance_unit",
-        "training_cycle_days", "language", "uses_ios", "uses_web", "failed_login_attempts", "created_at"
+        "training_cycle_days", "language", "data_language", "uses_ios", "uses_web", "failed_login_attempts", "created_at"
     ]
     form_args = {
         "active": {"label": "Email verified"},
@@ -423,6 +430,14 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
         "training_cycle_days": {
             "label": "Training cycle (days)",
             "validators": [NumberRange(MIN_TRAINING_CYCLE_DAYS, MAX_TRAINING_CYCLE_DAYS)],
+        },
+        "language": {
+            "label": "Language (push notifications, emails)",
+            "validators": [Regexp(r"^[a-z]{2}$", message="An ISO 639-1 code like en or de.")],
+        },
+        "data_language": {
+            "label": "Data language (exercise catalog)",
+            "validators": [Regexp(r"^[a-z]{2}$", message="An ISO 639-1 code like en or de.")],
         },
     }
 
@@ -460,7 +475,7 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
 
     @action("send-verification", "Send verification email", "Send a new verification email to the selected unverified users or pending email changes?")
     async def send_verification_action(self, request: Request) -> RedirectResponse:
-        emails: list[tuple[str, int, str, datetime, mail_service.VerificationReason, str | None]] = []
+        emails: list[tuple[str, int, str, datetime, mail_service.VerificationReason, str | None, str | None]] = []
 
         def run(session: Session, user: User) -> None:
             if (user.active and not user.email_change) or not user.email or user.deleted_at is not None:
@@ -469,7 +484,7 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
             assert user.email_verify_expire is not None  # Set with the token
             emails.append((
                 auth_service.verification_address(user), user.id, verification.token, user.email_verify_expire,
-                mail_service.verification_reason(user), verification.code
+                mail_service.verification_reason(user), verification.code, user.language
             ))
 
         def send() -> RedirectResponse | None:

@@ -2,7 +2,9 @@
 // EditWorkoutView, SuggestedWorkoutSettingsView, ExercisesView)
 
 import type { Equipment, Exercise, Muscle, ReferenceData } from "@/types/models";
+import { t as appT, type Translate } from "@/lib/i18n";
 
+import { englishNameOf } from "./exercise";
 import { appLocale } from "./format";
 import { formatRelativeNamed } from "./relative-date";
 
@@ -22,9 +24,9 @@ export function musclesWorked(
   };
 }
 
-/** "1 exercise", "3 exercises" */
-export function exerciseCountText(count: number): string {
-  return count === 1 ? "1 exercise" : `${count} exercises`;
+/** "1 exercise", "3 exercises", in the language of `t` (the app language by default) */
+export function exerciseCountText(count: number, t: Translate = appT): string {
+  return t`${count} exercises`;
 }
 
 /** More saved workouts than this show the search field below "Your workouts" */
@@ -88,6 +90,6 @@ export function formatWorkoutMinutes(minutes: number): string {
 }
 
 /** Bodyweight exercises are always possible, the equipment "Body" is always selected (WorkoutSuggestion) */
-export function isAlwaysAvailable(equipment: Pick<Equipment, "name">): boolean {
-  return equipment.name === "Body";
+export function isAlwaysAvailable(equipment: Pick<Equipment, "name" | "englishName">): boolean {
+  return englishNameOf(equipment) === "Body";
 }

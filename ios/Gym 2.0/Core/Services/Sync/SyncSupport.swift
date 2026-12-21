@@ -49,10 +49,31 @@ enum SyncTime: String, CaseIterable {
 
     static func removeAll() {
         allCases.forEach(remove)
+        ExerciseLanguage.remove()
     }
 
     static var isMissing: Bool {
         allCases.contains { get($0) == nil }
+    }
+}
+
+/// The language of the texts of the stored exercises, the data language of the user when they were loaded. When it
+/// changes, `ExerciseSync` loads every exercise again: the deltas only contain the exercises that changed.
+enum ExerciseLanguage {
+    private static let key = "syncTime.exercises.language"
+    /// The language of servers before translations and of the exercises stored before it was kept
+    static let english = "en"
+
+    static var stored: String {
+        UserDefaults.standard.string(forKey: key) ?? english
+    }
+
+    static func set(_ language: String?) {
+        UserDefaults.standard.set(language ?? english, forKey: key)
+    }
+
+    static func remove() {
+        UserDefaults.standard.removeObject(forKey: key)
     }
 }
 

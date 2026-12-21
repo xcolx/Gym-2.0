@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { ResetPasswordView } from "@/components/auth/ResetPasswordView";
 
 export const metadata: Metadata = {
-  title: "Reset Password – Gym 2.0",
   // The URL carries the token of the link
   referrer: "no-referrer",
 };

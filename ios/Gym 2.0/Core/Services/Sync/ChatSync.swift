@@ -76,7 +76,7 @@ final class ChatSync {
             if chat.inputUUID == clientUuid {
                 chat.inputUUID = nil
             }
-            return "Your message could not be sent: \(error.localizedDescription)"
+            return String(localized: "Your message could not be sent: \(error.localizedDescription)")
         }
     }
 
@@ -99,7 +99,7 @@ final class ChatSync {
             guard error.isRejection else { throw error }
             Logger.sync.error("The server rejected a location to the chat \(chat.serverId): \(error.localizedDescription, privacy: .public)")
             clearPendingLocation(of: chat, ifSentWith: clientUuid)
-            return "Your location could not be sent: \(error.localizedDescription)"
+            return String(localized: "Your location could not be sent: \(error.localizedDescription)")
         }
     }
 

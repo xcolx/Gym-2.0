@@ -27,6 +27,8 @@ struct EmailSignUpRequest: Encodable {
     let username: String
     let acceptedTos: Bool
     let acceptedPrivacy: Bool
+    /// The language of the verification email and of the account's push notifications and emails
+    var language: String = AppLanguage.code
 }
 
 struct ResendVerificationRequest: Encodable {

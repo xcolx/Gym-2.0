@@ -52,45 +52,60 @@ extension UnitSystem {
 
     // MARK: - Formatting
 
+    // With the decimal separator of the locale: "50.0 kg" is "50,0 kg" in German (Germany)
+
     /// e.g. "50.0 kg"
-    func formatWeight(kilograms: Double) -> String {
-        String(format: "%.1f", weight(fromKilograms: kilograms)) + " " + weightSymbol
+    func formatWeight(kilograms: Double, locale: Locale = .current) -> String {
+        Self.fixed(weight(fromKilograms: kilograms), decimals: 1, locale: locale) + " " + weightSymbol
     }
 
     /// e.g. "400 m" or "1312.3 ft", from 1 km or 1 mile upwards "42.2 km" or "26.2 mi"
-    func formatDistance(meters: Double) -> String {
+    func formatDistance(meters: Double, locale: Locale = .current) -> String {
         let value = distance(fromMeters: meters)
         switch self {
         case .metric where value >= 1000:
-            return Self.number(value / 1000, maxDecimals: 2) + " km"
+            return Self.number(value / 1000, maxDecimals: 2, locale: locale) + " km"
         case .imperial where value >= Self.feetPerMile:
-            return Self.number(value / Self.feetPerMile, maxDecimals: 2) + " mi"
+            return Self.number(value / Self.feetPerMile, maxDecimals: 2, locale: locale) + " mi"
         default:
-            return Self.number(value, maxDecimals: 1) + " " + distanceSymbol
+            return Self.number(value, maxDecimals: 1, locale: locale) + " " + distanceSymbol
         }
     }
 
     /// A sum of reps x weight, shortened with k and M, e.g. "12.5k kg"
-    func formatVolume(kilograms: Double) -> String {
+    func formatVolume(kilograms: Double, locale: Locale = .current) -> String {
         let volume = weight(fromKilograms: kilograms)
         let text: String
         if volume < 1000 {
-            text = String(format: "%.0f", volume)
+            text = Self.fixed(volume, decimals: 0, locale: locale)
         } else if volume < 1000000 {
-            text = String(format: "%.1f", volume / 1000) + "k"
+            text = Self.fixed(volume / 1000, decimals: 1, locale: locale) + "k"
         } else {
-            text = String(format: "%.2f", volume / 1000000) + "M"
+            text = Self.fixed(volume / 1000000, decimals: 2, locale: locale) + "M"
         }
         return text + " " + weightSymbol
     }
 
-    /// For input fields: at most `maxDecimals` decimals without trailing zeros, e.g. "80" or "80.5"
-    static func number(_ value: Double, maxDecimals: Int) -> String {
+    /// The locale of numbers in files, always with a point
+    static let fileLocale = Locale(identifier: "en_US_POSIX")
+
+    /// Also for input fields: at most `maxDecimals` decimals without trailing zeros, e.g. "80" or "80.5"
+    static func number(_ value: Double, maxDecimals: Int, locale: Locale = .current) -> String {
         var text = String(format: "%.\(maxDecimals)f", value)
         if text.contains(".") {
             while text.hasSuffix("0") { text.removeLast() }
             if text.hasSuffix(".") { text.removeLast() }
         }
-        return text
+        return withSeparator(of: locale, text)
+    }
+
+    /// Always `decimals` decimals, e.g. "50.0"
+    static func fixed(_ value: Double, decimals: Int, locale: Locale = .current) -> String {
+        withSeparator(of: locale, String(format: "%.\(decimals)f", value))
+    }
+
+    /// Only the separator: String(format:locale:) would group the thousands too
+    private static func withSeparator(of locale: Locale, _ text: String) -> String {
+        text.replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
     }
 }

@@ -15,6 +15,7 @@ from app.core.errors import (
     AIAnswerPendingError,
     AIConversationNotFoundError,
     AIServiceUnavailableError,
+    ErrorReason,
     InvalidUserActionError,
 )
 from app.core.rate_limit import give_back_ai_message, take_ai_message
@@ -79,16 +80,16 @@ def _get_conversation(db: Session, user: User, conversation_id: int, for_update:
     """
     db_conversation = crud.get_conversation(db, conversation_id, user.id, for_update=for_update)
     if not db_conversation:
-        raise AIConversationNotFoundError(f"AI conversation with ID {conversation_id} not found.")
+        raise AIConversationNotFoundError(f"AI conversation with ID {conversation_id} not found.", ErrorReason.AI_CONVERSATION_NOT_FOUND)
     return db_conversation
 
 
 def _validate_title(title: str) -> str:
     title = title.strip()
     if not title:
-        raise InvalidUserActionError("Conversation title cannot be empty.")
+        raise InvalidUserActionError("Conversation title cannot be empty.", ErrorReason.AI_TITLE_EMPTY)
     if len(title) > MAX_TITLE_LENGTH:
-        raise InvalidUserActionError(f"Conversation title cannot be longer than {MAX_TITLE_LENGTH} characters.")
+        raise InvalidUserActionError(f"Conversation title cannot be longer than {MAX_TITLE_LENGTH} characters.", ErrorReason.AI_TITLE_TOO_LONG, max=MAX_TITLE_LENGTH)
     return title
 
 
@@ -133,11 +134,11 @@ def _ask_model(messages: list[dict[str, str]], on_text: Callable[[str], None]) -
             raise ValueError("The answer of the Ollama server ended early")
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, TimeoutError) as error:
         logger.exception("Failed to get an answer from the Ollama server")
-        raise AIServiceUnavailableError("The AI is currently unavailable. Please try again later.") from error
+        raise AIServiceUnavailableError("The AI is currently unavailable. Please try again later.", ErrorReason.AI_UNAVAILABLE) from error
 
     if not answer.strip():
         logger.error("The Ollama server returned an empty answer")
-        raise AIServiceUnavailableError("The AI returned an empty answer. Please try again.")
+        raise AIServiceUnavailableError("The AI returned an empty answer. Please try again.", ErrorReason.AI_EMPTY_ANSWER)
     return answer.strip()
 
 
@@ -187,8 +188,9 @@ class AIAnswer:
         with self._changed:
             self._changed.wait_for(lambda: self._response is not None or self._error is not None)
             if self._response is None:
+                assert self._error is not None  # One of them is set once the wait ends
                 # A new exception for each waiting request, they would share the traceback otherwise
-                raise AIServiceUnavailableError(str(self._error))
+                raise AIServiceUnavailableError(str(self._error), self._error.reason, **self._error.params)
             return self._response
 
     def server_sent_events(self) -> Iterator[str]:
@@ -197,7 +199,7 @@ class AIAnswer:
         - start: {"user_message": ...}, the stored message of the user
         - delta: {"content": "..."}, the next part of the answer
         - done: the stored message and answer (SendAIMessageResponse), the content of the answer replaces the deltas
-        - error: {"error": "AIServiceUnavailableError", "detail": "..."}, nothing was stored
+        - error: {"error": "AIServiceUnavailableError", "detail": "...", "reason": "..."}, nothing was stored
         """
         yield _server_sent_event("start", json.dumps({"user_message": self.user_message.model_dump(mode="json")}))
         sent = 0
@@ -214,7 +216,7 @@ class AIAnswer:
                 yield _server_sent_event("done", response.model_dump_json())
                 return
             elif error is not None:
-                yield _server_sent_event("error", json.dumps({"error": error.__class__.__name__, "detail": str(error)}))
+                yield _server_sent_event("error", json.dumps(error.response_content()))
                 return
             else:
                 yield ": ping\n\n"
@@ -321,9 +323,9 @@ def start_message(db: Session, user: User, conversation_id: int, payload: SendAI
     """
     content = payload.content.strip()
     if not content:
-        raise InvalidUserActionError("A message cannot be empty.")
+        raise InvalidUserActionError("A message cannot be empty.", ErrorReason.AI_MESSAGE_EMPTY)
     if len(content) > MAX_MESSAGE_LENGTH:
-        raise InvalidUserActionError(f"A message cannot be longer than {MAX_MESSAGE_LENGTH} characters.")
+        raise InvalidUserActionError(f"A message cannot be longer than {MAX_MESSAGE_LENGTH} characters.", ErrorReason.AI_MESSAGE_TOO_LONG, max=MAX_MESSAGE_LENGTH)
 
     # Locks the conversation until the message is stored, so that of two messages sent at the same time (e.g. a
     # retry) the second one finds the first
@@ -346,7 +348,7 @@ def start_message(db: Session, user: User, conversation_id: int, payload: SendAI
     # Only the last message can be unanswered: no other message is accepted until it has its answer or is removed
     if history and history[-1].role == "user":
         if not _is_abandoned(history[-1]):
-            raise AIAnswerPendingError("Gym-AI is still answering the previous message. Please wait for its answer.")
+            raise AIAnswerPendingError("Gym-AI is still answering the previous message. Please wait for its answer.", ErrorReason.AI_ANSWER_PENDING)
         crud.delete_message(db, history.pop().id)
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
