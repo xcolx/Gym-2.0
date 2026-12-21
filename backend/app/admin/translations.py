@@ -393,10 +393,11 @@ def parse_csv(content: bytes) -> tuple[list[TranslationInput], list[str]]:
     except UnicodeDecodeError:
         return [], ["The file isn't UTF-8 text. Save it as \"CSV UTF-8\"."]
     try:
-        dialect: Any = csv.Sniffer().sniff(text.split("\n", 1)[0], delimiters=",;\t")
+        # Only the separator: the header has no quotes, so the sniffed dialect doesn't know that "" is an escaped quote
+        delimiter = csv.Sniffer().sniff(text.split("\n", 1)[0], delimiters=",;\t").delimiter
     except csv.Error:
-        dialect = csv.excel
-    reader = csv.DictReader(io.StringIO(text), dialect=dialect)
+        delimiter = ","
+    reader = csv.DictReader(io.StringIO(text, newline=""), dialect=csv.excel, delimiter=delimiter)
     columns = {column.strip() for column in reader.fieldnames or []}
     if not {"type", "id", "name"} <= columns:
         return [], [f"The file needs the columns {', '.join(CSV_COLUMNS)} (description and aliases only for exercises)."]
