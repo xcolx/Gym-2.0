@@ -97,10 +97,13 @@ private struct ContextMenuPreviewHost<Content: View, Preview: View>: UIViewRepre
                 let width = min(screen.width - 32, 540)
                 let height = UIHostingController(rootView: preview)
                     .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
-                let controller = UIHostingController(rootView: preview
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .clipped()
+                // A scroll view that doesn't scroll keeps the top in place: a frame aligned to the top still centered
+                // the overflowing preview, which cut off its top
+                let controller = UIHostingController(rootView: ScrollView {
+                    preview
+                }
+                .scrollDisabled(true)
+                .scrollIndicators(.hidden)
                 )
                 controller.preferredContentSize = CGSize(width: width, height: min(height, screen.height * 0.65))
                 controller.view.backgroundColor = .systemGroupedBackground
