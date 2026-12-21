@@ -10,6 +10,14 @@ import SwiftData
 import UserNotifications
 
 @main
+enum Main {
+    static func main() {
+        // Before SwiftUI and UIKit load any text, so that this launch is already in the language
+        AppLanguage.keepEnglishAfterUpdate()
+        Gym_2_0App.main()
+    }
+}
+
 struct Gym_2_0App: App {
 
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate

@@ -520,7 +520,9 @@ translations:
 The language is decided once per page load (`appLanguage()`): the one picked in the settings (Appearance → Language,
 per device in `localStorage["gym2.language"]`), otherwise the first language of the browser the app has, otherwise
 English. Picking one reloads the page, like iOS restarts an app whose language changed, so texts computed once (e.g.
-constants of a module) never mix two languages. `<html lang>` is set by an inline script before the first paint and by
+constants of a module) never mix two languages. Who is signed in from before the app was translated keeps English
+after the update: the first page load stores it as the picked language (`KEEP_ENGLISH_SCRIPT` in the root layout, once
+per device). `<html lang>` is set by an inline script before the first paint and by
 the AppShell. The server sends the push notifications and emails in it: the signup sends `appLanguage()`, and every
 pull of the user updates `user.language` when it differs (`UserSync.updateLanguage`). Settings → Language has the app
 language (stored on the device) and the exercise language, the user's `dataLanguage` on the server like the other
