@@ -22,7 +22,7 @@ import { Page, PageHeader } from "@/components/ui/Page";
 import { timeWorkedOutShort } from "@/lib/domain/home";
 import { interestingFacts } from "@/lib/domain/interesting-facts";
 import { summaryOfWorkouts } from "@/lib/domain/stats";
-import { countOf, relativeDay, statsOverview, topMuscles } from "@/lib/domain/stats-overview";
+import { relativeDay, statsOverview, topMuscles } from "@/lib/domain/stats-overview";
 import { interestingFactShareText } from "@/lib/domain/stats-screens";
 import { formatDistance, formatVolume } from "@/lib/domain/units";
 import {
@@ -116,7 +116,7 @@ export default function StatsPage() {
             href="/stats/exercises"
             icon={Dumbbell}
             title={t`Exercises`}
-            subtitle={`${countOf(overview.exerciseCount, "exercise", "exercises")} done`}
+            subtitle={t`${overview.exerciseCount} exercises done`}
           />
           <div className="ml-14 border-t border-separator" />
           <StatsLink

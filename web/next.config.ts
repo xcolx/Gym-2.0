@@ -52,7 +52,7 @@ const PERMISSIONS_POLICY = [
 ].join(", ");
 
 /** The landing page and the exercise library in the languages besides English (TRANSLATED_LANGUAGES of lib/i18n) */
-const TRANSLATED_PAGES = `(?:${TRANSLATED_LANGUAGES.join("|")})(?:$|/exercises(?:/|$))`;
+const TRANSLATED_PAGES = `(?:${TRANSLATED_LANGUAGES.join("|")})(?:$|/exercises(?:/|$)|/opengraph-image)`;
 
 const nextConfig: NextConfig = {
   // For the production Docker image

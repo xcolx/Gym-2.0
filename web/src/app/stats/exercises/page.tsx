@@ -10,7 +10,6 @@ import { Menu } from "@/components/ui/Menu";
 import { Page, PageHeader } from "@/components/ui/Page";
 import { SearchField } from "@/components/ui/SearchField";
 import {
-  countOf,
   EXERCISE_STATS_SORTS,
   exerciseStatsSortTitle,
   exerciseStatsRows,
@@ -79,7 +78,7 @@ export default function ExercisesStatsPage() {
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <ExerciseName name={exercise.name} verified={exercise.verified} />
                       <span className="text-subheadline text-secondary-label">
-                        {countOf(workoutCount, "workout", "workouts")} · {formatDayMonth(lastDate)}
+                        {t`${workoutCount} workouts`} · {formatDayMonth(lastDate)}
                       </span>
                     </span>
                     <ChevronRight size={18} strokeWidth={2.5} className="shrink-0 text-tab-inactive/70" aria-hidden />

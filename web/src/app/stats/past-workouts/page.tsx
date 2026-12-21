@@ -12,7 +12,7 @@ import { Page, PageHeader } from "@/components/ui/Page";
 import { DEFAULT_APP_COLOR } from "@/lib/app-color";
 import { appLocale } from "@/lib/domain/format";
 import { formatDuration } from "@/lib/domain/stats";
-import { countOf, workoutsByMonth } from "@/lib/domain/stats-overview";
+import { workoutsByMonth } from "@/lib/domain/stats-overview";
 import { formatMonthYear } from "@/lib/domain/format";
 import { numberOfSets } from "@/lib/domain/workout-exercise";
 import { useFinishedWorkouts, useUserSettings } from "@/lib/repo/hooks";
@@ -57,7 +57,7 @@ export default function PastWorkoutsPage() {
             {workoutsByMonth(workouts).map(({ month, workouts: ofMonth }) => (
               <section key={month.getTime()}>
                 <h2 className="px-4 pb-1.5 text-footnote font-semibold text-secondary-label">
-                  {formatMonthYear(month)} · {countOf(ofMonth.length, "workout", "workouts")}
+                  {formatMonthYear(month)} · {t`${ofMonth.length} workouts`}
                 </h2>
                 <ul className="overflow-hidden rounded-[20px] bg-cell">
                   {ofMonth.map((workout) => (
@@ -103,7 +103,7 @@ function PastWorkoutRow({ workout }: { workout: WorkoutWithExercises }) {
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-medium">{workout.name}</span>
         <span className="truncate text-subheadline text-secondary-label">
-          {formatDuration(workout.duration)} · {countOf(sets, "set", "sets")} · {countOf(exercises, "exercise", "exercises")}
+          {formatDuration(workout.duration)} · {t`${sets} sets`} · {t`${exercises} exercises`}
         </span>
       </span>
       <ChevronRight size={18} strokeWidth={2.5} className="shrink-0 text-tab-inactive/70" aria-hidden />

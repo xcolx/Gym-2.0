@@ -141,11 +141,6 @@ export function workoutsByMonth<W extends Pick<Workout, "date">>(workouts: reado
   return months;
 }
 
-/** "1 set", "2 sets", ... */
-export function countOf(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
 // MARK: - Exercises
 
 /** The order of the exercises in the stats (ExerciseStatsSort) */
