@@ -159,10 +159,10 @@ extension WorkoutFile {
                         "\(exercise.unilateral ? index / 2 + 1 : index + 1)",
                         set.side ?? "",
                         set.reps.map { "\($0)" } ?? "",
-                        set.weight.map { UnitSystem.number($0, maxDecimals: 2) } ?? "",
+                        set.weight.map { UnitSystem.number($0, maxDecimals: 2, locale: UnitSystem.fileLocale) } ?? "",
                         set.time.map { "\($0)" } ?? "",
-                        set.intensity.map { UnitSystem.number($0, maxDecimals: 2) } ?? "",
-                        set.distance.map { UnitSystem.number($0, maxDecimals: 3) } ?? "",
+                        set.intensity.map { UnitSystem.number($0, maxDecimals: 2, locale: UnitSystem.fileLocale) } ?? "",
+                        set.distance.map { UnitSystem.number($0, maxDecimals: 3, locale: UnitSystem.fileLocale) } ?? "",
                         workout.notes ?? ""
                     ])
                 }

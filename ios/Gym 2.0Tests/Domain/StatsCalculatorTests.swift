@@ -90,6 +90,13 @@ struct StatsCalculatorTests {
         #expect(StatsSummary.formatTime(seconds: 3720) == "1 h 2 min")
     }
 
+    @Test func formatsHoursWithTheDecimalSeparatorOfTheLocale() {
+        let germany = Locale(identifier: "de_DE")
+        #expect(StatsSummary.formatHours(minutes: 150, locale: germany) == "2,5 h")
+        #expect(StatsSummary.formatHours(minutes: 598, locale: germany) == "10 h")
+        #expect(StatsSummary.formatHours(minutes: 45, locale: germany) == "45 min")
+    }
+
     @Test func formatsTheTimeOfASet() {
         #expect(StatsSummary.formatSetTime(seconds: 45) == "0:45")
         #expect(StatsSummary.formatSetTime(seconds: 90) == "1:30")

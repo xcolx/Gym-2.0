@@ -7,6 +7,7 @@
 //  Mirrors web/src/lib/domain/units.test.ts
 //
 
+import Foundation
 import Testing
 @testable import Gym_2_0
 
@@ -67,6 +68,28 @@ struct UnitsTests {
         #expect(UnitSystem.number(80.5, maxDecimals: 1) == "80.5")
         #expect(UnitSystem.number(1.5, maxDecimals: 2) == "1.5")
         #expect(UnitSystem.number(100, maxDecimals: 0) == "100")
+    }
+
+    @Test func usesTheDecimalSeparatorOfTheLocale() {
+        let germany = Locale(identifier: "de_DE")
+        #expect(UnitSystem.metric.formatWeight(kilograms: 82.5, locale: germany) == "82,5 kg")
+        #expect(UnitSystem.metric.formatDistance(meters: 1500, locale: germany) == "1,5 km")
+        #expect(UnitSystem.metric.formatDistance(meters: 400, locale: germany) == "400 m")
+        #expect(UnitSystem.metric.formatVolume(kilograms: 3_750, locale: germany) == "3,8k kg")
+        #expect(UnitSystem.number(80.5, maxDecimals: 2, locale: germany) == "80,5")
+        #expect(UnitSystem.number(80, maxDecimals: 2, locale: germany) == "80")
+        // not grouped, input fields read it again
+        #expect(UnitSystem.number(12_345.5, maxDecimals: 1, locale: germany) == "12345,5")
+        // Switzerland writes a point in German too
+        #expect(UnitSystem.metric.formatWeight(kilograms: 82.5, locale: Locale(identifier: "de_CH")) == "82.5 kg")
+        #expect(UnitSystem.number(80.5, maxDecimals: 2, locale: UnitSystem.fileLocale) == "80.5")
+    }
+
+    @Test func groupsThousandsWithEitherSeparator() {
+        #expect(NumberInsertView.groupThousands("999,5") == "999,5")
+        #expect(NumberInsertView.groupThousands("10000,5") == "10'000,5")
+        #expect(NumberInsertView.groupThousands("10000.5") == "10'000.5")
+        #expect(NumberInsertView.groupThousands("1000000") == "1'000'000")
     }
 
     /// The web shows "0" here (web/src/lib/domain/units.ts, formatNumber), the app "-0"

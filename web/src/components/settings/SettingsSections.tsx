@@ -176,14 +176,14 @@ function BodyweightRow({ settings }: { settings: UserSettingsValues }) {
   const text = draft ?? stored;
 
   // The server takes 0 < kg < 1000
-  const value = Number(text);
+  const value = Number(text.replace(",", "."));
   const kilograms = kilogramsFromEnteredWeight(value, unit);
-  const isValid = text === "" || (text !== "." && Number.isFinite(value) && kilograms > 0 && kilograms < 1000);
+  const isValid = text === "" || (/\d/.test(text) && Number.isFinite(value) && kilograms > 0 && kilograms < 1000);
 
   const change = (next: string) => {
     const normalized = next.replace(",", ".");
     if (!/^\d*\.?\d*$/.test(normalized)) return;
-    setDraft(normalized);
+    setDraft(next);
     const nextKilograms = kilogramsFromEnteredWeight(Number(normalized), unit);
     if (normalized !== "" && normalized !== "." && nextKilograms > 0 && nextKilograms < 1000) void setBodyweight(nextKilograms);
   };

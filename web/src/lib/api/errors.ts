@@ -113,20 +113,20 @@ function detailMessage(detail: ApiErrorBody["detail"]): string | null {
 }
 
 const STATUS_TEXTS: Record<number, string> = {
-  400: "Bad Request",
-  401: "Unauthorized",
-  403: "Forbidden",
-  404: "Not Found",
-  408: "Request Timeout",
-  409: "Conflict",
-  410: "Gone",
-  413: "Payload Too Large",
-  422: "Unprocessable Content",
-  429: "Too Many Requests",
-  500: "Internal Server Error",
-  502: "Bad Gateway",
-  503: "Service Unavailable",
-  504: "Gateway Timeout",
+  400: t`Bad Request`,
+  401: t`Unauthorized`,
+  403: t`Forbidden`,
+  404: t`Not Found`,
+  408: t`Request Timeout`,
+  409: t`Conflict`,
+  410: t`Gone`,
+  413: t`Payload Too Large`,
+  422: t`Unprocessable Content`,
+  429: t`Too Many Requests`,
+  500: t`Internal Server Error`,
+  502: t`Bad Gateway`,
+  503: t`Service Unavailable`,
+  504: t`Gateway Timeout`,
 };
 
 /**
@@ -143,5 +143,5 @@ export function parseRetryAfter(value: string | null, now = Date.now()): number 
 
 /** Like HTTPURLResponse.localizedString(forStatusCode:).capitalized */
 export function statusText(status: number): string {
-  return STATUS_TEXTS[status] ?? `HTTP Error ${status}`;
+  return STATUS_TEXTS[status] ?? t`HTTP Error ${status}`;
 }

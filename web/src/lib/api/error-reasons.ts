@@ -315,6 +315,11 @@ export function reasonMessage(reason: string, params: ErrorParams = {}): string 
       return t`This email address is invalid.`;
     case "invalid_request":
       return t`The request was invalid.`;
+    // of the web server itself (lib/backend-proxy.ts), not of the backend
+    case "server_unreachable":
+      return t`The server could not be reached.`;
+    case "server_timeout":
+      return t`The server didn't answer in time.`;
     default:
       return null;
   }

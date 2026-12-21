@@ -100,13 +100,13 @@ extension StatsSummary {
     }
 
     /// Short for the totals, e.g. "45 min", "2.5 h" or "168 h"
-    static func formatHours(minutes: Int) -> String {
+    static func formatHours(minutes: Int, locale: Locale = .current) -> String {
         if minutes < 60 {
             return "\(minutes) min"
         } else if minutes < 598 { // 598 and 599 are rounded up to 10.0, which is ugly
-            return String(format: "%.1f h", Double(minutes) / 60)
+            return UnitSystem.fixed(Double(minutes) / 60, decimals: 1, locale: locale) + " h"
         } else {
-            return String(format: "%.0f h", Double(minutes) / 60)
+            return UnitSystem.fixed(Double(minutes) / 60, decimals: 0, locale: locale) + " h"
         }
     }
 

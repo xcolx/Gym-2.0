@@ -287,6 +287,23 @@
     "A free, open source workout tracker for iPhone and the web. No ads, no tracking.": "Ein kostenloser Open-Source-Trainingstracker für iPhone und Web. Ohne Werbung, ohne Tracking.",
     "A free, open source workout tracker for iPhone and the web: log your sets, see which muscles you trained, get suggested workouts and train with friends. No ads, no tracking.": "Ein kostenloser Open-Source-Trainingstracker für iPhone und Web: Zeichne deine Sätze auf, sieh, welche Muskeln du trainiert hast, erhalte Trainingsvorschläge und trainiere mit Freunden. Ohne Werbung, ohne Tracking.",
     "How to do %@ (%@): the muscles it trains and what to track per set, in Gym 2.0.": "So geht %1$@ (%2$@): die trainierten Muskeln und was du pro Satz aufzeichnest, in Gym 2.0.",
-    "How to do %@: the muscles it trains and what to track per set, in Gym 2.0.": "So geht %@: die trainierten Muskeln und was du pro Satz aufzeichnest, in Gym 2.0."
+    "How to do %@: the muscles it trains and what to track per set, in Gym 2.0.": "So geht %@: die trainierten Muskeln und was du pro Satz aufzeichnest, in Gym 2.0.",
+    "The server could not be reached.": "Der Server konnte nicht erreicht werden.",
+    "The server didn't answer in time.": "Der Server hat nicht rechtzeitig geantwortet.",
+    "Bad Request": "Ungültige Anfrage",
+    "Unauthorized": "Nicht angemeldet",
+    "Forbidden": "Kein Zugriff",
+    "Not Found": "Nicht gefunden",
+    "Request Timeout": "Zeitüberschreitung der Anfrage",
+    "Conflict": "Konflikt",
+    "Gone": "Nicht mehr verfügbar",
+    "Payload Too Large": "Zu große Datenmenge",
+    "Unprocessable Content": "Ungültige Daten",
+    "Too Many Requests": "Zu viele Anfragen",
+    "Internal Server Error": "Interner Serverfehler",
+    "Bad Gateway": "Fehlerhafte Antwort des Servers",
+    "Service Unavailable": "Dienst nicht verfügbar",
+    "Gateway Timeout": "Zeitüberschreitung des Servers",
+    "HTTP Error %@": "HTTP-Fehler %@"
   }
 }

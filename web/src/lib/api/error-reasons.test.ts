@@ -32,6 +32,8 @@ describe("error reasons", () => {
   it("are shown in the language of the app with their params", () => {
     setAppLanguageForTesting("de");
     expect(reasonMessage("incorrect_password")).toBe("Falsches Passwort.");
+    expect(reasonMessage("server_unreachable")).toBe("Der Server konnte nicht erreicht werden.");
+    expect(reasonMessage("server_timeout")).toBe("Der Server hat nicht rechtzeitig geantwortet.");
     expect(reasonMessage("password_length", PARAMS)).toBe("Das Passwort muss zwischen 8 und 25 Zeichen lang sein.");
     expect(reasonMessage("ai_rate_limit", { count: 10, period: "hour", seconds: 3600 })).toBe(
       "Du kannst Gym-AI pro Stunde 10 Nachrichten senden.",

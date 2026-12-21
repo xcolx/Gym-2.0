@@ -181,7 +181,7 @@ export function memberDetails(userId: number, user: User | undefined, currentUse
 
 /** The line below the name in the header of the chat info: the kind of group and its members, or the relation */
 export function chatInfoSubtitle(chat: ChatWithMembers, users: ReadonlyMap<number, User>, currentUserId: number | null): string | null {
-  if (chat.groupChat) return `${chat.isPublic ? "Public group" : "Private group"} · ${memberCountText(chat.members.length)}`;
+  if (chat.groupChat) return `${chat.isPublic ? t`Public group` : t`Private group`} · ${memberCountText(chat.members.length)}`;
   const otherId = chat.members.find((member) => member.userId !== currentUserId)?.userId;
   return userRelation(otherId === undefined ? undefined : users.get(otherId));
 }

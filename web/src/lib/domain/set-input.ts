@@ -105,7 +105,9 @@ export function parseSetInput(text: string, metric: SetMetric, units: SetInputUn
 
 /** e.g. "10000.5" as "10'000.5", numbers below 1000 stay the same */
 export function groupThousands(number: string): string {
-  const [integer, ...decimals] = number.split(".");
+  // a comma in German
+  const separator = number.search(/[.,]/);
+  const integer = separator < 0 ? number : number.slice(0, separator);
   const negative = integer.startsWith("-");
   let digits = negative ? integer.slice(1) : integer;
   const groups: string[] = [];
@@ -115,7 +117,7 @@ export function groupThousands(number: string): string {
   }
   groups.unshift(digits);
   const grouped = (negative ? "-" : "") + groups.join("'");
-  return decimals.length > 0 ? `${grouped}.${decimals.join(".")}` : grouped;
+  return separator < 0 ? grouped : grouped + number.slice(separator);
 }
 
 /** The text of a stored value in the unit the user picked, e.g. "80.5" or "1:30" */
