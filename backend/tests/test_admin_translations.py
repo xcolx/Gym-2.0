@@ -166,6 +166,20 @@ def test_the_upload_saves_the_replaced_texts_and_skips_the_english_ones(admin, c
     assert translations("muscle_translations") == [(first, "de", "Pectoralis")]
 
 
+@pytest.mark.parametrize("delimiter", [",", ";"])
+def test_the_upload_keeps_quotes_separators_and_line_breaks_in_a_text(admin, catalog, make_exercise, delimiter):
+    exercise_id = make_exercise()
+    description = 'Form a "V", then hold; breathe out.\nLower the bar, slowly.\n"V", again; done.'
+    lines = [
+        ["exercise", exercise_id, "Bankdrücken", description, "Bank, Flachbank"],
+        ["equipment", catalog.equipment_id, "Langhantel", "", ""],
+    ]
+    response = upload(admin, lines, delimiter=delimiter)
+    assert response.status_code == 303, response.text
+    assert exercise_translation(exercise_id) == ("Bankdrücken", description, ["Bank", "Flachbank"])
+    assert translations("equipment_translations") == [(catalog.equipment_id, "de", "Langhantel")]
+
+
 def test_an_invalid_upload_saves_nothing(admin, catalog):
     response = upload(admin, [
         ["equipment", catalog.equipment_id, "Langhantel", "", ""],
