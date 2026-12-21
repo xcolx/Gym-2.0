@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftData
 
 /// The language the app is shown in, as an ISO 639-1 code ("en", "de"): the first of the user's languages (chosen for
 /// the app in its settings or the Settings app, otherwise the device's) that the app has. The server sends the push notifications and
@@ -41,6 +42,31 @@ enum AppLanguage {
             UserDefaults.standard.set([code], forKey: "AppleLanguages")
         } else {
             UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        }
+    }
+
+    /// Set once the first launch of a version with translations decided about the language
+    static let decidedKey = "appLanguageDecided"
+
+    /// The app was only in English up to 4.4.0. Who already used it keeps it in English after the update, instead of
+    /// suddenly getting the language of the device: English is stored like a language chosen in the settings, where it
+    /// can be changed. A new install follows the device. Only decides once per install, and never against a language
+    /// that is already chosen. Has to run before anything else in the launch (Main): iOS only reads the language once,
+    /// and the launch leaves the traces of a used app itself.
+    static func keepEnglishAfterUpdate(
+        defaults: UserDefaults = .standard,
+        domain: String? = Bundle.main.bundleIdentifier,
+        storeURL: URL = ModelConfiguration().url
+    ) {
+        guard !defaults.bool(forKey: decidedKey) else { return }
+        defaults.set(true, forKey: decidedKey)
+        // The store is also there for the users of V2, which didn't have the flag yet
+        let wasUsedBefore = defaults.bool(forKey: APIClient.hasLaunchedBeforeKey)
+            || FileManager.default.fileExists(atPath: storeURL.path(percentEncoded: false))
+        // Not read with object(forKey:), which also finds the languages of the device
+        let hasChosen = domain.flatMap { defaults.persistentDomain(forName: $0) }?["AppleLanguages"] != nil
+        if wasUsedBefore && !hasChosen {
+            defaults.set([english], forKey: "AppleLanguages")
         }
     }
 

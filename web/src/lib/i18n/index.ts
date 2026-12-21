@@ -6,7 +6,8 @@
 // A text without a translation stays English. i18n.test.ts fails for texts of the sources without a German translation.
 //
 // The language is chosen once per page load: the one picked in the settings (stored per device), otherwise the first
-// language of the browser the app has, otherwise English. Changing it reloads the page, like iOS restarts an app whose
+// language of the browser the app has, otherwise English. Who used the app before it was translated keeps English
+// (KEEP_ENGLISH_SCRIPT). Changing it reloads the page, like iOS restarts an app whose
 // language changed, so texts computed once (e.g. constants of a module) never mix two languages.
 //
 // Everything here works without window and localStorage too: the server renders in English (the public pages in the
@@ -27,6 +28,19 @@ export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", de: "De
 
 /** The language picked in the settings, missing while the app follows the browser */
 export const LANGUAGE_KEY = "gym2.language";
+
+/** Set once the first page load of a version with translations decided about the language */
+export const LANGUAGE_DECIDED_KEY = "gym2.languageDecided";
+
+/**
+ * The app was only in English before it was translated. Who is signed in on this device from then keeps it in English
+ * after the update instead of suddenly getting the language of the browser: English is stored like a language picked in
+ * the settings, where it can be changed. Everyone else follows the browser. Only decides once per device, before the
+ * app reads the language and before a login (root layout, in front of languageScript). "gym2.session" is
+ * SESSION_STORAGE_KEY, which lib/auth can't share with the i18n it imports. Like AppLanguage.keepEnglishAfterUpdate on
+ * iOS.
+ */
+export const KEEP_ENGLISH_SCRIPT = `try{if(!localStorage.getItem("${LANGUAGE_DECIDED_KEY}")){if(localStorage.getItem("gym2.session")&&!localStorage.getItem("${LANGUAGE_KEY}"))localStorage.setItem("${LANGUAGE_KEY}","en");localStorage.setItem("${LANGUAGE_DECIDED_KEY}","1")}}catch(e){}`;
 
 /**
  * Sets `<html lang>` before the first paint (root layout), like APP_THEME_SCRIPT. The pages with a language of their

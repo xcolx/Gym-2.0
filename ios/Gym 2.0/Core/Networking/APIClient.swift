@@ -56,10 +56,13 @@ final class APIClient {
         clearSessionAfterReinstall()
     }
 
+    /// Set by the first launch of an install, also read by AppLanguage.keepEnglishAfterUpdate
+    static let hasLaunchedBeforeKey = "hasLaunchedBefore"
+
     /// Keychain items survive deleting the app, UserDefaults don't. Without the flag this is a fresh install,
     /// so a session token left over from a previous install is removed and the user has to log in again.
     private func clearSessionAfterReinstall() {
-        let key = "hasLaunchedBefore"
+        let key = Self.hasLaunchedBeforeKey
         guard !UserDefaults.standard.bool(forKey: key) else { return }
         clearSession()
         UserDefaults.standard.set(true, forKey: key)

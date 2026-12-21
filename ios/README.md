@@ -51,7 +51,9 @@ The app is in English (the source language) and German. Its texts are in the Str
 [InfoPlist.xcstrings](Gym%202.0/Resources/InfoPlist.xcstrings). Xcode adds new texts to the catalog when it builds;
 translate them in the catalog editor (or export with Product → Export Localizations). Users pick the language of the
 app under Settings → Language (`AppLanguagePicker`), which stores it like the Settings app does (the app's
-`AppleLanguages`): iOS reads it when the app starts, so it's shown after the next start. The exercise language below it
+`AppleLanguages`): iOS reads it when the app starts, so it's shown after the next start. The app
+was only in English up to 4.4.0: who updates from there keeps it in English until they pick another language, a new
+install follows the device (`AppLanguage.keepEnglishAfterUpdate`, once per install). The exercise language below it
 is the user's `dataLanguage` on the server, the language of the exercises, muscles and equipment it delivers. So code
 never compares the `name` of equipment, a muscle group or a muscle, but its `codeName` (the English one).
 

@@ -5,7 +5,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { APP_COLOR_SCRIPT } from "@/lib/app-color";
 import { SITE_URL } from "@/lib/site";
 import { ENGLISH_ONLY_ROUTE_PATTERN, TRANSLATED_ROUTE_PATTERN } from "@/lib/auth/routes";
-import { languageScript } from "@/lib/i18n";
+import { KEEP_ENGLISH_SCRIPT, languageScript } from "@/lib/i18n";
 import { APP_THEME_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
@@ -37,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* The app color of the user, the appearance of this device and the language before the first paint */}
         <script dangerouslySetInnerHTML={{ __html: APP_COLOR_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: APP_THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: KEEP_ENGLISH_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: languageScript(ENGLISH_ONLY_ROUTE_PATTERN, TRANSLATED_ROUTE_PATTERN) }} />
       </head>
       <body className="antialiased">
