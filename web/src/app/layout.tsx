@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 import { AppShell } from "@/components/shell/AppShell";
+import { Html } from "@/components/shell/Html";
 import { APP_COLOR_SCRIPT } from "@/lib/app-color";
 import { SITE_URL } from "@/lib/site";
 import { ENGLISH_ONLY_ROUTE_PATTERN, TRANSLATED_ROUTE_PATTERN } from "@/lib/auth/routes";
@@ -32,7 +33,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <Html>
       <head>
         {/* The app color of the user, the appearance of this device and the language before the first paint */}
         <script dangerouslySetInnerHTML={{ __html: APP_COLOR_SCRIPT }} />
@@ -44,6 +45,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Session, route guard (signed out → /auth), tab bar, update screens, appearance and service worker */}
         <AppShell>{children}</AppShell>
       </body>
-    </html>
+    </Html>
   );
 }
