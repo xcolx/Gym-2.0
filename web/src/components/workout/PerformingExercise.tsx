@@ -6,7 +6,6 @@ import { Info } from "lucide-react";
 import { useState } from "react";
 
 import { ExerciseHistoryCard } from "@/components/stats/ExerciseHistoryCard";
-import { ActionSheet } from "@/components/ui/ActionSheet";
 import { Alert } from "@/components/ui/Alert";
 import { ExerciseName } from "@/components/ui/ExerciseName";
 import { EditWorkoutExercise } from "@/components/workout/EditWorkoutExercise";
@@ -45,8 +44,7 @@ export function PerformingExercise({
   const records = exercise && history ? personalRecords(exercise, history) : null;
   const reference = useReferenceData();
 
-  // The long-pressed past workout, and the one whose sets replace the values entered once the user confirmed it
-  const [menuEntry, setMenuEntry] = useState<HistoryEntry | null>(null);
+  // The past workout whose sets replace the values entered once the user confirmed it
   const [setsToCopy, setSetsToCopy] = useState<HistoryEntry | null>(null);
 
   /** Takes the sets of a past workout over, asks first if values were entered already */
@@ -105,16 +103,10 @@ export function PerformingExercise({
           </p>
         )}
         {history && history.length > 0 && (
-          <ExerciseHistoryCard history={history} records={records} units={units} scrolls onOpenMenu={setMenuEntry} />
+          <ExerciseHistoryCard history={history} records={records} units={units} scrolls previewsWorkouts onUseSets={takeSetsOver} />
         )}
       </div>
 
-      <ActionSheet
-        open={menuEntry !== null}
-        title={menuEntry ? `${formatDate(menuEntry.workout.date)} · ${menuEntry.workout.name}` : ""}
-        buttons={menuEntry ? [{ label: t`Use these sets`, onSelect: () => takeSetsOver(menuEntry) }] : []}
-        onClose={() => setMenuEntry(null)}
-      />
       <Alert
         open={setsToCopy !== null}
         title={t`Replace your sets?`}
