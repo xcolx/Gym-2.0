@@ -14,6 +14,7 @@ from app.core.errors import (
     UserNotFoundError,
 )
 from app.db.models import User
+from app.i18n import resolve_language
 from app.schemas import (
     DeleteAccountRequest,
     FriendRequestPatchResponse,
@@ -68,8 +69,6 @@ def update_user_profile(db: Session, user: User, payload: UpdateUserRequest) -> 
         raise InvalidUserActionError("Distance unit cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="distance_unit")
     if "training_cycle_days" in update_data and update_data["training_cycle_days"] is None:
         raise InvalidUserActionError("Training cycle cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="training_cycle_days")
-    if "language" in update_data and update_data["language"] is None:
-        raise InvalidUserActionError("Language cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="language")
     if "data_language" in update_data and update_data["data_language"] is None:
         raise InvalidUserActionError("Data language cannot be empty.", ErrorReason.SETTING_REQUIRED, setting="data_language")
 
@@ -237,7 +236,7 @@ def update_email(db: Session, user: User, payload: UpdateEmailRequest) -> tuple[
 
     registered = crud.get_user_by_email(db, payload.email, include_deleted=True)
     if registered:
-        return _email_change_requested(payload.email), None, registered.language
+        return _email_change_requested(payload.email), None, resolve_language(registered.language)
 
     if payload.email == user.email_change:
         raw_token = get_or_issue_email_verification(user).token

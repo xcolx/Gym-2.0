@@ -26,10 +26,10 @@ def verification_reason(user: User) -> VerificationReason:
 
 
 # Every email is written in the language of the account it is about (user.language), which the mailserver has the texts
-# of (infra/mailserver/emails). A language it doesn't have is sent in English, like by app.i18n.
+# of (infra/mailserver/emails). No language and one it doesn't have are sent in English, like by app.i18n.
 
 
-def _language_fields(language: str) -> dict[str, str]:
+def _language_fields(language: str | None) -> dict[str, str]:
     return {"language": resolve_language(language)}
 
 
@@ -45,7 +45,7 @@ def send_verification_email(
     expires_at: datetime,
     reason: VerificationReason = "signup",
     code: str | None = None,
-    language: str = DEFAULT_LANGUAGE
+    language: str | None = DEFAULT_LANGUAGE
 ) -> bool:
     """
     Asks the internal mailserver to send the email verification link. The reason picks the text: a new account
@@ -75,7 +75,7 @@ def send_verification_email(
         return False
 
 
-def send_already_registered_email(email: str, user_id: int, language: str = DEFAULT_LANGUAGE) -> bool:
+def send_already_registered_email(email: str, user_id: int, language: str | None = DEFAULT_LANGUAGE) -> bool:
     """
     Asks the internal mailserver to tell an address that another account (user_id) tried to change its email to it,
     although an account with this address already exists, so nothing was changed. language is the one of the account that
@@ -102,7 +102,7 @@ def send_account_notice_email(
     raw_reset_token: str | None = None,
     reset_expires_at: datetime | None = None,
     removal_date: date | None = None,
-    language: str = DEFAULT_LANGUAGE
+    language: str | None = DEFAULT_LANGUAGE
 ) -> bool:
     """
     Asks the internal mailserver to tell the address of an account (user_id) what happened with it, see AccountNotice.
@@ -134,7 +134,7 @@ def send_password_reset_email(
     raw_token: str,
     expires_at: datetime,
     removal_date: date | None = None,
-    language: str = DEFAULT_LANGUAGE
+    language: str | None = DEFAULT_LANGUAGE
 ) -> bool:
     """
     Asks the internal mailserver to send the password reset link. For a deleted account removal_date is the day it is

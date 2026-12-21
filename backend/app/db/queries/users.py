@@ -393,8 +393,8 @@ def get_user_ids_with_preference_off(db: Session, user_ids: list[int], preferenc
     ).all())
 
 
-def get_languages(db: Session, user_ids: list[int]) -> dict[int, str]:
-    """The language of each of the users, by id."""
+def get_languages(db: Session, user_ids: list[int]) -> dict[int, str | None]:
+    """The language of each of the users, by id. None is English (app.i18n.resolve_language)."""
     if not user_ids:
         return {}
     rows = db.execute(select(User.id, User.language).where(User.id.in_(user_ids))).all()

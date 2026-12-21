@@ -57,15 +57,37 @@ def test_plural_and_dates():
     assert format_date(date(2026, 3, 1), "de") == "1. März 2026"
 
 
-def test_the_language_is_english_and_required(make_user):
+def test_the_language_is_english_by_default_and_optional(make_user):
     alice = make_user("alice")
     assert run_sql('SELECT language FROM "user" WHERE id = :id', id=alice.id) == [("en",)]
-    assert alice.client.patch("/v1/users/me", json={"language": None}).status_code == 400
     assert alice.client.patch("/v1/users/me", json={"language": "de"}).status_code == 200
     assert alice.client.get("/v1/users/me").json()["language"] == "de"
+    assert alice.client.patch("/v1/users/me", json={"language": None}).status_code == 200
+    assert run_sql('SELECT language FROM "user" WHERE id = :id', id=alice.id) == [(None,)]
 
 
-def set_language(user, language: str) -> None:
+def test_a_user_without_a_language_gets_english(make_user, outbox):
+    """The previous version of the server creates users with NULL, during the deploy and after a rollback"""
+    alice, bob = make_user("alice"), make_user("bob")
+    make_friends(alice, bob)
+    register_iphone(bob)
+    set_language(bob, None)
+    clear_queue()
+
+    create_group(alice, [bob], name="Gym Crew")
+    assert [p["body"] for p in queued(bob)] == ["alice added you to the group."]
+
+    # The owner of the address is still told about the attempt
+    response = alice.client.patch("/v1/users/me/email", json={"email": bob.email, "password": alice.password})
+    assert response.status_code == 200
+    mail = outbox.last("already_registered")
+    assert (mail.email, mail.language) == (bob.email, "en")
+
+    assert bob.client.get("/v1/users/me").json().get("language") is None
+    assert bob.client.patch("/v1/users/me", json={"language": "de"}).status_code == 200
+
+
+def set_language(user, language: str | None) -> None:
     run_sql('UPDATE "user" SET language = :language WHERE id = :id', language=language, id=user.id)
 
 
@@ -123,9 +145,11 @@ def test_emails_tell_the_mailserver_the_language_and_the_date_in_it(monkeypatch)
 
     assert send_password_reset_email("a@example.com", 1, "token", expires_at, date(2027, 1, 16), "de")
     assert send_password_reset_email("a@example.com", 1, "token", expires_at, None, "fr")
+    assert send_password_reset_email("a@example.com", 1, "token", expires_at, date(2027, 1, 16), None)
 
     assert (sent[0]["language"], sent[0]["removal_date"]) == ("de", "16. Januar 2027")
     assert sent[1]["language"] == "en" and "removal_date" not in sent[1]
+    assert (sent[2]["language"], sent[2]["removal_date"]) == ("en", "January 16, 2027")
 
 
 def test_the_signup_sets_the_language_of_the_account_and_its_verification_email(client, outbox):

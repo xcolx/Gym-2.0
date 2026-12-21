@@ -87,7 +87,7 @@ class UpdateUserRequest(BaseModel):
         None,
         pattern=r"^[a-z]{2}$",
         description="The language of the user's push notifications and emails in ISO 639-1 format. 'en' for new "
-        "users. A language the server has no texts for gets English ones.",
+        "users. No language (null) and one the server has no texts for get English ones.",
         examples=["en", "de", "fr"]
     )
     data_language: str | None = Field(

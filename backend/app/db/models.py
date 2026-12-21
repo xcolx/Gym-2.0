@@ -92,8 +92,9 @@ class User(Base):
     distance_unit: Mapped[int] = mapped_column(Integer, nullable=False)
     # The days in which the user trains every muscle once, which Home shows (V9__add_training_cycle_days.sql)
     training_cycle_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="3")
-    # The language of push notifications and emails, ISO 639-1 (V16__make_user_language_required.sql, app.i18n)
-    language: Mapped[str] = mapped_column(String(2), nullable=False, server_default="en")
+    # The language of push notifications and emails, ISO 639-1, NULL is English
+    # (V16__default_user_language_to_english.sql, app.i18n)
+    language: Mapped[str | None] = mapped_column(String(2), server_default="en")
     # The language of the exercise catalog the server delivers, ISO 639-1 (V18__add_user_data_language.sql)
     data_language: Mapped[str] = mapped_column(String(2), nullable=False, server_default="en")
     # The IANA time zone of the user's device, for the user's "today" (V11__add_friend_workout_notifications.sql)

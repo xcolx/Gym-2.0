@@ -475,7 +475,7 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
 
     @action("send-verification", "Send verification email", "Send a new verification email to the selected unverified users or pending email changes?")
     async def send_verification_action(self, request: Request) -> RedirectResponse:
-        emails: list[tuple[str, int, str, datetime, mail_service.VerificationReason, str | None, str]] = []
+        emails: list[tuple[str, int, str, datetime, mail_service.VerificationReason, str | None, str | None]] = []
 
         def run(session: Session, user: User) -> None:
             if (user.active and not user.email_change) or not user.email or user.deleted_at is not None:
