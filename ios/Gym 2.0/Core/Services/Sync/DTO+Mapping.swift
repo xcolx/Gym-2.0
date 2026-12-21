@@ -357,7 +357,10 @@ extension User {
             notifyFriendWorkouts: notifyFriendWorkouts,
             notifyWorkoutReminders: notifyWorkoutReminders,
             shareWorkouts: shareWorkouts,
-            dataLanguage: dataLanguage
+            dataLanguage: dataLanguage,
+            // Only once it's true: every changed setting pushes all of them, and a device that still has the old value
+            // would show the tutorial again to a user who finished it on another one
+            tutorialSeen: tutorialSeen == true ? true : nil
         )
     }
 
@@ -382,6 +385,7 @@ extension User {
         notifyWorkoutReminders = dto.notifyWorkoutReminders
         shareWorkouts = dto.shareWorkouts
         dataLanguage = dto.dataLanguage
+        tutorialSeen = dto.tutorialSeen
     }
 }
 

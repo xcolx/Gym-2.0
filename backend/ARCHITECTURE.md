@@ -270,6 +270,13 @@ for up to 59 minutes after a deploy nobody who accepted before is asked. The app
 (`PUT /v1/users/me/legal-acceptance`). The API itself doesn't refuse requests of users who haven't accepted, since the
 older iOS apps couldn't ask them. The signup takes the acceptance too (`accepted_tos`, `accepted_privacy`).
 
+## Welcome tutorial
+
+`user.tutorial_seen` tells whether the user finished or skipped the welcome tutorial of the apps. It's false for new users
+(the migration V19 set it for the ones from before), returned by `GET /v1/users/me` only for the user and set with
+`PATCH /v1/users/me`. The apps show the tutorial while it's false, so once per account and not per device. They only ever
+send true: they push all settings of a user at once, and a device that still has the old value must not take it back.
+
 ## Health checks
 
 There are two health checks on purpose: `/health` is version-less for infrastructure monitoring (Docker healthchecks,

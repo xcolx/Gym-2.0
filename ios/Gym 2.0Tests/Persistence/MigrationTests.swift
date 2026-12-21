@@ -148,6 +148,8 @@ extension GlobalStateTests {
             #expect(user.notifyWorkoutReminders == false)
             // added in V8, the first sync loads it (shown as English until then)
             #expect(user.dataLanguage == nil)
+            // added in V8, the tutorial isn't shown before the server said that the user hasn't seen it
+            #expect(user.tutorialSeen == nil)
         }
 
         @Test func migratesAV6StoreToV7AndKeepsTheWorkoutsWithoutALastChange() throws {

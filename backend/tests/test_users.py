@@ -111,6 +111,25 @@ def test_update_training_cycle(make_user):
     assert user.client.get("/v1/users/me").json()["training_cycle_days"] == 5
 
 
+def test_a_new_user_has_not_seen_the_tutorial_until_the_app_says_so(make_user):
+    user = make_user()
+    assert user.client.get("/v1/users/me").json()["tutorial_seen"] is False
+
+    response = user.client.patch("/v1/users/me", json={"tutorial_seen": True})
+
+    assert response.status_code == 200 and response.json()["success"] is True
+    assert user.client.get("/v1/users/me").json()["tutorial_seen"] is True
+    # Apps that don't know the field leave it out
+    assert user.client.patch("/v1/users/me", json={"weight_unit": 1}).status_code == 200
+    assert user.client.get("/v1/users/me").json()["tutorial_seen"] is True
+    assert user.client.patch("/v1/users/me", json={"tutorial_seen": None}).status_code == 400
+
+    # Only for the user
+    friend = make_user()
+    make_friends(user, friend)
+    assert friend.client.get(f"/v1/users/{user.id}").json().get("tutorial_seen") is None
+
+
 def test_update_username(make_user):
     alice = make_user("alice")
     make_user("bob")

@@ -422,7 +422,8 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
     }
     form_columns = [
         "user_name", "email", "email_change", "active", "bodyweight", "scheme_color", "weight_unit", "distance_unit",
-        "training_cycle_days", "language", "data_language", "uses_ios", "uses_web", "failed_login_attempts", "created_at"
+        "training_cycle_days", "language", "data_language", "tutorial_seen", "uses_ios", "uses_web",
+        "failed_login_attempts", "created_at"
     ]
     form_args = {
         "active": {"label": "Email verified"},

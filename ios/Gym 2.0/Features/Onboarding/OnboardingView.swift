@@ -18,6 +18,8 @@ struct OnboardingView: View {
 
     @State private var page: OnboardingPage = .welcome
     @Environment(UserSettings.self) private var userSettings
+    @Environment(SyncService.self) private var syncService
+    @Environment(\.scenePhase) private var scenePhase
 
     private var isLastPage: Bool {
         page == OnboardingPage.allCases.last
@@ -65,6 +67,13 @@ struct OnboardingView: View {
         }
         .background(Color(.systemGroupedBackground))
         .tint(userSettings.appColor)
+        // Like MainView, which isn't there yet: a new user has nothing stored before the first sync, no settings to change
+        // on the last pages and no exercises to show
+        .onChange(of: scenePhase, initial: true) {
+            if scenePhase == .active {
+                Task { await syncService.sync() }
+            }
+        }
     }
 }
 

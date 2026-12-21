@@ -97,6 +97,8 @@ class User(Base):
     language: Mapped[str | None] = mapped_column(String(2), server_default="en")
     # The language of the exercise catalog the server delivers, ISO 639-1 (V18__add_user_data_language.sql)
     data_language: Mapped[str] = mapped_column(String(2), nullable=False, server_default="en")
+    # Whether the user finished or skipped the welcome tutorial of the apps (V19__add_user_tutorial_seen.sql)
+    tutorial_seen: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     # The IANA time zone of the user's device, for the user's "today" (V11__add_friend_workout_notifications.sql)
     timezone: Mapped[str] = mapped_column(String(64), nullable=False, server_default="Europe/Zurich")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False)

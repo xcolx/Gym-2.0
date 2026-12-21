@@ -102,7 +102,7 @@ web/
         past-workout/       PastWorkoutDetailScreen.tsx, PastWorkoutExerciseList.tsx, use-past-workout-detail.ts,
                             EditPastWorkoutScreen.tsx, use-edit-past-workout.ts (the draft of EditPastWorkoutView)
       home/, settings/      components of one tab
-      onboarding/           Onboarding.tsx (OnboardingView.swift): the welcome tutorial, see "Welcome tutorial" below
+      onboarding/           Onboarding.tsx (OnboardingView.swift): the welcome tutorial, use-tutorial.ts: whether to show it, see "Welcome tutorial" below
     lib/
       store.ts              createStore/useStore: tiny observable value (the web @Observable)
       uuid.ts               newUUID(), also outside secure contexts
@@ -241,13 +241,16 @@ the 0 in the set arrays of version 1, which meant "not entered", to null. Versio
   accepts the documents that changed or logs out. Offline nothing is asked. To release a new version of a document,
   change `LAST_UPDATED` in `TermsOfUse.tsx` or `PrivacyPolicy.tsx` and its time in `backend/app/core/legal.py` (the full
   hour after the deploy), a test compares their dates.
-- Welcome tutorial: after the new terms, the AppShell renders only `Onboarding` (and the sync) instead of the app until
-  the user finishes or skips it. For now it is shown after every load and login, to test it; it will be shown once per
-  account with a field of the user on the backend. The pages are a horizontal scroll snap container (swipe, trackpad,
-  Continue, the dots, the arrow keys). The last two have rows of the settings: the app and the exercise language, with
-  what each one changes, then the app color, the units and the training cycle. Picking an app language reloads the page,
-  so the tutorial remembers in the `sessionStorage` to go on at the languages. The end-to-end tests skip the tutorial
-  with `skipTutorial` of `e2e/helpers.ts`.
+- Welcome tutorial: after the new terms, the AppShell renders only `Onboarding` (and the sync) instead of the app
+  until the user finishes or skips it. It is shown once per account: `useTutorial()` (`components/onboarding/`) shows
+  it while `tutorialSeen` of the user is false on the server, which is synced with the settings. Right after the login
+  only the profile of the session has it, offline only the stored user; if one of them says true, the tutorial was
+  seen (maybe on another device). `profileUpdate` only ever sends true, so a device with the old value doesn't take it
+  back. The pages are a horizontal scroll snap container (swipe, trackpad, Continue, the dots, the arrow keys). The
+  last two have rows of the settings: the app and the exercise language, with what each one changes, then the app
+  color, the units and the training cycle. Picking an app language reloads the page, so the tutorial remembers in the
+  `sessionStorage` to go on at the languages. The end-to-end tests skip the tutorial of their new users with
+  `skipTutorial` of `e2e/helpers.ts`, `tutorial.spec.ts` checks that it's shown once.
 - Every 401 of a request (except the login) ends the session (`onUnauthorized` in the client).
 - Email verification: the "Check your email" screen keeps the password of the sign up or login and logs in by itself
   once the email is verified (`useLoginWhenVerified`: when the page is shown again and every 30 seconds, stops after
@@ -618,7 +621,7 @@ Schemes (`schemes.ts`):
   `markSchemePerformedIn(db, id)` (inside a transaction: lastPerformed now + pending scheme performance; not a `syncState` change).
 
 User (`user.ts`, UserSettings.swift):
-- `setBodyweight(kg)` (two decimals), `setWeightUnit(unit)`, `setDistanceUnit(unit)`, `setTrainingCycleDays(days)` (clamped to 1–14), `setSchemeColor(hex)` — only if changed; no-op before the first sync loaded the current user.
+- `setBodyweight(kg)` (two decimals), `setWeightUnit(unit)`, `setDistanceUnit(unit)`, `setTrainingCycleDays(days)` (clamped to 1–14), `setSchemeColor(hex)`, `setTutorialSeen()` — only if changed; no-op before the first sync loaded the current user.
 - After online actions (no sync request): `storeUser(dto, flags?)`, `updateStoredUser(serverId, changes)`.
 - `DEFAULT_SCHEME_COLOR`, `isHexColor`, `currentUserIn(db)`.
 
@@ -931,7 +934,7 @@ backend, also offline. What is still different from iOS or left to do:
 | Core/Services/AuthService.swift, Core/Storage/KeychainStore.swift | lib/auth/session.ts, lib/api/services/auth.ts |
 | Core/Services/ImageService.swift | lib/api/services/images.ts |
 | Core/Services/LegalService.swift, Features/Auth/LegalUpdateView.swift | lib/api/services/legal.ts, lib/domain/legal.ts, components/legal/use-legal-update.ts, LegalUpdateScreen.tsx |
-| Features/Onboarding/OnboardingView.swift | components/onboarding/Onboarding.tsx |
+| Core/Services/TutorialService.swift, Features/Onboarding/OnboardingView.swift | components/onboarding/use-tutorial.ts, Onboarding.tsx |
 | Core/Services/AppUpdateService.swift | lib/api/app-update.ts, lib/pwa/service-worker.ts |
 | Core/Persistence/UserSettings.swift | lib/repo/user.ts, `useUserSettings()`, lib/app-color.ts |
 | Core/Storage/AppTheme.swift | lib/theme.ts, lib/use-app-theme.ts |

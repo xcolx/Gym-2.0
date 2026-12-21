@@ -21,6 +21,7 @@ struct Gym_2_0App: App {
     let userSettings: UserSettings
     let workoutTotals: WorkoutTotals
     let appEnvironment: AppEnvironment
+    let tutorialService: TutorialService
 
     @AppStorage(AppTheme.storageKey) private var theme: AppTheme = .system
 
@@ -30,6 +31,7 @@ struct Gym_2_0App: App {
         appEnvironment = AppEnvironment(context: container.mainContext)
         userSettings = UserSettings(context: container.mainContext)
         workoutTotals = WorkoutTotals(context: container.mainContext)
+        tutorialService = TutorialService(authService: appEnvironment.authService, userSettings: userSettings)
         // Before the launch ends, so that a notification that launched the app is handed over
         UNUserNotificationCenter.current().delegate = appEnvironment.pushService
     }
@@ -45,6 +47,7 @@ struct Gym_2_0App: App {
                 .onChange(of: theme) { UIApplication.shared.apply(theme) }
                 .environment(userSettings)
                 .environment(workoutTotals)
+                .environment(tutorialService)
                 .environment(appEnvironment.authService)
                 .environment(appEnvironment.appUpdateService)
                 .environment(appEnvironment.legalService)

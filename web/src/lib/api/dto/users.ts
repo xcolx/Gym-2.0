@@ -39,6 +39,8 @@ export interface UserDTO {
   language: string | null;
   /** The language of the exercise catalog the server delivers, only for the current user. Missing on older servers. */
   dataLanguage?: string | null;
+  /** Whether the user finished or skipped the welcome tutorial, only for the current user. Missing on older servers. */
+  tutorialSeen?: boolean | null;
   createdAt: ISODateString | null;
   /** When the user last accepted the terms of use and the privacy policy. Null if it isn't recorded. */
   acceptedTos: ISODateString | null;
@@ -104,4 +106,6 @@ export interface ProfileUpdate {
   language?: string;
   /** The language of the exercise catalog the server delivers (ISO 639-1), chosen in the settings. Never sent as null. */
   dataLanguage?: string;
+  /** The user finished or skipped the welcome tutorial. Never sent as false, see `profileUpdate`. */
+  tutorialSeen?: true;
 }

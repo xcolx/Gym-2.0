@@ -12,7 +12,7 @@ import SwiftUI
 import UIKit
 
 /// The settings of the current user: bodyweight, units, training cycle, plate set, app color, notification preferences
-/// and the language of the exercise catalog.
+/// and the language of the exercise catalog. Also whether the user has seen the welcome tutorial.
 ///
 /// They are stored on the current `User` in SwiftData, so they can be changed offline and are pushed by `UserSync`.
 /// This class only mirrors them, so that views can observe them, and is reloaded after every save of the context.
@@ -50,6 +50,10 @@ final class UserSettings {
     /// The language of the exercises, muscles and equipment the server delivers (ISO 639-1), independent of the language
     /// of the app. English until the user chooses another one.
     private(set) var dataLanguage = AppLanguage.english
+    /// Whether the user finished or skipped the welcome tutorial. Nil until the server sent it, see TutorialService.
+    private(set) var tutorialSeen: Bool?
+    /// The server id of the user the settings belong to, nil until the first sync loaded the current user
+    private(set) var userId: Int?
     /// False until the first sync loaded the current user. The settings can't be changed before.
     private(set) var isAvailable = false
 
@@ -136,6 +140,11 @@ final class UserSettings {
         update { $0.dataLanguage = language }
     }
 
+    /// Can't be undone, see User.profileUpdate
+    func setTutorialSeen() {
+        update { $0.tutorialSeen = true }
+    }
+
     func setColor(_ color: Color) {
         update { $0.schemeColor = color.hexString }
     }
@@ -167,6 +176,8 @@ final class UserSettings {
         assign(\.notifyWorkoutReminders, user?.notifyWorkoutReminders ?? true)
         assign(\.shareWorkouts, user?.shareWorkouts ?? true)
         assign(\.dataLanguage, user?.dataLanguage ?? AppLanguage.english)
+        assign(\.userId, user?.serverId)
+        assign(\.tutorialSeen, user?.tutorialSeen)
         assign(\.schemeColor, user?.schemeColor.flatMap { Color(hex: $0) == nil ? nil : $0 } ?? Self.defaultColorHex)
     }
 
