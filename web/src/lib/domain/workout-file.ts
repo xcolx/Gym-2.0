@@ -813,10 +813,16 @@ export function planWorkoutImport(
   existingWorkouts: readonly Workout[],
   locale?: string,
 ): WorkoutImportPlan {
-  // Verified exercises first, if a custom exercise has the same name
+  // Verified exercises first, if a custom exercise has the same name. The names in the other languages are for a file
+  // that was exported in one of them, the shown name of another exercise wins.
+  const sorted = [...exercises].sort((a, b) => Number(b.verified) - Number(a.verified));
   const exercisesByName = new Map<string, Exercise>();
-  for (const exercise of [...exercises].sort((a, b) => Number(b.verified) - Number(a.verified))) {
-    if (!exercisesByName.has(exercise.name)) exercisesByName.set(exercise.name, exercise);
+  for (const names of [(exercise: Exercise) => [exercise.name], (exercise: Exercise) => exercise.otherLanguageNames ?? []]) {
+    for (const exercise of sorted) {
+      for (const name of names(exercise)) {
+        if (!exercisesByName.has(name)) exercisesByName.set(name, exercise);
+      }
+    }
   }
   const existingIds = new Set(existingWorkouts.map((workout) => workout.clientUUID.toLowerCase()));
 

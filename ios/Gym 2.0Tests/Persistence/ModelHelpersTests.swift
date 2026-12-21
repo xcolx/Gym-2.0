@@ -400,6 +400,23 @@ struct ExerciseAndSchemeHelpersTests {
         #expect(store.exercise("Pull Up", equipmentId: 3).usesBodyweight)
     }
 
+    @Test func recognizesTranslatedEquipmentByItsEnglishName() {
+        let names = [1: "Langhantel", 2: "Körper", 3: "Klimmzugstange"]
+        for equipment in store.equipment {
+            equipment.apply(EquipmentDTO(id: equipment.serverId, name: names[equipment.serverId]!, englishName: equipment.name))
+        }
+        let bench = store.exercise("Bankdrücken", equipmentId: 1)
+        let pushUp = store.exercise("Liegestütz", equipmentId: 2)
+        #expect(bench.equipment?.name == "Langhantel")
+        #expect(!bench.usesBodyweight && pushUp.usesBodyweight)
+        #expect(store.exercise("Klimmzug", equipmentId: 3).usesBodyweight)
+        // The plate calculator
+        let workout = store.workout(exercises: [(bench, Sets(reps: [5])), (pushUp, Sets(reps: [5]))])
+        #expect(workout.workoutExercises.sorted { $0.index < $1.index }.map(\.usesBarbell) == [true, false])
+        // The suggested workouts
+        #expect(store.equipment.filter(WorkoutSuggestion.isAlwaysAvailable).map(\.serverId) == [2])
+    }
+
     @Test func knowsWhatCanBeEdited() {
         let verified = store.exercise("Bench", verified: true)
         #expect(!verified.canEdit)

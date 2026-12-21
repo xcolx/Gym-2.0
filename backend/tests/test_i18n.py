@@ -204,6 +204,7 @@ def test_the_exercise_catalog_is_sent_in_the_data_language_of_the_user(make_user
         "INSERT INTO exercise_translations (exercise_id, language, name, aliases) VALUES (:id, 'de', 'Bankdrücken', "
         "'{Flachbank}'), (:own, 'de', 'Mein Drücken', '{}')", id=exercise_id, own=own_id,
     )
+
     def names(path: str) -> dict[int, str]:
         return {item["id"]: item["name"] for item in user.client.get(path).json()}
 
@@ -213,7 +214,12 @@ def test_the_exercise_catalog_is_sent_in_the_data_language_of_the_user(make_user
     # English by default, also for the apps in German
     user.client.patch("/v1/users/me", json={"language": "de"})
     assert names("/v1/exercises/equipment") == {catalog.equipment_id: "Barbell"}
-    assert user.client.get("/v1/exercises").json()["language"] == "en"
+    english = user.client.get("/v1/exercises").json()
+    assert english["language"] == "en"
+    # The names in the other languages, to recognize the exercises of an imported file
+    assert {e["id"]: e["other_language_names"] for e in english["exercises"]} == {
+        exercise_id: ["Bankdrücken"], untranslated_id: [], own_id: []
+    }
     # Not translated into French
     set_data_language("fr")
     assert names("/v1/exercises/equipment") == {catalog.equipment_id: "Barbell"}
@@ -223,6 +229,10 @@ def test_the_exercise_catalog_is_sent_in_the_data_language_of_the_user(make_user
     assert names("/v1/exercises/equipment") == {catalog.equipment_id: "Langhantel"}
     assert names("/v1/exercises/muscle-groups") == {catalog.muscle_group_id: "Brust"}
     assert names("/v1/exercises/muscles") == {catalog.muscle_ids[0]: "Brustmuskel", catalog.muscle_ids[1]: "Triceps"}
+    # The English names stay next to the translated ones, the apps recognize e.g. the barbell by them
+    assert [e["english_name"] for e in user.client.get("/v1/exercises/equipment").json()] == ["Barbell"]
+    assert [g["english_name"] for g in user.client.get("/v1/exercises/muscle-groups").json()] == ["Chest"]
+    assert {m["english_name"] for m in user.client.get("/v1/exercises/muscles").json()} == {"Pectoralis", "Triceps"}
 
     response = user.client.get("/v1/exercises").json()
     assert response["language"] == "de"
@@ -231,6 +241,7 @@ def test_the_exercise_catalog_is_sent_in_the_data_language_of_the_user(make_user
     translated = exercises[exercise_id]
     assert (translated["name"], translated["description"]) == ("Bankdrücken", "Lie on a bench.")
     assert translated["aliases"] == ["Flachbank", "Bench Press", "Flat Bench"]
+    assert translated["other_language_names"] == ["Bench Press"]
     assert exercises[untranslated_id]["name"] == "Deadlift"
     assert exercises[own_id]["name"] == "My Press"
 
@@ -243,3 +254,4 @@ def test_the_exercise_catalog_is_sent_in_the_data_language_of_the_user(make_user
     delta = user.client.get("/v1/exercises/delta", params={"last_sync_time": since}).json()
     assert delta["language"] == "de"
     assert [(e["id"], e["action"], e["description"]) for e in delta["updates"]] == [(exercise_id, 1, "Auf eine Bank legen.")]
+    assert delta["updates"][0]["other_language_names"] == ["Bench Press"]

@@ -237,6 +237,21 @@ def get_exercise_translations(db: Session, language: str, exercise_ids: list[int
     return {translation.exercise_id: translation for translation in db.scalars(statement)}
 
 
+def get_exercise_names(db: Session, exercise_ids: list[int]) -> dict[int, list[str]]:
+    """The translated names in all languages by exercise ID, without the exercises that aren't translated."""
+    names: dict[int, list[str]] = {}
+    if not exercise_ids:
+        return names
+    statement = (
+        select(ExerciseTranslation.exercise_id, ExerciseTranslation.name)
+        .where(ExerciseTranslation.exercise_id.in_(exercise_ids))
+        .order_by(ExerciseTranslation.language)
+    )
+    for exercise_id, name in db.execute(statement).all():
+        names.setdefault(exercise_id, []).append(name)
+    return names
+
+
 def _translated_names(db: Session, model: type[EquipmentTranslation | MuscleGroupTranslation | MuscleTranslation], key: str, language: str) -> dict[int, str]:
     column = getattr(model, key)
     return {row_id: name for row_id, name in db.execute(select(column, model.name).where(model.language == language)).all()}

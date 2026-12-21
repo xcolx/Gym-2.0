@@ -367,6 +367,14 @@ describe("readWorkoutFile", () => {
 describe("planWorkoutImport", () => {
   const file = (): WorkoutFile => workoutFileFromJson(IOS_JSON);
 
+  it("finds the exercises of a file exported in another language, the shown names first", () => {
+    const german = makeExercise({ id: "german", name: "Bankdrücken", otherLanguageNames: ["Bench Press"], verified: true });
+    const idOfBench = (exercises: Parameters<typeof planWorkoutImport>[1]) =>
+      planWorkoutImport(file(), exercises, []).workouts[0].exercises[0].exerciseId;
+    expect(idOfBench([german, splitSquat, rowing])).toBe("german");
+    expect(idOfBench([german, makeExercise({ id: "own", name: "Bench Press" }), splitSquat, rowing])).toBe("own");
+  });
+
   it("creates the workouts with the metrics the exercises track", () => {
     const plan = planWorkoutImport(file(), [bench, splitSquat, rowing], []);
     expect(plan.existingCount).toBe(0);

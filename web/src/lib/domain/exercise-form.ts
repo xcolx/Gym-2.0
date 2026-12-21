@@ -52,8 +52,8 @@ export function isExerciseNameTaken(exercises: readonly Pick<Exercise, "id" | "n
 }
 
 /** Until the user picks the metrics, they follow the equipment: the weight is not tracked for resistance bands */
-export function defaultTrackedMetrics(equipmentName: string): SetMetric[] {
-  return equipmentName === "Resistance Band" ? ["reps"] : ["reps", "weights"];
+export function defaultTrackedMetrics(englishEquipmentName: string): SetMetric[] {
+  return englishEquipmentName === "Resistance Band" ? ["reps"] : ["reps", "weights"];
 }
 
 /** The metrics in the order they are shown */

@@ -121,6 +121,13 @@ import UIKit
         #expect(!store.context.hasChanges)
     }
 
+    @Test func tracksOnlyTheRepsOfTranslatedResistanceBands() {
+        let model = model()
+        equipment(4).apply(EquipmentDTO(id: 4, name: "Widerstandsband", englishName: "Resistance Band"))
+        model.select(equipment(4))
+        #expect(model.trackedMetrics == [.reps])
+    }
+
     @Test func tracksOnlyTheRepsOfResistanceBands() {
         let model = model()
         model.select(equipment(4))

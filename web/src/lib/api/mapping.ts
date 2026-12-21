@@ -123,11 +123,24 @@ export function findMatching<Row extends ServerSyncedRow>(
 
 // MARK: - Reference data
 
-export const muscleFromDTO = (dto: MuscleDTO): Muscle => ({ serverId: dto.id, name: dto.name, imageUrl: dto.imageUrl });
+export const muscleFromDTO = (dto: MuscleDTO): Muscle => ({
+  serverId: dto.id,
+  name: dto.name,
+  englishName: dto.englishName,
+  imageUrl: dto.imageUrl,
+});
 
-export const muscleGroupFromDTO = (dto: MuscleGroupDTO): MuscleGroup => ({ serverId: dto.id, name: dto.name });
+export const muscleGroupFromDTO = (dto: MuscleGroupDTO): MuscleGroup => ({
+  serverId: dto.id,
+  name: dto.name,
+  englishName: dto.englishName,
+});
 
-export const equipmentFromDTO = (dto: EquipmentDTO): Equipment => ({ serverId: dto.id, name: dto.name });
+export const equipmentFromDTO = (dto: EquipmentDTO): Equipment => ({
+  serverId: dto.id,
+  name: dto.name,
+  englishName: dto.englishName,
+});
 
 // MARK: - Exercises
 
@@ -142,6 +155,7 @@ export function exerciseFromDTO(dto: ExerciseDTO, existing?: Exercise | null): E
     syncState: "synced",
     clientUUID: lowercaseUUID(dto.clientUuid) ?? existing?.clientUUID ?? newUUID(),
     name: dto.name,
+    otherLanguageNames: dto.otherLanguageNames ?? [],
     aliases: dto.aliases ?? [],
     exerciseDescription: dto.description,
     imageUrls: dto.imageUrls ?? [],

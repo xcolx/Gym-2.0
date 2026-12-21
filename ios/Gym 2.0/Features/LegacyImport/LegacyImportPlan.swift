@@ -111,15 +111,20 @@ struct LegacyImportPlan {
             legacyExercises[exercise.name] = exercise
         }
 
+        // The names of V2 are English, the ones of the server in the data language of the user
         var verifiedByName: [String: ExerciseDTO] = [:]
-        for exercise in serverExercises where exercise.verified {
-            verifiedByName[normalized(exercise.name)] = verifiedByName[normalized(exercise.name)] ?? exercise
+        for names in [{ [$0.name] }, { $0.otherLanguageNames ?? [] }] as [(ExerciseDTO) -> [String]] {
+            for exercise in serverExercises where exercise.verified {
+                for name in names(exercise).map(normalized) where verifiedByName[name] == nil {
+                    verifiedByName[name] = exercise
+                }
+            }
         }
 
         var customExercises: [CustomExercise] = []
         for legacy in data.exercises where !legacy.verified && legacyExercises[legacy.name]?.clientUUID == legacy.clientUUID {
-            let muscleGroupId = muscleGroups.first { normalized($0.name) == normalized(legacy.muscleGroup) }?.id
-            let equipmentId = equipment.first { normalized($0.name) == normalized(legacy.equipment) }?.id
+            let muscleGroupId = muscleGroups.first { normalized($0.codeName) == normalized(legacy.muscleGroup) }?.id
+            let equipmentId = equipment.first { normalized($0.codeName) == normalized(legacy.equipment) }?.id
             if muscleGroupId == nil {
                 report(String(localized: "The muscle group “\(legacy.muscleGroup)” of your exercise “\(legacy.name)” doesn't exist anymore."))
             }
@@ -128,7 +133,7 @@ struct LegacyImportPlan {
             }
             func muscleIds(_ names: [String]) -> [Int] {
                 names.compactMap { name in
-                    guard let muscle = muscles.first(where: { normalized($0.name) == normalized(name) }) else {
+                    guard let muscle = muscles.first(where: { normalized($0.codeName) == normalized(name) }) else {
                         report(String(localized: "The muscle “\(name)” of your exercise “\(legacy.name)” doesn't exist anymore."))
                         return nil
                     }

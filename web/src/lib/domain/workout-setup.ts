@@ -4,6 +4,7 @@
 import type { Equipment, Exercise, Muscle, ReferenceData } from "@/types/models";
 import { t as appT, type Translate } from "@/lib/i18n";
 
+import { englishNameOf } from "./exercise";
 import { appLocale } from "./format";
 import { formatRelativeNamed } from "./relative-date";
 
@@ -89,6 +90,6 @@ export function formatWorkoutMinutes(minutes: number): string {
 }
 
 /** Bodyweight exercises are always possible, the equipment "Body" is always selected (WorkoutSuggestion) */
-export function isAlwaysAvailable(equipment: Pick<Equipment, "name">): boolean {
-  return equipment.name === "Body";
+export function isAlwaysAvailable(equipment: Pick<Equipment, "name" | "englishName">): boolean {
+  return englishNameOf(equipment) === "Body";
 }

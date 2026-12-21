@@ -57,7 +57,7 @@ final class PlateCalculatorStore {
 extension WorkoutExercise {
     /// The plate calculator is offered for the exercises with a barbell
     var usesBarbell: Bool {
-        exercise?.equipment?.name == "Barbell"
+        exercise?.equipment?.codeName == "Barbell"
     }
 }
 

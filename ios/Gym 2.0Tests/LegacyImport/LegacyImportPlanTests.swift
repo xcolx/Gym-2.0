@@ -27,6 +27,28 @@ struct LegacyImportPlanTests {
         LegacyImportPlan.make(from: data, serverExercises: server, muscleGroups: muscleGroups, equipment: equipment, muscles: muscles)
     }
 
+    @Test func matchesTheEnglishNamesOfATranslatedCatalog() throws {
+        let data = LegacyV2Data(
+            exercises: [
+                legacyExercise("Bench Press", verified: true),
+                legacyExercise("My Curl", verified: false, clientUUID: UUID(), primaryMuscles: ["Biceps"], secondaryMuscles: ["Forearms"]),
+            ],
+            workouts: [],
+            schemes: [LegacyV2Data.Scheme(name: "Push", creationDate: .now, exercises: [LegacyV2Data.SchemeExercise(exerciseName: "Bench Press", index: 0)])]
+        )
+        let plan = try LegacyImportPlan.make(
+            from: data,
+            serverExercises: [exerciseDTO(id: 1, name: "Bankdrücken", otherLanguageNames: ["Bench Press"])],
+            muscleGroups: [MuscleGroupDTO(id: 3, name: "Arme", englishName: "Arms")],
+            equipment: [EquipmentDTO(id: 4, name: "Kurzhantel", englishName: "Dumbbell")],
+            muscles: [MuscleDTO(id: 5, name: "Bizeps", englishName: "Biceps", imageUrl: ""), MuscleDTO(id: 6, name: "Unterarme", englishName: "Forearms", imageUrl: "")]
+        ).get()
+        #expect(plan.schemes.first?.references == [.server(id: 1)])
+        let draft = try #require(plan.customExercises.first?.draft)
+        #expect(draft.muscleGroupId == 3 && draft.equipmentId == 4)
+        #expect(draft.primaryMuscleIds == [5] && draft.secondaryMuscleIds == [6])
+    }
+
     @Test func matchesVerifiedExercisesByNameAndCreatesTheCustomOnes() throws {
         let curlUUID = UUID()
         let data = LegacyV2Data(

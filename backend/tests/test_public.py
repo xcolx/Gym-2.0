@@ -45,7 +45,10 @@ def test_public_exercises_without_login(client, make_user, catalog, make_exercis
     assert [g["id"] for g in body["muscle_groups"]] == [catalog.muscle_group_id]
     assert [e["id"] for e in body["equipment"]] == [catalog.equipment_id]
     # The images of the muscles need a login
-    assert body["muscles"] == [{"id": catalog.muscle_ids[0], "name": "Pectoralis"}, {"id": catalog.muscle_ids[1], "name": "Triceps"}]
+    assert body["muscles"] == [
+        {"id": catalog.muscle_ids[0], "name": "Pectoralis", "english_name": "Pectoralis"},
+        {"id": catalog.muscle_ids[1], "name": "Triceps", "english_name": "Triceps"},
+    ]
 
 
 def test_public_images_only_of_verified_exercises(client, make_user, catalog):
@@ -88,7 +91,8 @@ def test_public_library_in_a_language(client, make_exercise, catalog):
     # Sorted by the translated names, the untranslated ones in English
     assert [(e["id"], e["name"]) for e in german["exercises"]] == [(bench, "Bench Press"), (squat, "Kniebeuge")]
     assert german["exercises"][1]["aliases"] == ["Squat"]
-    assert german["muscles"][0]["name"] == "Brustmuskel"
+    # The website finds its bundled image of the muscle by the English name
+    assert (german["muscles"][0]["name"], german["muscles"][0]["english_name"]) == ("Brustmuskel", "Pectoralis")
     assert english["language"] == "en"
     assert [e["name"] for e in english["exercises"]] == ["Bench Press", "Squat"]
     assert unknown["language"] == "en"

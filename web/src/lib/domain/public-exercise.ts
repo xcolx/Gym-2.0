@@ -24,7 +24,7 @@ export interface PublicLibraryDTO {
   }[];
   equipment: { id: number; name: string }[];
   muscleGroups: { id: number; name: string }[];
-  muscles: { id: number; name: string }[];
+  muscles: { id: number; name: string; englishName?: string }[];
 }
 
 /** A verified exercise with the fields the list and the detail of the app use */
@@ -99,7 +99,7 @@ export function publicLibraryFromDTO(dto: PublicLibraryDTO): PublicLibrary {
       tracksDistance: exercise.distance,
     })),
     muscleGroups: dto.muscleGroups.map(({ id, name }) => ({ serverId: id, name })),
-    muscles: dto.muscles.map(({ id, name }) => ({ serverId: id, name, imageUrl: "" })),
+    muscles: dto.muscles.map(({ id, name, englishName }) => ({ serverId: id, name, englishName, imageUrl: "" })),
     equipment: dto.equipment.map(({ id, name }) => ({ serverId: id, name })),
   };
 }

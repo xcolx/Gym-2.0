@@ -16,8 +16,10 @@ import SwiftData
 // References to server-only data (users, muscles, equipment, muscle groups) are stored as fix server ids,
 // so a complete resync never breaks relationships.
 
-// V8: the language of the exercise catalog the server delivers (User.dataLanguage), new and optional. Everything else
-// is the same as in V7. See MyMigrationPlan.migrateV7toV8.
+// V8: the language of the exercise catalog the server delivers (User.dataLanguage), the English names of the equipment,
+// muscle groups and muscles (englishName), both new and optional, and the names of the exercises in the other languages
+// (Exercise.otherLanguageNames), new with a default. Everything else is the same as in V7. See
+// MyMigrationPlan.migrateV7toV8.
 
 enum VersionedSchemaV8: VersionedSchema {
 
@@ -98,12 +100,16 @@ extension VersionedSchemaV8 {
         @Attribute(.unique)
         var serverId: Int
 
+        // in the data language of the user, code compares with codeName
         var name: String
+        // the same in every language, nil until the first pull after the update (the name is English then)
+        var englishName: String?
         var imageUrl: String
 
-        init(serverId: Int, name: String, imageUrl: String) {
+        init(serverId: Int, name: String, englishName: String? = nil, imageUrl: String) {
             self.serverId = serverId
             self.name = name
+            self.englishName = englishName
             self.imageUrl = imageUrl
         }
     }
@@ -114,11 +120,14 @@ extension VersionedSchemaV8 {
         @Attribute(.unique)
         var serverId: Int
 
+        // both like of a muscle
         var name: String
+        var englishName: String?
 
-        init(serverId: Int, name: String) {
+        init(serverId: Int, name: String, englishName: String? = nil) {
             self.serverId = serverId
             self.name = name
+            self.englishName = englishName
         }
     }
 
@@ -128,11 +137,14 @@ extension VersionedSchemaV8 {
         @Attribute(.unique)
         var serverId: Int
 
+        // both like of a muscle
         var name: String
+        var englishName: String?
 
-        init(serverId: Int, name: String) {
+        init(serverId: Int, name: String, englishName: String? = nil) {
             self.serverId = serverId
             self.name = name
+            self.englishName = englishName
         }
     }
 
@@ -148,6 +160,8 @@ extension VersionedSchemaV8 {
         var clientUUID: UUID = UUID()
 
         var name: String
+        // the names of a verified exercise in the other languages, English included, to recognize it in an imported file
+        var otherLanguageNames: [String] = []
         // other names of the exercise, only used by the search and not shown
         var aliases: [String] = []
         var exerciseDescription: String?

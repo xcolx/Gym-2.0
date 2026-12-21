@@ -451,7 +451,7 @@ robots.txt, because a crawler that may not fetch a page never sees the header. A
 
 The landing page also has the Smart App Banner of Safari (`itunes` metadata, the App Store ID of the iOS app), the
 structured data of the app as JSON-LD (`WebApplication`), and links to the App Store in the hero and the footer.
-`app/opengraph-image.tsx` renders the 1200×630 link preview at build time for every route, `public/llms.txt` describes
+`app/opengraph-image.tsx` (and `app/[lang]/` in the other languages) renders the 1200×630 link preview at build time for every route, `public/llms.txt` describes
 the app in Markdown for AI assistants. Keep the texts of llms.txt in line with the landing page.
 
 ## Public exercise library (`/exercises`, `lib/public-exercises.ts`)
@@ -497,6 +497,9 @@ translations:
   Markdown of the iOS key with `LinkedText` / `BoldText` of `components/ui/LinkedText.tsx`.
 - Values that are stored or compared (sort options, the CSV columns, the IndexedDB schema) stay English, with a
   function for their title (`criteriaTitle`, `exerciseStatsSortTitle`). Log messages stay English.
+- The names of the equipment, muscle groups and muscles come translated from the server: never compare `name`, compare
+  `englishNameOf(item)` (e.g. "Barbell" for the plate calculator, the bundled muscle images). An import finds an
+  exercise by its name in every language (`otherLanguageNames`).
 - `i18n.test.ts` fails for a text of the sources without a German translation and for a translation with other values
   than its key.
 - The errors of the API are shown by their `reason` (`lib/api/error-reasons.ts`, the backend's `ErrorReason`), the

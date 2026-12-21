@@ -245,7 +245,9 @@ the exercise catalog the server delivers, so a user can use the apps in German a
   muscles. The API sends the verified exercises, the equipment, the muscle groups and the muscles in the
   `data_language` of the user (`catalog_language`: English where it isn't translated): the translated name, the
   translated description or else the English one, and as aliases the translated ones followed by the English name and
-  aliases, so the search still finds the English names. `GET /exercises` and the deltas state the
+  aliases, so the search still finds the English names. Code never compares a translated name: the equipment, muscle
+  groups and muscles also have their `english_name`, by which the apps recognize e.g. the barbell (plate calculator), and
+  the exercises `other_language_names`, so a file exported in another language can be imported. `GET /exercises` and the deltas state the
   `language`; a client whose language changed since its last sync loads everything again, the deltas only contain the
   exercises that changed. Users' own exercises stay as they wrote them.
 - Errors: the "detail" of an error response stays English. Next to it is the `reason` (`ErrorReason` in

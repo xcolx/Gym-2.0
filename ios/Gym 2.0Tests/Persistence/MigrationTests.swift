@@ -133,9 +133,15 @@ extension GlobalStateTests {
                 user.language = "de"
                 user.notifyWorkoutReminders = false
                 context.insert(user)
+                context.insert(VersionedSchemaV7.Equipment(serverId: 1, name: "Barbell"))
+                context.insert(VersionedSchemaV7.Exercise(name: "Squat", muscleGroupId: 1, equipmentId: 1))
             }
 
             let container = try openCurrent()
+            let barbell = try #require(try container.mainContext.fetchAll(Equipment.self).first)
+            // added in V8, until the next pull the name is the English one
+            #expect(barbell.englishName == nil && barbell.codeName == "Barbell")
+            #expect(try container.mainContext.fetchAll(Exercise.self).map(\.otherLanguageNames) == [[]])
             let user = try #require(try container.mainContext.fetchAll(User.self).first)
             #expect(user.username == "colin")
             #expect(user.language == "de")

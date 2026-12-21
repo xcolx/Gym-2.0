@@ -7,6 +7,11 @@ export interface ExerciseDTO {
   /** The UUID sent when creating it, only for objects of the current user. Used to match a create whose response was lost. */
   clientUuid: UUIDString | null;
   name: string;
+  /**
+   * The names of a verified exercise in the other languages, English included, to recognize it in an imported file.
+   * Missing on servers before translations.
+   */
+  otherLanguageNames?: string[];
   /** Other names of the exercise, only used by the search and not shown. */
   aliases: string[];
   description: string | null;
@@ -99,16 +104,22 @@ export interface ExerciseDeltaDTO {
 export interface EquipmentDTO {
   id: number;
   name: string;
+  /** The same in every language. Missing on servers before translations, whose names are English. */
+  englishName?: string;
 }
 
 export interface MuscleGroupDTO {
   id: number;
   name: string;
+  /** Like of the equipment */
+  englishName?: string;
 }
 
 export interface MuscleDTO {
   id: number;
   name: string;
+  /** Like of the equipment */
+  englishName?: string;
   /** Image hash, served by GET /images/{hash}. */
   imageUrl: string;
 }

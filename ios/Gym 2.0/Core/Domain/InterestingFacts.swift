@@ -39,8 +39,8 @@ enum InterestingFactsCalculator {
         let summary = StatsCalculator.summary(of: workouts)
         let workoutExercises = workouts.flatMap(\.workoutExercises)
 
-        let bodyEquipmentIds = Set(equipment.filter { Exercise.bodyweightEquipmentNames.contains($0.name) }.map(\.serverId))
-        let legsMuscleGroupIds = Set(muscleGroups.filter { $0.name == legsMuscleGroupName }.map(\.serverId))
+        let bodyEquipmentIds = Set(equipment.filter { Exercise.bodyweightEquipmentNames.contains($0.codeName) }.map(\.serverId))
+        let legsMuscleGroupIds = Set(muscleGroups.filter { $0.codeName == legsMuscleGroupName }.map(\.serverId))
         let bodyExercises = workoutExercises.filter { bodyEquipmentIds.contains($0.exercise?.equipmentId ?? -1) }
         let legExercises = workoutExercises.filter { legsMuscleGroupIds.contains($0.exercise?.muscleGroupId ?? -1) }
 

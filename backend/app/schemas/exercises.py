@@ -119,6 +119,11 @@ class ExerciseResponse(BaseModel):
         description="Name of the exercise",
         examples=["Barbell Bench Press", "Dumbbell Bicep Curl"]
     )
+    other_language_names: list[str] = Field(
+        default_factory=list,
+        description="The names of a verified exercise in the other languages, English included, to recognize it in an imported file",
+        examples=[["Langhantel-Bankdrücken"], []]
+    )
     description: str | None = Field(
         None,
         description="Detailed instructions or description of the exercise",
@@ -203,6 +208,11 @@ class EquipmentResponse(BaseModel):
         description="The name of the equipment (e.g., Barbell, Dumbbell)",
         examples=["Barbell", "Dumbbell", "Kettlebell"]
     )
+    english_name: str = Field(
+        ...,
+        description="The English name, the same in every language, to recognize it in code",
+        examples=["Barbell"]
+    )
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -219,6 +229,11 @@ class MuscleGroupResponse(BaseModel):
         description="The major muscle group name (e.g., Chest, Back, Legs)",
         examples=["Chest", "Back", "Legs"]
     )
+    english_name: str = Field(
+        ...,
+        description="The English name, the same in every language, to recognize it in code",
+        examples=["Chest"]
+    )
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -234,6 +249,11 @@ class MuscleResponse(BaseModel):
         max_length=25,
         description="The specific muscle name (e.g., Biceps Brachii, Latissimus Dorsi)",
         examples=["Biceps", "Triceps", "Quads"]
+    )
+    english_name: str = Field(
+        ...,
+        description="The English name, the same in every language, to recognize it in code",
+        examples=["Biceps"]
     )
     image_url: str = Field(
         ...,
@@ -392,6 +412,7 @@ class PublicMuscleResponse(BaseModel):
     """
     id: int = Field(..., description="The unique identifier for the individual muscle", examples=[1])
     name: str = Field(..., description="The specific muscle name", examples=["Biceps"])
+    english_name: str = Field(..., description="The English name, the same in every language, to recognize it in code", examples=["Biceps"])
 
     model_config = ConfigDict(from_attributes=True)
 

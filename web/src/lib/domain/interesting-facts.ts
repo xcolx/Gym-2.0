@@ -2,7 +2,7 @@
 
 import type { Equipment, MuscleGroup, UnitSystem, WorkoutWithExercises } from "@/types/models";
 import { t } from "@/lib/i18n";
-import { BODYWEIGHT_EQUIPMENT_NAMES } from "./exercise";
+import { BODYWEIGHT_EQUIPMENT_NAMES, englishNameOf } from "./exercise";
 import { appLocale, firstWeekday } from "./format";
 import { formatDuration, summaryOfWorkouts } from "./stats";
 import { formatDistance, formatNumber, formatVolume } from "./units";
@@ -54,10 +54,10 @@ export function interestingFacts(input: InterestingFactsInput): InterestingFact[
   const workoutExercises = workouts.flatMap((workout) => workout.workoutExercises);
 
   const bodyEquipmentIds = new Set(
-    input.equipment.filter((item) => BODYWEIGHT_EQUIPMENT_NAMES.has(item.name)).map((item) => item.serverId),
+    input.equipment.filter((item) => BODYWEIGHT_EQUIPMENT_NAMES.has(englishNameOf(item))).map((item) => item.serverId),
   );
   const legsMuscleGroupIds = new Set(
-    input.muscleGroups.filter((group) => group.name === LEGS_MUSCLE_GROUP_NAME).map((group) => group.serverId),
+    input.muscleGroups.filter((group) => englishNameOf(group) === LEGS_MUSCLE_GROUP_NAME).map((group) => group.serverId),
   );
   const bodyExercises = workoutExercises.filter((we) => bodyEquipmentIds.has(we.exercise?.equipmentId ?? -1));
   const legExercises = workoutExercises.filter((we) => legsMuscleGroupIds.has(we.exercise?.muscleGroupId ?? -1));

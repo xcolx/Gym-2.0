@@ -137,7 +137,7 @@ final class CreateExerciseViewModel {
         self.equipment = equipment
         // like in V2, the weight is not tracked for resistance bands
         if exercise == nil && !metricsChangedByUser {
-            trackedMetrics = equipment.name == "Resistance Band" ? [.reps] : [.reps, .weights]
+            trackedMetrics = equipment.codeName == "Resistance Band" ? [.reps] : [.reps, .weights]
         }
     }
 

@@ -100,19 +100,26 @@ export interface User {
 
 export interface Muscle {
   serverId: number;
+  /** In the data language of the user, never compare it: see `englishNameOf()` in lib/domain/exercise.ts. */
   name: string;
+  /** The same in every language. Missing in the rows stored before translations, whose name is English. */
+  englishName?: string;
   /** Image hash of the body with the muscle highlighted. */
   imageUrl: string;
 }
 
 export interface MuscleGroup {
   serverId: number;
+  /** Both like of a muscle */
   name: string;
+  englishName?: string;
 }
 
 export interface Equipment {
   serverId: number;
+  /** Both like of a muscle */
   name: string;
+  englishName?: string;
 }
 
 // MARK: - Exercises
@@ -126,6 +133,11 @@ export interface Exercise {
   clientUUID: UUID;
 
   name: string;
+  /**
+   * The names of a verified exercise in the other languages, English included, to recognize it in an imported file.
+   * Missing in the rows stored before translations.
+   */
+  otherLanguageNames?: string[];
   /** Other names of the exercise, only used by the search and not shown. */
   aliases: string[];
   exerciseDescription: string | null;

@@ -31,7 +31,7 @@ const DTO: PublicLibraryDTO = {
   ],
   equipment: [{ id: 2, name: "Barbell" }],
   muscleGroups: [{ id: 1, name: "Chest" }],
-  muscles: [{ id: 3, name: "Chest" }],
+  muscles: [{ id: 3, name: "Brust", englishName: "Chest" }],
 };
 
 describe("publicExerciseSlug", () => {
@@ -71,7 +71,7 @@ describe("publicLibraryFromDTO", () => {
       tracksReps: true,
       tracksTime: false,
     });
-    expect(library.muscles).toEqual([{ serverId: 3, name: "Chest", imageUrl: "" }]);
+    expect(library.muscles).toEqual([{ serverId: 3, name: "Brust", englishName: "Chest", imageUrl: "" }]);
     expect(library.equipment).toEqual([{ serverId: 2, name: "Barbell" }]);
   });
 });

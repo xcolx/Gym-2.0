@@ -79,6 +79,7 @@ describe("picking exercises", () => {
 describe("isAlwaysAvailable", () => {
   it("is only the body", () => {
     expect(equipment.filter(isAlwaysAvailable).map((item) => item.name)).toEqual(["Body"]);
+    expect(isAlwaysAvailable({ name: "Körper", englishName: "Body" })).toBe(true);
   });
 });
 

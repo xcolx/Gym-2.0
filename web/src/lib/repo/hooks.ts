@@ -6,6 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 
 import { getMeta, useDb, type GymDB } from "@/lib/db";
+import { englishNameOf } from "@/lib/domain/exercise";
 import { unitOrMetric } from "@/lib/domain/units";
 import { DEFAULT_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
 import { currentPlateSet, sortPlateSets } from "@/lib/domain/plate-calculator";
@@ -219,7 +220,7 @@ export function useUsesBarbell(exerciseId: LocalId | null | undefined): boolean 
       async (db) => {
         const exercise = exerciseId ? await db.exercises.get(exerciseId) : undefined;
         const equipment = exercise ? await db.equipment.get(exercise.equipmentId) : undefined;
-        return equipment?.name === "Barbell";
+        return equipment !== undefined && englishNameOf(equipment) === "Barbell";
       },
       [exerciseId],
     ) ?? false

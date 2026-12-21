@@ -29,6 +29,11 @@ describe("matchLegacyExercises", () => {
     });
   });
 
+  it("matches the names in the other languages", () => {
+    const squat = makeExercise({ id: "squat", name: "Kniebeuge", otherLanguageNames: ["Squat"], verified: true });
+    expect(matchLegacyExercises(["Squats"], [...exercises, squat]).get("Squats")?.id).toBe("squat");
+  });
+
   it("doesn't tolerate typos or extra words", () => {
     const matches = matchLegacyExercises(["Hip Abduction Machine", "Steinheben (Swiss)", "Shrug"], exercises);
     expect(matches.size).toBe(0);

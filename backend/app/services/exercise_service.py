@@ -106,10 +106,13 @@ def _translated_aliases(exercise: Exercise, translation: ExerciseTranslation) ->
     return aliases
 
 
-def _map_exercise(exercise: Exercise, user_id: int, translation: ExerciseTranslation | None = None) -> ExerciseResponse:
+def _map_exercise(
+    exercise: Exercise, user_id: int, translation: ExerciseTranslation | None = None, translated_names: list[str] | None = None
+) -> ExerciseResponse:
     """
     The client UUID is only included for exercises of the user. A verified exercise has the texts of its translation
-    into the language of the request, if there is one (a missing description is the English one).
+    into the language of the request, if there is one (a missing description is the English one). translated_names are
+    its names in all languages but English.
     """
     name, description, aliases = exercise.name, exercise.description, exercise.aliases
     if translation is not None and exercise.verified:
@@ -120,6 +123,10 @@ def _map_exercise(exercise: Exercise, user_id: int, translation: ExerciseTransla
         id=exercise.id,
         client_uuid=exercise.client_uuid if exercise.user_id == user_id else None,
         name=name,
+        # Without duplicates, in their order
+        other_language_names=[
+            other for other in dict.fromkeys([exercise.name, *(translated_names or [])]) if other != name
+        ] if exercise.verified else [],
         description=description,
         aliases=aliases,
         image_urls=exercise.image_urls,
@@ -151,15 +158,21 @@ def _get_translations(db: Session, exercises: list[Exercise], language: str) -> 
     return crud.get_exercise_translations(db, language, [exercise.id for exercise in exercises if exercise.verified])
 
 
+def _get_translated_names(db: Session, exercises: list[Exercise]) -> dict[int, list[str]]:
+    """The names of the verified exercises in all languages but English"""
+    return crud.get_exercise_names(db, [exercise.id for exercise in exercises if exercise.verified])
+
+
 def get_all_exercises(db: Session, user_id: int, data_language: str = DEFAULT_LANGUAGE) -> ExerciseListResponse:
     language = catalog_language(data_language)
     # Taken before the query so that changes made while the query runs are included in the next delta
     sync_time = crud.get_sync_time(db)
     exercises = crud.get_all_exercises_for_user(db, user_id)
     translations = _get_translations(db, exercises, language)
+    names = _get_translated_names(db, exercises)
 
     return ExerciseListResponse(
-        exercises=[_map_exercise(exercise, user_id, translations.get(exercise.id)) for exercise in exercises],
+        exercises=[_map_exercise(exercise, user_id, translations.get(exercise.id), names.get(exercise.id)) for exercise in exercises],
         likes=_get_likes(db, user_id),
         notes=_get_notes(db, user_id),
         sync_time=to_iso(sync_time),
@@ -177,7 +190,9 @@ def get_exercise_delta(db, user_id: int, last_sync_time: datetime, data_language
     last_sync_time = check_last_sync_time(db, last_sync_time)
 
     exercises = crud.get_exercise_delta(db, user_id, last_sync_time)
-    translations = _get_translations(db, [exercise for exercise in exercises if not exercise.deleted_at], language)
+    existing = [exercise for exercise in exercises if not exercise.deleted_at]
+    translations = _get_translations(db, existing, language)
+    names = _get_translated_names(db, existing)
 
     response_list = []
 
@@ -193,7 +208,7 @@ def get_exercise_delta(db, user_id: int, last_sync_time: datetime, data_language
         response_list.append(
             SingleExerciseDeltaResponse(
                 action=action,
-                **_map_exercise(exercise, user_id, translations.get(exercise.id)).model_dump()
+                **_map_exercise(exercise, user_id, translations.get(exercise.id), names.get(exercise.id)).model_dump()
             )
         )
 
@@ -377,12 +392,12 @@ def delete_exercise_note(db: Session, exercise_id: int, user_id: int) -> None:
 
 
 # The reference data is sent in the data language of the user where it's translated, in English otherwise (English has
-# no translations, so its names are empty)
+# no translations, so its names are empty). The English name is always sent too, the apps recognize e.g. the barbell by it.
 
 def get_all_equipment(db: Session, data_language: str = DEFAULT_LANGUAGE) -> list[EquipmentResponse]:
     names = crud.get_equipment_names(db, catalog_language(data_language))
     return [
-        EquipmentResponse(id=equipment.id, name=names.get(equipment.id, equipment.name))
+        EquipmentResponse(id=equipment.id, name=names.get(equipment.id, equipment.name), english_name=equipment.name)
         for equipment in crud.get_all_equipment(db)
     ]
 
@@ -390,7 +405,7 @@ def get_all_equipment(db: Session, data_language: str = DEFAULT_LANGUAGE) -> lis
 def get_all_muscle_groups(db: Session, data_language: str = DEFAULT_LANGUAGE) -> list[MuscleGroupResponse]:
     names = crud.get_muscle_group_names(db, catalog_language(data_language))
     return [
-        MuscleGroupResponse(id=muscle_group.id, name=names.get(muscle_group.id, muscle_group.name))
+        MuscleGroupResponse(id=muscle_group.id, name=names.get(muscle_group.id, muscle_group.name), english_name=muscle_group.name)
         for muscle_group in crud.get_all_muscle_groups(db)
     ]
 
@@ -398,7 +413,7 @@ def get_all_muscle_groups(db: Session, data_language: str = DEFAULT_LANGUAGE) ->
 def get_all_muscles(db: Session, data_language: str = DEFAULT_LANGUAGE) -> list[MuscleResponse]:
     names = crud.get_muscle_names(db, catalog_language(data_language))
     return [
-        MuscleResponse(id=muscle.id, name=names.get(muscle.id, muscle.name), image_url=muscle.image_url)
+        MuscleResponse(id=muscle.id, name=names.get(muscle.id, muscle.name), english_name=muscle.name, image_url=muscle.image_url)
         for muscle in crud.get_all_muscles(db)
     ]
 
@@ -438,7 +453,7 @@ def get_public_library(db: Session, language: str = DEFAULT_LANGUAGE) -> PublicE
         equipment=get_all_equipment(db, language),
         muscle_groups=get_all_muscle_groups(db, language),
         muscles=[
-            PublicMuscleResponse(id=muscle.id, name=muscle_names.get(muscle.id, muscle.name))
+            PublicMuscleResponse(id=muscle.id, name=muscle_names.get(muscle.id, muscle.name), english_name=muscle.name)
             for muscle in crud.get_all_muscles(db)
         ],
         language=language,

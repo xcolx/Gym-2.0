@@ -7,7 +7,7 @@ import { BicepsFlexed, Check, ChevronRight, CircleAlert, CirclePlus, Dumbbell, I
 
 import { HighlightedBody } from "@/components/ui/HighlightedBody";
 import { MuscleLegend, PRIMARY_MUSCLE_COLOR, SECONDARY_MUSCLE_COLOR } from "@/components/ui/MuscleLegend";
-import { EXERCISE_LIMITS, exerciseCanChangeTrackedMetrics, musclesWithIds } from "@/lib/domain/exercise";
+import { englishNameOf, EXERCISE_LIMITS, exerciseCanChangeTrackedMetrics, musclesWithIds } from "@/lib/domain/exercise";
 import {
   addAlias,
   aliasProblem as aliasProblemOf,
@@ -192,7 +192,7 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
         onSelect: () => {
           setEquipmentId(item.serverId);
           // like in V2, the weight is not tracked for resistance bands
-          if (!exercise && !metricsChangedByUser) setTrackedMetrics(defaultTrackedMetrics(item.name));
+          if (!exercise && !metricsChangedByUser) setTrackedMetrics(defaultTrackedMetrics(englishNameOf(item)));
         },
       })),
     },

@@ -14,6 +14,9 @@ struct ExerciseDTO: Decodable, Identifiable, Equatable {
     /// The UUID sent when creating it, only for objects of the current user. Used to match a create whose response was lost.
     let clientUuid: UUID?
     let name: String
+    /// The names of a verified exercise in the other languages, English included, to recognize it in an imported file.
+    /// Missing on servers before translations.
+    var otherLanguageNames: [String]?
     /// Other names of the exercise, only used by the search and not shown.
     let aliases: [String]
     let description: String?
@@ -158,16 +161,22 @@ struct ExerciseChangeDTO: Decodable {
 struct EquipmentDTO: Decodable, Identifiable, Equatable {
     let id: Int
     let name: String
+    /// The same in every language. Missing on servers before translations, whose names are English.
+    var englishName: String?
 }
 
 struct MuscleGroupDTO: Decodable, Identifiable, Equatable {
     let id: Int
     let name: String
+    /// Like of the equipment
+    var englishName: String?
 }
 
 struct MuscleDTO: Decodable, Identifiable, Equatable {
     let id: Int
     let name: String
+    /// Like of the equipment
+    var englishName: String?
     /// Image hash, served by GET /images/{hash}.
     let imageUrl: String
 }

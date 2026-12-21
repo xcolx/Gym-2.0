@@ -33,6 +33,7 @@ private func serverNotes(_ notes: String?) -> String {
 extension Muscle {
     func apply(_ dto: MuscleDTO) {
         name = dto.name
+        englishName = dto.englishName
         imageUrl = dto.imageUrl
     }
 }
@@ -40,12 +41,14 @@ extension Muscle {
 extension MuscleGroup {
     func apply(_ dto: MuscleGroupDTO) {
         name = dto.name
+        englishName = dto.englishName
     }
 }
 
 extension Equipment {
     func apply(_ dto: EquipmentDTO) {
         name = dto.name
+        englishName = dto.englishName
     }
 }
 
@@ -85,6 +88,7 @@ extension Exercise {
         }
         syncState = .synced
         name = dto.name
+        otherLanguageNames = dto.otherLanguageNames ?? []
         aliases = dto.aliases
         exerciseDescription = dto.description
         imageUrls = dto.imageUrls

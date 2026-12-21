@@ -55,6 +55,23 @@ struct LegacyWorkoutImportTests {
         ])
     }
 
+    @Test func matchesTheNamesInTheOtherLanguages() throws {
+        let squat = store.exercise("Kniebeuge", serverId: 8, verified: true)
+        squat.otherLanguageNames = ["Squat"]
+        #expect(matches(["Squats", "Kniebeugen"], in: exercises + [squat]) == ["Squats": "Kniebeuge", "Kniebeugen": "Kniebeuge"])
+
+        // A file of this version, exported in English. The shown name of another exercise wins.
+        func imported(_ name: String) throws -> [String] {
+            let entry = WorkoutFile.ExerciseEntry(exercise: name, unilateral: false, sets: [WorkoutFile.SetEntry(reps: 5, weight: 100)])
+            let file = WorkoutFile(workouts: [WorkoutFile.WorkoutEntry(id: UUID(), name: name, date: .now, durationMinutes: 60, exercises: [entry])])
+            return try file.makeWorkouts(context: store.context).workouts.flatMap(\.workoutExercises).compactMap { $0.exercise?.name }
+        }
+        #expect(try imported("Squat") == ["Kniebeuge"])
+        #expect(try imported("Kniebeuge") == ["Kniebeuge"])
+        store.exercise("Squat")
+        #expect(try imported("Squat") == ["Squat"])
+    }
+
     @Test func doesntTolerateTyposOrExtraWords() {
         #expect(matches(["Hip Abduction Machine", "Steinheben (Swiss)", "Shrug"]).isEmpty)
     }
