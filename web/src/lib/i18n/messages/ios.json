@@ -107,6 +107,18 @@
         "one": "Import %lld workout?",
         "other": "Import %lld workouts?"
       }
+    },
+    "You did it in %lld of your %lld workouts (%@%%).": {
+      "value": "You did it in %1$lld of your %2$#@workouts@ (%3$@%%).",
+      "substitutions": {
+        "workouts": {
+          "argNum": 2,
+          "plural": {
+            "one": "%arg workout",
+            "other": "%arg workouts"
+          }
+        }
+      }
     }
   },
   "de": {
@@ -303,6 +315,7 @@
     "A text can have at most %lld characters.": "Ein Text darf höchstens %lld Zeichen lang sein.",
     "A text can't be empty.": "Ein Text darf nicht leer sein.",
     "A text must have at least %lld characters.": "Ein Text muss mindestens %lld Zeichen lang sein.",
+    "A true favorite!": "Ein echter Liebling!",
     "A workout can have at most %lld exercises.": "Ein Training kann höchstens %lld Übungen haben.",
     "A workout is already in progress": "Ein Training läuft bereits",
     "AI chat": "KI-Chat",
@@ -404,6 +417,7 @@
     "Bodyweight": "Körpergewicht",
     "Bodyweight exercises are always included.": "Übungen mit Körpergewicht sind immer dabei.",
     "Bring your workouts along as JSON or CSV files, or take them with you.": "Bring deine Trainings als JSON- oder CSV-Dateien mit oder exportiere sie.",
+    "Bronze Medal": "Bronzemedaille",
     "Camera unavailable": "Kamera nicht verfügbar",
     "Can't continue this workout": "Dieses Training kann nicht fortgesetzt werden",
     "Can't repeat this workout": "Dieses Training kann nicht wiederholt werden",
@@ -488,6 +502,7 @@
     "Details of %@": "Details zu %@",
     "Determining your position": "Dein Standort wird bestimmt",
     "Device language": "Gerätesprache",
+    "Did you know that your number %lld most done exercise is %@?": "Wusstest du, dass deine Nummer %1$lld unter den meistgemachten Übungen %2$@ ist?",
     "Didn't get it? Send it again": "Nicht erhalten? Erneut senden",
     "Direct and group chats with photos.": "Einzel- und Gruppenchats mit Fotos.",
     "Discard": "Verwerfen",
@@ -573,6 +588,7 @@
     "Give me a 3-day full body plan": "Gib mir einen 3-Tage-Ganzkörperplan",
     "Go back": "Zurück",
     "Go to log in": "Zur Anmeldung",
+    "Gold Medal": "Goldmedaille",
     "Got it": "Verstanden",
     "Group": "Gruppe",
     "Group image": "Gruppenbild",
@@ -759,6 +775,7 @@
     "Only groups have a name and an image.": "Nur Gruppen haben einen Namen und ein Bild.",
     "Only groups have members that can be added, removed or made admins, and only groups can be made public.": "Nur Gruppen haben Mitglieder, die hinzugefügt, entfernt oder zu Admins gemacht werden können, und nur Gruppen können öffentlich werden.",
     "Only its members can see the group, and its admins can add and remove members.": "Nur die Mitglieder sehen die Gruppe, und die Admins können Mitglieder hinzufügen und entfernen.",
+    "Only one step away from the top!": "Nur noch eine Stufe bis ganz nach oben!",
     "Only the members you add can see the group. Add at least one friend.": "Nur die Mitglieder, die du hinzufügst, sehen die Gruppe. Füge mindestens einen Freund hinzu.",
     "Only used to find the exercise when searching.": "Wird nur verwendet, um die Übung bei der Suche zu finden.",
     "Open": "Öffnen",
@@ -894,6 +911,7 @@
     "Shuffle": "Mischen",
     "Sign in at gym2.app with the same account to use it in the browser.": "Melde dich auf gym2.app mit demselben Konto an, um es im Browser zu nutzen.",
     "Signing up with %@ is not available yet.": "Die Registrierung mit %@ ist noch nicht verfügbar.",
+    "Silver Medal": "Silbermedaille",
     "Since %@": "Seit %@",
     "Since this AI runs on a rather slow server, it can take up to two minutes before the answer is displayed. Depending on the current load of the server, this may vary.": "Da diese KI auf einem eher langsamen Server läuft, kann es bis zu zwei Minuten dauern, bis die Antwort angezeigt wird. Je nach aktueller Auslastung des Servers kann das variieren.",
     "Since you started tracking with Gym 2.0 you have trained %@ per week on average. The WHO recommends at least 150 minutes of physical activity per week.": "Seit du mit Gym 2.0 trackst, hast du im Schnitt %@ pro Woche trainiert. Die WHO empfiehlt mindestens 150 Minuten körperliche Aktivität pro Woche.",
@@ -948,6 +966,7 @@
     "That is %@%% of a marathon (42.195 km).": "Das sind %@ %% eines Marathons (42,195 km).",
     "That is about %@ (42.195 km each).": "Das sind etwa %@ (je 42,195 km).",
     "That is even longer than Titanic (3 h 14 min), one of the longest blockbusters. Now that's dedication!": "Das ist sogar länger als Titanic (3 h 14 min), einer der längsten Blockbuster. Das nennt man Hingabe!",
+    "That's still a place on the podium!": "Das ist immerhin ein Platz auf dem Podest!",
     "That's you": "Das bist du",
     "The AI is based on the Qwen 3.5 model developed by Alibaba.": "Die KI basiert auf dem von Alibaba entwickelten Modell Qwen 3.5.",
     "The AI is currently unavailable. Please try again later.": "Die KI ist gerade nicht verfügbar. Bitte versuche es später erneut.",
@@ -1176,6 +1195,18 @@
     "You cannot continue a workout if another workout is already in progress.": "Du kannst kein Training fortsetzen, während ein anderes läuft.",
     "You cannot repeat a workout if another workout is already in progress.": "Du kannst kein Training wiederholen, während ein anderes läuft.",
     "You changed the exercises of “%@” during the workout. Otherwise the scheme stays as it is.": "Du hast die Übungen von „%@“ während des Trainings geändert. Sonst bleibt der Plan, wie er ist.",
+    "You did it in %lld of your %lld workouts (%@%%).": {
+      "value": "Du hast sie in %1$lld von %2$#@workouts@ (%3$@ %%) gemacht.",
+      "substitutions": {
+        "workouts": {
+          "argNum": 2,
+          "plural": {
+            "one": "%arg Training",
+            "other": "%arg Trainings"
+          }
+        }
+      }
+    },
     "You have already done a workout with this exercise, so the tracked values can't be changed.": "Du hast mit dieser Übung schon trainiert, deshalb können die erfassten Werte nicht geändert werden.",
     "You have already done a workout with this exercise. Therefore it can't be deleted.": "Du hast mit dieser Übung schon trainiert. Deshalb kann sie nicht gelöscht werden.",
     "You have covered a distance of %@ in your workouts.": "In deinen Trainings hast du eine Distanz von %@ zurückgelegt.",
