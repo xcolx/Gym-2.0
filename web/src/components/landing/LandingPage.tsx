@@ -1,12 +1,12 @@
+import { localizedPaths } from "@/lib/auth/routes";
 import type { Language } from "@/lib/i18n";
 
 import { Faq } from "./Faq";
 import { Features } from "./Features";
 import { FinalCallToAction } from "./FinalCallToAction";
 import { Hero } from "./Hero";
-import { LandingFooter } from "./LandingFooter";
-import { LandingHeader } from "./LandingHeader";
 import { PrivacySection } from "./PrivacySection";
+import { PublicPage } from "./PublicPage";
 import { Showcase } from "./Showcase";
 
 // Server components (apart from the LanguageMenu), so the page is readable without JavaScript and by crawlers. The
@@ -14,8 +14,7 @@ import { Showcase } from "./Showcase";
 
 export function LandingPage({ language }: { language: Language }) {
   return (
-    <div className="min-h-dvh overflow-x-clip bg-background text-foreground">
-      <LandingHeader language={language} />
+    <PublicPage language={language} paths={localizedPaths(() => "/")}>
       <main>
         <Hero language={language} />
         <Features language={language} />
@@ -24,7 +23,6 @@ export function LandingPage({ language }: { language: Language }) {
         <Faq language={language} />
         <FinalCallToAction language={language} />
       </main>
-      <LandingFooter language={language} />
-    </div>
+    </PublicPage>
   );
 }

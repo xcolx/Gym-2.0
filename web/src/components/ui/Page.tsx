@@ -26,7 +26,6 @@ export function PageHeader({
   trailing,
   principal,
   inline = false,
-  wideTrailing = false,
   onBack,
 }: {
   title: string;
@@ -38,8 +37,6 @@ export function PageHeader({
   principal?: ReactNode;
   /** `.navigationBarTitleDisplayMode(.inline)` */
   inline?: boolean;
-  /** Leaves more room for `trailing` beside a long inline title, which is off the center on a phone then, like on iOS */
-  wideTrailing?: boolean;
 }) {
   const router = useRouter();
   return (
@@ -70,11 +67,7 @@ export function PageHeader({
           </div>
         )}
         {inline && !principal && (
-          <h1
-            className={`pointer-events-none absolute truncate text-center text-headline font-semibold ${
-              wideTrailing ? "left-[112px] right-[144px] sm:left-[144px]" : "inset-x-[104px]"
-            }`}
-          >
+          <h1 className="pointer-events-none absolute inset-x-[104px] truncate text-center text-headline font-semibold">
             {title}
           </h1>
         )}

@@ -70,7 +70,8 @@ web/
                             public-routes.tsx: their pages and metadata in a language
       landing/              LandingPage.tsx and its sections (server components): LandingHeader, Hero, StartButton,
                             Features, Showcase, PrivacySection, Faq, FinalCallToAction, LandingFooter, SectionTitle,
-                            brand.ts, landing-route.tsx (the page and its metadata in a language)
+                            PublicPage (the header and the footer around every public page), brand.ts,
+                            landing-route.tsx (the page and its metadata in a language)
       legal/                PrivacyPolicy.tsx, TermsOfUse.tsx: the texts of /privacy and /tos (built with ui/LegalPage),
                             ThirdPartyLicenses.tsx + third-party-licenses.json (generated): /licenses
       auth/                 AuthScreen.tsx (switches the views, back through the history), WelcomeView, LoginView,
@@ -473,7 +474,9 @@ on the server, directly from `BACKEND_URL` (not through the proxy), cached by Ne
 slug has the name in the language (`/de/exercises/12-kniebeuge`). They render per request (`connection()`), since `next build` has no backend.
 `/exercises` is the exercise library of the app (`ExerciseCatalog`: search, filter chips, letters) with a link per
 row, `/exercises/<id>-<name>` is its detail (`ExerciseDetailContent`); a slug with an old name is redirected to the
-current one (308). Both components only get their data as props, the app wraps them with the local database
+current one (308). Both have the header and the footer of the landing page (`PublicPage`), so the page scrolls as a
+whole and the search and the chips stick to its top (`pageScroll`), unlike in the app. Both components only
+get their data as props, the app wraps them with the local database
 (`ExerciseBrowser`, `ExerciseDetail`). The images come from `GET /v1/public/images/<hash>` (`publicImageUrl`), which
 only serves images of verified exercises; the muscles use the bundled images, since the server's need a login. The
 service worker doesn't precache these pages (`ONLINE_ONLY_PAGES` of scripts/generate-sw.mjs).
@@ -549,7 +552,8 @@ theirs (`/de`, `/es/exercises/...`, `app/[lang]`). `pageLanguageOf` gives the la
   header to switch between them (`LanguageMenu`), whose links are in the HTML of the server while it is closed too.
   Nobody is redirected by the language of the browser.
 - The legal pages and the licenses stay English (`ENGLISH_ONLY_ROUTE_PATTERN`): the legal texts are only reviewed in
-  English. The landing page links them in English from every language.
+  English. The landing page links them in English from every language. They have its header and footer too
+  (`PublicPage` in `LegalPage`), without the `LanguageMenu`.
 
 The pages of the emailed links (`/verify-email`, `/reset-password`) are in the app language, which only the browser
 knows, so they are only rendered there.
