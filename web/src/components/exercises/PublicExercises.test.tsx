@@ -46,6 +46,9 @@ describe("public exercise library", () => {
 
     expect(screen.getByRole("heading", { name: "Übungen" })).toBeTruthy();
     expect(screen.getByRole("searchbox", { name: "Übungen suchen" })).toBeTruthy();
+    // Only the footer links the library on its own page
+    expect(screen.queryByRole("link", { name: "Übungen" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Übungsbibliothek" }).getAttribute("href")).toBe("/de/exercises");
     expect(screen.getByRole("link", { name: /Kniebeuge/ }).getAttribute("href")).toBe("/de/exercises/12-kniebeuge");
     // The menu in the header links the page in the other language
     expect(screen.queryByRole("link", { name: "English" })).toBeNull();
