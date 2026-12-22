@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,7 +17,7 @@ const DOCUMENTS = { tosUpdatedAt: "2026-11-17T00:00:00+00:00", privacyUpdatedAt:
 
 /** Like the AppShell */
 function App() {
-  const outdated = useLegalUpdate();
+  const { outdated } = useLegalUpdate();
   return outdated ? <LegalUpdateScreen outdated={outdated} /> : <p>The app</p>;
 }
 
@@ -37,6 +37,35 @@ beforeEach(() => {
   vi.spyOn(legalApi, "documents").mockResolvedValue(DOCUMENTS);
   // The server has the same acceptance as the session, unless a test says otherwise
   vi.spyOn(userApi, "me").mockImplementation(async () => sessionStore.get().currentUser!);
+});
+
+describe("the first check after the login", () => {
+  it("is pending until the documents were checked, so the tutorial waits for them", async () => {
+    signIn(null, null);
+    let respond!: (documents: typeof DOCUMENTS) => void;
+    vi.spyOn(legalApi, "documents").mockReturnValue(new Promise((resolve) => (respond = resolve)));
+    const { result } = renderHook(() => useLegalUpdate());
+
+    expect(result.current).toEqual({ outdated: null, isPending: true });
+    await act(async () => respond(DOCUMENTS));
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.outdated).toEqual({ tos: true, privacy: true });
+  });
+
+  it("isn't pending anymore when the check failed, so the tutorial shows offline", async () => {
+    signIn(null, null);
+    vi.spyOn(legalApi, "documents").mockRejectedValue(new ApiError("transport"));
+    const { result } = renderHook(() => useLegalUpdate());
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.outdated).toBeNull();
+  });
+
+  it("isn't pending while signed out", () => {
+    sessionStore.set({ status: "signedOut", userId: null, currentUser: null });
+    const { result } = renderHook(() => useLegalUpdate());
+    expect(result.current).toEqual({ outdated: null, isPending: false });
+  });
 });
 
 describe("accepting updated documents", () => {
