@@ -28,4 +28,4 @@ export function languageAlternates(language: Language, pathOf: (language: Langua
 }
 
 /** The locale of Open Graph */
-export const OPEN_GRAPH_LOCALES: Record<Language, string> = { en: "en_US", de: "de_DE", fr: "fr_FR" };
+export const OPEN_GRAPH_LOCALES: Record<Language, string> = { en: "en_US", de: "de_DE", es: "es_ES", fr: "fr_FR" };

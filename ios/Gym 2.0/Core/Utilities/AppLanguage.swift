@@ -8,7 +8,7 @@
 import Foundation
 import SwiftData
 
-/// The language the app is shown in, as an ISO 639-1 code ("en", "de", "fr"): the first of the user's languages (chosen for
+/// The language the app is shown in, as an ISO 639-1 code ("en", "de"): the first of the user's languages (chosen for
 /// the app in its settings or the Settings app, otherwise the device's) that the app has. The server sends the push notifications and
 /// emails in it (`user.language`), so they match the app: the signup sends it, and the sync updates it when the user
 /// changes the language.
@@ -16,8 +16,8 @@ enum AppLanguage {
 
     static let english = "en"
 
-    /// The languages the app is translated into, e.g. ["de", "en", "fr"]. The server translates the exercise catalog into the
-    /// same ones, so they are also the data languages.
+    /// The languages the app is translated into, e.g. ["de", "en", "es", "fr"]. The server translates the exercise catalog
+    /// into the same ones, so they are also the data languages.
     static var available: [String] {
         Bundle.main.localizations.filter { $0 != "Base" }.sorted { name(of: $0) < name(of: $1) }
     }

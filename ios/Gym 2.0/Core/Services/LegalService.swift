@@ -34,6 +34,8 @@ struct OutdatedDocuments: Equatable {
 final class LegalService {
 
     private var documents: LegalDocumentsDTO?
+    /// The user whose documents were checked (or failed to be), `.some(nil)` if no profile was loaded then
+    private var checkedUserId: Int??
     @ObservationIgnored private var isChecking = false
 
     @ObservationIgnored private let api: APIClient
@@ -50,12 +52,21 @@ final class LegalService {
         return OutdatedDocuments(documents: documents, user: user)
     }
 
+    /// While the first check of the signed-in user hasn't finished (or failed). The welcome tutorial waits for it, so it
+    /// doesn't show up and get replaced by LegalUpdateView a moment later.
+    var isFirstCheckPending: Bool {
+        authService.state == .signedIn && checkedUserId != .some(authService.currentUser?.id)
+    }
+
     /// Called after the login and whenever the app comes to the foreground. Without a connection nothing is asked.
     func check() async {
         // At the launch the app comes to the foreground while the session is being restored, one check is enough
         guard authService.state != .signedOut, !isChecking else { return }
         isChecking = true
-        defer { isChecking = false }
+        defer {
+            isChecking = false
+            checkedUserId = .some(authService.currentUser?.id)
+        }
         do {
             let newest: LegalDocumentsDTO = try await api.send(.legalDocuments)
             // Not loaded yet, or maybe accepted on another device since the profile was loaded

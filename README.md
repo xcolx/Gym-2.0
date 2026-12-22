@@ -203,8 +203,8 @@ described in [infra/README.md](infra/README.md).
   [docker-compose.prod.yml](docker-compose.prod.yml)).
 - **No OAuth login yet.** Accounts sign up and log in with email and password. OAuth (e.g. Sign in with Apple or
   Google) will be implemented later, the backend only contains stubs for it.
-- **Three languages.** The apps are available in English, German and French. The legal pages are only in English, and an
-  exercise without a translation in the admin is shown in English.
+- **Four languages.** The apps are available in English, German, Spanish and French. The legal pages are only in
+  English, and an exercise without a translation in the admin is shown in English.
 
 ## Contributing
 

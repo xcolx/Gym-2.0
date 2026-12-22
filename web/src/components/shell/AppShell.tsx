@@ -40,7 +40,7 @@ const subscribeNothing = () => () => {};
  * - the terms of use or the privacy policy changed since the user accepted them: only the screen to accept them
  *   (LegalUpdateView.swift), while the sync keeps running
  * - then the welcome tutorial (OnboardingView.swift) instead of the app for users who haven't seen it, while the sync
- *   keeps running
+ *   keeps running. Only once the documents were checked after the login, so it isn't replaced by them right away.
  * Everywhere: the appearance of this device (AppTheme), the service worker (offline app, updates) and the update
  * notice.
  */
@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const session = useSession();
   const dbState = useDbState();
   const { isUpdateRequired } = useAppUpdate();
-  const outdatedDocuments = useLegalUpdate();
+  const { outdated: outdatedDocuments, isPending: isLegalCheckPending } = useLegalUpdate();
   const tutorial = useTutorial();
 
   useEffect(() => startSession(), []);
@@ -115,8 +115,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       </>
     );
 
-  // Reading whether the user has seen it takes a moment too
-  if (tutorial.isShown === undefined) return null;
+  // Reading whether the user has seen it takes a moment too. And it waits for the first check of the documents to
+  // accept, which would replace it right away.
+  if (tutorial.isShown === undefined || (tutorial.isShown && isLegalCheckPending)) return null;
   if (tutorial.isShown)
     return (
       <>

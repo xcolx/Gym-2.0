@@ -46,7 +46,8 @@ const SORT_KEY = "exerciseSort";
 /**
  * `header` is the bar above the list, `row` makes the row of an exercise from its label, `bottomBar` is below it and
  * `emptyAction` is offered when nothing matches (e.g. "Create exercise"). Without `personal` (the public library) it
- * can only be sorted by name and equipment.
+ * can only be sorted by name and equipment. With `pageScroll` (the public library too, which has a footer below the
+ * list) the list scrolls with the page and the search and the chips stick to its top, otherwise it scrolls on its own.
  */
 export function ExerciseCatalog<E extends CatalogExercise>({
   exercises,
@@ -59,6 +60,7 @@ export function ExerciseCatalog<E extends CatalogExercise>({
   bottomBar,
   emptyAction,
   personal,
+  pageScroll = false,
 }: {
   exercises: E[] | undefined;
   muscleGroups: readonly MuscleGroup[];
@@ -70,6 +72,7 @@ export function ExerciseCatalog<E extends CatalogExercise>({
   bottomBar?: ReactNode;
   emptyAction?: ReactNode;
   personal?: PersonalExerciseData<E>;
+  pageScroll?: boolean;
 }) {
   const t = useT();
   const [query, setQuery] = useState("");
@@ -125,31 +128,33 @@ export function ExerciseCatalog<E extends CatalogExercise>({
     <>
       {header}
 
-      <SearchField value={query} onChange={setQuery} label={t`Search exercises`} className="mx-4 mt-1" />
+      <div className={pageScroll ? "sticky top-0 z-10 bg-grouped pt-[env(safe-area-inset-top)]" : "contents"}>
+        <SearchField value={query} onChange={setQuery} label={t`Search exercises`} className="mx-4 mt-1" />
 
-      {/* the filters as chips with a menu of their options, filled in the app color while one is set */}
-      <div className="flex shrink-0 gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none]">
-        {hasFilter && (
-          <button
-            type="button"
-            className={chipClass(false)}
-            onClick={() => {
-              setMuscleGroup(null);
-              setPrimaryMuscle(null);
-              setEquipmentId(null);
-            }}
-          >
-            {t`Clear`}
-            <X size={13} strokeWidth={3} aria-hidden />
-          </button>
-        )}
-        <SortChip value={sort} options={sorts} onChange={setSort} />
-        <FilterChip title={t`Muscle group`} value={muscleGroup} options={muscleGroups} onChange={setMuscleGroup} />
-        <FilterChip title={t`Muscle`} value={primaryMuscle} options={muscles} onChange={setPrimaryMuscle} />
-        <FilterChip title={t`Equipment`} value={equipmentId} options={equipment} onChange={setEquipmentId} />
+        {/* the filters as chips with a menu of their options, filled in the app color while one is set */}
+        <div className="flex shrink-0 gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none]">
+          {hasFilter && (
+            <button
+              type="button"
+              className={chipClass(false)}
+              onClick={() => {
+                setMuscleGroup(null);
+                setPrimaryMuscle(null);
+                setEquipmentId(null);
+              }}
+            >
+              {t`Clear`}
+              <X size={13} strokeWidth={3} aria-hidden />
+            </button>
+          )}
+          <SortChip value={sort} options={sorts} onChange={setSort} />
+          <FilterChip title={t`Muscle group`} value={muscleGroup} options={muscleGroups} onChange={setMuscleGroup} />
+          <FilterChip title={t`Muscle`} value={primaryMuscle} options={muscles} onChange={setPrimaryMuscle} />
+          <FilterChip title={t`Equipment`} value={equipmentId} options={equipment} onChange={setEquipmentId} />
+        </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+      <div className={pageScroll ? "px-4" : "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4"}>
         {exercises && filtered.length === 0 ? (
           <ContentUnavailable
             icon={Search}

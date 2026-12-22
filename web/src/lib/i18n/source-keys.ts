@@ -1,4 +1,4 @@
-// The keys of the t`...` texts in the sources, for the test that every text is translated (i18n.test.ts)
+// The keys of the t`...` texts in the sources, for the test that every text is translated into every language (i18n.test.ts)
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

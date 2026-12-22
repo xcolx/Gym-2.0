@@ -1,12 +1,17 @@
 import type { ReactNode } from "react";
 
+import { PublicPage } from "@/components/landing/PublicPage";
+
+/** A legal page between the header and the footer of the landing page. English only, so without the language menu. */
 export function LegalPage({ title, lastUpdated, children }: { title: string; lastUpdated?: string; children: ReactNode }) {
   return (
-    <main className="screen mx-auto w-full max-w-3xl px-4 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+48px)] md:px-6">
-      <h1 className="text-large-title font-bold">{title}</h1>
-      {lastUpdated && <p className="mt-1 text-footnote text-secondary-label">Last updated: {lastUpdated}</p>}
-      {children}
-    </main>
+    <PublicPage language="en">
+      <main className="mx-auto w-full max-w-3xl px-4 pt-6 md:px-6">
+        <h1 className="text-large-title font-bold">{title}</h1>
+        {lastUpdated && <p className="mt-1 text-footnote text-secondary-label">Last updated: {lastUpdated}</p>}
+        {children}
+      </main>
+    </PublicPage>
   );
 }
 

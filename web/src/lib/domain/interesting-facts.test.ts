@@ -59,6 +59,8 @@ describe("interestingFacts", () => {
       "Favorite Day",
       "Early Bird",
       "Room to Grow",
+      "Silver Medal",
+      "Gold Medal",
     ]);
   });
 
@@ -71,6 +73,39 @@ describe("interestingFacts", () => {
     expect(fact("Movie Night")).toContain("even longer than Titanic");
     expect(fact("Favorite Day")).toContain("Monday seems to be your favorite day");
     expect(fact("Favorite Day")).toContain("2 of your 2 workouts (100%)");
+  });
+
+  it("counts down the 3 most done exercises", () => {
+    expect(fact("Gold Medal")).toBe(
+      "Did you know that your number 1 most done exercise is Push Up? You did it in 2 of your 2 workouts (100%). A true favorite!",
+    );
+    expect(fact("Silver Medal")).toContain("number 2 most done exercise is Squat? You did it in 1 of your 2 workouts (50%).");
+
+    const bench = makeExercise({ name: "Bench Press" });
+    const row = makeExercise({ name: "Row" });
+    const deadlift = makeExercise({ name: "Deadlift" });
+    const more = interestingFacts({
+      workouts: [
+        ...workouts,
+        makeWorkoutWithExercises({ date: new Date(2026, 9, 13, 12, 0), duration: 30 }, [
+          [row, { reps: [5], weights: [50] }],
+          [deadlift, { reps: [5], weights: [80] }],
+          [bench, { reps: [5], weights: [60] }],
+        ]),
+      ],
+      equipment,
+      muscleGroups,
+      memberSince: null,
+      weightUnit: UnitSystem.metric,
+      distanceUnit: UnitSystem.metric,
+      locale: "en-US",
+    });
+    const medals = more.filter((f) => f.title.endsWith("Medal"));
+    // a countdown, a tie decided by the name
+    expect(medals.map((f) => f.title)).toEqual(["Bronze Medal", "Silver Medal", "Gold Medal"]);
+    expect(medals[0].text).toContain("number 3 most done exercise is Deadlift? You did it in 1 of your 3 workouts (33%).");
+    expect(medals[1].text).toContain("is Bench Press?");
+    expect(medals[2].text).toContain("is Push Up?");
   });
 
   it("leaves out the facts without data and encourages to track it", () => {

@@ -59,6 +59,10 @@ def test_plural_and_dates():
         assert f"depuis {minutes}." in translate_plural("push.workout_reminder.body", count, "fr", name="Push")
     assert format_date(date(2026, 12, 17), "en") == "December 17, 2026"
     assert format_date(date(2026, 3, 1), "de") == "1. März 2026"
+    assert translate_plural("push.workout_reminder.body", 1, "es", name="Push") == (
+        "No has cambiado “Push” desde hace 1 minuto. Toca para abrirlo."
+    )
+    assert format_date(date(2026, 3, 1), "es") == "1 de marzo de 2026"
     assert format_date(date(2026, 8, 17), "fr") == "17 août 2026"
 
 
@@ -214,6 +218,7 @@ def test_the_data_language_is_english_by_default_and_changed_separately(make_use
 
 def test_the_catalog_language_is_the_data_language_if_translated():
     assert catalog_language("de") == "de"
+    assert catalog_language("es") == "es"
     assert catalog_language("fr") == "fr"
     assert catalog_language("en") == "en"
     # Not translated (yet)

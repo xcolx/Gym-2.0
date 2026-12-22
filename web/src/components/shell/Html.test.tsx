@@ -13,6 +13,10 @@ it.each([
   ["/de", "de"],
   ["/de/exercises", "de"],
   ["/de/exercises/12-kniebeuge", "de"],
+  ["/es", "es"],
+  ["/es/exercises/12-sentadilla", "es"],
+  ["/fr", "fr"],
+  ["/fr/exercises/12-squat", "fr"],
   ["/home", "en"],
 ])("sends %s with the language %s", (pathname, language) => {
   path.current = pathname;

@@ -1,12 +1,24 @@
 import Link from "next/link";
 
 import { LanguageMenu } from "@/components/ui/LanguageMenu";
-import { HOME_ROUTE, localizedPath, localizedPaths, PUBLIC_EXERCISES_ROUTE } from "@/lib/auth/routes";
+import { HOME_ROUTE, localizedPath, PUBLIC_EXERCISES_ROUTE } from "@/lib/auth/routes";
 import { translator, type Language } from "@/lib/i18n";
 
 import { SOURCE_CODE_URL } from "./brand";
 
-export function LandingHeader({ language }: { language: Language }) {
+/**
+ * `paths` is the page in every language for the LanguageMenu, which is left out without it. `exercisesLink` is false on
+ * the exercise library itself.
+ */
+export function LandingHeader({
+  language,
+  paths,
+  exercisesLink = true,
+}: {
+  language: Language;
+  paths?: Record<Language, string>;
+  exercisesLink?: boolean;
+}) {
   const t = translator(language);
   return (
     <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-4 md:px-6">
@@ -17,12 +29,14 @@ export function LandingHeader({ language }: { language: Language }) {
         <span className="hidden text-headline font-bold min-[430px]:inline">Gym 2.0</span>
       </Link>
       <nav className="flex items-center gap-1 text-[15px] sm:gap-3">
-        <Link
-          href={localizedPath(PUBLIC_EXERCISES_ROUTE, language)}
-          className="rounded-full px-3 py-1.5 text-secondary-label transition-colors hover:text-foreground"
-        >
-          {t`Exercises`}
-        </Link>
+        {exercisesLink && (
+          <Link
+            href={localizedPath(PUBLIC_EXERCISES_ROUTE, language)}
+            className="rounded-full px-3 py-1.5 text-secondary-label transition-colors hover:text-foreground"
+          >
+            {t`Exercises`}
+          </Link>
+        )}
         <a
           href={SOURCE_CODE_URL}
           target="_blank"
@@ -31,7 +45,7 @@ export function LandingHeader({ language }: { language: Language }) {
         >
           {t`Source code`}
         </a>
-        <LanguageMenu language={language} paths={localizedPaths(() => "/")} />
+        {paths && <LanguageMenu language={language} paths={paths} />}
         <Link
           href={HOME_ROUTE}
           className="rounded-full border border-separator px-4 py-1.5 font-semibold transition-colors hover:bg-field/40"

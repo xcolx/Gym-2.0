@@ -16,11 +16,11 @@ translate_plural.
 from datetime import date
 from types import ModuleType
 
-from app.i18n import de, en, fr
+from app.i18n import de, en, es, fr
 
 DEFAULT_LANGUAGE = "en"
 
-LANGUAGES: dict[str, ModuleType] = {"en": en, "de": de, "fr": fr}
+LANGUAGES: dict[str, ModuleType] = {"en": en, "de": de, "es": es, "fr": fr}
 
 # The languages the exercise catalog is translated into in the admin (app/admin/translations.py), English is the source
 TRANSLATED_LANGUAGES = [language for language in LANGUAGES if language != DEFAULT_LANGUAGE]
@@ -53,8 +53,8 @@ def translate(key: str, language: str | None, **values: object) -> str:
 
 def plural_category(count: int, language: str | None) -> str:
     """
-    The CLDR plural category of a whole number. English and German only have "one" and "other"; a language with other
-    rules (e.g. "few", or French, where 0 is "one") defines a function plural_category(count) in its module.
+    The CLDR plural category of a whole number. English, German and Spanish use "one" and "other" for counts; a language
+    with other rules (e.g. "few", or French, where 0 is "one") defines a function plural_category(count) in its module.
     """
     module = LANGUAGES[resolve_language(language)]
     category = getattr(module, "plural_category", None)

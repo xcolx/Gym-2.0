@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftData
 
 struct InterestingFact: Identifiable, Sendable {
     let title: String
@@ -173,7 +174,37 @@ enum InterestingFactsCalculator {
             }
         }
 
+        // MARK: Bronze / Silver / Gold Medal
+        // The 3 most done exercises as a countdown, ranked like "Most done" in the exercise stats
+        let medals = [
+            (title: String(localized: "Gold Medal"), closing: String(localized: "A true favorite!")),
+            (title: String(localized: "Silver Medal"), closing: String(localized: "Only one step away from the top!")),
+            (title: String(localized: "Bronze Medal"), closing: String(localized: "That's still a place on the podium!")),
+        ]
+        for (index, exercise) in mostDoneExercises(of: workouts).prefix(medals.count).enumerated().reversed() {
+            let percent = Double(exercise.workoutCount) / Double(workouts.count) * 100
+            facts.append(InterestingFact(
+                title: medals[index].title,
+                text: String(localized: "Did you know that your number \(index + 1) most done exercise is \(exercise.name)?")
+                    + " " + String(localized: "You did it in \(exercise.workoutCount) of your \(workouts.count) workouts (\(formatCount(percent))%).")
+                    + " " + medals[index].closing
+            ))
+        }
+
         return facts
+    }
+
+    /// The names of the exercises with the number of workouts they were done in, the most done first (ties by name)
+    static func mostDoneExercises(of workouts: [Workout]) -> [(name: String, workoutCount: Int)] {
+        var workoutCounts: [PersistentIdentifier: (name: String, workoutCount: Int)] = [:]
+        for workout in workouts {
+            let exercises = workout.workoutExercises.compactMap(\.exercise)
+            for id in Set(exercises.map(\.persistentModelID)) {
+                let name = exercises.first { $0.persistentModelID == id }?.name ?? ""
+                workoutCounts[id, default: (name, 0)].workoutCount += 1
+            }
+        }
+        return workoutCounts.values.sorted { $0.workoutCount != $1.workoutCount ? $0.workoutCount > $1.workoutCount : $0.name < $1.name }
     }
 
     /// One decimal below 10 (without a trailing 0), rounded with grouping separators above, e.g. "0.4", "2", "1,234"
