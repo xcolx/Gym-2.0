@@ -39,6 +39,10 @@ describe("t", () => {
     expect(t`${0} sets`).toBe("0 series");
     // Spanish has the plural category "many" for millions, which has no text of its own
     expect(t`${1_000_000} sets`).toBe("1.000.000 series");
+    // French uses the singular for 0 too
+    setAppLanguageForTesting("fr");
+    expect(t`${0} sets`).toBe("0 série");
+    expect(t`${3} sets`).toBe("3 séries");
   });
 
   it("fills positional values and the plural of a substitution", () => {
@@ -69,7 +73,8 @@ describe("t", () => {
 
 describe("languageOf", () => {
   it("is the first language of the browser the app has", () => {
-    expect(languageOf(["fr-CH", "de-CH", "en"])).toBe("de");
+    expect(languageOf(["it-CH", "de-CH", "en"])).toBe("de");
+    expect(languageOf(["fr-CH", "de-CH", "en"])).toBe("fr");
     expect(languageOf(["es-MX", "en"])).toBe("es");
     expect(languageOf(["en-US", "de"])).toBe("en");
     expect(languageOf(["it"])).toBe("en");

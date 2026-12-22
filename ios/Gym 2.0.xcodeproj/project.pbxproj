@@ -141,6 +141,7 @@
 				Base,
 				de,
 				es,
+				fr,
 			);
 			mainGroup = 3B63B35F2C693D93000A9C2F;
 			preferredProjectObjectVersion = 77;

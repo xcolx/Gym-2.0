@@ -17,14 +17,14 @@
 import iosMessages from "./messages/ios.json";
 import webMessages from "./messages/web.json";
 
-export const LANGUAGES = ["en", "de", "es"] as const;
+export const LANGUAGES = ["en", "de", "es", "fr"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /** The languages besides English, which have their own URLs of the public pages (/de, /es/exercises) */
 export const TRANSLATED_LANGUAGES = LANGUAGES.filter((language) => language !== "en");
 
 /** The name of each language in itself, for the language picker */
-export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", de: "Deutsch", es: "Español" };
+export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", de: "Deutsch", es: "Español", fr: "Français" };
 
 /** The language picked in the settings, missing while the app follows the browser */
 export const LANGUAGE_KEY = "gym2.language";

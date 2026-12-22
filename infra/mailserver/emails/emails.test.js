@@ -49,11 +49,12 @@ for (const [language, emails] of Object.entries(LANGUAGES)) {
 }
 
 test('a language without emails gets the English ones', () => {
-    assert.equal(emailsIn('fr'), LANGUAGES.en);
+    assert.equal(emailsIn('it'), LANGUAGES.en);
     assert.equal(emailsIn('constructor'), LANGUAGES.en);
     assert.equal(emailsIn(undefined), LANGUAGES.en);
     assert.equal(emailsIn('de'), LANGUAGES.de);
     assert.equal(emailsIn('es'), LANGUAGES.es);
+    assert.equal(emailsIn('fr'), LANGUAGES.fr);
 });
 
 test('the validity rounds down to whole hours from 2 hours', () => {
@@ -63,4 +64,6 @@ test('the validity rounds down to whole hours from 2 hours', () => {
     assert.equal(LANGUAGES.de.validity(150), '2 Stunden');
     assert.equal(LANGUAGES.es.validity(1), '1 minuto');
     assert.equal(LANGUAGES.es.validity(150), '2 horas');
+    assert.equal(LANGUAGES.fr.validity(60), '1 heure');
+    assert.equal(LANGUAGES.fr.validity(150), '2 heures');
 });
