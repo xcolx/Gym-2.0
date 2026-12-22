@@ -8,8 +8,10 @@ import {
   movedRow,
   removeLastSetChanges,
   setValueChanges,
+  timeInputValue,
   unilateralChanges,
   withDay,
+  withTime,
   withoutRow,
 } from "./past-workout-draft";
 
@@ -42,8 +44,34 @@ describe("dayInputValue and withDay", () => {
     expect(withDay(start, "", now)).toBeNull();
     expect(withDay(start, "2026-10", now)).toBeNull();
     expect(withDay(start, "2026-10-21", now)).toBeNull();
-    // The same day, but the time of the start is later than now
-    expect(withDay(start, "2026-10-20", now)).toBeNull();
+  });
+
+  it("uses the current time for today if the time of the start is later than now", () => {
+    const now = new Date(2026, 9, 20, 12, 0);
+    expect(withDay(new Date(2026, 9, 12, 18, 15), "2026-10-20", now.getTime())).toEqual(now);
+  });
+});
+
+describe("timeInputValue and withTime", () => {
+  const start = new Date(2026, 9, 12, 18, 15, 42);
+  const now = new Date(2026, 9, 12, 20, 0).getTime();
+
+  it("formats the local time with leading zeros", () => {
+    expect(timeInputValue(new Date(2026, 0, 5, 7, 5))).toBe("07:05");
+  });
+
+  it("changes the time and keeps the day", () => {
+    expect(withTime(start, "07:30", now)).toEqual(new Date(2026, 9, 12, 7, 30));
+  });
+
+  it("keeps the date unchanged for the same time", () => {
+    expect(withTime(start, "18:15", now)).toEqual(start);
+  });
+
+  it("ignores an empty or invalid value and times in the future", () => {
+    expect(withTime(start, "", now)).toBeNull();
+    expect(withTime(start, "7", now)).toBeNull();
+    expect(withTime(start, "20:01", now)).toBeNull();
   });
 });
 

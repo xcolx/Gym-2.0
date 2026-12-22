@@ -13,9 +13,14 @@ export function dayInputValue(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** HH:mm in the local time zone, the value of a time input */
+export function timeInputValue(date: Date): string {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 /**
- * The date with the day of a date input (yyyy-MM-dd) and the time of `date`, null if the value isn't a day or the
- * result would be in the future
+ * The date with the day of a date input (yyyy-MM-dd) and the time of `date`, null if the value isn't a day or the day
+ * is in the future. Today with a time later than now becomes now, like the DatePicker of the iOS app.
  */
 export function withDay(date: Date, value: string, now: number = Date.now()): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -23,8 +28,22 @@ export function withDay(date: Date, value: string, now: number = Date.now()): Da
   // Only the day changes, the time of the start stays
   const result = new Date(date);
   result.setFullYear(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  if (result.getTime() > now) return null;
-  return result;
+  if (result.getTime() <= now) return result;
+  return dayInputValue(result) === dayInputValue(new Date(now)) ? new Date(now) : null;
+}
+
+/**
+ * The date with the time of a time input (HH:mm) and the day of `date`, null if the value isn't a time or the result
+ * would be in the future
+ */
+export function withTime(date: Date, value: string, now: number = Date.now()): Date | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  // The same time keeps its seconds, so nothing is marked as changed
+  if (value === timeInputValue(date)) return date;
+  const result = new Date(date);
+  result.setHours(Number(match[1]), Number(match[2]), 0, 0);
+  return result.getTime() > now ? null : result;
 }
 
 /** The exercises in this order with consecutive indexes */

@@ -12,8 +12,10 @@ import {
   movedRow,
   removeLastSetChanges,
   setValueChanges,
+  timeInputValue,
   unilateralChanges,
   withDay,
+  withTime,
   withoutRow,
   type RowChanges,
 } from "@/lib/domain/past-workout-draft";
@@ -25,7 +27,7 @@ import { useReferenceData, useUserSettings } from "@/lib/repo/hooks";
 import type { Exercise, LocalId, WorkoutExerciseWithExercise, WorkoutWithExercises } from "@/types/models";
 
 /**
- * The draft of EditPastWorkoutView.swift: the name, day, duration, notes and the exercises with their sets. "Save"
+ * The draft of EditPastWorkoutView.swift: the name, day, start time, duration, notes and the exercises with their sets. "Save"
  * stores it and marks only what changed for the sync (`saveEditedWorkout`), closing discards it.
  */
 export function useEditPastWorkout(workout: WorkoutWithExercises) {
@@ -36,6 +38,8 @@ export function useEditPastWorkout(workout: WorkoutWithExercises) {
   const [draft, setDraft] = useState<WorkoutWithExercises>(workout);
   // An empty field is allowed while typing, the draft's value returns once the field is left
   const [enteredTime, setEnteredTime] = useState(String(workout.duration));
+  // The time input while it is edited: it can be empty or in the future until the field is left
+  const [enteredStartTime, setEnteredStartTime] = useState<string | null>(null);
   const [showEditSheet, setShowEditSheet] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -84,9 +88,16 @@ export function useEditPastWorkout(workout: WorkoutWithExercises) {
     move: (from, to) => setDraft((current) => ({ ...current, workoutExercises: movedRow(current.workoutExercises, from, to) })),
   };
 
-  /** A day of the date input: only the day changes, a day in the future is ignored */
+  /** A day of the date input: the time stays unless it would be in the future, a day in the future is ignored */
   const changeDay = (value: string) => {
     const date = withDay(draft.date, value);
+    if (date) setDraft((current) => ({ ...current, date }));
+  };
+
+  /** A time of the time input: only the time changes, a time in the future is ignored */
+  const changeStartTime = (value: string) => {
+    setEnteredStartTime(value);
+    const date = withTime(draft.date, value);
     if (date) setDraft((current) => ({ ...current, date }));
   };
 
@@ -106,7 +117,10 @@ export function useEditPastWorkout(workout: WorkoutWithExercises) {
     draft,
     trimmedName,
     enteredTime,
+    startTime: enteredStartTime ?? timeInputValue(draft.date),
     changeDay,
+    changeStartTime,
+    resetStartTime: () => setEnteredStartTime(null),
     changeDuration,
     changeNotes,
     resetEnteredTime: () => setEnteredTime(String(draft.duration)),
