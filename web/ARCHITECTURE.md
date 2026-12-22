@@ -48,7 +48,7 @@ web/
       licenses/             the third-party licenses (web only), like the legal pages, see "Third-party licenses"
       exercises/            the public exercise library: page.tsx (/exercises) and [slug] (/exercises/<id>-<name>),
                             server components rendered alone for everyone, see "Public exercise library"
-      [lang]/               the landing page and the exercise library in the other languages (/de, /de/exercises),
+      [lang]/               the landing page and the exercise library in the other languages (/de, /es/exercises),
                             see "Languages"
       not-found.tsx         unknown routes and notFound() (e.g. a row deleted by a sync), inside the AppShell
       error.tsx             errors thrown while a page renders, "Try Again" / "Go to Home", inside the AppShell
@@ -468,7 +468,7 @@ the app in Markdown for AI assistants. Keep the texts of llms.txt in line with t
 ## Public exercise library (`/exercises`, `lib/public-exercises.ts`)
 
 The verified exercises for everyone, signed in or not, and for search engines, linked from the header and the footer of
-the landing page, in German at `/de/exercises` (see "Languages"). The pages load `GET /v1/public/exercises?language=`
+the landing page, in German at `/de/exercises`, in Spanish at `/es/exercises` (see "Languages"). The pages load `GET /v1/public/exercises?language=`
 on the server, directly from `BACKEND_URL` (not through the proxy), cached by Next.js for 5 minutes per language. The
 slug has the name in the language (`/de/exercises/12-kniebeuge`). They render per request (`connection()`), since `next build` has no backend.
 `/exercises` is the exercise library of the app (`ExerciseCatalog`: search, filter chips, letters) with a link per
@@ -492,7 +492,7 @@ of the browser (`en-CH` for English in a browser in `de-CH`, `de-CH` for German)
 
 ## Languages (`lib/i18n`, Localizable.xcstrings)
 
-The app is in English and German, like the iOS app. Every text the user sees is written in English as a tagged
+The app is in English, German and Spanish, like the iOS app. Every text the user sees is written in English as a tagged
 template, `` t`Remove ${username} from the group?` ``, the web's `String(localized:)`. Its key is the key of the iOS
 String Catalog (`"Remove %@ from the group?"`, a value is `%@`, a `%` of the text `%%`), so both apps share the
 translations:
@@ -500,7 +500,7 @@ translations:
 - `messages/ios.json` is generated from `ios/Gym 2.0/Resources/Localizable.xcstrings` by `npm run messages`. Run it
   after the catalog changed and commit the file (the Docker build has no `ios/` folder).
 - `messages/web.json` has the texts only the web app has, and the English plural forms of keys iOS only pluralizes in
-  German.
+  the translations.
 - A number value picks the plural form of the translation (`` t`${count} sets` `` is "1 set" / "3 sets"), so write one
   text with the count instead of `count === 1 ? ... : ...`. Numbers are formatted for the language (`1’000`).
 - Write a sentence as one text: no `t` parts joined with `+`, no words like "workout scheme" put into a sentence (German
@@ -511,7 +511,10 @@ translations:
 - The names of the equipment, muscle groups and muscles come translated from the server: never compare `name`, compare
   `englishNameOf(item)` (e.g. "Barbell" for the plate calculator, the bundled muscle images). An import finds an
   exercise by its name in every language (`otherLanguageNames`).
-- `i18n.test.ts` fails for a text of the sources without a German translation and for a translation with other values
+- To add a language, add it to `LANGUAGES`, `LANGUAGE_NAMES` (`lib/i18n/index.ts`), `OPEN_GRAPH_LOCALES`, `LANGUAGES` of
+  `scripts/generate-messages.mjs`, `messages/web.json` and the manifest, and to the iOS catalog, the backend and the
+  mailserver (`backend/ARCHITECTURE.md`).
+- `i18n.test.ts` fails for a text of the sources without a translation in every language and for a translation with other values
   than its key.
 - The errors of the API are shown by their `reason` (`lib/api/error-reasons.ts`, the backend's `ErrorReason`), the
   English `detail` only for a reason the app doesn't know. `error-reasons.test.ts` fails for a reason of
@@ -532,7 +535,7 @@ exercises are then loaded again in it (`ExerciseSync`).
 
 The landing page and the public exercise library are rendered on the server for crawlers, so their language is in the
 URL instead: English without a prefix (`/`, `/exercises/...`), the other languages of `TRANSLATED_LANGUAGES` below
-theirs (`/de`, `/de/exercises/...`, `app/[lang]`). `pageLanguageOf` gives the language of such a page, which the
+theirs (`/de`, `/es/exercises/...`, `app/[lang]`). `pageLanguageOf` gives the language of such a page, which the
 `<html lang>` script and the AppShell use instead of the app language. Their texts:
 
 - The landing page has server components (only the `LanguageMenu` in its header isn't), they take the `language` and
@@ -904,7 +907,7 @@ login like on every other route and loses the search.
 - Don't call the API to change synced data. Online-only actions call `lib/api` and store the result locally.
 - Handle `undefined` (loading) from hooks; never assume reference data exists (empty before the first sync).
 - Keep texts and behavior identical to the iOS views; name the Swift file in a comment (`/** Port of X.swift */`).
-  Write texts with `` t`...` `` (see [Languages](#languages-libi18n-localizablexcstrings)) and add the German of a
+  Write texts with `` t`...` `` (see [Languages](#languages-libi18n-localizablexcstrings)) and add the translations of a
   text iOS doesn't have to `lib/i18n/messages/web.json`.
 - Before committing: `npm run typecheck && npm run lint && npm test && npm run build`.
 

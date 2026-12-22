@@ -21,6 +21,12 @@
             "state" : "translated",
             "value" : "Um Fotos für dein Profil, deine Übungen und deine Chats aufzunehmen und die QR-Codes von Freunden zu scannen."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para hacer fotos para tu perfil, tus ejercicios y tus chats, y para escanear los códigos QR de tus amigos."
+          }
         }
       }
     },
@@ -38,6 +44,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Um deinen aktuellen Standort in einem Chat zu senden, nur wenn du das auswählst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para enviar tu ubicación actual en un chat, solo cuando tú lo elijas."
           }
         }
       }
