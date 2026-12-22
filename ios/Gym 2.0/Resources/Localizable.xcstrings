@@ -8657,6 +8657,16 @@
         }
       }
     },
+    "Start time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startzeit"
+          }
+        }
+      }
+    },
     "Start workout" : {
       "localizations" : {
         "de" : {

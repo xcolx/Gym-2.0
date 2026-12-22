@@ -109,7 +109,7 @@ private struct EditPastWorkoutContentView: View {
         })
     }
 
-    /// The name, the date, the duration and the notes
+    /// The name, the date, the start time, the duration and the notes
     private func details(_ workout: Workout) -> some View {
         @Bindable var model = model
         @Bindable var workout = workout
@@ -133,6 +133,13 @@ private struct EditPastWorkoutContentView: View {
 
             DatePicker(selection: $workout.date, in: ...Date.now, displayedComponents: .date) {
                 detailLabel("Date", systemImage: "calendar")
+            }
+            .padding(.vertical, 8)
+
+            Divider()
+
+            DatePicker(selection: $workout.date, in: ...Date.now, displayedComponents: .hourAndMinute) {
+                detailLabel("Start time", systemImage: "play.circle")
             }
             .padding(.vertical, 8)
 
