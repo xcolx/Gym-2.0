@@ -80,6 +80,7 @@ Gym 2.0 is designed, built and run by one developer, from the native iOS app to 
 - **Offline-first:** both apps keep working without a connection and sync with the backend once they're online again.
 - **Import:** workouts from JSON and CSV files, as well as the CSV export of earlier versions of the app.
 - **Metric and imperial units.**
+- **Languages:** both apps are available in English, German, Spanish and French. The legal pages are only in English.
 
 ## Architecture
 
@@ -104,20 +105,20 @@ Counted with [scc](https://github.com/boyter/scc) and updated regularly, not on 
 <!-- LOC:START -->
 | Language | Files | Code | Comments | Blanks |
 | --- | ---: | ---: | ---: | ---: |
-| TypeScript | 477 | 41,012 | 4,458 | 5,243 |
-| Swift | 241 | 30,103 | 4,400 | 5,138 |
-| Python | 112 | 16,582 | 2,114 | 4,717 |
-| JavaScript | 8 | 921 | 156 | 126 |
-| YAML | 9 | 771 | 86 | 42 |
-| SQL | 13 | 418 | 111 | 44 |
-| HTML | 5 | 363 | 0 | 7 |
+| TypeScript | 512 | 44,947 | 4,965 | 5,719 |
+| Swift | 258 | 33,385 | 4,986 | 5,648 |
+| Python | 122 | 19,147 | 2,459 | 5,303 |
+| JavaScript | 15 | 1,476 | 193 | 198 |
+| YAML | 9 | 775 | 87 | 42 |
+| HTML | 6 | 534 | 0 | 11 |
+| SQL | 19 | 483 | 146 | 53 |
 | CSS | 1 | 219 | 23 | 17 |
 | Shell | 5 | 192 | 49 | 32 |
-| Dockerfile | 5 | 69 | 12 | 38 |
+| Dockerfile | 5 | 70 | 12 | 38 |
 | TOML | 1 | 45 | 1 | 7 |
 | Docker ignore | 1 | 12 | 1 | 0 |
 | INI | 1 | 8 | 0 | 0 |
-| **Total** | **879** | **90,715** | **11,411** | **15,411** |
+| **Total** | **955** | **101,293** | **12,922** | **17,068** |
 <!-- LOC:END -->
 
 ## Getting started
@@ -203,8 +204,6 @@ described in [infra/README.md](infra/README.md).
   [docker-compose.prod.yml](docker-compose.prod.yml)).
 - **No OAuth login yet.** Accounts sign up and log in with email and password. OAuth (e.g. Sign in with Apple or
   Google) will be implemented later, the backend only contains stubs for it.
-- **Four languages.** The apps are available in English, German, Spanish and French. The legal pages are only in
-  English, and an exercise without a translation in the admin is shown in English.
 
 ## Contributing
 
