@@ -4,7 +4,8 @@
   "short_name": "Gym 2.0",
   "description": "Track your workouts, see which muscles you trained and get suggested workouts.",
   "description_localized": {
-    "de": "Zeichne deine Trainings auf, sieh, welche Muskeln du trainiert hast, und erhalte Trainingsvorschläge."
+    "de": "Zeichne deine Trainings auf, sieh, welche Muskeln du trainiert hast, und erhalte Trainingsvorschläge.",
+    "fr": "Note tes séances, vois quels muscles tu as entraînés et reçois des suggestions de séances."
   },
   "start_url": "/home",
   "scope": "/",

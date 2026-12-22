@@ -492,7 +492,7 @@ of the browser (`en-CH` for English in a browser in `de-CH`, `de-CH` for German)
 
 ## Languages (`lib/i18n`, Localizable.xcstrings)
 
-The app is in English and German, like the iOS app. Every text the user sees is written in English as a tagged
+The app is in English, German and French, like the iOS app. Every text the user sees is written in English as a tagged
 template, `` t`Remove ${username} from the group?` ``, the web's `String(localized:)`. Its key is the key of the iOS
 String Catalog (`"Remove %@ from the group?"`, a value is `%@`, a `%` of the text `%%`), so both apps share the
 translations:
@@ -500,7 +500,7 @@ translations:
 - `messages/ios.json` is generated from `ios/Gym 2.0/Resources/Localizable.xcstrings` by `npm run messages`. Run it
   after the catalog changed and commit the file (the Docker build has no `ios/` folder).
 - `messages/web.json` has the texts only the web app has, and the English plural forms of keys iOS only pluralizes in
-  German.
+  the translations.
 - A number value picks the plural form of the translation (`` t`${count} sets` `` is "1 set" / "3 sets"), so write one
   text with the count instead of `count === 1 ? ... : ...`. Numbers are formatted for the language (`1’000`).
 - Write a sentence as one text: no `t` parts joined with `+`, no words like "workout scheme" put into a sentence (German
@@ -511,7 +511,7 @@ translations:
 - The names of the equipment, muscle groups and muscles come translated from the server: never compare `name`, compare
   `englishNameOf(item)` (e.g. "Barbell" for the plate calculator, the bundled muscle images). An import finds an
   exercise by its name in every language (`otherLanguageNames`).
-- `i18n.test.ts` fails for a text of the sources without a German translation and for a translation with other values
+- `i18n.test.ts` fails for a text of the sources without a German or French translation and for a translation with other values
   than its key.
 - The errors of the API are shown by their `reason` (`lib/api/error-reasons.ts`, the backend's `ErrorReason`), the
   English `detail` only for a reason the app doesn't know. `error-reasons.test.ts` fails for a reason of
@@ -532,7 +532,7 @@ exercises are then loaded again in it (`ExerciseSync`).
 
 The landing page and the public exercise library are rendered on the server for crawlers, so their language is in the
 URL instead: English without a prefix (`/`, `/exercises/...`), the other languages of `TRANSLATED_LANGUAGES` below
-theirs (`/de`, `/de/exercises/...`, `app/[lang]`). `pageLanguageOf` gives the language of such a page, which the
+theirs (`/de`, `/fr/exercises/...`, `app/[lang]`). `pageLanguageOf` gives the language of such a page, which the
 `<html lang>` script and the AppShell use instead of the app language. Their texts:
 
 - The landing page has server components (only the `LanguageMenu` in its header isn't), they take the `language` and

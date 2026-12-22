@@ -40,10 +40,11 @@ def test_every_language_has_every_text_with_its_placeholders(language):
 
 
 def test_a_language_without_texts_gets_english():
-    assert resolve_language("fr") == DEFAULT_LANGUAGE
+    assert resolve_language("it") == DEFAULT_LANGUAGE
     assert resolve_language(None) == DEFAULT_LANGUAGE
-    assert translate("push.friend_request.title", "fr") == "Friend request"
+    assert translate("push.friend_request.title", "it") == "Friend request"
     assert translate("push.friend_request.title", "de") == "Freundschaftsanfrage"
+    assert translate("push.friend_request.title", "fr") == "Demande d’ami"
 
 
 def test_plural_and_dates():
@@ -53,8 +54,12 @@ def test_plural_and_dates():
     assert translate_plural("push.workout_reminder.body", 25, "de", name="Push") == (
         "Du hast „Push“ seit 25 Minuten nicht geändert. Tippe, um es zu öffnen."
     )
+    # French uses the singular for 0 too
+    for count, minutes in ((0, "0 minute"), (1, "1 minute"), (2, "2 minutes")):
+        assert f"depuis {minutes}." in translate_plural("push.workout_reminder.body", count, "fr", name="Push")
     assert format_date(date(2026, 12, 17), "en") == "December 17, 2026"
     assert format_date(date(2026, 3, 1), "de") == "1. März 2026"
+    assert format_date(date(2026, 8, 17), "fr") == "17 août 2026"
 
 
 def test_the_language_is_english_by_default_and_optional(make_user):
@@ -98,7 +103,7 @@ def test_push_notifications_are_in_the_language_of_each_recipient(make_user):
     for user in (alice, bob, carol):
         register_iphone(user)
     set_language(bob, "de")
-    set_language(carol, "fr")
+    set_language(carol, "it")
     clear_queue()
 
     group = create_group(alice, [bob, carol], name="Gym Crew")
@@ -144,7 +149,7 @@ def test_emails_tell_the_mailserver_the_language_and_the_date_in_it(monkeypatch)
     expires_at = datetime.now(UTC) + timedelta(hours=1)
 
     assert send_password_reset_email("a@example.com", 1, "token", expires_at, date(2027, 1, 16), "de")
-    assert send_password_reset_email("a@example.com", 1, "token", expires_at, None, "fr")
+    assert send_password_reset_email("a@example.com", 1, "token", expires_at, None, "it")
     assert send_password_reset_email("a@example.com", 1, "token", expires_at, date(2027, 1, 16), None)
 
     assert (sent[0]["language"], sent[0]["removal_date"]) == ("de", "16. Januar 2027")
@@ -209,9 +214,10 @@ def test_the_data_language_is_english_by_default_and_changed_separately(make_use
 
 def test_the_catalog_language_is_the_data_language_if_translated():
     assert catalog_language("de") == "de"
+    assert catalog_language("fr") == "fr"
     assert catalog_language("en") == "en"
     # Not translated (yet)
-    assert catalog_language("fr") == "en"
+    assert catalog_language("it") == "en"
 
 
 def test_the_exercise_catalog_is_sent_in_the_data_language_of_the_user(make_user, catalog, make_exercise):
@@ -244,8 +250,8 @@ def test_the_exercise_catalog_is_sent_in_the_data_language_of_the_user(make_user
     assert {e["id"]: e["other_language_names"] for e in english["exercises"]} == {
         exercise_id: ["Bankdrücken"], untranslated_id: [], own_id: []
     }
-    # Not translated into French
-    set_data_language("fr")
+    # Not translated into Italian
+    set_data_language("it")
     assert names("/v1/exercises/equipment") == {catalog.equipment_id: "Barbell"}
     assert user.client.get("/v1/exercises").json()["language"] == "en"
 

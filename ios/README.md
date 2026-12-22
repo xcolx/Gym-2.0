@@ -46,7 +46,7 @@ the `CurrentVersionOfSchema` typealias pointing to it.
 
 ## Localization
 
-The app is in English (the source language) and German. Its texts are in the String Catalog
+The app is in English (the source language), German and French. Its texts are in the String Catalog
 [Localizable.xcstrings](Gym%202.0/Resources/Localizable.xcstrings), the permission texts of the Info.plist in
 [InfoPlist.xcstrings](Gym%202.0/Resources/InfoPlist.xcstrings). Xcode adds new texts to the catalog when it builds;
 translate them in the catalog editor (or export with Product → Export Localizations). Users pick the language of the

@@ -5,10 +5,11 @@
 
 import de from './de.js';
 import en from './en.js';
+import fr from './fr.js';
 
 export const DEFAULT_LANGUAGE = 'en';
 
-export const LANGUAGES = { en, de };
+export const LANGUAGES = { en, de, fr };
 
 export function emailsIn(language) {
     return Object.hasOwn(LANGUAGES, language) ? LANGUAGES[language] : LANGUAGES[DEFAULT_LANGUAGE];

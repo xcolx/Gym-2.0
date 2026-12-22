@@ -3,7 +3,7 @@
 // Texts are written in English as a tagged template, t`Delete ${name}?`, like String(localized:) on iOS. Its key is the
 // key of the iOS catalog ("Delete %@?"), so both apps share the translations: messages/ios.json is generated from
 // ios/Gym 2.0/Resources/Localizable.xcstrings (npm run messages), messages/web.json has the texts only the web app has.
-// A text without a translation stays English. i18n.test.ts fails for texts of the sources without a German translation.
+// A text without a translation stays English. i18n.test.ts fails for texts of the sources without a translation.
 //
 // The language is chosen once per page load: the one picked in the settings (stored per device), otherwise the first
 // language of the browser the app has, otherwise English. Who used the app before it was translated keeps English
@@ -17,14 +17,14 @@
 import iosMessages from "./messages/ios.json";
 import webMessages from "./messages/web.json";
 
-export const LANGUAGES = ["en", "de"] as const;
+export const LANGUAGES = ["en", "de", "fr"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /** The languages besides English, which have their own URLs of the public pages (/de, /de/exercises) */
 export const TRANSLATED_LANGUAGES = LANGUAGES.filter((language) => language !== "en");
 
 /** The name of each language in itself, for the language picker */
-export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", de: "Deutsch" };
+export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", de: "Deutsch", fr: "Français" };
 
 /** The language picked in the settings, missing while the app follows the browser */
 export const LANGUAGE_KEY = "gym2.language";

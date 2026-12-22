@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { hasTranslation, languageOf, normalizedKey, setAppLanguageForTesting, t, translate, translator } from ".";
+import { hasTranslation, TRANSLATED_LANGUAGES, languageOf, normalizedKey, setAppLanguageForTesting, t, translate, translator } from ".";
 import webMessages from "./messages/web.json";
 import { sourceKeys } from "./source-keys";
 
@@ -34,6 +34,10 @@ describe("t", () => {
     setAppLanguageForTesting("de");
     expect(t`${1} sets`).toBe("1 Satz");
     expect(t`${0} sets`).toBe("0 Sätze");
+    // French uses the singular for 0 too
+    setAppLanguageForTesting("fr");
+    expect(t`${0} sets`).toBe("0 série");
+    expect(t`${3} sets`).toBe("3 séries");
   });
 
   it("fills positional values and the plural of a substitution", () => {
@@ -60,7 +64,8 @@ describe("t", () => {
 
 describe("languageOf", () => {
   it("is the first language of the browser the app has", () => {
-    expect(languageOf(["fr-CH", "de-CH", "en"])).toBe("de");
+    expect(languageOf(["it-CH", "de-CH", "en"])).toBe("de");
+    expect(languageOf(["fr-CH", "de-CH", "en"])).toBe("fr");
     expect(languageOf(["en-US", "de"])).toBe("en");
     expect(languageOf(["it"])).toBe("en");
     expect(languageOf(undefined)).toBe("en");
@@ -80,8 +85,8 @@ describe("the texts of the sources", () => {
     expect(keys.length).toBeGreaterThan(1000);
   });
 
-  it("all have a German translation (messages/web.json for the texts only the web app has)", () => {
-    const missing = keys.filter(({ key }) => !hasTranslation(key, "de")).map(({ key, file, line }) => `${file}:${line} ${key}`);
+  it.each(TRANSLATED_LANGUAGES)("all have a translation into %s (messages/web.json for the texts only the web app has)", (language) => {
+    const missing = keys.filter(({ key }) => !hasTranslation(key, language)).map(({ key, file, line }) => `${file}:${line} ${key}`);
     expect(missing).toEqual([]);
   });
 });
@@ -89,8 +94,8 @@ describe("the texts of the sources", () => {
 describe("messages/web.json", () => {
   const specifiers = (text: string) => normalizedKey(text).match(/%@/g)?.length ?? 0;
 
-  it("has the values of the key in every translation", () => {
-    const wrong = Object.entries(webMessages.de).filter(([key, value]) => {
+  it.each(TRANSLATED_LANGUAGES)("has the values of the key in every translation into %s", (language) => {
+    const wrong = Object.entries(webMessages[language]).filter(([key, value]) => {
       const values = typeof value === "string" ? [value] : Object.values(value.plural);
       return values.some((text) => specifiers(text) !== specifiers(key));
     });
