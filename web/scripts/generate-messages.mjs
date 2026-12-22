@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CATALOG = join(root, "../ios/Gym 2.0/Resources/Localizable.xcstrings");
 const OUTPUT = join(root, "src/lib/i18n/messages/ios.json");
-const LANGUAGES = ["en", "de"];
+const LANGUAGES = ["en", "de", "es"];
 
 const catalog = JSON.parse(readFileSync(CATALOG, "utf8"));
 
