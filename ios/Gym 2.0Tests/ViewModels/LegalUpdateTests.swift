@@ -99,6 +99,26 @@ private func outdated(tos: String?, privacy: String?) -> OutdatedDocuments? {
         #expect(legalService.outdatedDocuments == nil)
     }
 
+    @Test func keepsTheTutorialWaitingUntilTheFirstCheck() async throws {
+        #expect(!legalService.isFirstCheckPending)
+        try await authService.login(email: "tester@example.com", password: "secret")
+        #expect(legalService.isFirstCheckPending)
+
+        await legalService.check()
+
+        #expect(!legalService.isFirstCheckPending)
+        #expect(legalService.outdatedDocuments != nil)
+    }
+
+    @Test func letsTheTutorialShowWhenTheCheckFailed() async throws {
+        try await authService.login(email: "tester@example.com", password: "secret")
+        backend.offline = true
+
+        await legalService.check()
+
+        #expect(!legalService.isFirstCheckPending)
+    }
+
     @Test func doesNotCheckWhileSignedOut() async {
         await legalService.check()
         #expect(backend.paths.isEmpty)

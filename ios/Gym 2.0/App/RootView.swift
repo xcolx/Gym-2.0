@@ -47,7 +47,10 @@ struct RootView: View {
                     } else if legacyImportService.isPending {
                         LegacyImportView()
                     } else if tutorialService.isShown {
-                        OnboardingView { tutorialService.finish() }
+                        // Not before the documents to accept were checked, they would replace it right away
+                        if !legalService.isFirstCheckPending {
+                            OnboardingView { tutorialService.finish() }
+                        }
                     } else {
                         MainView()
                     }
