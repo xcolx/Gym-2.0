@@ -15,6 +15,7 @@ import Testing
 struct InterestingFactsTests {
 
     let store: TestStore
+    let workouts: [Workout]
     let facts: [InterestingFact]
 
     init() throws {
@@ -23,7 +24,7 @@ struct InterestingFactsTests {
         // Legs with a barbell, chest with the body
         let squat = store.exercise("Squat", muscleGroupId: 2, equipmentId: 1)
         let pushUp = store.exercise("Push Up", muscleGroupId: 1, equipmentId: 2)
-        let workouts = [
+        workouts = [
             // Monday 6:30
             store.workout(date: date(2026, 10, 5, 6, 30), duration: 200, exercises: [
                 (squat, Sets(reps: [10, 10], weights: [100, 100])),
@@ -61,6 +62,8 @@ struct InterestingFactsTests {
             "Favorite Day",
             "Early Bird",
             "Room to Grow",
+            "Silver Medal",
+            "Gold Medal",
         ])
     }
 
@@ -76,6 +79,26 @@ struct InterestingFactsTests {
         #expect(fact("Favorite Day")?.contains("Monday seems to be your favorite day") == true)
         #expect(fact("Favorite Day")?.contains("2 of your 2 workouts (100%)") == true)
         #expect(fact("Room to Grow")?.contains("38 min per week") == true)
+    }
+
+    @Test func countsDownTheThreeMostDoneExercises() {
+        #expect(fact("Gold Medal") == "Did you know that your number 1 most done exercise is Push Up? You did it in 2 of your 2 workouts (100%). A true favorite!")
+        #expect(fact("Silver Medal")?.contains("number 2 most done exercise is Squat? You did it in 1 of your 2 workouts (50%).") == true)
+
+        let workouts = self.workouts + [
+            store.workout(date: date(2026, 10, 13, 12, 0), duration: 30, exercises: [
+                (store.exercise("Row"), Sets(reps: [5], weights: [50])),
+                (store.exercise("Deadlift"), Sets(reps: [5], weights: [80])),
+                (store.exercise("Bench Press"), Sets(reps: [5], weights: [60])),
+            ]),
+        ]
+        let medals = InterestingFactsCalculator.facts(of: workouts, equipment: store.equipment, muscleGroups: store.muscleGroups, memberSince: nil, weightUnit: .metric, distanceUnit: .metric, calendar: testCalendar())
+            .filter { $0.title.hasSuffix("Medal") }
+        // a countdown, a tie decided by the name
+        #expect(medals.map(\.title) == ["Bronze Medal", "Silver Medal", "Gold Medal"])
+        #expect(medals.first?.text.contains("number 3 most done exercise is Deadlift? You did it in 1 of your 3 workouts (33%).") == true)
+        #expect(medals.dropFirst().first?.text.contains("is Bench Press?") == true)
+        #expect(medals.last?.text.contains("is Push Up?") == true)
     }
 
     @Test func leavesOutTheFactsWithoutDataAndEncouragesToTrackIt() {

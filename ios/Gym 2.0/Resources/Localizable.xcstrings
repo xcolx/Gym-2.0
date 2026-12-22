@@ -134,6 +134,16 @@
         }
       }
     },
+    "A true favorite!" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein echter Liebling!"
+          }
+        }
+      }
+    },
     "A workout can have at most %lld exercises." : {
       "localizations" : {
         "de" : {
@@ -234,6 +244,16 @@
         }
       }
     },
+    "Bronze Medal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bronzemedaille"
+          }
+        }
+      }
+    },
     "Chat with your friends and ask the AI about your training." : {
       "localizations" : {
         "de" : {
@@ -260,6 +280,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gerätesprache"
+          }
+        }
+      }
+    },
+    "Did you know that your number %lld most done exercise is %@?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wusstest du, dass deine Nummer %1$lld unter den meistgemachten Übungen %2$@ ist?"
           }
         }
       }
@@ -380,6 +410,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los geht's"
+          }
+        }
+      }
+    },
+    "Gold Medal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goldmedaille"
           }
         }
       }
@@ -580,6 +620,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur Gruppen haben Mitglieder, die hinzugefügt, entfernt oder zu Admins gemacht werden können, und nur Gruppen können öffentlich werden."
+          }
+        }
+      }
+    },
+    "Only one step away from the top!" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur noch eine Stufe bis ganz nach oben!"
           }
         }
       }
@@ -804,6 +854,16 @@
         }
       }
     },
+    "Silver Medal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silbermedaille"
+          }
+        }
+      }
+    },
     "Skip" : {
       "localizations" : {
         "de" : {
@@ -860,6 +920,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durch die Bilder wischen"
+          }
+        }
+      }
+    },
+    "That's still a place on the podium!" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist immerhin ein Platz auf dem Podest!"
           }
         }
       }
@@ -1810,6 +1880,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Du kannst keinen Chat mit dir selbst starten."
+          }
+        }
+      }
+    },
+    "You did it in %lld of your %lld workouts (%@%%)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You did it in %1$lld of your %2$#@workouts@ (%3$@%%)."
+          },
+          "substitutions" : {
+            "workouts" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg workout"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg workouts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast sie in %1$lld von %2$#@workouts@ (%3$@ %%) gemacht."
+          },
+          "substitutions" : {
+            "workouts" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Training"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Trainings"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

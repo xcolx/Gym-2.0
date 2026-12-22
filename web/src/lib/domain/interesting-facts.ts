@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { BODYWEIGHT_EQUIPMENT_NAMES, englishNameOf } from "./exercise";
 import { appLocale, firstWeekday } from "./format";
 import { formatDuration, summaryOfWorkouts } from "./stats";
+import { exerciseStatsRows, shownExerciseStatsRows } from "./stats-overview";
 import { formatDistance, formatNumber, formatVolume } from "./units";
 import { totalReps, volume } from "./workout-exercise";
 
@@ -202,6 +203,22 @@ export function interestingFacts(input: InterestingFactsInput): InterestingFact[
         });
       }
     }
+  }
+
+  // Bronze / Silver / Gold Medal: the 3 most done exercises as a countdown, ranked like "Most done" in the exercise stats
+  const medals = [
+    { title: t`Gold Medal`, closing: t`A true favorite!` },
+    { title: t`Silver Medal`, closing: t`Only one step away from the top!` },
+    { title: t`Bronze Medal`, closing: t`That's still a place on the podium!` },
+  ];
+  const mostDone = shownExerciseStatsRows(exerciseStatsRows(workouts), "Most done", "").slice(0, medals.length);
+  for (let index = mostDone.length - 1; index >= 0; index--) {
+    const { exercise, workoutCount } = mostDone[index];
+    const percent = (workoutCount / workouts.length) * 100;
+    facts.push({
+      title: medals[index].title,
+      text: `${t`Did you know that your number ${index + 1} most done exercise is ${exercise.name}?`} ${t`You did it in ${workoutCount} of your ${workouts.length} workouts (${count(percent)}%).`} ${medals[index].closing}`,
+    });
   }
 
   return facts;
