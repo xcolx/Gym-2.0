@@ -7,8 +7,7 @@ import { translator, type Language } from "@/lib/i18n";
 import { SOURCE_CODE_URL } from "./brand";
 
 /**
- * `paths` is the page in every language for the LanguageMenu, which is left out without it. `exercisesLink` is false on
- * the exercise library itself.
+ * `paths` is the page in every language for the LanguageMenu. `exercisesLink` is false on the exercise library itself.
  */
 export function LandingHeader({
   language,
@@ -16,7 +15,7 @@ export function LandingHeader({
   exercisesLink = true,
 }: {
   language: Language;
-  paths?: Record<Language, string>;
+  paths: Record<Language, string>;
   exercisesLink?: boolean;
 }) {
   const t = translator(language);
@@ -45,7 +44,7 @@ export function LandingHeader({
         >
           {t`Source code`}
         </a>
-        {paths && <LanguageMenu language={language} paths={paths} />}
+        <LanguageMenu language={language} paths={paths} />
         <Link
           href={HOME_ROUTE}
           className="rounded-full border border-separator px-4 py-1.5 font-semibold transition-colors hover:bg-field/40"

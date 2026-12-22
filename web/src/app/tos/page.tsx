@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
+import { termsMetadata, TermsOfUsePage } from "@/components/legal/legal-routes";
 
-import { TermsOfUse } from "@/components/legal/TermsOfUse";
+// The other languages are at /de/tos (app/[lang]/tos)
 
-export const metadata: Metadata = {
-  title: "Terms of Use – Gym 2.0",
-  description: "The rules for using Gym 2.0, the content you share in it and the Gym-AI.",
-  alternates: { canonical: "/tos" },
-};
+export const metadata = termsMetadata("en");
 
-export default function TermsOfUsePage() {
-  return <TermsOfUse />;
+export default function TermsPage() {
+  return <TermsOfUsePage language="en" />;
 }

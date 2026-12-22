@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
+import { privacyMetadata, PrivacyPolicyPage } from "@/components/legal/legal-routes";
 
-import { PrivacyPolicy } from "@/components/legal/PrivacyPolicy";
+// The other languages are at /de/privacy (app/[lang]/privacy)
 
-export const metadata: Metadata = {
-  title: "Privacy Policy – Gym 2.0",
-  description: "Which data Gym 2.0 processes, why, where it is stored, who receives it and which rights you have.",
-  alternates: { canonical: "/privacy" },
-};
+export const metadata = privacyMetadata("en");
 
-export default function PrivacyPolicyPage() {
-  return <PrivacyPolicy />;
+export default function PrivacyPage() {
+  return <PrivacyPolicyPage language="en" />;
 }

@@ -302,7 +302,18 @@
     "Bad Gateway": "Fehlerhafte Antwort des Servers",
     "Service Unavailable": "Dienst nicht verfügbar",
     "Gateway Timeout": "Zeitüberschreitung des Servers",
-    "HTTP Error %@": "HTTP-Fehler %@"
+    "HTTP Error %@": "HTTP-Fehler %@",
+    "Last updated: %@": "Zuletzt aktualisiert: %@",
+    "This translation is only for your information. The English version is the binding one.": "Diese Übersetzung dient nur zu deiner Information. Verbindlich ist die englische Version.",
+    "Read the English version": "Englische Version lesen",
+    "Third-Party Licenses": "Lizenzen von Drittanbietern",
+    "Packages": "Pakete",
+    "Gym 2.0 is open source under the GNU Affero General Public License v3 with additional terms, see the [source code](%@). The web app contains the following open source packages. Their licenses and notices are reproduced below.": "Gym 2.0 ist Open Source unter der GNU Affero General Public License v3 mit zusätzlichen Bedingungen, siehe den [Quellcode](%@). Die Web-App enthält die folgenden Open-Source-Pakete. Ihre Lizenzen und Hinweise sind unten im Original wiedergegeben.",
+    "The package contains no license file. It is published under the %@ license of its repository.": "Das Paket enthält keine Lizenzdatei. Es ist unter der %@-Lizenz seines Repositorys veröffentlicht.",
+    "The package contains no license file. It is published under the %@ license.": "Das Paket enthält keine Lizenzdatei. Es ist unter der %@-Lizenz veröffentlicht.",
+    "Which data Gym 2.0 processes, why, where it is stored, who receives it and which rights you have.": "Welche Daten Gym 2.0 verarbeitet, warum, wo sie gespeichert werden, wer sie erhält und welche Rechte du hast.",
+    "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "Die Regeln für die Nutzung von Gym 2.0, die Inhalte, die du darin teilst, und Gym-AI.",
+    "The open source packages in the Gym 2.0 web app and their licenses.": "Die Open-Source-Pakete in der Web-App von Gym 2.0 und ihre Lizenzen."
   },
   "es": {
     "You're offline. Gym-AI needs a connection.": "No tienes conexión. Gym-AI necesita una conexión.",
@@ -545,7 +556,18 @@
     "Bad Gateway": "Respuesta incorrecta del servidor",
     "Service Unavailable": "Servicio no disponible",
     "Gateway Timeout": "Tiempo de espera del servidor agotado",
-    "HTTP Error %@": "Error HTTP %@"
+    "HTTP Error %@": "Error HTTP %@",
+    "Last updated: %@": "Última actualización: %@",
+    "This translation is only for your information. The English version is the binding one.": "Esta traducción es solo informativa. La versión vinculante es la versión en inglés.",
+    "Read the English version": "Leer la versión en inglés",
+    "Third-Party Licenses": "Licencias de terceros",
+    "Packages": "Paquetes",
+    "Gym 2.0 is open source under the GNU Affero General Public License v3 with additional terms, see the [source code](%@). The web app contains the following open source packages. Their licenses and notices are reproduced below.": "Gym 2.0 es de código abierto bajo la GNU Affero General Public License v3 con términos adicionales, consulta el [código fuente](%@). La app web contiene los siguientes paquetes de código abierto. Sus licencias y avisos se reproducen a continuación en su versión original.",
+    "The package contains no license file. It is published under the %@ license of its repository.": "El paquete no contiene ningún archivo de licencia. Se publica bajo la licencia %@ de su repositorio.",
+    "The package contains no license file. It is published under the %@ license.": "El paquete no contiene ningún archivo de licencia. Se publica bajo la licencia %@.",
+    "Which data Gym 2.0 processes, why, where it is stored, who receives it and which rights you have.": "Qué datos trata Gym 2.0, por qué, dónde se guardan, quién los recibe y qué derechos tienes.",
+    "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "Las reglas para usar Gym 2.0, el contenido que compartes en la app y Gym-AI.",
+    "The open source packages in the Gym 2.0 web app and their licenses.": "Los paquetes de código abierto de la app web de Gym 2.0 y sus licencias."
   },
   "fr": {
     "You're offline. Gym-AI needs a connection.": "Tu es hors ligne. Gym-AI a besoin d’une connexion.",
@@ -788,6 +810,17 @@
     "Bad Gateway": "Réponse incorrecte du serveur",
     "Service Unavailable": "Service indisponible",
     "Gateway Timeout": "Délai du serveur dépassé",
-    "HTTP Error %@": "Erreur HTTP %@"
+    "HTTP Error %@": "Erreur HTTP %@",
+    "Last updated: %@": "Dernière mise à jour : %@",
+    "This translation is only for your information. The English version is the binding one.": "Cette traduction est fournie à titre d’information. Seule la version anglaise fait foi.",
+    "Read the English version": "Lire la version anglaise",
+    "Third-Party Licenses": "Licences tierces",
+    "Packages": "Paquets",
+    "Gym 2.0 is open source under the GNU Affero General Public License v3 with additional terms, see the [source code](%@). The web app contains the following open source packages. Their licenses and notices are reproduced below.": "Gym 2.0 est open source sous la GNU Affero General Public License v3 avec des conditions supplémentaires, voir le [code source](%@). L’app web contient les paquets open source suivants. Leurs licences et mentions sont reproduites ci-dessous dans leur version originale.",
+    "The package contains no license file. It is published under the %@ license of its repository.": "Le paquet ne contient pas de fichier de licence. Il est publié sous la licence %@ de son dépôt.",
+    "The package contains no license file. It is published under the %@ license.": "Le paquet ne contient pas de fichier de licence. Il est publié sous la licence %@.",
+    "Which data Gym 2.0 processes, why, where it is stored, who receives it and which rights you have.": "Quelles données Gym 2.0 traite, pourquoi, où elles sont stockées, qui les reçoit et quels sont tes droits.",
+    "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "Les règles d’utilisation de Gym 2.0, des contenus que tu y partages et de Gym-AI.",
+    "The open source packages in the Gym 2.0 web app and their licenses.": "Les paquets open source de l’app web de Gym 2.0 et leurs licences."
   }
 }

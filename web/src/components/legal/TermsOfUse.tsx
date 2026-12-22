@@ -1,18 +1,22 @@
 import { A, LegalPage, List, Section } from "@/components/ui/LegalPage";
+import { TERMS_ROUTE } from "@/lib/auth/routes";
 
 // The terms of use of the web app, the iOS app and the backend, which users accept when they sign up. Section 4
 // contains what the App Store requires of apps with user-generated content (no tolerance for objectionable content,
 // reporting, blocking, reports handled within 24 hours), section 11 the minimum terms Apple requires of a custom
 // license agreement and section 12 how these terms relate to the open source license of the code.
+//
+// This is the binding version. Change its translations (TermsOfUse.de.tsx, ...) with it, translations.test.tsx compares
+// their structure.
 
 // Users have to accept the terms again when this changes. Change TOS_UPDATED_AT in backend/app/core/legal.py with it.
 export const LAST_UPDATED = "November 17, 2026";
-const CONTACT_EMAIL = "tos@colinrueegg.com";
-const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
+export const CONTACT_EMAIL = "tos@colinrueegg.com";
+export const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
 
 export function TermsOfUse() {
   return (
-    <LegalPage title="Terms of Use" lastUpdated={LAST_UPDATED}>
+    <LegalPage language="en" route={TERMS_ROUTE} title="Terms of Use" lastUpdated={LAST_UPDATED}>
       <Section title="Summary">
         <List>
           <li>Gym 2.0 is a free, private project to track your workouts, chat with friends and ask the Gym-AI.</li>

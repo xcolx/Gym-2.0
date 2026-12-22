@@ -8,9 +8,9 @@ import { LinkedText } from "@/components/ui/LinkedText";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { errorMessage } from "@/lib/api";
 import { acceptLegalDocuments, logout, UNPUSHED_CHANGES_MESSAGE } from "@/lib/auth";
-import { PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
+import { localizedPath, PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
 import type { OutdatedDocuments } from "@/lib/domain/legal";
-import { t } from "@/lib/i18n";
+import { appLanguage, t } from "@/lib/i18n";
 
 /**
  * Port of LegalUpdateView.swift: shown over the whole app until the user accepts the documents that changed since they
@@ -79,12 +79,12 @@ export function LegalUpdateScreen({ outdated }: { outdated: OutdatedDocuments })
     >
       {outdated.tos && (
         <AuthCheckbox checked={acceptsTermsOfUse} onChange={setAcceptsTermsOfUse}>
-          <LinkedText text={t`I accept the [Terms of Use](https://gym2.app/tos)`} href={TERMS_ROUTE} className="text-app hover:underline" />
+          <LinkedText text={t`I accept the [Terms of Use](https://gym2.app/tos)`} href={localizedPath(TERMS_ROUTE, appLanguage())} className="text-app hover:underline" />
         </AuthCheckbox>
       )}
       {outdated.privacy && (
         <AuthCheckbox checked={acceptsPrivacyPolicy} onChange={setAcceptsPrivacyPolicy}>
-          <LinkedText text={t`I accept the [Privacy Policy](https://gym2.app/privacy)`} href={PRIVACY_ROUTE} className="text-app hover:underline" />
+          <LinkedText text={t`I accept the [Privacy Policy](https://gym2.app/privacy)`} href={localizedPath(PRIVACY_ROUTE, appLanguage())} className="text-app hover:underline" />
         </AuthCheckbox>
       )}
 

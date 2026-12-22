@@ -17,8 +17,8 @@ export function PublicPage({
   children,
 }: {
   language: Language;
-  /** The path of the page in every language, for the LanguageMenu. Without it (the English-only pages) there is no menu. */
-  paths?: Record<Language, string>;
+  /** The path of the page in every language, for the LanguageMenu */
+  paths: Record<Language, string>;
   /** Whether the header links the exercise library, true by default */
   exercisesLink?: boolean;
   background?: "bg-background" | "bg-grouped";

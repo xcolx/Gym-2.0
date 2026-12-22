@@ -6,8 +6,8 @@ import { LANGUAGES, type Language } from "@/lib/i18n";
 import { loadPublicLibrary } from "@/lib/public-exercises";
 import { INDEXED_ROUTES, SITE_URL } from "@/lib/site";
 
-// Without lastModified, since a date that doesn't change with the content makes search engines ignore it. The landing
-// page and the exercise library are listed in every language, each with the URLs of the others (hreflang).
+// Without lastModified, since a date that doesn't change with the content makes search engines ignore it. Every page is
+// listed in every language, each with the URLs of the others (hreflang).
 
 const url = (path: string) => (path === "/" ? SITE_URL : `${SITE_URL}${path}`);
 
@@ -21,14 +21,12 @@ function inEveryLanguage(pathOf: (language: Language) => string | undefined): Me
   return paths.map(([, address]) => ({ url: address, alternates: { languages } }));
 }
 
-const TRANSLATED_ROUTES = new Set<string>(["/", PUBLIC_EXERCISES_ROUTE]);
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Per request and outside the try: `connection()` stops `next build` by throwing, which the catch would swallow
   // and leave a sitemap without the exercises
   await connection();
   const pages: MetadataRoute.Sitemap = INDEXED_ROUTES.flatMap((route) =>
-    TRANSLATED_ROUTES.has(route) ? inEveryLanguage((language) => localizedPath(route, language)) : [{ url: url(route) }],
+    inEveryLanguage((language) => localizedPath(route, language)),
   );
   try {
     const libraries = await Promise.all(LANGUAGES.map((language) => loadPublicLibrary(language)));

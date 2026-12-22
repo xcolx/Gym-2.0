@@ -4,8 +4,8 @@ import { Lock, Mail, RotateCcwKey, User } from "lucide-react";
 
 import { LinkedText } from "@/components/ui/LinkedText";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
-import { t } from "@/lib/i18n";
+import { localizedPath, PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
+import { appLanguage, t } from "@/lib/i18n";
 
 import { AuthCheckbox, AuthMessage, AuthPage, AuthSwitchLink, AuthTextField, PasswordRule } from "./AuthParts";
 import { useSignUp } from "./use-auth-forms";
@@ -96,10 +96,10 @@ export function SignUpView({
       </ul>
 
       <AuthCheckbox checked={form.acceptsTermsOfUse} onChange={form.setAcceptsTermsOfUse}>
-        <LinkedText text={t`I'm at least 16 years old and accept the [Terms of Use](https://gym2.app/tos)`} href={TERMS_ROUTE} className="text-app hover:underline" />
+        <LinkedText text={t`I'm at least 16 years old and accept the [Terms of Use](https://gym2.app/tos)`} href={localizedPath(TERMS_ROUTE, appLanguage())} className="text-app hover:underline" />
       </AuthCheckbox>
       <AuthCheckbox checked={form.acceptsPrivacyPolicy} onChange={form.setAcceptsPrivacyPolicy}>
-        <LinkedText text={t`I accept the [Privacy Policy](https://gym2.app/privacy)`} href={PRIVACY_ROUTE} className="text-app hover:underline" />
+        <LinkedText text={t`I accept the [Privacy Policy](https://gym2.app/privacy)`} href={localizedPath(PRIVACY_ROUTE, appLanguage())} className="text-app hover:underline" />
       </AuthCheckbox>
 
       {error && <AuthMessage text={error} style="error" />}

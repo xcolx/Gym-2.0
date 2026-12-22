@@ -50,14 +50,15 @@ export function isOpenRoute(pathname: string): boolean {
 }
 
 /**
- * The open routes that stay in English whatever the language of the app: the landing page and the public exercise
- * library (their translations have their own URLs, TRANSLATED_ROUTE_PATTERN), the legal pages, which are only
- * reviewed in English, and the licences.
+ * The open routes that stay in English whatever the language of the app, since their translations have their own URLs
+ * (TRANSLATED_ROUTE_PATTERN): the landing page, the public exercise library, the legal pages and the licences
  */
 export const ENGLISH_ONLY_ROUTE_PATTERN = /^\/(privacy|tos|licenses|exercises(\/.*)?)?$/;
 
-/** The landing page and the public exercise library in a language besides English, /de and /de/exercises/... */
-export const TRANSLATED_ROUTE_PATTERN = new RegExp(`^/(${TRANSLATED_LANGUAGES.join("|")})(/exercises(/.*)?)?$`);
+/** The same pages in a language besides English, /de, /de/privacy and /de/exercises/... */
+export const TRANSLATED_ROUTE_PATTERN = new RegExp(
+  `^/(${TRANSLATED_LANGUAGES.join("|")})(/(privacy|tos|licenses|exercises(/.*)?))?$`,
+);
 
 /**
  * The language of a page with a language of its own, which is rendered on the server for crawlers: English for the
@@ -69,7 +70,7 @@ export function pageLanguageOf(pathname: string): Language | null {
   return ENGLISH_ONLY_ROUTE_PATTERN.test(pathname) ? "en" : null;
 }
 
-/** The path of the landing page or the exercise library (`/exercises/...`) in a language: `/de/exercises/...` */
+/** The path of a public page (the landing page, `/privacy`, `/exercises/...`) in a language: `/de/exercises/...` */
 export function localizedPath(path: string, language: Language): string {
   if (language === "en") return path;
   return path === LANDING_ROUTE ? `/${language}` : `/${language}${path}`;

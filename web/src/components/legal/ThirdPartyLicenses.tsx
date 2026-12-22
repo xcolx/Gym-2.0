@@ -1,25 +1,31 @@
 import { A, LegalPage, Section } from "@/components/ui/LegalPage";
+import { LinkedText } from "@/components/ui/LinkedText";
+import { LICENSES_ROUTE } from "@/lib/auth/routes";
+import { translator, type Language } from "@/lib/i18n";
 
 import packages from "./third-party-licenses.json";
 
 // The licences and notices of the open source packages in the web app, which their licences require to be passed on
 // with it. third-party-licenses.json is written by scripts/generate-licenses.mjs. The iOS app only uses Apple's
-// frameworks, the backend isn't distributed.
+// frameworks, the backend isn't distributed. The licence texts themselves are shown as published in every language.
 
 const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
 
-export function ThirdPartyLicenses() {
+export function ThirdPartyLicenses({ language }: { language: Language }) {
+  const t = translator(language);
   return (
-    <LegalPage title="Third-Party Licenses">
+    <LegalPage language={language} route={LICENSES_ROUTE} title={t`Third-Party Licenses`}>
       <Section title="Gym 2.0">
         <p>
-          Gym 2.0 is open source under the GNU Affero General Public License v3 with additional terms, see the{" "}
-          <A href={SOURCE_CODE_URL}>source code</A>. The web app contains the following open source packages. Their
-          licenses and notices are reproduced below.
+          <LinkedText
+            text={t`Gym 2.0 is open source under the GNU Affero General Public License v3 with additional terms, see the [source code](${SOURCE_CODE_URL}). The web app contains the following open source packages. Their licenses and notices are reproduced below.`}
+            href={SOURCE_CODE_URL}
+            className="text-app underline-offset-2 hover:underline"
+          />
         </p>
       </Section>
 
-      <Section title="Packages">
+      <Section title={t`Packages`}>
         <ul className="flex flex-col divide-y divide-separator border-y border-separator">
           {packages.map((pkg) => (
             <li key={`${pkg.name}@${pkg.version}`}>
@@ -38,13 +44,15 @@ export function ThirdPartyLicenses() {
                   )}
                   {pkg.texts.length === 0 ? (
                     <p className="text-footnote text-secondary-label">
-                      The package contains no license file. It is published under the {pkg.license} license
-                      {pkg.repository ? " of its repository" : ""}.
+                      {pkg.repository
+                        ? t`The package contains no license file. It is published under the ${pkg.license} license of its repository.`
+                        : t`The package contains no license file. It is published under the ${pkg.license} license.`}
                     </p>
                   ) : (
                     pkg.texts.map((text, index) => (
                       <pre
                         key={index}
+                        lang="en"
                         className="overflow-x-auto rounded-xl bg-field/40 p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap"
                       >
                         {text}

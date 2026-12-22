@@ -437,12 +437,12 @@ private struct AboutSection: View {
                 LinkRow(title: "Source code", systemImage: "chevron.left.forwardslash.chevron.right")
             }
             Button {
-                pendingURL = URL(string: "https://gym2.app/tos")
+                pendingURL = AppLanguage.webPage("tos")
             } label: {
                 LinkRow(title: "Terms of use", systemImage: "doc.text")
             }
             Button {
-                pendingURL = URL(string: "https://gym2.app/privacy")
+                pendingURL = AppLanguage.webPage("privacy")
             } label: {
                 LinkRow(title: "Privacy policy", systemImage: "lock.shield")
             }

@@ -7,7 +7,6 @@ import { APP_STORE_URL } from "@/lib/site";
 
 import { DEVELOPER_URL, SOURCE_CODE_URL } from "./brand";
 
-/** The privacy policy, the terms of use and the licences are English only (the legal texts are reviewed in English) */
 export function LandingFooter({ language }: { language: Language }) {
   const t = translator(language);
   return (
@@ -31,13 +30,13 @@ export function LandingFooter({ language }: { language: Language }) {
           <Link href={localizedPath(PUBLIC_EXERCISES_ROUTE, language)} className="hover:text-foreground">
             {t`Exercise Library`}
           </Link>
-          <Link href={PRIVACY_ROUTE} className="hover:text-foreground">
+          <Link href={localizedPath(PRIVACY_ROUTE, language)} className="hover:text-foreground">
             {t`Privacy Policy`}
           </Link>
-          <Link href={TERMS_ROUTE} className="hover:text-foreground">
+          <Link href={localizedPath(TERMS_ROUTE, language)} className="hover:text-foreground">
             {t`Terms of Use`}
           </Link>
-          <Link href={LICENSES_ROUTE} className="hover:text-foreground">
+          <Link href={localizedPath(LICENSES_ROUTE, language)} className="hover:text-foreground">
             {t`Licenses`}
           </Link>
           <a href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">

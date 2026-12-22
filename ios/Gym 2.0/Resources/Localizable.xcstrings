@@ -13004,19 +13004,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ich akzeptiere die [Datenschutzerklärung](https://gym2.app/privacy)"
+            "value" : "Ich akzeptiere die [Datenschutzerklärung](https://gym2.app/de/privacy)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acepto la [Política de privacidad](https://gym2.app/privacy)"
+            "value" : "Acepto la [Política de privacidad](https://gym2.app/es/privacy)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "J’accepte la [politique de confidentialité](https://gym2.app/privacy)"
+            "value" : "J’accepte la [politique de confidentialité](https://gym2.app/fr/privacy)"
           }
         }
       }
@@ -13026,19 +13026,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ich akzeptiere die [Nutzungsbedingungen](https://gym2.app/tos)"
+            "value" : "Ich akzeptiere die [Nutzungsbedingungen](https://gym2.app/de/tos)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acepto los [Términos de uso](https://gym2.app/tos)"
+            "value" : "Acepto los [Términos de uso](https://gym2.app/es/tos)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "J’accepte les [conditions d’utilisation](https://gym2.app/tos)"
+            "value" : "J’accepte les [conditions d’utilisation](https://gym2.app/fr/tos)"
           }
         }
       }
@@ -13048,19 +13048,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ich bin mindestens 16 Jahre alt und akzeptiere die [Nutzungsbedingungen](https://gym2.app/tos)"
+            "value" : "Ich bin mindestens 16 Jahre alt und akzeptiere die [Nutzungsbedingungen](https://gym2.app/de/tos)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tengo al menos 16 años y acepto los [Términos de uso](https://gym2.app/tos)"
+            "value" : "Tengo al menos 16 años y acepto los [Términos de uso](https://gym2.app/es/tos)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "J’ai au moins 16 ans et j’accepte les [conditions d’utilisation](https://gym2.app/tos)"
+            "value" : "J’ai au moins 16 ans et j’accepte les [conditions d’utilisation](https://gym2.app/fr/tos)"
           }
         }
       }

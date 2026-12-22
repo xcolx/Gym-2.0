@@ -80,7 +80,7 @@ Gym 2.0 is designed, built and run by one developer, from the native iOS app to 
 - **Offline-first:** both apps keep working without a connection and sync with the backend once they're online again.
 - **Import:** workouts from JSON and CSV files, as well as the CSV export of earlier versions of the app.
 - **Metric and imperial units.**
-- **Languages:** both apps are available in English, German, Spanish and French. The legal pages are only in English.
+- **Languages:** both apps are available in English, German, Spanish and French, also the legal pages, of which only the English version is binding.
 
 ## Architecture
 

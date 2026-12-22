@@ -40,7 +40,7 @@ import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import { Spinner, Stepper, Switch } from "@/components/ui/controls";
 import { errorMessage } from "@/lib/api";
 import { formatNumber, kilogramsFromEnteredWeight, weightFromKilograms, weightSymbol } from "@/lib/domain/units";
-import { LICENSES_ROUTE, PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
+import { LICENSES_ROUTE, localizedPath, PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib/auth/routes";
 import { useSession } from "@/lib/auth/session";
 import { syncStatusLabel } from "@/lib/domain/sync-status";
 import { DEFAULT_TRAINING_CYCLE_DAYS, MAX_TRAINING_CYCLE_DAYS, MIN_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
@@ -66,7 +66,7 @@ import { sync, useSyncProblems, useSyncState } from "@/lib/sync";
 import { useAppTheme } from "@/lib/use-app-theme";
 import { useOnline } from "@/lib/use-online";
 import { UnitSystem, type User } from "@/types/models";
-import { LANGUAGE_NAMES, LANGUAGES, setLanguage, storedLanguage, t, type Language } from "@/lib/i18n";
+import { appLanguage, type Language, LANGUAGE_NAMES, LANGUAGES, setLanguage, storedLanguage, t } from "@/lib/i18n";
 
 export const ACCOUNT_ROUTE = "/settings/account";
 export const SYNC_ROUTE = "/settings/sync";
@@ -638,10 +638,10 @@ export function AboutSection() {
       <FormSection header={t`About`}>
         <ExternalRow icon={Mail} title={t`Contact and feedback`} onClick={() => setPendingUrl(`mailto:${DEVELOPER_EMAIL}`)} />
         <ExternalRow icon={Code} title={t`Source code`} onClick={() => setPendingUrl(SOURCE_CODE_URL)} />
-        <ExternalRow icon={FileText} title={t`Terms of use`} onClick={() => openInTab(TERMS_ROUTE)} />
-        <ExternalRow icon={ShieldCheck} title={t`Privacy policy`} onClick={() => openInTab(PRIVACY_ROUTE)} />
+        <ExternalRow icon={FileText} title={t`Terms of use`} onClick={() => openInTab(localizedPath(TERMS_ROUTE, appLanguage()))} />
+        <ExternalRow icon={ShieldCheck} title={t`Privacy policy`} onClick={() => openInTab(localizedPath(PRIVACY_ROUTE, appLanguage()))} />
         {/* Web only: the iOS app contains no third-party packages */}
-        <ExternalRow icon={ScrollText} title={t`Third-party licenses`} onClick={() => openInTab(LICENSES_ROUTE)} />
+        <ExternalRow icon={ScrollText} title={t`Third-party licenses`} onClick={() => openInTab(localizedPath(LICENSES_ROUTE, appLanguage()))} />
       </FormSection>
       <Alert
         open={pendingUrl !== null}
