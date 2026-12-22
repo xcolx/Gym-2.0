@@ -523,7 +523,8 @@ English. Picking one reloads the page, like iOS restarts an app whose language c
 constants of a module) never mix two languages. Who is signed in from before the app was translated keeps English
 after the update: the first page load stores it as the picked language (`KEEP_ENGLISH_SCRIPT` in the root layout, once
 per device). `<html lang>` is set by an inline script before the first paint and by
-the AppShell. The server sends the push notifications and emails in it: the signup sends `appLanguage()`, and every
+the AppShell; the server sends the language of the URL (`components/shell/Html.tsx`), English for the pages in the app
+language. The server sends the push notifications and emails in it: the signup sends `appLanguage()`, and every
 pull of the user updates `user.language` when it differs (`UserSync.updateLanguage`). Settings → Language has the app
 language (stored on the device) and the exercise language, the user's `dataLanguage` on the server like the other
 settings: the language of the exercises, muscles and equipment the server delivers. Changing it syncs right away, the
@@ -542,7 +543,8 @@ theirs (`/de`, `/de/exercises/...`, `app/[lang]`). `pageLanguageOf` gives the la
   computed once (`SET_METRIC_NAMES`) only fits the app. So a German browser gets the English `/exercises` in English,
   the server and the browser render the same.
 - Each page lists the others as alternates (hreflang, `languageAlternates`), like the sitemap, and has a globe in its
-  header to switch between them (`LanguageMenu`). Nobody is redirected by the language of the browser.
+  header to switch between them (`LanguageMenu`), whose links are in the HTML of the server while it is closed too.
+  Nobody is redirected by the language of the browser.
 - The legal pages and the licenses stay English (`ENGLISH_ONLY_ROUTE_PATTERN`): the legal texts are only reviewed in
   English. The landing page links them in English from every language.
 

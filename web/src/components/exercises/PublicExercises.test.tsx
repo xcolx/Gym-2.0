@@ -7,8 +7,10 @@ import { setAppLanguageForTesting } from "@/lib/i18n";
 
 import { PublicExerciseDetail, PublicExerciseLibrary } from "./PublicExercises";
 
-const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+
+/** The links of the language menu are in the HTML while it is closed too, for crawlers */
+const languageLink = (name: string, hidden = false) => screen.getByRole("link", { name, hidden });
 
 const DTO: PublicLibraryDTO = {
   exercises: [
@@ -35,10 +37,7 @@ const DTO: PublicLibraryDTO = {
 };
 const library = publicLibraryFromDTO(DTO);
 
-afterEach(() => {
-  setAppLanguageForTesting(null);
-  push.mockClear();
-});
+afterEach(() => setAppLanguageForTesting(null));
 
 describe("public exercise library", () => {
   it("is in the language of its URL, not the one of the app", async () => {
@@ -48,11 +47,14 @@ describe("public exercise library", () => {
     expect(screen.getByRole("heading", { name: "Übungen" })).toBeTruthy();
     expect(screen.getByRole("searchbox", { name: "Übungen suchen" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Kniebeuge/ }).getAttribute("href")).toBe("/de/exercises/12-kniebeuge");
-    // The menu in the header opens the page in the other language
+    // The menu in the header links the page in the other language
+    expect(screen.queryByRole("link", { name: "English" })).toBeNull();
+    expect(languageLink("English", true).getAttribute("href")).toBe("/exercises");
     await userEvent.click(screen.getByRole("button", { name: "Sprache" }));
-    expect(screen.getByRole("menuitemradio", { name: "Deutsch" }).getAttribute("aria-checked")).toBe("true");
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "English" }));
-    expect(push).toHaveBeenCalledExactlyOnceWith("/exercises");
+    expect(languageLink("Deutsch").getAttribute("aria-current")).toBe("page");
+    expect(languageLink("English").getAttribute("href")).toBe("/exercises");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("link", { name: "English" })).toBeNull();
   });
 
   it("stays English at /exercises for a visitor whose app language is German", async () => {
@@ -61,8 +63,7 @@ describe("public exercise library", () => {
 
     expect(screen.getByRole("heading", { name: "Exercises" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Language" }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Deutsch" }));
-    expect(push).toHaveBeenCalledExactlyOnceWith("/de/exercises");
+    expect(languageLink("Deutsch").getAttribute("href")).toBe("/de/exercises");
   });
 
   it("opens the page of an exercise in the other language", async () => {
@@ -79,7 +80,6 @@ describe("public exercise library", () => {
     expect(screen.getByText("Mit Gym 2.0 aufzeichnen")).toBeTruthy();
     expect(screen.getByText("Wdh.")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Sprache" }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "English" }));
-    expect(push).toHaveBeenCalledExactlyOnceWith("/exercises/12-squat");
+    expect(languageLink("English").getAttribute("href")).toBe("/exercises/12-squat");
   });
 });

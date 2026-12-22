@@ -1,0 +1,20 @@
+// @vitest-environment node
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+
+import { Html } from "./Html";
+
+const path = vi.hoisted(() => ({ current: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => path.current }));
+
+it.each([
+  ["/", "en"],
+  ["/exercises/12-squat", "en"],
+  ["/de", "de"],
+  ["/de/exercises", "de"],
+  ["/de/exercises/12-kniebeuge", "de"],
+  ["/home", "en"],
+])("sends %s with the language %s", (pathname, language) => {
+  path.current = pathname;
+  expect(renderToStaticMarkup(<Html>{null}</Html>)).toContain(`<html lang="${language}">`);
+});
