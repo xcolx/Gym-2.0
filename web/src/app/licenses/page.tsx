@@ -1,12 +1,10 @@
-import type { Metadata } from "next";
-
+import { licensesMetadata } from "@/components/legal/legal-routes";
 import { ThirdPartyLicenses } from "@/components/legal/ThirdPartyLicenses";
 
-export const metadata: Metadata = {
-  title: "Third-Party Licenses – Gym 2.0",
-  description: "The open source packages in the Gym 2.0 web app and their licenses.",
-};
+// The other languages are at /de/licenses (app/[lang]/licenses)
 
-export default function ThirdPartyLicensesPage() {
-  return <ThirdPartyLicenses />;
+export const metadata = licensesMetadata("en");
+
+export default function LicensesPage() {
+  return <ThirdPartyLicenses language="en" />;
 }

@@ -48,8 +48,8 @@ web/
       licenses/             the third-party licenses (web only), like the legal pages, see "Third-party licenses"
       exercises/            the public exercise library: page.tsx (/exercises) and [slug] (/exercises/<id>-<name>),
                             server components rendered alone for everyone, see "Public exercise library"
-      [lang]/               the landing page and the exercise library in the other languages (/de, /es/exercises),
-                            see "Languages"
+      [lang]/               the landing page, the exercise library, the legal pages and the licenses in the other
+                            languages (/de, /es/exercises, /fr/privacy), see "Languages"
       not-found.tsx         unknown routes and notFound() (e.g. a row deleted by a sync), inside the AppShell
       error.tsx             errors thrown while a page renders, "Try Again" / "Go to Home", inside the AppShell
       global-error.tsx      errors of the AppShell itself, own <html>, "Reload" (components/shell/StatusScreen.tsx)
@@ -73,6 +73,7 @@ web/
                             PublicPage (the header and the footer around every public page), brand.ts,
                             landing-route.tsx (the page and its metadata in a language)
       legal/                PrivacyPolicy.tsx, TermsOfUse.tsx: the texts of /privacy and /tos (built with ui/LegalPage),
+                            their translations PrivacyPolicy.de.tsx etc., legal-routes.tsx (their pages and metadata),
                             ThirdPartyLicenses.tsx + third-party-licenses.json (generated): /licenses
       auth/                 AuthScreen.tsx (switches the views, back through the history), WelcomeView, LoginView,
                             SignUpView, ForgotPasswordView, CheckEmailView, AuthParts.tsx (AuthPage, AuthTextField,
@@ -514,9 +515,10 @@ translations:
 - The names of the equipment, muscle groups and muscles come translated from the server: never compare `name`, compare
   `englishNameOf(item)` (e.g. "Barbell" for the plate calculator, the bundled muscle images). An import finds an
   exercise by its name in every language (`otherLanguageNames`).
-- To add a language, add it to `LANGUAGES`, `LANGUAGE_NAMES` (`lib/i18n/index.ts`), `OPEN_GRAPH_LOCALES`, `LANGUAGES` of
-  `scripts/generate-messages.mjs`, `messages/web.json` and the manifest, and to the iOS catalog, the backend and the
-  mailserver (`backend/ARCHITECTURE.md`).
+- To add a language, translate the legal pages (`components/legal/legal-routes.tsx`) and add it to `LANGUAGES`,
+  `LANGUAGE_NAMES` (`lib/i18n/index.ts`), `OPEN_GRAPH_LOCALES`, `LANGUAGES` of `scripts/generate-messages.mjs`,
+  `messages/web.json` and the manifest, and to the iOS catalog, the backend and the mailserver
+  (`backend/ARCHITECTURE.md`).
 - `i18n.test.ts` fails for a text of the sources without a translation in every language and for a translation with other values
   than its key.
 - The errors of the API are shown by their `reason` (`lib/api/error-reasons.ts`, the backend's `ErrorReason`), the
@@ -536,9 +538,9 @@ language (stored on the device) and the exercise language, the user's `dataLangu
 settings: the language of the exercises, muscles and equipment the server delivers. Changing it syncs right away, the
 exercises are then loaded again in it (`ExerciseSync`).
 
-The landing page and the public exercise library are rendered on the server for crawlers, so their language is in the
-URL instead: English without a prefix (`/`, `/exercises/...`), the other languages of `TRANSLATED_LANGUAGES` below
-theirs (`/de`, `/es/exercises/...`, `app/[lang]`). `pageLanguageOf` gives the language of such a page, which the
+The landing page, the public exercise library, the legal pages and the licenses are rendered on the server for crawlers,
+so their language is in the URL instead: English without a prefix (`/`, `/exercises/...`), the other languages of
+`TRANSLATED_LANGUAGES` below theirs (`/de`, `/es/exercises/...`, `/fr/privacy`, `app/[lang]`). `pageLanguageOf` gives the language of such a page, which the
 `<html lang>` script and the AppShell use instead of the app language. Their texts:
 
 - The landing page has server components (only the `LanguageMenu` in its header isn't), they take the `language` and
@@ -551,9 +553,13 @@ theirs (`/de`, `/es/exercises/...`, `app/[lang]`). `pageLanguageOf` gives the la
 - Each page lists the others as alternates (hreflang, `languageAlternates`), like the sitemap, and has a globe in its
   header to switch between them (`LanguageMenu`), whose links are in the HTML of the server while it is closed too.
   Nobody is redirected by the language of the browser.
-- The legal pages and the licenses stay English (`ENGLISH_ONLY_ROUTE_PATTERN`): the legal texts are only reviewed in
-  English. The landing page links them in English from every language. They have its header and footer too
-  (`PublicPage` in `LegalPage`), without the `LanguageMenu`.
+- The privacy policy and the terms of use have a component per language (`PrivacyPolicy.tsx`, `PrivacyPolicy.de.tsx`,
+  ...), not `t` texts. Only the English version is binding, `LegalPage` says so at the top of the others with a link to
+  it. Change the translations together with the English text: `translations.test.tsx` fails when their sections,
+  paragraphs, links or numbers differ. A correction of only a translation needs no new `LAST_UPDATED`.
+- The licenses (`ThirdPartyLicenses.tsx`) use `t`, the license texts themselves stay as they were published.
+- The web app links these pages in the app language (`localizedPath(TERMS_ROUTE, appLanguage())`), the iOS app
+  too (`AppLanguage.webPage` and the URLs in the translations of the String Catalog).
 
 The pages of the emailed links (`/verify-email`, `/reset-password`) are in the app language, which only the browser
 knows, so they are only rendered there.

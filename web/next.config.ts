@@ -51,8 +51,8 @@ const PERMISSIONS_POLICY = [
   "screen-wake-lock=(self)",
 ].join(", ");
 
-/** The landing page and the exercise library in the languages besides English (TRANSLATED_LANGUAGES of lib/i18n) */
-const TRANSLATED_PAGES = `(?:${TRANSLATED_LANGUAGES.join("|")})(?:$|/exercises(?:/|$)|/opengraph-image)`;
+/** The landing page, the legal pages and the exercise library in the languages besides English (TRANSLATED_LANGUAGES of lib/i18n) */
+const TRANSLATED_PAGES = `(?:${TRANSLATED_LANGUAGES.join("|")})(?:$|/privacy$|/tos$|/exercises(?:/|$)|/opengraph-image)`;
 
 const nextConfig: NextConfig = {
   // For the production Docker image
@@ -83,7 +83,7 @@ const nextConfig: NextConfig = {
       },
       {
         // Everything except the pages for search engines (INDEXED_ROUTES of lib/site.ts, the pages of the public
-        // exercises below /exercises and both in the other languages, /de and /de/exercises), robots.txt, the sitemap,
+        // exercises below /exercises and all of them in the other languages, /de/exercises), robots.txt, the sitemap,
         // llms.txt, the Open Graph image and the icons (the image of the structured data): the pages of the app need an
         // account and are empty for a crawler (the AppShell renders nothing before it redirects to /auth). robots.txt
         // allows them, so crawlers see this header.

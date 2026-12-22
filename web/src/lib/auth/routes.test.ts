@@ -12,11 +12,14 @@ describe("public pages in a language", () => {
     expect(pageLanguageOf("/de/exercises/12-kniebeuge")).toBe("de");
   });
 
-  it("keep the legal pages and the licences English", () => {
+  it("include the legal pages and the licences", () => {
     expect(pageLanguageOf("/privacy")).toBe("en");
     expect(pageLanguageOf("/tos")).toBe("en");
     expect(pageLanguageOf("/licenses")).toBe("en");
-    expect(pageLanguageOf("/de/privacy")).toBeNull();
+    expect(pageLanguageOf("/de/privacy")).toBe("de");
+    expect(pageLanguageOf("/es/tos")).toBe("es");
+    expect(pageLanguageOf("/fr/licenses")).toBe("fr");
+    expect(pageLanguageOf("/de/privacy/x")).toBeNull();
   });
 
   it("leave the app in the app language", () => {

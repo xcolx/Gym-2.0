@@ -76,4 +76,10 @@ enum AppLanguage {
         // The server only takes two letters
         return code.wholeMatch(of: /[a-z]{2}/) != nil ? code : "en"
     }
+
+    /// The address of a public page of the web app ("privacy", "tos") in a language: English has no prefix, the others
+    /// are below theirs (https://gym2.app/de/privacy)
+    static func webPage(_ page: String, language: String = code) -> URL? {
+        URL(string: language == english ? "https://gym2.app/\(page)" : "https://gym2.app/\(language)/\(page)")
+    }
 }

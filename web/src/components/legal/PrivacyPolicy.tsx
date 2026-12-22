@@ -1,18 +1,21 @@
 import { A, H3, LegalPage, List, Section } from "@/components/ui/LegalPage";
+import { PRIVACY_ROUTE } from "@/lib/auth/routes";
 
 // The privacy policy of the web app, the iOS app and the backend. Keep it in sync with the code when the data that is
 // stored, who receives it, how long it is kept or the AI model (OLLAMA_MODEL, section 5) changes, and with the privacy
 // manifest of the iOS app (PrivacyInfo.xcprivacy).
+//
+// This is the binding version. Change its translations (PrivacyPolicy.de.tsx, ...) with it, translations.test.tsx
+// compares their structure.
 
 // Users have to accept the policy again when this changes. Change PRIVACY_UPDATED_AT in backend/app/core/legal.py with it.
 export const LAST_UPDATED = "December 17, 2026";
-const CONTACT_EMAIL = "privacy@colinrueegg.com";
-const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
+export const CONTACT_EMAIL = "privacy@colinrueegg.com";
+export const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
 
 export function PrivacyPolicy() {
   return (
-    <LegalPage title="Privacy Policy & Legal Notice" lastUpdated={LAST_UPDATED}>
-
+    <LegalPage language="en" route={PRIVACY_ROUTE} title="Privacy Policy & Legal Notice" lastUpdated={LAST_UPDATED}>
       <Section title="Summary">
         <List>
           <li>

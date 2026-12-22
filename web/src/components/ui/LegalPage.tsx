@@ -1,18 +1,63 @@
+import { Info } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { PublicPage } from "@/components/landing/PublicPage";
+import { localizedPaths } from "@/lib/auth/routes";
+import { translator, type Language } from "@/lib/i18n";
 
-/** A legal page between the header and the footer of the landing page. English only, so without the language menu. */
-export function LegalPage({ title, lastUpdated, children }: { title: string; lastUpdated?: string; children: ReactNode }) {
+/** A legal page in a language, between the header and the footer of the landing page */
+export function LegalPage({
+  language,
+  route,
+  title,
+  lastUpdated,
+  children,
+}: {
+  language: Language;
+  /** The path of the page in English, e.g. /privacy */
+  route: string;
+  title: string;
+  /**
+   * The date of a legal text (the privacy policy, the terms of use) as its English version states it, e.g. "December 17,
+   * 2026". Only the English version of these is binding, their translations say so at the top.
+   */
+  lastUpdated?: string;
+  children: ReactNode;
+}) {
+  const t = translator(language);
   return (
-    <PublicPage language="en">
+    <PublicPage language={language} paths={localizedPaths(() => route)}>
       <main className="mx-auto w-full max-w-3xl px-4 pt-6 md:px-6">
         <h1 className="text-large-title font-bold">{title}</h1>
-        {lastUpdated && <p className="mt-1 text-footnote text-secondary-label">Last updated: {lastUpdated}</p>}
+        {lastUpdated && (
+          <p className="mt-1 text-footnote text-secondary-label">{t`Last updated: ${localizedDate(lastUpdated, language)}`}</p>
+        )}
+        {lastUpdated && language !== "en" && <BindingVersionNotice language={language} englishRoute={route} />}
         {children}
       </main>
     </PublicPage>
   );
+}
+
+function BindingVersionNotice({ language, englishRoute }: { language: Language; englishRoute: string }) {
+  const t = translator(language);
+  return (
+    <aside className="mt-5 flex gap-3 rounded-2xl bg-field/40 p-4 text-[15px]">
+      <Info size={20} className="mt-px shrink-0 text-app" aria-hidden />
+      <p>
+        {t`This translation is only for your information. The English version is the binding one.`}{" "}
+        <Link href={englishRoute} hrefLang="en" className="text-app underline-offset-2 hover:underline">
+          {t`Read the English version`}
+        </Link>
+      </p>
+    </aside>
+  );
+}
+
+/** "December 17, 2026" in a language, "17. Dezember 2026" */
+function localizedDate(date: string, language: Language): string {
+  return new Date(`${date} UTC`).toLocaleDateString(language, { dateStyle: "long", timeZone: "UTC" });
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
