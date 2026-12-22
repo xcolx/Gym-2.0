@@ -219,6 +219,12 @@
             "state" : "translated",
             "value" : "Ein echter Liebling!"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Todo un favorito!"
+          }
         }
       }
     },
@@ -389,6 +395,12 @@
             "state" : "translated",
             "value" : "Bronzemedaille"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medalla de bronce"
+          }
         }
       }
     },
@@ -446,6 +458,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wusstest du, dass deine Nummer %1$lld unter den meistgemachten Übungen %2$@ ist?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sabías que %2$@ es el número %1$lld entre tus ejercicios más hechos?"
           }
         }
       }
@@ -648,6 +666,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Goldmedaille"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medalla de oro"
           }
         }
       }
@@ -978,6 +1002,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur noch eine Stufe bis ganz nach oben!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡A un solo paso de la cima!"
           }
         }
       }
@@ -1341,6 +1371,12 @@
             "state" : "translated",
             "value" : "Silbermedaille"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medalla de plata"
+          }
         }
       }
     },
@@ -1446,6 +1482,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das ist immerhin ein Platz auf dem Podest!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Sigue siendo un puesto en el podio!"
           }
         }
       }
@@ -3021,6 +3063,34 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg Trainings"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo hiciste en %1$lld de %2$#@workouts@ (%3$@ %%)."
+          },
+          "substitutions" : {
+            "workouts" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg entrenamiento"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg entrenamientos"
                     }
                   }
                 }
