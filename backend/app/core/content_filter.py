@@ -1,39 +1,23 @@
 """
-A simple word filter against objectionable content (App Store guideline 1.2, section 4 of the terms of use).
-It can be fooled with spaces between the letters, the reports are the second line of defense.
+A simple word filter against objectionable content (App Store guideline 1.2, section 4 of the terms of use). The words
+of every language are in core.content_filter_words. It checks usernames, group names and the messages sent to group
+chats, but not the messages of private chats (chat_service.send_message). It can be fooled with spaces between the
+letters, the reports are the second line of defense.
 """
 
 import re
 import unicodedata
+from collections.abc import Iterable
+from itertools import chain, groupby
 
+from app.core.content_filter_words import (
+    HARMLESS_EXPRESSIONS,
+    MESSAGE_WORDS,
+    MIN_PART_LENGTH,
+    USERNAME_WORDS,
+    WHOLE_PART_ONLY,
+)
 from app.core.errors import ErrorReason, ObjectionableContentError
-
-# Slurs, sexual content and harassment (English and German), rejected in messages and usernames
-MESSAGE_WORDS = [
-    # slurs
-    "nigger*", "nigga*", "faggot*", "fag", "fags", "retard*", "tranny", "trannies", "chink*", "spic", "spics",
-    "kike*", "wetback*", "coon", "coons", "neger*", "schwuchtel*", "kanake*", "spast*", "missgeburt*",
-    # sexual content
-    "porn*", "blowjob*", "handjob*", "cumshot*", "dildo*", "nudes", "send nudes", "whore*", "slut*", "hure*",
-    "nutte", "nutten", "schlampe*", "fotze*", "rape*", "rapist*", "vergewaltig*",
-    # harassment and hate
-    "cunt*", "wichser*", "hurensohn*", "kys", "kill yourself", "kill urself", "kill your self", "bring dich um",
-    "hitler*", "heil hitler", "sieg heil",
-]
-
-# Swearing and sexual words that are fine in a chat between friends, but not in a username everyone sees
-USERNAME_WORDS = MESSAGE_WORDS + [
-    "fuck*", "shit*", "bitch*", "asshole*", "arschloch*", "scheiss*", "wanker*", "motherf*", "penis*", "vagina*",
-    "pussy*", "boobs", "tits", "dick", "dicks", "cock", "cocks", "ass", "anal", "cum", "sex", "fick", "ficken",
-    "ficker",
-]
-
-# Too short or part of harmless words ("grape", "therapist", "peacock", "analysis", "spicy"), so in usernames they only
-# match as a part of their own, separated by "_", "." , "-" or digits ("big_cock", not "hancock")
-WHOLE_PART_ONLY = {
-    "fag", "fags", "spic", "spics", "coon", "coons", "chink*", "kike*", "kys", "nudes", "hure*", "nutte", "nutten",
-    "rape*", "rapist*", "dick", "dicks", "cock", "cocks", "ass", "anal", "cum", "sex", "tits", "fick", "retard*",
-}
 
 # The start of the reason of the automatic report of a rejected chat message, followed by the chat it was sent to
 REJECTED_MESSAGE_REASON = "Word filter rejected a message"
@@ -42,51 +26,73 @@ _LEET = str.maketrans("013457@$!", "oieastasi")
 
 
 def _letters_pattern(word: str) -> str:
-    """Every letter may be repeated, the words of a phrase are separated by anything that isn't a letter"""
-    return r"[^a-z]+".join("".join(re.escape(letter) + "+" for letter in part) for part in word.split())
+    """
+    Every letter may be repeated, the words of a phrase are separated by anything that isn't a letter. Double letters are
+    one "g{2,}" instead of "g+g+", which would take quadratic time for a long run of the letter.
+    """
+    return r"[^a-z]+".join(
+        "".join(f"{letter}{{{len(list(run))},}}" for letter, run in groupby(part)) for part in word.split()
+    )
 
 
-def _word_pattern(entry: str) -> re.Pattern:
+def _word_pattern(entry: str) -> str:
     """The entry as a whole word, or with any ending for "word*" """
     word = entry.removesuffix("*")
     end = "" if entry.endswith("*") else "(?![a-z])"
-    return re.compile(r"(?<![a-z])" + _letters_pattern(word) + end)
+    return _letters_pattern(word) + end
 
 
-def _part_pattern(entry: str) -> re.Pattern:
+def _part_pattern(entry: str) -> str:
     """The entry anywhere in a text without separators"""
-    return re.compile("".join(re.escape(letter) + "+" for letter in entry.removesuffix("*").replace(" ", "")))
+    return _letters_pattern(entry.removesuffix("*").replace(" ", ""))
 
 
-_MESSAGE_PATTERNS = [_word_pattern(entry) for entry in MESSAGE_WORDS]
-_USERNAME_WORD_PATTERNS = [_word_pattern(entry) for entry in USERNAME_WORDS if entry in WHOLE_PART_ONLY]
-_USERNAME_PART_PATTERNS = [_part_pattern(entry) for entry in USERNAME_WORDS if entry not in WHOLE_PART_ONLY]
+def _is_whole_part_only(entry: str) -> bool:
+    return entry in WHOLE_PART_ONLY or (not entry.endswith("*") and len(entry) < MIN_PART_LENGTH)
+
+
+def _words_regex(entries: Iterable[str]) -> re.Pattern[str]:
+    return re.compile(r"(?<![a-z])(?:" + "|".join(_word_pattern(entry) for entry in entries) + ")")
+
+
+_MESSAGE_ENTRIES = list(chain.from_iterable(MESSAGE_WORDS.values()))
+_USERNAME_ENTRIES = _MESSAGE_ENTRIES + list(chain.from_iterable(USERNAME_WORDS.values()))
+
+# One pattern for all words, a pattern per word would search the text hundreds of times
+_MESSAGE_PATTERN = _words_regex(_MESSAGE_ENTRIES)
+_USERNAME_WORD_PATTERN = _words_regex(entry for entry in _USERNAME_ENTRIES if _is_whole_part_only(entry))
+_USERNAME_PART_PATTERN = re.compile(
+    "|".join(_part_pattern(entry) for entry in _USERNAME_ENTRIES if not _is_whole_part_only(entry))
+)
+_HARMLESS_PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(HARMLESS_EXPRESSIONS) + r")(?!\w)")
 
 
 def _variants(text: str) -> set[str]:
     """
-    The lowercased text without accents, once with digits and symbols read as letters ("n1gg3r") and once with digits
-    as separators ("dick69")
+    The lowercased text without accents and harmless expressions, once with digits and symbols read as letters
+    ("n1gg3r") and once with digits as separators ("dick69")
     """
-    text = unicodedata.normalize("NFKD", text.lower())
+    text = unicodedata.normalize("NFC", text.casefold())  # casefold also turns "ß" into "ss"
+    text = _HARMLESS_PATTERN.sub(" ", text)
+    text = unicodedata.normalize("NFKD", text)
     text = "".join(char for char in text if not unicodedata.combining(char))
     return {text.translate(_LEET), re.sub(r"[0-9]", " ", text)}
 
 
 def contains_objectionable_words(text: str) -> bool:
-    """Whether a chat message contains one of MESSAGE_WORDS"""
-    return any(pattern.search(variant) for variant in _variants(text) for pattern in _MESSAGE_PATTERNS)
+    """Whether a group chat message contains one of MESSAGE_WORDS"""
+    return any(_MESSAGE_PATTERN.search(variant) for variant in _variants(text))
 
 
 def is_objectionable_username(username: str) -> bool:
-    """Whether a username contains one of USERNAME_WORDS, as a part of its own or anywhere for the longer ones"""
-    for variant in _variants(username):
-        if any(pattern.search(variant) for pattern in _USERNAME_WORD_PATTERNS):
-            return True
-        letters = re.sub(r"[^a-z]", "", variant)
-        if any(pattern.search(letters) for pattern in _USERNAME_PART_PATTERNS):
-            return True
-    return False
+    """
+    Whether a username contains one of MESSAGE_WORDS or USERNAME_WORDS, as a part of its own or anywhere for the longer
+    ones
+    """
+    return any(
+        _USERNAME_WORD_PATTERN.search(variant) or _USERNAME_PART_PATTERN.search(re.sub(r"[^a-z]", "", variant))
+        for variant in _variants(username)
+    )
 
 
 def is_objectionable_group_name(name: str) -> bool:

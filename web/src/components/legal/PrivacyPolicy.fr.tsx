@@ -118,12 +118,13 @@ export function PrivacyPolicyFr() {
             (section 10). Rien n’est enregistré sur les images sans résultat. Les images d’exercices ne sont pas vérifiées.
           </li>
           <li>
-            Vérification automatique des messages : le texte de chaque message que tu envoies dans une discussion est comparé sur notre
+            Vérification automatique des messages de groupe : le texte de chaque message que tu envoies dans une discussion de groupe est comparé sur notre
             serveur à une liste de mots non autorisés (insultes, contenu sexuel et harcèlement, voir les conditions d’utilisation). Un
             message qui en contient un est refusé et n’est pas distribué. Le message refusé crée alors un signalement comme le ferait un
             utilisateur, avec une copie de son texte, ton nom d’utilisateur, la discussion dans laquelle tu l’as envoyé et quand. Ces
             signalements sont conservés comme les autres ci-dessus, même quand tu supprimes ton compte, et font partie de ton export de
             données (section 10). Rien n’est enregistré sur les messages qui passent la vérification, à part les messages eux-mêmes.
+            Les messages des discussions privées ne sont pas vérifiés.
           </li>
         </List>
 
@@ -213,7 +214,7 @@ export function PrivacyPolicyFr() {
           <li>
             <b>Sécurité et exploitation</b> (journaux du serveur, rate limiting, détection d’attaques avec CrowdSec, compteur de connexions
             échouées, sessions, sauvegardes, statistiques anonymes des requêtes, traitement des signalements, vérification automatique de
-            la nudité dans les images envoyées et des mots non autorisés dans les messages) : notre intérêt légitime à un service sûr,
+            la nudité dans les images envoyées et des mots non autorisés dans les messages de groupe) : notre intérêt légitime à un service sûr,
             fonctionnel et sans abus.
           </li>
           <li>
@@ -222,7 +223,7 @@ export function PrivacyPolicyFr() {
         </List>
         <p>
           Les seules décisions automatisées sont le refus des images envoyées dans lesquelles la vérification automatique trouve de la nudité
-          et des messages qui contiennent des mots non autorisés (voir la section 2). Elles ne concernent que l’envoi ou le message : les
+          et des messages de groupe qui contiennent des mots non autorisés (voir la section 2). Elles ne concernent que l’envoi ou le message : les
           signalements qu’elles créent sont examinés par une personne, et les décisions concernant ton compte, comme une suspension, sont
           toujours prises par une personne. Si tu penses qu’une image ou un message a été refusé à tort, contacte-nous à{" "}
           <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Nous ne créons pas de profils publicitaires.

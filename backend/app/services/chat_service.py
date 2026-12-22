@@ -542,7 +542,8 @@ def send_message(
     A message has text and/or a photo, or a location (without text or photo), whose content is set to
     location_fallback_text. If the user already sent a message with the same client UUID, that message is returned
     instead. Photos that NudeNet blocks are rejected, the ones it flags or blocks are reported
-    (report_service.report_nudity). Texts the word filter rejects are reported too (report_service.report_rejected_message).
+    (report_service.report_nudity). The word filter only checks the texts sent to group chats, not to
+    private ones. The texts it rejects are reported too (report_service.report_rejected_message).
     """
     if content is not None and not content.strip():
         content = None
@@ -556,7 +557,7 @@ def send_message(
         raise InvalidUserActionError("A message needs text or a photo.", ErrorReason.MESSAGE_EMPTY)
     if content is not None and len(content) > MAX_MESSAGE_LENGTH:
         raise InvalidUserActionError(f"A message cannot be longer than {MAX_MESSAGE_LENGTH} characters.", ErrorReason.MESSAGE_TOO_LONG, max=MAX_MESSAGE_LENGTH)
-    if content is not None and latitude is None:
+    if content is not None and latitude is None and crud.is_group_chat(db, chat_id):
         try:
             content_filter.check_message(content)
         except ObjectionableContentError:

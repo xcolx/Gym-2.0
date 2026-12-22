@@ -174,7 +174,8 @@ def test_send_message_validation(friends):
 
     assert send(alice, chat["id"], "   ").status_code == 400
     assert alice.client.post(f"/v1/chats/{chat['id']}/messages").status_code == 400
-    rude = send(alice, chat["id"], "send nudes")
+    group = create_group(alice, [bob])
+    rude = send(alice, group["id"], "send nudes")
     assert rude.status_code == 400 and rude.json()["error"] == "ObjectionableContentError"
     assert send(alice, chat["id"], "x" * 10001).status_code == 422
     assert send(alice, 9999).status_code == 404

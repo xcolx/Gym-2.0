@@ -335,7 +335,7 @@ class SyncTimeExpiredError(AppException):
     pass
 
 class ObjectionableContentError(AppException):
-    """Raised when a chat message or a new username contains objectionable words (see core.content_filter)."""
+    """Raised when a group chat message, a group name or a new username contains objectionable words (see core.content_filter)."""
     pass
 
 class FeatureNotImplementedError(AppException):
