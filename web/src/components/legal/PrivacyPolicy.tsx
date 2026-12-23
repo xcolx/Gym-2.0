@@ -9,7 +9,7 @@ import { PRIVACY_ROUTE } from "@/lib/auth/routes";
 // compares their structure.
 
 // Users have to accept the policy again when this changes. Change PRIVACY_UPDATED_AT in backend/app/core/legal.py with it.
-export const LAST_UPDATED = "December 17, 2026";
+export const LAST_UPDATED = "December 23, 2026";
 export const CONTACT_EMAIL = "privacy@colinrueegg.com";
 export const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
 
@@ -71,14 +71,21 @@ export function PrivacyPolicy() {
             and the new email address until you confirm it.
           </li>
           <li>
-            Your profile image, bodyweight, app color, weight and distance units and language, if you set them, and
-            which push notifications you want and whether your friends are told when you work out (Settings).
+            Your profile image, bodyweight, app color, weight and distance units and training cycle (the number of days
+            in which you train every muscle once), if you set them, and which push notifications you want and whether
+            your friends are told when you work out (Settings).
+          </li>
+          <li>
+            Your app language and your exercise language (Settings). The app language is the one of your device or browser,
+            unless you choose another. The apps send it to the server when you sign up and when it changes, and we use it for
+            your push notifications and emails. The exercise language is the one in which the server delivers the names and
+            descriptions of the exercises, muscles and equipment. It is English, unless you choose another.
           </li>
           <li>
             Technical account data: when the account was created, the last login, the number of failed logins (to
             protect against password guessing), when the username, profile image, bodyweight or password were last
-            changed, when you last accepted the Terms of Use and this policy, and whether you use the iOS app, the web
-            app or both.
+            changed, when you last accepted the Terms of Use and this policy, whether you use the iOS app, the web app
+            or both, and whether you finished or skipped the tutorial, so the apps only show it once.
           </li>
         </List>
 
@@ -86,8 +93,9 @@ export function PrivacyPolicy() {
         <p>
           Your workouts (name, date, duration, notes, exercises and sets with repetitions, weights, times, intensities
           and distances), your workout schemes, the exercises you create (name, description, images, muscles and
-          equipment), which exercises you like or dislike, and your notes on exercises. Notes are free text you choose
-          to add, such as how a workout went, that you were ill or the settings of a machine. Workouts, notes and
+          equipment), which exercises you like or dislike, your notes on exercises, and your plate sets for the plate
+          calculator (name, weight of the bar, and the color, weight and number of the plates) and which set you
+          selected. Notes are free text you choose to add, such as how a workout went, that you were ill or the settings of a machine. Workouts, notes and
           bodyweight can say something about your health, see section 3.
         </p>
 
@@ -129,8 +137,8 @@ export function PrivacyPolicy() {
         <H3>Push notifications</H3>
         <p>
           Only if you allow notifications on a device: we notify you of new chat messages, friend requests, accepted
-          friend requests, groups you are added to and friends who are working out, unless you turn a kind off in
-          Settings → Notifications. For this we store, for each device:
+          friend requests, groups you are added to and friends who are working out, and remind you to end a workout,
+          unless you turn a kind off in Settings → Notifications. For this we store, for each device:
         </p>
         <List>
           <li>
@@ -157,6 +165,11 @@ export function PrivacyPolicy() {
           they haven&apos;t started a workout that day themselves (we check this on our server, you don&apos;t learn
           it), at most once a day for each friend and of at most 3 friends a day. For these limits we store which
           friend&apos;s workout notified whom on which day. Users you blocked or who blocked you aren&apos;t notified.
+        </p>
+        <p>
+          <b>Workout reminders</b>: when you haven&apos;t changed a workout in progress for 20 minutes, you get a notification
+          with the name of the workout, asking whether you forgot to end it. For this we store when you last changed the
+          workout and whether we have reminded you since.
         </p>
 
         <H3>Gym-AI conversations</H3>
@@ -234,7 +247,7 @@ export function PrivacyPolicy() {
             image and app color.
           </li>
           <li>
-            <b>Your friends</b> additionally see your language and, unless you turn it off, get a notification when
+            <b>Your friends</b> additionally see your app language and, unless you turn it off, get a notification when
             you have been working out for 5 minutes (see section 2, Push notifications).
           </li>
           <li>
@@ -369,7 +382,7 @@ export function PrivacyPolicy() {
           <li>
             <b>Account and its content</b>: as long as your account exists. Things you delete (workouts, schemes,
             exercises, chats, messages, Gym-AI conversations) are kept for 30 days, so the deletion reaches all your
-            devices, and then removed permanently.
+            devices, and then removed permanently. Plate sets are removed immediately.
           </li>
           <li>
             <b>Deleted account</b>: you are logged out everywhere, your profile images are removed and the messages and

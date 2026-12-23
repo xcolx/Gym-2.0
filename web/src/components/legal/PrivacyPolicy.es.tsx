@@ -65,14 +65,22 @@ export function PrivacyPolicyEs() {
             que te enviamos por correo, y la nueva dirección de correo hasta que la confirmes.
           </li>
           <li>
-            Tu imagen de perfil, tu peso corporal, el color de la app, las unidades de peso y distancia y el idioma, si los
-            configuras, y qué notificaciones push quieres y si se avisa a tus amigos cuando entrenas (Ajustes).
+            Tu imagen de perfil, tu peso corporal, el color de la app, las unidades de peso y distancia y tu
+            ciclo de entrenamiento (el número de días en los que entrenas cada músculo una vez), si los configuras, y qué
+            notificaciones push quieres y si se avisa a tus amigos cuando entrenas (Ajustes).
+          </li>
+          <li>
+            El idioma de la app y el idioma de los ejercicios (Ajustes). El idioma de la app es el de tu dispositivo o
+            navegador, salvo que elijas otro. Las apps lo envían al servidor cuando te registras y cuando cambia, y lo usamos
+            para tus notificaciones push y correos. El idioma de los ejercicios es aquel en el que el servidor entrega los
+            nombres y las descripciones de los ejercicios, músculos y equipamiento. Es el inglés, salvo que elijas otro.
           </li>
           <li>
             Datos técnicos de la cuenta: cuándo se creó la cuenta, el último inicio de sesión, el número de inicios de sesión
             fallidos (para proteger contra intentos de adivinar la contraseña), cuándo se cambiaron por última vez el nombre
             de usuario, la imagen de perfil, el peso corporal o la contraseña, cuándo aceptaste por última vez los Términos de
-            uso y esta política, y si usas la app de iOS, la app web o ambas.
+            uso y esta política, si usas la app de iOS, la app web o ambas, y si has completado u omitido el tutorial, para que
+            las apps solo lo muestren una vez.
           </li>
         </List>
 
@@ -80,8 +88,9 @@ export function PrivacyPolicyEs() {
         <p>
           Tus entrenamientos (nombre, fecha, duración, notas, ejercicios y series con repeticiones, pesos, tiempos,
           intensidades y distancias), tus rutinas, los ejercicios que creas (nombre, descripción, imágenes, músculos y
-          equipamiento), qué ejercicios te gustan o no te gustan, y tus notas sobre los ejercicios. Las notas son texto libre
-          que decides añadir, por ejemplo cómo fue un entrenamiento, que estabas enfermo o los ajustes de una máquina. Los
+          equipamiento), qué ejercicios te gustan o no te gustan, tus notas sobre los ejercicios, y tus juegos de discos
+          para la calculadora de discos (nombre, peso de la barra y color, peso y número de los discos) y qué juego has
+          seleccionado. Las notas son texto libre que decides añadir, por ejemplo cómo fue un entrenamiento, que estabas enfermo o los ajustes de una máquina. Los
           entrenamientos, las notas y el peso corporal pueden revelar algo sobre tu salud, consulta la sección 3.
         </p>
 
@@ -126,8 +135,8 @@ export function PrivacyPolicyEs() {
         <H3>Notificaciones push</H3>
         <p>
           Solo si permites las notificaciones en un dispositivo: te avisamos de nuevos mensajes de chat, solicitudes de
-          amistad, solicitudes de amistad aceptadas, grupos a los que te añaden y amigos que están entrenando, salvo que
-          desactives un tipo en Ajustes → Notificaciones. Para ello guardamos, por cada dispositivo:
+          amistad, solicitudes de amistad aceptadas, grupos a los que te añaden y amigos que están entrenando, y te
+          recordamos que termines un entrenamiento, salvo que desactives un tipo en Ajustes → Notificaciones. Para ello guardamos, por cada dispositivo:
         </p>
         <List>
           <li>
@@ -157,6 +166,11 @@ export function PrivacyPolicyEs() {
           empezado un entrenamiento (lo comprobamos en nuestro servidor, tú no te enteras), como máximo una vez al día por cada
           amigo y de un máximo de 3 amigos al día. Para estos límites guardamos el entrenamiento de qué amigo avisó a quién y
           qué día. No se avisa a los usuarios que has bloqueado ni a los que te han bloqueado.
+        </p>
+        <p>
+          <b>Recordatorios de entrenamiento</b>: cuando llevas 20 minutos sin cambiar un entrenamiento en curso, recibes una
+          notificación con el nombre del entrenamiento que te pregunta si has olvidado terminarlo. Para ello guardamos cuándo
+          cambiaste el entrenamiento por última vez y si te lo hemos recordado desde entonces.
         </p>
 
         <H3>Conversaciones con Gym-AI</H3>
@@ -233,7 +247,7 @@ export function PrivacyPolicyEs() {
             de usuario, tu imagen de perfil y el color de tu app.
           </li>
           <li>
-            <b>Tus amigos</b> ven además tu idioma y, salvo que lo desactives, reciben una notificación cuando llevas 5 minutos
+            <b>Tus amigos</b> ven además el idioma de tu app y, salvo que lo desactives, reciben una notificación cuando llevas 5 minutos
             entrenando (consulta la sección 2, Notificaciones push).
           </li>
           <li>
@@ -370,7 +384,7 @@ export function PrivacyPolicyEs() {
           <li>
             <b>La cuenta y su contenido</b>: mientras exista tu cuenta. Lo que eliminas (entrenamientos, rutinas, ejercicios,
             chats, mensajes, conversaciones con Gym-AI) se conserva 30 días, para que la eliminación llegue a todos tus
-            dispositivos, y después se borra definitivamente.
+            dispositivos, y después se borra definitivamente. Los juegos de discos se borran de inmediato.
           </li>
           <li>
             <b>Cuenta eliminada</b>: se cierra tu sesión en todas partes, se borran tus imágenes de perfil, y los mensajes y las

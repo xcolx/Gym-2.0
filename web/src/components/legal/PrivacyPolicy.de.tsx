@@ -69,15 +69,23 @@ export function PrivacyPolicyDe() {
             bestätigst.
           </li>
           <li>
-            Dein Profilbild, dein Körpergewicht, deine App-Farbe, deine Gewichts- und Distanzeinheiten und deine Sprache,
-            wenn du sie einstellst, sowie welche Push-Mitteilungen du möchtest und ob deine Freunde erfahren, wenn du
-            trainierst (Einstellungen).
+            Dein Profilbild, dein Körpergewicht, deine App-Farbe, deine Gewichts- und Distanzeinheiten und dein
+            Trainingszyklus (die Anzahl Tage, in denen du jeden Muskel einmal trainierst), wenn du sie einstellst, sowie
+            welche Push-Mitteilungen du möchtest und ob deine Freunde erfahren, wenn du trainierst (Einstellungen).
+          </li>
+          <li>
+            Deine App-Sprache und deine Übungssprache (Einstellungen). Die App-Sprache ist die deines Geräts oder Browsers,
+            sofern du keine andere wählst. Die Apps senden sie an den Server, wenn du dich registrierst und wenn sie sich
+            ändert, und wir verwenden sie für deine Push-Mitteilungen und E-Mails. Die Übungssprache ist die, in der der
+            Server die Namen und Beschreibungen der Übungen, Muskeln und Geräte liefert. Sie ist Englisch, sofern du keine
+            andere wählst.
           </li>
           <li>
             Technische Kontodaten: wann das Konto erstellt wurde, die letzte Anmeldung, die Anzahl fehlgeschlagener
             Anmeldungen (zum Schutz vor dem Erraten von Passwörtern), wann Benutzername, Profilbild, Körpergewicht oder
-            Passwort zuletzt geändert wurden, wann du die Nutzungsbedingungen und diese Erklärung zuletzt akzeptiert hast
-            und ob du die iOS-App, die Web-App oder beide nutzt.
+            Passwort zuletzt geändert wurden, wann du die Nutzungsbedingungen und diese Erklärung zuletzt akzeptiert hast,
+            ob du die iOS-App, die Web-App oder beide nutzt und ob du das Tutorial abgeschlossen oder übersprungen hast,
+            damit die Apps es nur einmal zeigen.
           </li>
         </List>
 
@@ -85,8 +93,9 @@ export function PrivacyPolicyDe() {
         <p>
           Deine Trainings (Name, Datum, Dauer, Notizen, Übungen und Sätze mit Wiederholungen, Gewichten, Zeiten,
           Intensitäten und Distanzen), deine Trainingspläne, die Übungen, die du erstellst (Name, Beschreibung, Bilder,
-          Muskeln und Equipment), welche Übungen dir gefallen oder nicht gefallen, und deine Notizen zu Übungen. Notizen
-          sind freier Text, den du nach Belieben hinzufügst, etwa wie ein Training lief, dass du krank warst oder die
+          Muskeln und Equipment), welche Übungen dir gefallen oder nicht gefallen, deine Notizen zu Übungen sowie
+          deine Hantelsets für den Scheibenrechner (Name, Gewicht der Stange und Farbe, Gewicht und Anzahl der Scheiben)
+          und welches Set du ausgewählt hast. Notizen sind freier Text, den du nach Belieben hinzufügst, etwa wie ein Training lief, dass du krank warst oder die
           Einstellungen eines Geräts. Trainings, Notizen und Körpergewicht können etwas über deine Gesundheit aussagen,
           siehe Abschnitt 3.
         </p>
@@ -135,7 +144,7 @@ export function PrivacyPolicyDe() {
         <p>
           Nur wenn du auf einem Gerät Mitteilungen erlaubst: Wir benachrichtigen dich über neue Chatnachrichten,
           Freundschaftsanfragen, angenommene Freundschaftsanfragen, Gruppen, zu denen du hinzugefügt wirst, und Freunde,
-          die gerade trainieren, sofern du eine Art nicht unter Einstellungen → Mitteilungen ausschaltest. Dafür speichern
+          die gerade trainieren, und erinnern dich daran, ein Training zu beenden, sofern du eine Art nicht unter Einstellungen → Mitteilungen ausschaltest. Dafür speichern
           wir für jedes Gerät:
         </p>
         <List>
@@ -169,6 +178,11 @@ export function PrivacyPolicyDe() {
           unserem Server, du erfährst es nicht), höchstens einmal am Tag pro Freund und von höchstens 3 Freunden am Tag.
           Für diese Grenzen speichern wir, das Training welches Freundes wen an welchem Tag benachrichtigt hat. Benutzer,
           die du blockiert hast oder die dich blockiert haben, werden nicht benachrichtigt.
+        </p>
+        <p>
+          <b>Trainingserinnerungen</b>: Wenn du ein laufendes Training seit 20 Minuten nicht geändert hast, erhältst du eine
+          Mitteilung mit dem Namen des Trainings und der Frage, ob du vergessen hast, es zu beenden. Dafür speichern wir, wann
+          du das Training zuletzt geändert hast und ob wir dich seither erinnert haben.
         </p>
 
         <H3>Unterhaltungen mit Gym-AI</H3>
@@ -247,7 +261,7 @@ export function PrivacyPolicyDe() {
             sieht deinen Benutzernamen, dein Profilbild und deine App-Farbe.
           </li>
           <li>
-            <b>Deine Freunde</b> sehen zusätzlich deine Sprache und erhalten, sofern du es nicht ausschaltest, eine
+            <b>Deine Freunde</b> sehen zusätzlich deine App-Sprache und erhalten, sofern du es nicht ausschaltest, eine
             Mitteilung, wenn du seit 5 Minuten trainierst (siehe Abschnitt 2, Push-Mitteilungen).
           </li>
           <li>
@@ -387,7 +401,7 @@ export function PrivacyPolicyDe() {
           <li>
             <b>Konto und seine Inhalte</b>: solange dein Konto besteht. Was du löschst (Trainings, Pläne, Übungen, Chats,
             Nachrichten, Unterhaltungen mit Gym-AI), wird 30 Tage aufbewahrt, damit die Löschung alle deine Geräte
-            erreicht, und danach endgültig entfernt.
+            erreicht, und danach endgültig entfernt. Hantelsets werden sofort entfernt.
           </li>
           <li>
             <b>Gelöschtes Konto</b>: Du wirst überall abgemeldet, deine Profilbilder werden entfernt, und die Nachrichten
