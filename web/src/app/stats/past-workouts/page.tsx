@@ -61,7 +61,7 @@ export default function PastWorkoutsPage() {
                 </h2>
                 <ul className="overflow-hidden rounded-[20px] bg-cell">
                   {ofMonth.map((workout) => (
-                    <li key={workout.id} className="pl-4 [&:last-child>a]:border-b-0">
+                    <li key={workout.id} className="ps-4 [&:last-child>a]:border-b-0">
                       <PastWorkoutRow workout={workout} />
                     </li>
                   ))}
@@ -92,7 +92,7 @@ function PastWorkoutRow({ workout }: { workout: WorkoutWithExercises }) {
       href={`/stats/past-workouts/${workout.id}`}
       prefetch={false}
       aria-label={`${workout.name}, ${workout.date.toLocaleDateString(locale, { dateStyle: "full" })}`}
-      className="flex items-center gap-3.5 border-b border-separator py-2.5 pr-4 active:opacity-50"
+      className="flex items-center gap-3.5 border-b border-separator py-2.5 pe-4 active:opacity-50"
     >
       <span className="flex size-[46px] shrink-0 flex-col items-center justify-center rounded-[10px] bg-app/12 text-app" aria-hidden>
         <span className="text-[10px] font-semibold uppercase leading-3">
@@ -106,7 +106,7 @@ function PastWorkoutRow({ workout }: { workout: WorkoutWithExercises }) {
           {formatDuration(workout.duration)} · {t`${sets} sets`} · {t`${exercises} exercises`}
         </span>
       </span>
-      <ChevronRight size={18} strokeWidth={2.5} className="shrink-0 text-tab-inactive/70" aria-hidden />
+      <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 shrink-0 text-tab-inactive/70" aria-hidden />
     </Link>
   );
 }

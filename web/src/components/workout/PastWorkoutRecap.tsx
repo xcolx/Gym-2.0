@@ -57,7 +57,7 @@ export function PastWorkoutRecap({ content }: { content: WorkoutRecapContent }) 
             className={`flex items-baseline gap-2.5 border-b border-separator px-4 py-2.5 last:border-b-0 ${line.isFocused ? "bg-app/12" : ""}`}
           >
             <span
-              className={`min-w-5 shrink-0 text-right text-subheadline tabular-nums ${line.isFocused ? "font-bold text-app" : "text-secondary-label"}`}
+              className={`min-w-5 shrink-0 text-end text-subheadline tabular-nums ${line.isFocused ? "font-bold text-app" : "text-secondary-label"}`}
             >
               {line.number}
             </span>

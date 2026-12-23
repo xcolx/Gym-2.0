@@ -50,7 +50,7 @@ export function ChatInfoHeader({
               </span>
             )}
             <span
-              className="absolute -bottom-0.5 -right-0.5 flex size-[30px] items-center justify-center rounded-full border-[3px] border-grouped bg-app text-app-foreground"
+              className="absolute -bottom-0.5 -inset-e-0.5 flex size-[30px] items-center justify-center rounded-full border-[3px] border-grouped bg-app text-app-foreground"
               aria-hidden
             >
               <Camera size={13} strokeWidth={2.5} />

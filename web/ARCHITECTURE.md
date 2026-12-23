@@ -470,7 +470,7 @@ the app in Markdown for AI assistants. Keep the texts of llms.txt in line with t
 ## Public exercise library (`/exercises`, `lib/public-exercises.ts`)
 
 The verified exercises for everyone, signed in or not, and for search engines, linked from the header and the footer of
-the landing page, in German at `/de/exercises`, in Spanish at `/es/exercises`, in French at `/fr/exercises` (see "Languages"). The pages load `GET /v1/public/exercises?language=`
+the landing page, in German at `/de/exercises`, in Spanish at `/es/exercises`, in French at `/fr/exercises`, in Arabic at `/ar/exercises` (see "Languages"). The pages load `GET /v1/public/exercises?language=`
 on the server, directly from `BACKEND_URL` (not through the proxy), cached by Next.js for 5 minutes per language. The
 slug has the name in the language (`/de/exercises/12-kniebeuge`). They render per request (`connection()`), since `next build` has no backend.
 `/exercises` is the exercise library of the app (`ExerciseCatalog`: search, filter chips, letters) with a link per
@@ -496,7 +496,7 @@ of the browser (`en-CH` for English in a browser in `de-CH`, `de-CH` for German)
 
 ## Languages (`lib/i18n`, Localizable.xcstrings)
 
-The app is in English, German, Spanish and French, like the iOS app. Every text the user sees is written in English as a tagged
+The app is in English, German, Spanish, French and Arabic, like the iOS app. Every text the user sees is written in English as a tagged
 template, `` t`Remove ${username} from the group?` ``, the web's `String(localized:)`. Its key is the key of the iOS
 String Catalog (`"Remove %@ from the group?"`, a value is `%@`, a `%` of the text `%%`), so both apps share the
 translations:
@@ -519,6 +519,11 @@ translations:
   `LANGUAGE_NAMES` (`lib/i18n/index.ts`), `OPEN_GRAPH_LOCALES`, `LANGUAGES` of `scripts/generate-messages.mjs`,
   `messages/web.json` and the manifest, and to the iOS catalog, the backend and the mailserver
   (`backend/ARCHITECTURE.md`).
+- Arabic is written from right to left (`languageDirection`, `<html dir>`, set together with `lang`). Use the logical
+  classes (`ms-`, `pe-`, `inset-s-`, `text-start`, not `ml-`, `pr-`, `left-`, `text-left`), `rtl:-scale-x-100` for
+  arrows and chevrons, and `inlineSign()` for swipes and `scrollLeft`. Its numbers always have the digits 0-9
+  (`localeOf`), typed ones go through `withLatinDigits`. The link preview image is English, `ImageResponse` can't join
+  Arabic letters.
 - `i18n.test.ts` fails for a text of the sources without a translation in every language and for a translation with other values
   than its key.
 - The errors of the API are shown by their `reason` (`lib/api/error-reasons.ts`, the backend's `ErrorReason`), the

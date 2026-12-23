@@ -32,6 +32,7 @@ struct MuscleCoverageGaugeView<Content: View>: View {
                 .trim(from: 0, to: arc)
                 .stroke(Color(.systemFill), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(135))
+                .environment(\.layoutDirection, .leftToRight)
 
             Circle()
                 .trim(from: 0, to: arc * shownFraction)
@@ -45,6 +46,7 @@ struct MuscleCoverageGaugeView<Content: View>: View {
                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                 )
                 .rotationEffect(.degrees(135))
+                .environment(\.layoutDirection, .leftToRight)
 
             content
                 .padding(lineWidth + 22)

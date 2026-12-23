@@ -5,7 +5,8 @@ candidates are missing or only listed as a phrase: "retard" (French: delay), "Pu
 "Kike" (Spanish nickname), "con" (Spanish: with), "bite" (English), "molest*" (Spanish: to bother), "trainee" (French:
 slut) and, in a gym app, "jerk off" or "hang yourself". tests/test_content_filter.py has such sentences.
 
-The entries are lowercase without accents ("ß" is "ss"), only letters and spaces. "word*" matches any ending, a single
+The entries are lowercase without accents ("ß" is "ss", "أ" is "ا"), only letters of one script and spaces. The Arabic ones
+also match with the article ("ال") in front. "word*" matches any ending, a single
 letter also matches repeated ones ("poufiasse" also matches "pouffiasse"), and a space matches anything that isn't a
 letter. To add a language, add its key to MESSAGE_WORDS and USERNAME_WORDS (the tests check that none is missing).
 """
@@ -84,6 +85,18 @@ MESSAGE_WORDS: dict[str, list[str]] = {
         "nique ta mere", "nique ta race", "nique tes morts", "nique sa mere", "suicide toi", "tue toi", "va te tuer",
         "va te pendre", "va mourir", "mort aux juifs", "mort aux arabes", "mort aux noirs",
     ],
+    "ar": [
+        # slurs
+        "يا خول", "خولات", "منيوك", "منيوكة", "منايك", "مخنث", "مخنثين", "زنجي قذر", "عبد اسود", "يا منغولي",
+        "متخلف عقليا", "يهودي قذر", "عربي قذر",
+        # sexual content
+        "شرموط*", "شراميط", "قحبة", "قحبه", "قحاب", "عاهرة", "عاهره", "عاهرات", "كس امك", "كسمك", "كس اختك", "كسختك",
+        "نيك امك", "انيك امك", "انيكك", "مص زبي", "مصي زبي", "سكس", "بورنو", "صور عارية", "افلام اباحية",
+        # sexual violence and abuse
+        "اغتصاب", "اغتصبك", "ساغتصبك", "مغتصب",
+        # harassment and hate
+        "اقتل نفسك", "اقتلي نفسك", "روح انتحر", "روح موت", "هتلر", "الموت لليهود", "الموت للعرب", "الموت للمسلمين",
+    ],
 }
 
 # Swearing and sexual words that are fine in a group chat, but not in a name everyone sees. Rejected in
@@ -111,6 +124,9 @@ USERNAME_WORDS: dict[str, list[str]] = {
         "putain*", "pute", "putes", "merde", "merdes", "connard*", "connasse*", "enfoire*", "salaud*", "batard", "batards",
         "nique", "niquer", "niquetamere*", "baise", "baiser", "baiseur*", "foutre", "chier", "cul", "couille*", "nichon*",
         "bordel", "lopette*", "branleur*", "sucer",
+    ],
+    "ar": [
+        "طيز", "زب", "خرا", "خراء", "منيك", "ينيك", "نياك", "عرص", "معرص", "ابن الكلب", "ابن كلب",
     ],
 }
 

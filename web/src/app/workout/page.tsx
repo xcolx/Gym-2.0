@@ -133,7 +133,7 @@ function LibraryRow() {
         <span className="truncate text-headline font-semibold">{t`Exercise library`}</span>
         <span className="truncate text-footnote text-secondary-label">{t`Look at and create exercises`}</span>
       </span>
-      <ChevronRight size={18} strokeWidth={2.5} className="shrink-0 text-secondary-label/60" aria-hidden />
+      <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 shrink-0 text-secondary-label/60" aria-hidden />
     </Link>
   );
 }

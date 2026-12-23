@@ -22,7 +22,16 @@ from app.core.errors import ErrorReason, ObjectionableContentError
 # The start of the reason of the automatic report of a rejected chat message, followed by the chat it was sent to
 REJECTED_MESSAGE_REASON = "Word filter rejected a message"
 
+# Hamza to yeh, without the forms NFKD takes apart ("أ" is "ا")
+ARABIC_LETTERS = "ء-ي"
+_TATWEEL = "ـ"  # only stretches a word
+
 _LEET = str.maketrans("013457@$!", "oieastasi")
+
+
+def _letters(entry: str) -> str:
+    """The letters of the script of an entry, for a character class"""
+    return "a-z" if entry.isascii() else ARABIC_LETTERS
 
 
 def _letters_pattern(word: str) -> str:
@@ -30,7 +39,7 @@ def _letters_pattern(word: str) -> str:
     Every letter may be repeated, the words of a phrase are separated by anything that isn't a letter. Double letters are
     one "g{2,}" instead of "g+g+", which would take quadratic time for a long run of the letter.
     """
-    return r"[^a-z]+".join(
+    return rf"[^{_letters(word)}]+".join(
         "".join(f"{letter}{{{len(list(run))},}}" for letter, run in groupby(part)) for part in word.split()
     )
 
@@ -38,8 +47,10 @@ def _letters_pattern(word: str) -> str:
 def _word_pattern(entry: str) -> str:
     """The entry as a whole word, or with any ending for "word*" """
     word = entry.removesuffix("*")
-    end = "" if entry.endswith("*") else "(?![a-z])"
-    return _letters_pattern(word) + end
+    end = "" if entry.endswith("*") else f"(?![{_letters(entry)}])"
+    # The Arabic article ("the") and "and the" are written together with the word
+    start = "(?<![a-z])" if entry.isascii() else f"(?<![{ARABIC_LETTERS}])(?:و?ال)?"
+    return start + _letters_pattern(word) + end
 
 
 def _part_pattern(entry: str) -> str:
@@ -48,11 +59,12 @@ def _part_pattern(entry: str) -> str:
 
 
 def _is_whole_part_only(entry: str) -> bool:
-    return entry in WHOLE_PART_ONLY or (not entry.endswith("*") and len(entry) < MIN_PART_LENGTH)
+    # The short roots of Arabic are parts of many harmless words
+    return not entry.isascii() or entry in WHOLE_PART_ONLY or (not entry.endswith("*") and len(entry) < MIN_PART_LENGTH)
 
 
 def _words_regex(entries: Iterable[str]) -> re.Pattern[str]:
-    return re.compile(r"(?<![a-z])(?:" + "|".join(_word_pattern(entry) for entry in entries) + ")")
+    return re.compile("|".join(_word_pattern(entry) for entry in entries))
 
 
 _MESSAGE_ENTRIES = list(chain.from_iterable(MESSAGE_WORDS.values()))
@@ -75,7 +87,7 @@ def _variants(text: str) -> set[str]:
     text = unicodedata.normalize("NFC", text.casefold())  # casefold also turns "ß" into "ss"
     text = _HARMLESS_PATTERN.sub(" ", text)
     text = unicodedata.normalize("NFKD", text)
-    text = "".join(char for char in text if not unicodedata.combining(char))
+    text = "".join(char for char in text if not unicodedata.combining(char) and char != _TATWEEL)
     return {text.translate(_LEET), re.sub(r"[0-9]", " ", text)}
 
 

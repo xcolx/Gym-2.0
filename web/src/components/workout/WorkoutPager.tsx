@@ -5,7 +5,7 @@
 
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Flag } from "lucide-react";
-import { t } from "@/lib/i18n";
+import { inlineSign, t } from "@/lib/i18n";
 
 export interface WorkoutPagerHandle {
   show(index: number): void;
@@ -44,13 +44,13 @@ export function WorkoutPager({
     } catch {
       // starts with the first page
     }
-    element.scrollLeft = saved * element.clientWidth;
+    element.scrollLeft = inlineSign() * saved * element.clientWidth;
   }, [storageKey]);
 
   const onScroll = () => {
     const element = scroller.current;
     if (!element || element.clientWidth === 0) return;
-    const current = Math.round(element.scrollLeft / element.clientWidth);
+    const current = Math.round((inlineSign() * element.scrollLeft) / element.clientWidth);
     if (current === page) return;
     setPage(current);
     onPageChange?.(current);
@@ -63,7 +63,7 @@ export function WorkoutPager({
 
   const show = (index: number, smooth = true) => {
     const element = scroller.current;
-    element?.scrollTo({ left: index * element.clientWidth, behavior: smooth ? "smooth" : "instant" });
+    element?.scrollTo({ left: inlineSign() * index * element.clientWidth, behavior: smooth ? "smooth" : "instant" });
   };
   useImperativeHandle(ref, () => ({ show: (index) => show(index, false) }));
 

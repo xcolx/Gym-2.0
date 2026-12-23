@@ -9,7 +9,12 @@ import { ThirdPartyLicenses } from "./ThirdPartyLicenses";
 vi.mock("next/navigation", () => ({ usePathname: () => "/", notFound: vi.fn() }));
 
 const DOCUMENTS = { privacy: PRIVACY_POLICIES, tos: TERMS_OF_USE };
-const ENGLISH_LINK = { de: "Englische Version lesen", es: "Leer la versión en inglés", fr: "Lire la version anglaise" };
+const ENGLISH_LINK = {
+  de: "Englische Version lesen",
+  es: "Leer la versión en inglés",
+  fr: "Lire la version anglaise",
+  ar: "قراءة النسخة الإنجليزية",
+};
 
 /**
  * What a translation has in common with the English text: per section the elements in their order, the links, the

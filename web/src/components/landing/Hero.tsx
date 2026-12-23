@@ -58,7 +58,7 @@ export function Hero({ language }: { language: Language }) {
         {cards.map(({ icon: Icon, title, detail, position, delay }) => (
           <div
             key={title}
-            className={`absolute ${position} hidden w-[220px] items-center gap-3 rounded-2xl border border-separator bg-background/80 p-3 text-left shadow-[0_12px_40px_-12px_rgba(0,0,0,0.25)] backdrop-blur-md motion-safe:animate-[landing-float_7s_ease-in-out_infinite] md:flex`}
+            className={`absolute ${position} hidden w-[220px] items-center gap-3 rounded-2xl border border-separator bg-background/80 p-3 text-start shadow-[0_12px_40px_-12px_rgba(0,0,0,0.25)] backdrop-blur-md motion-safe:animate-[landing-float_7s_ease-in-out_infinite] md:flex`}
             style={{ animationDelay: delay }}
             aria-hidden
           >
@@ -83,7 +83,7 @@ export function Hero({ language }: { language: Language }) {
       </div>
 
       {/* The orbit cards as a list on small screens */}
-      <ul className="mx-auto mt-8 grid max-w-md grid-cols-2 gap-2.5 text-left md:hidden">
+      <ul className="mx-auto mt-8 grid max-w-md grid-cols-2 gap-2.5 text-start md:hidden">
         {cards.slice(0, 4).map(({ icon: Icon, title, detail }) => (
           <li key={title} className="flex flex-col gap-1.5 rounded-2xl border border-separator p-3">
             <span className={`flex h-8 w-8 items-center justify-center rounded-lg text-white ${BRAND_GRADIENT}`}>

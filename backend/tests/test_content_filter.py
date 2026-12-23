@@ -18,7 +18,7 @@ def test_word_lists_are_consistent():
     assert len(entries) == len(set(entries))
     assert set(entries) >= WHOLE_PART_ONLY
     # Anything else (accents, capitals, digits) could never match the normalized texts
-    assert [entry for entry in entries if not re.fullmatch(r"[a-z]+( [a-z]+)*\*?", entry)] == []
+    assert [entry for entry in entries if not re.fullmatch(r"([a-z]+( [a-z]+)*|[ء-ي]+( [ء-ي]+)*)\*?", entry)] == []
 
 
 @pytest.mark.parametrize("entry", [entry for listed in MESSAGE_WORDS.values() for entry in listed])
@@ -50,6 +50,10 @@ def test_every_message_word_is_rejected_everywhere(entry):
     "Nique ta mère",
     "tue-toi",
     "sale pédé",
+    "يا شَرموطة",
+    "ابن القحبة",
+    "كـــس أمك",
+    "اقتل نفسك!",
 ])
 def test_messages_with_objectionable_words_are_rejected(message):
     assert content_filter.contains_objectionable_words(message)
@@ -88,6 +92,10 @@ def test_messages_with_objectionable_words_are_rejected(message):
     "une technique unique",
     "petit rappel pour demain",
     "that rapper was rapping about squats",
+    "عبد الله وصل إلى النادي",
+    "نيك يتدرب معنا اليوم",           # the name Nick
+    "خوّلتك بتعديل الخطة",
+    "ثلاث مجموعات للصدر ثم بكس",
 ])
 def test_ordinary_messages_are_allowed(message):
     assert not content_filter.contains_objectionable_words(message)
@@ -159,6 +167,9 @@ def test_harmless_usernames_are_allowed(username):
     ("Les Connards", True),
     ("Los Reyes del Gym", False),
     ("Les Costauds", False),
+    ("نادي الطيز", True),
+    ("أبطال الحديد", False),
+    ("نادي البكس", False),
 ])
 def test_group_names(name, objectionable):
     assert content_filter.is_objectionable_group_name(name) is objectionable

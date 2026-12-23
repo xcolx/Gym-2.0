@@ -118,7 +118,7 @@ export default function StatsPage() {
             title={t`Exercises`}
             subtitle={t`${overview.exerciseCount} exercises done`}
           />
-          <div className="ml-14 border-t border-separator" />
+          <div className="ms-14 border-t border-separator" />
           <StatsLink
             href="/stats/past-workouts"
             icon={CalendarDays}
@@ -179,7 +179,7 @@ function StatsLink({ href, icon: Icon, title, subtitle }: { href: string; icon: 
         <span className="font-medium">{title}</span>
         <span className="truncate text-subheadline text-secondary-label">{subtitle}</span>
       </span>
-      <ChevronRight size={18} strokeWidth={2.5} className="-mr-1 shrink-0 text-tab-inactive/70" aria-hidden />
+      <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 -me-1 shrink-0 text-tab-inactive/70" aria-hidden />
     </Link>
   );
 }

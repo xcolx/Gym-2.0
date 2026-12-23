@@ -7,7 +7,8 @@ import { X } from "lucide-react";
 
 import { detectImageUpload, imageUrl } from "@/lib/api";
 import { EXERCISE_LIMITS } from "@/lib/domain/exercise";
-import { useT } from "@/lib/i18n/page-language";
+import { usePageLanguage, useT } from "@/lib/i18n/page-language";
+import { inlineSign } from "@/lib/i18n";
 
 /**
  * The server takes images up to 20 MiB (IMAGE_MAX_UPLOAD_BYTES) as JPEG, PNG, WebP or HEIC, but the reverse proxy
@@ -128,6 +129,8 @@ export function ExerciseImages({
   const pageCount = images.length + (trailing ? 1 : 0);
   const shownPage = Math.min(page, pageCount - 1);
   const loops = pageCount > 1;
+  // The next page comes from the end of the line, from the left in Arabic
+  const inline = inlineSign(usePageLanguage());
 
   // Keeps the shown page when pages are added or removed, added images are shown right away instead of the page
   // that adds them staying in place
@@ -153,13 +156,13 @@ export function ExerciseImages({
     const width = event.clientX - start.x;
     swiped.current = Math.abs(width) >= SWIPE_DISTANCE && Math.abs(width) > Math.abs(event.clientY - start.y);
     if (!swiped.current) return;
-    show(shownPage + (width < 0 ? 1 : -1));
+    show(shownPage + (width < 0 ? inline : -inline));
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (!loops) return;
-    if (event.key === "ArrowRight") show(shownPage + 1);
-    else if (event.key === "ArrowLeft") show(shownPage - 1);
+    if (event.key === "ArrowRight") show(shownPage + inline);
+    else if (event.key === "ArrowLeft") show(shownPage - inline);
     else return;
     event.preventDefault();
   };
@@ -189,7 +192,7 @@ export function ExerciseImages({
             type="button"
             aria-label={t`Remove image ${index + 1}`}
             onClick={() => onRemove(index)}
-            className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white active:opacity-50"
+            className="absolute inset-e-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white active:opacity-50"
           >
             <X size={18} />
           </button>

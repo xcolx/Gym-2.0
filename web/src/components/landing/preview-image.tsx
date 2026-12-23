@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { ImageResponse } from "next/og";
 
-import { translator, type Language } from "@/lib/i18n";
+import { languageDirection, translator, type Language } from "@/lib/i18n";
 
 // The preview image of links to the public pages (app/opengraph-image.tsx in English, app/[lang]/opengraph-image.tsx),
 // generated once by `next build`
@@ -11,7 +11,8 @@ import { translator, type Language } from "@/lib/i18n";
 export const PREVIEW_IMAGE_SIZE = { width: 1200, height: 630 };
 
 export async function previewImage(language: Language): Promise<ImageResponse> {
-  const t = translator(language);
+  // ImageResponse can neither join the letters of Arabic nor write from right to left
+  const t = translator(languageDirection(language) === "rtl" ? "en" : language);
   const icon = await readFile(join(process.cwd(), "public/icons/icon-512.png"));
   const iconSrc = `data:image/png;base64,${icon.toString("base64")}`;
 

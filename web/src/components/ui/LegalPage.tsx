@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { PublicPage } from "@/components/landing/PublicPage";
 import { localizedPaths } from "@/lib/auth/routes";
-import { translator, type Language } from "@/lib/i18n";
+import { localeOf, translator, type Language } from "@/lib/i18n";
 
 /** A legal page in a language, between the header and the footer of the landing page */
 export function LegalPage({
@@ -57,7 +57,7 @@ function BindingVersionNotice({ language, englishRoute }: { language: Language; 
 
 /** "December 17, 2026" in a language, "17. Dezember 2026" */
 function localizedDate(date: string, language: Language): string {
-  return new Date(`${date} UTC`).toLocaleDateString(language, { dateStyle: "long", timeZone: "UTC" });
+  return new Date(`${date} UTC`).toLocaleDateString(localeOf(language), { dateStyle: "long", timeZone: "UTC" });
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -74,7 +74,7 @@ export function H3({ children }: { children: ReactNode }) {
 }
 
 export function List({ children }: { children: ReactNode }) {
-  return <ul className="flex list-disc flex-col gap-2 pl-5">{children}</ul>;
+  return <ul className="flex list-disc flex-col gap-2 ps-5">{children}</ul>;
 }
 
 export function A({ href, children }: { href: string; children: ReactNode }) {

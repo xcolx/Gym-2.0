@@ -136,7 +136,7 @@ function SchemeCard({
   const count = scheme.exercises.length;
 
   return (
-    <div className="card flex items-center gap-3 py-3 pl-4 pr-3">
+    <div className="card flex items-center gap-3 py-3 ps-4 pe-3">
       <Link
         href={`/workout/schemes/${scheme.id}`}
         prefetch={false}
@@ -180,7 +180,7 @@ function SchemeCard({
         onClick={onStart}
         className="flex size-10 shrink-0 items-center justify-center rounded-full bg-app text-app-foreground transition-[scale,opacity] active:scale-90 disabled:opacity-40"
       >
-        <Play size={16} className="ml-0.5 fill-current" aria-hidden />
+        <Play size={16} className="ms-0.5 fill-current" aria-hidden />
       </button>
     </div>
   );

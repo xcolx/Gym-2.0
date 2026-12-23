@@ -54,7 +54,7 @@ export function PlateCalculatorPanel({
           aria-label={t`Hide plate calculator`}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setPlateCalculatorShown(false)}
-          className="-my-2 -mr-1 self-center p-1 text-secondary-label active:opacity-50"
+          className="-my-2 -me-1 self-center p-1 text-secondary-label active:opacity-50"
         >
           <CircleX size={22} aria-hidden />
         </button>
@@ -115,12 +115,12 @@ export function BarbellSide({ plates, heaviest, unit }: { plates: Plate[]; heavi
         {plates.length === 0 && (
           <>
             <div className={`${bar} w-10`} />
-            <span className="pl-2.5 text-footnote text-secondary-label">{t`Empty bar`}</span>
+            <span className="ps-2.5 text-footnote text-secondary-label">{t`Empty bar`}</span>
           </>
         )}
       </div>
       {plates.length > 0 && (
-        <div className="flex min-w-0 items-start gap-0.5 overflow-x-auto pl-0.5 [scrollbar-width:none]">
+        <div className="flex min-w-0 items-start gap-0.5 overflow-x-auto ps-0.5 [scrollbar-width:none]">
           {plates.map((plate, index) => {
             const width = 10 + 9 * share(plate);
             return (

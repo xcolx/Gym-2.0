@@ -44,6 +44,7 @@ struct ExerciseImagesView<Placeholder: View, Trailing: View>: View {
     /// How far a horizontal drag has to go to switch the page
     private static var swipeDistance: CGFloat { 30 }
 
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var shownPage = 0
 
     private var pageCount: Int {
@@ -63,6 +64,7 @@ struct ExerciseImagesView<Placeholder: View, Trailing: View>: View {
             ZStack {
                 ForEach(0..<pageCount, id: \.self) { index in
                     pageView(index)
+                        .environment(\.layoutDirection, layoutDirection)
                         .opacity(index == page ? 1 : 0)
                         .allowsHitTesting(index == page)
                         .accessibilityHidden(index != page)
@@ -75,12 +77,16 @@ struct ExerciseImagesView<Placeholder: View, Trailing: View>: View {
                     .onEnded { value in
                         let width = value.translation.width
                         guard abs(width) >= Self.swipeDistance, abs(width) > abs(value.translation.height) else { return }
-                        show(page + (width < 0 ? 1 : -1))
+                        // the next page comes from the end of the line, from the left in Arabic
+                        show(page + ((width < 0) == (layoutDirection == .leftToRight) ? 1 : -1))
                     }
             )
             .overlay(alignment: .bottom) {
                 pageDots
+                    .environment(\.layoutDirection, layoutDirection)
             }
+            // so that the width of a swipe is positive to the right in every language
+            .environment(\.layoutDirection, .leftToRight)
             .accessibilityElement(children: .contain)
             .accessibilityScrollAction { edge in
                 switch edge {

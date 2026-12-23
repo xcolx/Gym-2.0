@@ -48,7 +48,7 @@ export function MessageBubble({
   // top left, top right, bottom right, bottom left
   const radius = isOwn ? `${ROUND}px ${top}px ${bottom}px ${ROUND}px` : `${top}px ${ROUND}px ${ROUND}px ${bottom}px`;
   return (
-    <div className={`flex ${isOwn ? "justify-end pl-[60px]" : "justify-start pr-[60px]"}`}>
+    <div className={`flex ${isOwn ? "justify-end ps-[60px]" : "justify-start pe-[60px]"}`}>
       <div className={`flex min-w-0 flex-col gap-[3px] ${isOwn ? "items-end" : "items-start"}`}>
         {senderName && <span className="px-3 text-caption1 font-semibold text-secondary-label">{senderName}</span>}
         <div
@@ -82,6 +82,7 @@ export function MessageBubble({
           {/* A location message's content is the server's fallback text for older apps */}
           {message.content !== null && !location && (
             <p
+              dir="auto"
               className={`whitespace-pre-wrap break-words px-3 pb-2 [overflow-wrap:anywhere] ${message.imageUrl ? "pt-1" : "pt-2"}`}
             >
               {message.content}
@@ -160,7 +161,7 @@ export function MessageField({
             if (canSend) onSend();
           }
         }}
-        className="min-w-0 flex-1 py-[7px] pl-3.5"
+        className="min-w-0 flex-1 py-[7px] ps-3.5"
       />
       <SendButton canSend={canSend} isSending={isSending} onSend={onSend} label={sendLabel} />
     </div>

@@ -62,8 +62,8 @@ export function FormSection({
   );
 }
 
-const rowInner = "flex min-h-11 items-center gap-3 border-t border-separator py-2.5 pr-4";
-const rowOuter = "block w-full pl-4 text-left [&:first-child>*]:border-t-0";
+const rowInner = "flex min-h-11 items-center gap-3 border-t border-separator py-2.5 pe-4";
+const rowOuter = "block w-full ps-4 text-start [&:first-child>*]:border-t-0";
 
 /**
  * One row of a section, with the separator inset like on iOS. `className` styles the content, `rowClassName` and the
@@ -127,7 +127,7 @@ export function LinkRow({ href, label, value, className = "" }: { href: string; 
       <div className={`${rowInner} ${className}`}>
         <span className="flex-1">{label}</span>
         {value !== undefined && <span className="min-w-0 truncate text-secondary-label">{value}</span>}
-        <ChevronRight size={18} strokeWidth={2.5} className="-mr-1 shrink-0 text-tab-inactive/70" aria-hidden />
+        <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 -me-1 shrink-0 text-tab-inactive/70" aria-hidden />
       </div>
     </Link>
   );

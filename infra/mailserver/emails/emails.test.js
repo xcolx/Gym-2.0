@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DEFAULT_LANGUAGE, emailsIn, LANGUAGES } from './index.js';
+import { DEFAULT_LANGUAGE, directionOf, emailsIn, LANGUAGES } from './index.js';
 
 const link = 'https://gym2.app/verify-email?user_id=1&token=abc';
 const loginUrl = 'https://gym2.app/auth';
@@ -55,6 +55,7 @@ test('a language without emails gets the English ones', () => {
     assert.equal(emailsIn('de'), LANGUAGES.de);
     assert.equal(emailsIn('es'), LANGUAGES.es);
     assert.equal(emailsIn('fr'), LANGUAGES.fr);
+    assert.equal(emailsIn('ar'), LANGUAGES.ar);
 });
 
 test('the validity rounds down to whole hours from 2 hours', () => {
@@ -66,4 +67,14 @@ test('the validity rounds down to whole hours from 2 hours', () => {
     assert.equal(LANGUAGES.es.validity(150), '2 horas');
     assert.equal(LANGUAGES.fr.validity(60), '1 heure');
     assert.equal(LANGUAGES.fr.validity(150), '2 heures');
+    assert.equal(LANGUAGES.ar.validity(1), 'دقيقة واحدة');
+    assert.equal(LANGUAGES.ar.validity(45), '45 دقيقة');
+    assert.equal(LANGUAGES.ar.validity(150), 'ساعتين');
+    assert.equal(LANGUAGES.ar.validity(300), '5 ساعات');
+});
+
+test('only Arabic is written from right to left', () => {
+    assert.equal(directionOf(emailsIn('ar')), 'rtl');
+    assert.equal(directionOf(emailsIn('de')), 'ltr');
+    assert.equal(directionOf(emailsIn(undefined)), 'ltr');
 });

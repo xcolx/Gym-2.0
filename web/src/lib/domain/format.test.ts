@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatDaySeparator } from "./chat-feature";
-import { appLocale, firstWeekday, formatMonthYear } from "./format";
+import { appLocale, firstWeekday, formatMonthYear, leftToRight } from "./format";
 
 describe("appLocale", () => {
   it("is the language of the app with the region of the browser, like Locale.current on iOS", () => {
@@ -21,6 +21,13 @@ describe("appLocale", () => {
     expect(formatDaySeparator(new Date(2026, 9, 15), appLocale(["de-DE"]))).toBe("Thursday, 15 October");
     expect(firstWeekday(appLocale(["de-DE"]))).toBe(1);
     expect(firstWeekday(appLocale(["en-US"]))).toBe(0);
+  });
+});
+
+describe("leftToRight", () => {
+  it("keeps a value and its unit together in Arabic only", () => {
+    expect(leftToRight("2 h 5 min", "ar")).toBe("\u20662 h 5 min\u2069");
+    expect(leftToRight("2 h 5 min", "de")).toBe("2 h 5 min");
   });
 });
 

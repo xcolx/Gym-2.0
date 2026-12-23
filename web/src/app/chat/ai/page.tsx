@@ -104,9 +104,9 @@ function ConversationList() {
                         {t`Updated ${formatRelativeNamed(parseServerDate(conversation.updatedAt))}`}
                       </span>
                     </span>
-                    <ChevronRight size={18} strokeWidth={2.5} className="-mr-1 shrink-0 text-tab-inactive/70" aria-hidden />
+                    <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 -me-1 shrink-0 text-tab-inactive/70" aria-hidden />
                   </Link>
-                  <span className="absolute bottom-0 left-[68px] right-0 h-px bg-separator group-last/row:hidden" aria-hidden />
+                  <span className="absolute bottom-0 inset-s-[68px] inset-e-0 h-px bg-separator group-last/row:hidden" aria-hidden />
                 </li>
               ))}
             </ul>

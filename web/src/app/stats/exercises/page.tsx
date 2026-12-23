@@ -69,11 +69,11 @@ export default function ExercisesStatsPage() {
           ) : (
             <ul className="overflow-hidden rounded-[20px] bg-cell">
               {shownRows.map(({ exercise, workoutCount, lastDate }) => (
-                <li key={exercise.id} className="pl-4 [&:last-child>a]:border-b-0">
+                <li key={exercise.id} className="ps-4 [&:last-child>a]:border-b-0">
                   <Link
                     href={`/stats/exercises/${exercise.id}`}
                     prefetch={false}
-                    className="flex items-center gap-2 border-b border-separator py-2.5 pr-4 active:opacity-50"
+                    className="flex items-center gap-2 border-b border-separator py-2.5 pe-4 active:opacity-50"
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <ExerciseName name={exercise.name} verified={exercise.verified} />
@@ -81,7 +81,7 @@ export default function ExercisesStatsPage() {
                         {t`${workoutCount} workouts`} · {formatDayMonth(lastDate)}
                       </span>
                     </span>
-                    <ChevronRight size={18} strokeWidth={2.5} className="shrink-0 text-tab-inactive/70" aria-hidden />
+                    <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 shrink-0 text-tab-inactive/70" aria-hidden />
                   </Link>
                 </li>
               ))}

@@ -435,7 +435,7 @@ private struct FormValueRow: View {
             Text(value)
                 .foregroundStyle(isMissing ? Color.red : Color.secondary)
                 .lineLimit(1)
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color(.tertiaryLabel))
         }

@@ -40,7 +40,7 @@ export function CheckEmailView({
         {/* envelope.badge */}
         <span className="relative flex size-24 items-center justify-center rounded-full bg-app/12 text-app" aria-hidden>
           <Mail size={42} strokeWidth={1.75} />
-          <span className="absolute right-[22px] top-[25px] size-3.5 rounded-full border-2 border-[color-mix(in_srgb,var(--app-color)_12%,var(--grouped-bg))] bg-app" />
+          <span className="absolute inset-e-[22px] top-[25px] size-3.5 rounded-full border-2 border-[color-mix(in_srgb,var(--app-color)_12%,var(--grouped-bg))] bg-app" />
         </span>
 
         <h1 className="mt-5 text-title font-bold">{t`Check your email`}</h1>
@@ -67,13 +67,13 @@ export function CheckEmailView({
               className="h-[52px] w-full min-w-0 bg-transparent text-center font-mono text-title2 font-semibold tracking-[0.3em] outline-none placeholder:font-sans placeholder:text-body placeholder:font-normal placeholder:tracking-normal placeholder:text-[var(--placeholder)] disabled:opacity-60"
             />
             {verification.isLoading && (
-              <span className="absolute right-4">
+              <span className="absolute inset-e-4">
                 <Spinner />
               </span>
             )}
           </div>
           {verification.result && (
-            <div className="w-full max-w-[360px] text-left">
+            <div className="w-full max-w-[360px] text-start">
               <AuthMessage text={verification.result.text} style={verification.result.style} />
             </div>
           )}

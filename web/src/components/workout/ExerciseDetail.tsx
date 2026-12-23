@@ -53,8 +53,8 @@ export function ExerciseDetail({
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-grouped">
       <header className="relative flex h-11 shrink-0 items-center justify-between px-2">
-        <button type="button" onClick={onBack} className="z-10 flex h-11 items-center pr-2 text-body text-app active:opacity-50">
-          <ChevronLeft size={30} strokeWidth={2.25} className="-mr-0.5" aria-hidden />
+        <button type="button" onClick={onBack} className="z-10 flex h-11 items-center pe-2 text-body text-app active:opacity-50">
+          <ChevronLeft size={30} strokeWidth={2.25} className="rtl:-scale-x-100 -me-0.5" aria-hidden />
           {backLabel}
         </button>
         <h1 className={`absolute truncate text-center text-headline font-semibold ${canEdit ? "inset-x-36" : "inset-x-28"}`}>
@@ -84,7 +84,7 @@ export function ExerciseDetail({
       {onAdd && (
         <BottomActionBar inSheet>
           <PrimaryButton onClick={() => onAdd(exercise)}>
-            <Plus size={20} strokeWidth={2.5} className="mr-1.5" aria-hidden />
+            <Plus size={20} strokeWidth={2.5} className="me-1.5" aria-hidden />
             {pickedCount === 0 ? t`Add to workout` : t`Add again (${pickedCount + 1}×)`}
           </PrimaryButton>
         </BottomActionBar>

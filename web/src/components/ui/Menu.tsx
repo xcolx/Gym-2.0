@@ -20,14 +20,15 @@ export interface MenuItem {
 const EDGE = 8;
 
 /**
- * Places the menu horizontally once its width is known: its right edge at the right edge of the button, moved left or
- * right to stay on the screen, e.g. for a filter chip at the left edge of a phone.
+ * Places the menu horizontally once its width is known: its end at the end of the button (the right edges, in Arabic
+ * the left ones), moved left or right to stay on the screen, e.g. for a filter chip at the left edge of a phone.
  */
 function placeMenu(element: HTMLDivElement | null, anchor: DOMRect) {
   if (!element) return;
   const width = element.offsetWidth;
+  const isRtl = getComputedStyle(element).direction === "rtl";
   const maxLeft = window.innerWidth - width - EDGE;
-  element.style.left = `${Math.max(EDGE, Math.min(anchor.right - width, maxLeft))}px`;
+  element.style.left = `${Math.max(EDGE, Math.min(isRtl ? anchor.left : anchor.right - width, maxLeft))}px`;
   element.style.visibility = "";
 }
 
@@ -131,7 +132,7 @@ export function Menu({
                 role={checked === undefined ? "menuitem" : "menuitemradio"}
                 aria-checked={checked}
                 disabled={disabled}
-                className={`flex w-full items-center gap-3 px-4 py-3 text-left text-body enabled:hover:bg-field/20 enabled:active:bg-field/40 disabled:opacity-40 ${
+                className={`flex w-full items-center gap-3 px-4 py-3 text-start text-body enabled:hover:bg-field/20 enabled:active:bg-field/40 disabled:opacity-40 ${
                   index > 0 ? "border-t border-separator" : ""
                 } ${destructive ? DESTRUCTIVE_TEXT : "text-foreground"}`}
                 onClick={() => {
@@ -140,7 +141,7 @@ export function Menu({
                 }}
               >
                 {checked !== undefined && (
-                  <Check size={17} strokeWidth={2.5} className={`-ml-1 shrink-0 ${checked ? "" : "invisible"}`} aria-hidden />
+                  <Check size={17} strokeWidth={2.5} className={`-ms-1 shrink-0 ${checked ? "" : "invisible"}`} aria-hidden />
                 )}
                 <span className="flex-1">{itemLabel}</span>
                 {Icon && <Icon size={19} aria-hidden />}

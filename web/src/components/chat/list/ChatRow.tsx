@@ -44,7 +44,7 @@ export function ChatRow({
           )}
         </div>
       </div>
-      <span className="absolute bottom-0 left-[80px] right-0 h-px bg-separator group-last/row:hidden" aria-hidden />
+      <span className="absolute bottom-0 inset-s-[80px] inset-e-0 h-px bg-separator group-last/row:hidden" aria-hidden />
     </li>
   );
 }

@@ -56,7 +56,7 @@ extension UnitSystem {
 
     /// e.g. "50.0 kg"
     func formatWeight(kilograms: Double, locale: Locale = .current) -> String {
-        Self.fixed(weight(fromKilograms: kilograms), decimals: 1, locale: locale) + " " + weightSymbol
+        (Self.fixed(weight(fromKilograms: kilograms), decimals: 1, locale: locale) + " " + weightSymbol).leftToRight
     }
 
     /// e.g. "400 m" or "1312.3 ft", from 1 km or 1 mile upwards "42.2 km" or "26.2 mi"
@@ -64,11 +64,11 @@ extension UnitSystem {
         let value = distance(fromMeters: meters)
         switch self {
         case .metric where value >= 1000:
-            return Self.number(value / 1000, maxDecimals: 2, locale: locale) + " km"
+            return (Self.number(value / 1000, maxDecimals: 2, locale: locale) + " km").leftToRight
         case .imperial where value >= Self.feetPerMile:
-            return Self.number(value / Self.feetPerMile, maxDecimals: 2, locale: locale) + " mi"
+            return (Self.number(value / Self.feetPerMile, maxDecimals: 2, locale: locale) + " mi").leftToRight
         default:
-            return Self.number(value, maxDecimals: 1, locale: locale) + " " + distanceSymbol
+            return (Self.number(value, maxDecimals: 1, locale: locale) + " " + distanceSymbol).leftToRight
         }
     }
 
@@ -83,7 +83,7 @@ extension UnitSystem {
         } else {
             text = Self.fixed(volume / 1000000, decimals: 2, locale: locale) + "M"
         }
-        return text + " " + weightSymbol
+        return (text + " " + weightSymbol).leftToRight
     }
 
     /// The locale of numbers in files, always with a point
@@ -106,6 +106,28 @@ extension UnitSystem {
 
     /// Only the separator: String(format:locale:) would group the thousands too
     private static func withSeparator(of locale: Locale, _ text: String) -> String {
-        text.replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
+        // These numbers always have the digits 0-9, the Arabic separator only fits the Arabic ones
+        let separator = locale.decimalSeparator ?? "."
+        return text.replacingOccurrences(of: ".", with: separator == "٫" ? "." : separator)
+    }
+}
+
+extension String {
+    /// Keeps a value with a Latin unit together in Arabic: "2 h 5 min" would be shown as "h 5 min 2" in an Arabic
+    /// sentence. Isolated with invisible characters, nothing is added in the other languages.
+    var leftToRight: String { leftToRight(in: AppLanguage.code) }
+
+    func leftToRight(in language: String) -> String {
+        Locale.Language(identifier: language).characterDirection == .rightToLeft ? "\u{2066}\(self)\u{2069}" : self
+    }
+
+    /// Typed numbers with the digits 0-9 and a point: an Arabic keyboard enters "٨٠٫٥" for "80.5" in some regions
+    var latinDigits: String {
+        String(map { character in
+            if character == "٫" { return "." }
+            guard !character.isASCII, character.unicodeScalars.first?.properties.numericType == .decimal,
+                  let digit = character.wholeNumberValue else { return character }
+            return Character(String(digit))
+        })
     }
 }

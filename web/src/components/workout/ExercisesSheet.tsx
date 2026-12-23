@@ -221,7 +221,7 @@ function ExerciseRow({
   const isPicked = positions.length > 0;
   return (
     <li
-      className={`group/row relative flex items-center gap-1 pl-4 pr-2 transition-colors ${
+      className={`group/row relative flex items-center gap-1 ps-4 pe-2 transition-colors ${
         isPicked ? "bg-[color-mix(in_srgb,var(--app-color)_10%,var(--cell-bg))]" : ""
       }`}
     >
@@ -229,7 +229,7 @@ function ExerciseRow({
         type="button"
         onClick={onPick}
         aria-label={exercise.verified ? t`Add ${exercise.name}, verified` : t`Add ${exercise.name}`}
-        className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left active:opacity-60"
+        className="flex min-w-0 flex-1 items-center gap-3 py-2 text-start active:opacity-60"
       >
         {label}
         {isPicked && (

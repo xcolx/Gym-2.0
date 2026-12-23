@@ -13,7 +13,7 @@ export function AIConversationsBanner() {
         <span className="font-semibold">Gym-AI</span>
         <span className="truncate text-subheadline text-secondary-label">{t`Ask about your training`}</span>
       </span>
-      <ChevronRight size={18} strokeWidth={2.5} className="-mr-1 shrink-0 text-tab-inactive/70" aria-hidden />
+      <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 -me-1 shrink-0 text-tab-inactive/70" aria-hidden />
     </Link>
   );
 }

@@ -103,7 +103,7 @@ export default function SuggestedWorkoutSettingsPage() {
 
       <BottomActionBar>
         <PrimaryButton onClick={create} disabled={!suggest}>
-          <Sparkles size={18} className="mr-2" aria-hidden />
+          <Sparkles size={18} className="me-2" aria-hidden />
           {t`Create workout`}
         </PrimaryButton>
       </BottomActionBar>

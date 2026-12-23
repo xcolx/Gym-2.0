@@ -238,9 +238,9 @@ extension WorkoutExercise {
 
         let description = parts.isEmpty ? "–" : parts.joined(separator: ", ")
         if unilateral {
-            return (index % 2 == 0 ? "R " : "L ") + description
+            return ((index % 2 == 0 ? "R " : "L ") + description).leftToRight
         }
-        return description
+        return description.leftToRight
     }
 }
 

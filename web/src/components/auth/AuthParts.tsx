@@ -36,7 +36,7 @@ export function AuthBackBar({ onBack }: { onBack?: () => void }) {
           aria-label={t`Back`}
           className="flex size-11 items-center justify-center rounded-full text-app hover:bg-field/25 active:opacity-50"
         >
-          <ChevronLeft size={30} strokeWidth={2.25} aria-hidden />
+          <ChevronLeft size={30} strokeWidth={2.25} className="rtl:-scale-x-100" aria-hidden />
         </button>
       )}
     </div>
@@ -113,7 +113,7 @@ export function AuthTextField({
           type="button"
           onClick={() => setShowsPassword(!showsPassword)}
           aria-label={showsPassword ? t`Hide password` : t`Show password`}
-          className="-mr-2 flex size-9 shrink-0 items-center justify-center rounded-full text-secondary-label hover:bg-field/25"
+          className="-me-2 flex size-9 shrink-0 items-center justify-center rounded-full text-secondary-label hover:bg-field/25"
         >
           {showsPassword ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
         </button>

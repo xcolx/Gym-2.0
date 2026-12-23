@@ -61,6 +61,8 @@ struct ProfileImageCropView: View {
                 .clipped()
                 .contentShape(Rectangle())
                 .gesture(dragGesture(diameter: diameter).simultaneously(with: zoomGesture(diameter: diameter)))
+                // the image follows the finger, also in a mirrored layout
+                .environment(\.layoutDirection, .leftToRight)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(cancelTitle, action: onCancel)

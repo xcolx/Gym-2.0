@@ -324,7 +324,7 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
                 aria-label={t`Add name`}
                 onClick={submitAlias}
                 disabled={trimmedNewAlias === "" || aliasProblem !== null}
-                className="-mr-1 flex h-11 w-9 items-center justify-center text-app active:opacity-50 disabled:text-tab-inactive"
+                className="-me-1 flex h-11 w-9 items-center justify-center text-app active:opacity-50 disabled:text-tab-inactive"
               >
                 <CirclePlus size={24} aria-hidden />
               </button>
@@ -337,7 +337,7 @@ function ExerciseForm({ exercise, onClose, onDeleted }: { exercise: Exercise | n
           footer={
             <div className="flex items-start gap-2">
               {descriptionProblem && <ProblemText>{descriptionProblem}</ProblemText>}
-              <span className="ml-auto tabular-nums">
+              <span className="ms-auto tabular-nums">
                 {characterCount(trimmedDescription)}/{EXERCISE_LIMITS.description}
               </span>
             </div>
@@ -516,7 +516,7 @@ function ValueRow({
       </span>
       <span className={`flex-1 ${isMissing ? RED : ""}`}>{title}</span>
       <span className={`min-w-0 truncate ${isMissing ? RED : "text-secondary-label"}`}>{value}</span>
-      <ChevronRight size={18} strokeWidth={2.5} className="-mr-1 shrink-0 text-tab-inactive/70" aria-hidden />
+      <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 -me-1 shrink-0 text-tab-inactive/70" aria-hidden />
     </PressableRow>
   );
 }

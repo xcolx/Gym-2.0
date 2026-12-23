@@ -1,6 +1,7 @@
 // Port of ios/Gym 2.0/Core/Domain/StatsCalculator.swift
 
 import type { SetValues, Workout, WorkoutExercise } from "@/types/models";
+import { leftToRight } from "./format";
 import { formatNumber } from "./units";
 import { numberOfSets, volume as volumeOf } from "./workout-exercise";
 
@@ -99,17 +100,17 @@ export function summaryOfWorkouts(
 
 /** e.g. "1 h 5 min" */
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.trunc(minutes / 60)} h ${minutes % 60} min`;
+  if (minutes < 60) return leftToRight(`${minutes} min`);
+  return leftToRight(`${Math.trunc(minutes / 60)} h ${minutes % 60} min`);
 }
 
 /** e.g. "45 s", "2 min 5 s" or "1 h 2 min" */
 export function formatTime(seconds: number): string {
   const rounded = Math.sign(seconds) * Math.round(Math.abs(seconds));
-  if (rounded < 60) return `${rounded} s`;
+  if (rounded < 60) return leftToRight(`${rounded} s`);
   if (rounded < 3600) {
     const minutes = Math.trunc(rounded / 60);
-    return rounded % 60 === 0 ? `${minutes} min` : `${minutes} min ${rounded % 60} s`;
+    return rounded % 60 === 0 ? leftToRight(`${minutes} min`) : leftToRight(`${minutes} min ${rounded % 60} s`);
   }
   return formatDuration(Math.trunc(rounded / 60));
 }

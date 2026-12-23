@@ -333,7 +333,7 @@ struct NumberInsertView: View {
 
     // An empty field, or only the first character of a value: the sign of an intensity or the point of a time
     func isWithoutValue(_ text: String, metric: SetMetric) -> Bool {
-        switch text.trimmingCharacters(in: .whitespaces) {
+        switch text.latinDigits.trimmingCharacters(in: .whitespaces) {
         case "": true
         case "-": metric == .intensity
         case ".", ",", ":": metric == .time
@@ -344,7 +344,7 @@ struct NumberInsertView: View {
     // The value in the stored unit, nil if the text is invalid
     func parse(_ text: String, metric: SetMetric) -> Double? {
         // e.g. a German keyboard enters a comma
-        let text = text.trimmingCharacters(in: .whitespaces)
+        let text = text.latinDigits.trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: ",", with: ".")
             .replacingOccurrences(of: "'", with: "")
         switch metric {

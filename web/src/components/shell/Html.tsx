@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { pageLanguageOf } from "@/lib/auth/routes";
+import { languageDirection } from "@/lib/i18n";
 
 /**
  * `<html>` in the language of the page (/de/exercises: "de"), so the HTML of the server has the right one for crawlers
@@ -12,8 +13,9 @@ import { pageLanguageOf } from "@/lib/auth/routes";
  * layout (languageScript) and the AppShell set it, hence suppressHydrationWarning.
  */
 export function Html({ children }: { children: ReactNode }) {
+  const language = pageLanguageOf(usePathname()) ?? "en";
   return (
-    <html lang={pageLanguageOf(usePathname()) ?? "en"} suppressHydrationWarning>
+    <html lang={language} dir={languageDirection(language) === "rtl" ? "rtl" : undefined} suppressHydrationWarning>
       {children}
     </html>
   );

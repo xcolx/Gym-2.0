@@ -50,7 +50,7 @@ export function ChatsScreen() {
             aria-label={friendRequestCount > 0 ? t`Friends, ${friendRequestCount} requests` : t`Friends`}
           >
             <Users size={24} fill="currentColor" strokeWidth={1.5} aria-hidden />
-            {friendRequestCount > 0 && <span className="absolute -right-1 -top-0.5 h-[9px] w-[9px] rounded-full bg-[#ff3b30]" />}
+            {friendRequestCount > 0 && <span className="absolute -inset-e-1 -top-0.5 h-[9px] w-[9px] rounded-full bg-[#ff3b30]" />}
           </Link>
         }
         trailing={
@@ -74,7 +74,7 @@ export function ChatsScreen() {
             <AIConversationsBanner />
             {friendRequestCount > 0 && (
               <>
-                <div className="ml-[72px] border-t border-separator" />
+                <div className="ms-[72px] border-t border-separator" />
                 <FriendRequestsRow count={friendRequestCount} />
               </>
             )}
@@ -134,7 +134,7 @@ function FriendRequestsRow({ count }: { count: number }) {
       </span>
       <span className="flex-1 font-medium">{t`${count} friend requests`}</span>
       <span className="rounded-full bg-[#ff3b30] px-[7px] py-[2px] text-caption1 font-bold text-white">{count}</span>
-      <ChevronRight size={18} strokeWidth={2.5} className="-mr-1 shrink-0 text-tab-inactive/70" aria-hidden />
+      <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 -me-1 shrink-0 text-tab-inactive/70" aria-hidden />
     </Link>
   );
 }

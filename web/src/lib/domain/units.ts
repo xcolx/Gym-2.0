@@ -1,7 +1,7 @@
 // Port of ios/Gym 2.0/Core/Domain/Units.swift
 
 import { UnitSystem } from "@/types/models";
-import { appLocale, roundHalfAwayFromZero } from "./format";
+import { appLocale, leftToRight, roundHalfAwayFromZero } from "./format";
 import { printfFixed } from "./printf";
 
 const KILOGRAMS_PER_POUND = 0.45359237;
@@ -71,19 +71,19 @@ export function formatFixed(value: number, decimals: number, locale: string = ap
 
 /** e.g. "50.0 kg" */
 export function formatWeight(kilograms: number, unit: UnitSystem, locale?: string): string {
-  return `${formatFixed(weightFromKilograms(kilograms, unit), 1, locale)} ${weightSymbol(unit)}`;
+  return leftToRight(`${formatFixed(weightFromKilograms(kilograms, unit), 1, locale)} ${weightSymbol(unit)}`);
 }
 
 /** e.g. "400 m" or "1312.3 ft", from 1 km or 1 mile upwards "42.2 km" or "26.2 mi" */
 export function formatDistance(meters: number, unit: UnitSystem, locale?: string): string {
   const value = distanceFromMeters(meters, unit);
   if (unit === UnitSystem.metric && value >= 1000) {
-    return `${formatNumber(value / 1000, 2, locale)} km`;
+    return leftToRight(`${formatNumber(value / 1000, 2, locale)} km`);
   }
   if (unit === UnitSystem.imperial && value >= FEET_PER_MILE) {
-    return `${formatNumber(value / FEET_PER_MILE, 2, locale)} mi`;
+    return leftToRight(`${formatNumber(value / FEET_PER_MILE, 2, locale)} mi`);
   }
-  return `${formatNumber(value, 1, locale)} ${distanceSymbol(unit)}`;
+  return leftToRight(`${formatNumber(value, 1, locale)} ${distanceSymbol(unit)}`);
 }
 
 /** A sum of reps x weight, shortened with k and M, e.g. "12.5k kg" */
@@ -97,7 +97,7 @@ export function formatVolume(kilograms: number, unit: UnitSystem, locale?: strin
   } else {
     text = `${formatFixed(volume / 1_000_000, 2, locale)}M`;
   }
-  return `${text} ${weightSymbol(unit)}`;
+  return leftToRight(`${text} ${weightSymbol(unit)}`);
 }
 
 /**

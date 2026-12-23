@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { STATUS_PRIMARY_BUTTON, STATUS_SECONDARY_BUTTON, StatusScreen } from "@/components/shell/StatusScreen";
 import { Page } from "@/components/ui/Page";
 import { HOME_ROUTE } from "@/lib/auth/routes";
-import { t } from "@/lib/i18n";
+import { appLanguage, languageDirection, t } from "@/lib/i18n";
 
 /**
  * An error thrown while a page rendered, e.g. a `NotFoundError` of a row a sync removed or a `DbNotOpenError` while
@@ -23,6 +23,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
     <Page>
       <StatusScreen
         icon={TriangleAlert}
+        // the public pages can be in another language than these texts
+        dir={languageDirection(appLanguage())}
         title={t`Something went wrong`}
         description={
           <>

@@ -62,7 +62,7 @@ export default function DistributionPage() {
                     style={{ width: `${(row.value / highest) * 100}%` }}
                   />
                 </span>
-                <span className="text-right text-secondary-label tabular-nums">{Math.round(row.value)}</span>
+                <span className="text-end text-secondary-label tabular-nums">{Math.round(row.value)}</span>
               </li>
             ))}
           </ul>

@@ -38,10 +38,10 @@ export function ExerciseLibrary() {
                 type="button"
                 onClick={() => setDetailId(exercise.id)}
                 aria-label={`${exercise.name}${exercise.verified ? ", verified" : ""}`}
-                className="flex w-full items-center gap-3 py-2 pl-4 pr-3 text-left active:bg-field/30"
+                className="flex w-full items-center gap-3 py-2 ps-4 pe-3 text-start active:bg-field/30"
               >
                 {label}
-                <ChevronRight size={18} strokeWidth={2.5} className="shrink-0 text-secondary-label/60" aria-hidden />
+                <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 shrink-0 text-secondary-label/60" aria-hidden />
               </button>
               <ExerciseRowSeparator />
             </li>

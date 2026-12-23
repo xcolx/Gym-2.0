@@ -44,7 +44,7 @@ struct AddSchemeWorkoutView: View {
             } else if !localExercises.isEmpty {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(action: close) {
-                        Image(systemName: "chevron.left")
+                        Image(systemName: "chevron.backward")
                     }
                     .accessibilityLabel("Back")
                 }

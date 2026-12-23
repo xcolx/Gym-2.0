@@ -21,9 +21,9 @@ export function SaveButton({ isSaving, disabled, onClick }: { isSaving: boolean;
         type={onClick ? "button" : "submit"}
         disabled={disabled}
         onClick={onClick}
-        className="block w-full pl-4 text-left active:bg-field/40 disabled:active:bg-transparent"
+        className="block w-full ps-4 text-start active:bg-field/40 disabled:active:bg-transparent"
       >
-        <span className={`flex min-h-11 items-center gap-3 py-2.5 pr-4 text-app ${disabled && !isSaving ? "opacity-40" : ""}`}>
+        <span className={`flex min-h-11 items-center gap-3 py-2.5 pe-4 text-app ${disabled && !isSaving ? "opacity-40" : ""}`}>
           <span className="flex-1">{t`Save`}</span>
           {isSaving && <Spinner />}
         </span>

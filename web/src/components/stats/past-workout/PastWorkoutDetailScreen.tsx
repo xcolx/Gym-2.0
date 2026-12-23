@@ -97,7 +97,7 @@ export function PastWorkoutDetailScreen({ workoutId }: { workoutId: string }) {
 
       <BottomActionBar>
         <PrimaryButton onClick={() => void onRepeat()} className="min-h-[50px]">
-          <RotateCcw size={19} strokeWidth={2.5} className="mr-2" aria-hidden />
+          <RotateCcw size={19} strokeWidth={2.5} className="me-2" aria-hidden />
           {t`Repeat workout`}
         </PrimaryButton>
       </BottomActionBar>

@@ -7,7 +7,7 @@ import { parseServerDate } from "@/lib/api/mapping";
 import { createStore, type Store } from "@/lib/store";
 import { newUUID } from "@/lib/uuid";
 import { t } from "@/lib/i18n";
-import { characterCount, prefixCharacters } from "./format";
+import { characterCount, leftToRight, prefixCharacters } from "./format";
 
 /** AIChatViewModel.maxMessageLength, like the backend */
 const MAX_AI_MESSAGE_LENGTH = 10_000;
@@ -39,12 +39,12 @@ export function canRetryAt(message: AIChatMessage, now: number): boolean {
 /** The time until a rate limited message can be sent again, e.g. "24 s", "12 min" or "3 h 5 min" */
 export function formatRetryWait(ms: number): string {
   const seconds = Math.max(1, Math.ceil(ms / 1000));
-  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 60) return leftToRight(`${seconds} s`);
   const minutes = Math.ceil(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return leftToRight(`${minutes} min`);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+  return rest === 0 ? leftToRight(`${hours} h`) : leftToRight(`${hours} h ${rest} min`);
 }
 
 /** The time to wait if the backend rejected the message for the AI rate limits, null for other errors */

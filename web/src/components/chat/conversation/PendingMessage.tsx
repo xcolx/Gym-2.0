@@ -23,13 +23,13 @@ export function PendingMessage({
   onRetry: () => void;
 }) {
   return (
-    <div className="flex flex-col items-end gap-1 pl-[60px] pt-2.5">
+    <div className="flex flex-col items-end gap-1 ps-[60px] pt-2.5">
       {location ? (
         <div className="rounded-[18px] bg-app/45 text-app-foreground">
           <LocationCard location={location} isOwn />
         </div>
       ) : (
-        <p className="whitespace-pre-wrap break-words rounded-[18px] bg-app/45 px-3 py-2 text-app-foreground [overflow-wrap:anywhere]">
+        <p dir="auto" className="whitespace-pre-wrap break-words rounded-[18px] bg-app/45 px-3 py-2 text-app-foreground [overflow-wrap:anywhere]">
           {text}
         </p>
       )}

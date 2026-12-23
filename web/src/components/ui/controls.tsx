@@ -37,8 +37,8 @@ export function Switch({
         }`}
       >
         <span
-          className={`absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.16)] transition-[left] duration-200 ${
-            checked ? "left-[22px]" : "left-[2px]"
+          className={`absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.16)] transition-[left,right] duration-200 ${
+            checked ? "inset-s-[22px]" : "inset-s-[2px]"
           }`}
         />
       </span>

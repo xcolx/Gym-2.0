@@ -22,7 +22,7 @@ export function LocationCard({ location, isOwn }: { location: Coordinates; isOwn
       target="_blank"
       rel="noopener noreferrer"
       aria-label={t`Location ${formatCoordinates(location)}, open in Maps`}
-      className="flex items-center gap-2.5 py-2 pl-2 pr-3.5 active:opacity-70"
+      className="flex items-center gap-2.5 py-2 ps-2 pe-3.5 active:opacity-70"
     >
       <span
         className={`flex size-9 shrink-0 items-center justify-center rounded-full ${

@@ -94,19 +94,19 @@ extension StatsSummary {
     /// e.g. "1 h 5 min"
     static func formatDuration(minutes: Int) -> String {
         if minutes < 60 {
-            return "\(minutes) min"
+            return "\(minutes) min".leftToRight
         }
-        return "\(minutes / 60) h \(minutes % 60) min"
+        return "\(minutes / 60) h \(minutes % 60) min".leftToRight
     }
 
     /// Short for the totals, e.g. "45 min", "2.5 h" or "168 h"
     static func formatHours(minutes: Int, locale: Locale = .current) -> String {
         if minutes < 60 {
-            return "\(minutes) min"
+            return "\(minutes) min".leftToRight
         } else if minutes < 598 { // 598 and 599 are rounded up to 10.0, which is ugly
-            return UnitSystem.fixed(Double(minutes) / 60, decimals: 1, locale: locale) + " h"
+            return (UnitSystem.fixed(Double(minutes) / 60, decimals: 1, locale: locale) + " h").leftToRight
         } else {
-            return UnitSystem.fixed(Double(minutes) / 60, decimals: 0, locale: locale) + " h"
+            return (UnitSystem.fixed(Double(minutes) / 60, decimals: 0, locale: locale) + " h").leftToRight
         }
     }
 
@@ -114,9 +114,9 @@ extension StatsSummary {
     static func formatTime(seconds: Double) -> String {
         let seconds = Int(seconds.rounded())
         if seconds < 60 {
-            return "\(seconds) s"
+            return "\(seconds) s".leftToRight
         } else if seconds < 3600 {
-            return seconds % 60 == 0 ? "\(seconds / 60) min" : "\(seconds / 60) min \(seconds % 60) s"
+            return (seconds % 60 == 0 ? "\(seconds / 60) min" : "\(seconds / 60) min \(seconds % 60) s").leftToRight
         }
         return formatDuration(minutes: seconds / 60)
     }

@@ -42,7 +42,7 @@ import { FormRow, FormSection, SettingsLabel } from "@/components/ui/Form";
 import { HighlightedBody } from "@/components/ui/HighlightedBody";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { musclesWorked } from "@/lib/domain/workout-setup";
-import { t } from "@/lib/i18n";
+import { inlineSign, t } from "@/lib/i18n";
 import { useExercises, useMuscles, useUserSettings } from "@/lib/repo/hooks";
 import { setDistanceUnit, setWeightUnit } from "@/lib/repo/user";
 import type { Exercise } from "@/types/models";
@@ -198,17 +198,17 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
     const pager = pagerRef.current;
     if (!pager || page < 0 || page >= PAGES.length) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    pager.scrollTo({ left: page * pager.clientWidth, behavior: reducedMotion ? "auto" : "smooth" });
+    pager.scrollTo({ left: inlineSign() * page * pager.clientWidth, behavior: reducedMotion ? "auto" : "smooth" });
   };
 
   const updateIndex = () => {
     const pager = pagerRef.current;
-    if (pager && pager.clientWidth > 0) setIndex(Math.round(pager.scrollLeft / pager.clientWidth));
+    if (pager && pager.clientWidth > 0) setIndex(Math.round((inlineSign() * pager.scrollLeft) / pager.clientWidth));
   };
 
   useLayoutEffect(() => {
     const pager = pagerRef.current;
-    if (pager) pager.scrollLeft = initialIndex * pager.clientWidth;
+    if (pager) pager.scrollLeft = inlineSign() * initialIndex * pager.clientWidth;
     try {
       sessionStorage.removeItem(RESUME_KEY);
     } catch {
@@ -224,7 +224,7 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
       const target = event.target;
       if (target instanceof HTMLElement && target.closest("input, textarea, select, [role=radiogroup], [role=group]")) return;
       event.preventDefault();
-      show(index + (event.key === "ArrowRight" ? 1 : -1));
+      show(index + (event.key === "ArrowRight" ? inlineSign() : -inlineSign()));
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
