@@ -73,14 +73,23 @@ export function PrivacyPolicyFr() {
             que nous t’envoyons par e-mail, et la nouvelle adresse e-mail jusqu’à ce que tu la confirmes.
           </li>
           <li>
-            Ta photo de profil, ton poids du corps, la couleur de l’app, les unités de poids et de distance et la langue, si tu les
-            définis, ainsi que les notifications push que tu souhaites et si tes amis sont informés quand tu t’entraînes (Réglages).
+            Ta photo de profil, ton poids du corps, la couleur de l’app, les unités de poids et de distance et ton cycle
+            d’entraînement (le nombre de jours pendant lesquels tu entraînes chaque muscle une fois), si tu les définis, ainsi que
+            les notifications push que tu souhaites et si tes amis sont informés quand tu t’entraînes (Réglages).
+          </li>
+          <li>
+            La langue de l’app et la langue des exercices (Réglages). La langue de l’app est celle de ton appareil ou de ton navigateur,
+            sauf si tu en choisis une autre. Les apps l’envoient au serveur quand tu t’inscris et quand elle change, et nous
+            l’utilisons pour tes notifications push et tes e-mails. La langue des exercices est celle dans laquelle le serveur
+            fournit les noms et les descriptions des exercices, des muscles et du matériel. C’est l’anglais, sauf si tu en choisis
+            une autre.
           </li>
           <li>
             Données techniques du compte : quand le compte a été créé, la dernière connexion, le nombre de connexions échouées (pour
             protéger contre les tentatives de deviner le mot de passe), quand le nom d’utilisateur, la photo de profil, le poids du
             corps ou le mot de passe ont été modifiés pour la dernière fois, quand tu as accepté pour la dernière fois les conditions
-            d’utilisation et cette politique, et si tu utilises l’app iOS, l’app web ou les deux.
+            d’utilisation et cette politique, si tu utilises l’app iOS, l’app web ou les deux, et si tu as terminé ou passé le
+            tutoriel, pour que les apps ne l’affichent qu’une fois.
           </li>
         </List>
 
@@ -88,7 +97,8 @@ export function PrivacyPolicyFr() {
         <p>
           Tes séances (nom, date, durée, notes, exercices et séries avec répétitions, poids, temps, intensités et distances), tes
           programmes, les exercices que tu crées (nom, description, images, muscles et matériel), les exercices que tu aimes ou
-          n’aimes pas, et tes notes sur les exercices. Les notes sont du texte libre que tu choisis d’ajouter, par exemple comment une
+          n’aimes pas, tes notes sur les exercices, ainsi que tes jeux de disques pour le calculateur de disques (nom, poids de la
+          barre et couleur, poids et nombre des disques) et le jeu que tu as sélectionné. Les notes sont du texte libre que tu choisis d’ajouter, par exemple comment une
           séance s’est passée, que tu étais malade ou les réglages d’une machine. Les séances, les notes et le poids du corps peuvent
           révéler quelque chose sur ta santé, voir la section 3.
         </p>
@@ -131,7 +141,8 @@ export function PrivacyPolicyFr() {
         <H3>Notifications push</H3>
         <p>
           Uniquement si tu autorises les notifications sur un appareil : nous t’informons des nouveaux messages, des demandes d’ami, des
-          demandes d’ami acceptées, des groupes auxquels on t’ajoute et des amis qui s’entraînent, sauf si tu désactives un type dans
+          demandes d’ami acceptées, des groupes auxquels on t’ajoute et des amis qui s’entraînent, et nous te rappelons
+          de terminer une séance, sauf si tu désactives un type dans
           Réglages → Notifications. Pour cela, nous enregistrons pour chaque appareil :
         </p>
         <List>
@@ -162,6 +173,11 @@ export function PrivacyPolicyFr() {
           ce jour-là (nous le vérifions sur notre serveur, tu ne l’apprends pas), au plus une fois par jour pour chaque ami et pour 3 amis
           au maximum par jour. Pour ces limites, nous enregistrons la séance de quel ami a informé qui et quel jour. Les utilisateurs que
           tu as bloqués ou qui t’ont bloqué ne sont pas informés.
+        </p>
+        <p>
+          <b>Rappels de séance</b> : quand tu n’as pas modifié une séance en cours depuis 20 minutes, tu reçois une notification avec le
+          nom de la séance, qui te demande si tu as oublié de la terminer. Pour cela, nous enregistrons quand tu as modifié la séance
+          pour la dernière fois et si nous te l’avons rappelé depuis.
         </p>
 
         <H3>Conversations avec Gym-AI</H3>
@@ -237,7 +253,7 @@ export function PrivacyPolicyFr() {
             d’utilisateur, ta photo de profil et la couleur de ton app.
           </li>
           <li>
-            <b>Tes amis</b> voient en plus ta langue et, sauf si tu le désactives, reçoivent une notification quand tu t’entraînes depuis 5
+            <b>Tes amis</b> voient en plus la langue de ton app et, sauf si tu le désactives, reçoivent une notification quand tu t’entraînes depuis 5
             minutes (voir la section 2, Notifications push).
           </li>
           <li>
@@ -373,7 +389,7 @@ export function PrivacyPolicyFr() {
           <li>
             <b>Le compte et son contenu</b> : tant que ton compte existe. Ce que tu supprimes (séances, programmes, exercices, discussions,
             messages, conversations avec Gym-AI) est conservé 30 jours, pour que la suppression atteigne tous tes appareils, puis supprimé
-            définitivement.
+            définitivement. Les jeux de disques sont supprimés immédiatement.
           </li>
           <li>
             <b>Compte supprimé</b> : tu es déconnecté partout, tes photos de profil sont supprimées, et les messages et photos que tu as
