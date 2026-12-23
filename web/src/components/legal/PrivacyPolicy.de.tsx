@@ -120,13 +120,14 @@ export function PrivacyPolicyDe() {
             nichts gespeichert. Bilder von Übungen werden nicht geprüft.
           </li>
           <li>
-            Automatische Prüfung von Chatnachrichten: Der Text jeder Chatnachricht, die du sendest, wird auf unserem
-            Server mit einer Liste nicht erlaubter Wörter abgeglichen (Beschimpfungen, sexuelle Inhalte und Belästigung,
+            Automatische Prüfung von Nachrichten in Gruppenchats: Der Text jeder Nachricht, die du an einen Gruppenchat
+            sendest, wird auf unserem Server mit einer Liste nicht erlaubter Wörter abgeglichen (Beschimpfungen, sexuelle Inhalte und Belästigung,
             siehe die Nutzungsbedingungen). Eine Nachricht, die eines davon enthält, wird abgelehnt und nicht zugestellt.
             Die abgelehnte Nachricht erstellt dann eine Meldung, wie es ein Benutzer tun würde, mit einer Kopie ihres
             Textes, deinem Benutzernamen, dem Chat, an den du sie gesendet hast, und wann. Diese Meldungen werden wie die
             anderen oben aufbewahrt, auch wenn du dein Konto löschst, und sind Teil deines Datenexports (Abschnitt 10). Zu
-            Nachrichten, die die Prüfung bestehen, wird außer den Nachrichten selbst nichts gespeichert.
+            Nachrichten, die die Prüfung bestehen, wird außer den Nachrichten selbst nichts gespeichert. Nachrichten in
+            privaten Chats werden nicht geprüft.
           </li>
         </List>
 
@@ -221,7 +222,8 @@ export function PrivacyPolicyDe() {
           <li>
             <b>Sicherheit und Betrieb</b> (Serverprotokolle, Rate Limiting, Angriffserkennung mit CrowdSec, Zähler
             fehlgeschlagener Anmeldungen, Sitzungen, Backups, anonyme Anfragestatistiken, Bearbeitung von Meldungen, die
-            automatische Prüfung hochgeladener Bilder auf Nacktheit und von Chatnachrichten auf nicht erlaubte Wörter):
+            automatische Prüfung hochgeladener Bilder auf Nacktheit und von Nachrichten in
+            Gruppenchats auf nicht erlaubte Wörter):
             unser berechtigtes Interesse an einem sicheren, funktionierenden und missbrauchsfreien Dienst.
           </li>
           <li>
@@ -230,7 +232,7 @@ export function PrivacyPolicyDe() {
         </List>
         <p>
           Die einzigen automatisierten Entscheidungen sind die Ablehnung hochgeladener Bilder, in denen die automatische
-          Prüfung Nacktheit findet, und von Chatnachrichten, die nicht erlaubte Wörter enthalten (siehe Abschnitt 2). Sie
+          Prüfung Nacktheit findet, und von Nachrichten in Gruppenchats, die nicht erlaubte Wörter enthalten (siehe Abschnitt 2). Sie
           betreffen nur das Hochladen oder die Nachricht: Die Meldungen, die sie erstellen, werden von einem Menschen
           geprüft, und Entscheidungen über dein Konto, etwa eine Sperrung, trifft immer ein Mensch. Wenn du denkst, dass
           ein Bild oder eine Nachricht zu Unrecht abgelehnt wurde, schreib uns an{" "}

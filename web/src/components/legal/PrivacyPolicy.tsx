@@ -116,13 +116,13 @@ export function PrivacyPolicy() {
             aren&apos;t checked.
           </li>
           <li>
-            Automatic check of chat messages: the text of every chat message you send is checked on our server against
-            a list of words that aren&apos;t allowed (slurs, sexual content and harassment, see the Terms of Use). A
+            Automatic check of group chat messages: the text of every message you send to a group chat is checked on our
+            server against a list of words that aren&apos;t allowed (slurs, sexual content and harassment, see the Terms of Use). A
             message that contains one is rejected and not delivered. The rejected message then creates a report like a
             user would, with a copy of its text, your username, the chat you sent it to and when. These reports are
             kept like the others above, also when you delete your account, and are part of your data takeout (section
             10). Nothing is stored about messages that pass
-            the check, apart from the messages themselves.
+            the check, apart from the messages themselves. Messages in private chats aren&apos;t checked.
           </li>
         </List>
 
@@ -209,7 +209,7 @@ export function PrivacyPolicy() {
           <li>
             <b>Security and operation</b> (server logs, rate limiting, attack detection with CrowdSec, failed login counter, sessions, backups,
             anonymous request statistics, handling of reports, the automatic check of uploaded images for nudity and of
-            chat messages for words that aren&apos;t allowed): our
+            group chat messages for words that aren&apos;t allowed): our
             legitimate interest in a secure, working and abuse
             free service.
           </li>
@@ -219,7 +219,7 @@ export function PrivacyPolicy() {
         </List>
         <p>
           The only automated decisions are the rejection of uploaded images in which the automatic check finds nudity
-          and of chat messages that contain words that aren&apos;t allowed (see section 2). They only affect the upload
+          and of group chat messages that contain words that aren&apos;t allowed (see section 2). They only affect the upload
           or the message: the reports they create are reviewed by a person, and decisions about your account, like a
           suspension, are always made by a person. If you think an image or a message was rejected wrongly, contact us
           at <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. We don&apos;t create profiles for

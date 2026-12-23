@@ -76,6 +76,14 @@ def get_chat_by_id(db: Session, chat_id: int, for_update: bool = False) -> Chat 
     return db.scalars(statement).first()
 
 
+def is_group_chat(db: Session, chat_id: int) -> bool:
+    """
+    False also if the chat doesn't exist. Only reads the column, so that a later get_chat_by_id with for_update doesn't
+    return a Chat loaded before the lock.
+    """
+    return bool(db.scalar(select(Chat.group_chat).where(Chat.id == chat_id, Chat.deleted_at.is_(None))))
+
+
 def get_chats_by_ids(db: Session, chat_ids: list[int]) -> list[Chat]:
     if not chat_ids:
         return []

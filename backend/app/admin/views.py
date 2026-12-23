@@ -587,7 +587,7 @@ class ReportAdmin(AdminView, model=Report):
     content showed, its user may have changed it since and someone else may have taken it. Reports of groups by users
     have no reported user, the group shows who changed its name and image last.
     NudeNet reports the uploaded images it blocked or flagged by itself (core.nudity_filter), and the word filter the
-    chat messages it rejected (core.content_filter): the reporter shows "Automatic", the reported user is the user who
+    group chat messages it rejected (core.content_filter): the reporter shows "Automatic", the reported user is the user who
     uploaded or sent it. The message or group of a rejected upload, or a rejected message, was never created, the
     report only has its copy.
     """

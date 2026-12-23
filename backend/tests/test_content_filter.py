@@ -1,8 +1,32 @@
+import re
+
 import pytest
 from conftest import make_friends, read_takeout, run_sql
 
 from app.core import content_filter
+from app.core.content_filter_words import MESSAGE_WORDS, USERNAME_WORDS, WHOLE_PART_ONLY
 from app.core.errors import ObjectionableContentError
+from app.i18n import LANGUAGES
+
+
+def test_every_language_has_words():
+    assert set(MESSAGE_WORDS) == set(USERNAME_WORDS) == set(LANGUAGES)
+
+
+def test_word_lists_are_consistent():
+    entries = [entry for words in (MESSAGE_WORDS, USERNAME_WORDS) for listed in words.values() for entry in listed]
+    assert len(entries) == len(set(entries))
+    assert set(entries) >= WHOLE_PART_ONLY
+    # Anything else (accents, capitals, digits) could never match the normalized texts
+    assert [entry for entry in entries if not re.fullmatch(r"[a-z]+( [a-z]+)*\*?", entry)] == []
+
+
+@pytest.mark.parametrize("entry", [entry for listed in MESSAGE_WORDS.values() for entry in listed])
+def test_every_message_word_is_rejected_everywhere(entry):
+    word = entry.removesuffix("*")
+    assert content_filter.contains_objectionable_words(f"Hey, {word.upper()}!")
+    assert content_filter.is_objectionable_username(word.replace(" ", "_"))
+    assert content_filter.is_objectionable_group_name(word)
 
 
 @pytest.mark.parametrize("message", [
@@ -16,6 +40,16 @@ from app.core.errors import ObjectionableContentError
     "sieg heil",
     "porno",
     "du Hurensohn",
+    "you retard",
+    "Töte dich",
+    "Ausländer raus!",
+    "eres un maricón",
+    "HIJO DE PUTA",
+    "suicídate",
+    "espèce d'enculé",
+    "Nique ta mère",
+    "tue-toi",
+    "sale pédé",
 ])
 def test_messages_with_objectionable_words_are_rejected(message):
     assert content_filter.contains_objectionable_words(message)
@@ -33,6 +67,27 @@ def test_messages_with_objectionable_words_are_rejected(message):
     "peacock",
     "Scunthorpe",
     "",
+    "clean and jerk off the blocks",
+    "hang yourself on the bar for 30 seconds",
+    "ran 5 kms today",
+    "our Maine Coon is 8 kg",
+    # Ordinary words of one language that are objectionable in another, or without their accents
+    "Heute gibt es Pute mit Reis",
+    "Ich verrecke gleich, scheiß Beintag",
+    "Der Traktor hat einen neuen Vergaser",
+    "Hola Kike, ¿entrenamos mañana?",
+    "no me molesta, voy con retraso",
+    "qué puta serie más pesada",
+    "rape a la plancha con verduras",
+    "de color negro",
+    "je suis en retard, j'arrive",
+    "la séance a été retardée",
+    "carottes râpées et fromage râpé",
+    "putain c'est lourd",
+    "le violon et la violence",
+    "une technique unique",
+    "petit rappel pour demain",
+    "that rapper was rapping about squats",
 ])
 def test_ordinary_messages_are_allowed(message):
     assert not content_filter.contains_objectionable_words(message)
@@ -48,6 +103,15 @@ def test_ordinary_messages_are_allowed(message):
     "ass.man",
     "shithead",
     "Hitler88",
+    "arsch_geige",
+    "puta.madre",
+    "el_cabron",
+    "mierda123",
+    "xXconnardXx",
+    "xXfuckXx",
+    "dumbshit",
+    "superporno",
+    "gros.cul",
 ])
 def test_objectionable_usernames_are_rejected(username):
     assert content_filter.is_objectionable_username(username)
@@ -64,6 +128,20 @@ def test_objectionable_usernames_are_rejected(username):
     "class_act",
     "marggus",
     "fit_guy123",
+    "marsch",
+    "barsch",
+    "schnitten",
+    "computadora",
+    "reputation",
+    "kike_gomez",
+    "calculo",
+    "monique",
+    "clinique",
+    "fichier",
+    "violette",
+    "sussex",
+    "bonner_jung",
+    "baisse_la_barre",
 ])
 def test_harmless_usernames_are_allowed(username):
     assert not content_filter.is_objectionable_username(username)
@@ -76,6 +154,11 @@ def test_harmless_usernames_are_allowed(username):
     ("Shit Lifters", True),
     ("Morning Crew", False),
     ("Bench Bros", False),
+    ("Scheiß Montag", True),
+    ("Los Cabrones", True),
+    ("Les Connards", True),
+    ("Los Reyes del Gym", False),
+    ("Les Costauds", False),
 ])
 def test_group_names(name, objectionable):
     assert content_filter.is_objectionable_group_name(name) is objectionable
@@ -94,8 +177,26 @@ def _direct_chat(make_user):
     return alice, response.json()["id"]
 
 
-def test_rejected_message_is_reported_with_an_unchanged_response(make_user):
+def _group_chat(make_user):
+    alice, bob = make_user("alice"), make_user("bob")
+    make_friends(alice, bob)
+    response = alice.client.post("/v1/chats/groups", data={"name": "Gym Crew", "user_ids": [bob.id], "public": "false"})
+    assert response.status_code == 201, response.text
+    return alice, response.json()["id"]
+
+
+def test_private_chats_are_not_filtered(make_user):
     alice, chat_id = _direct_chat(make_user)
+
+    response = alice.client.post(f"/v1/chats/{chat_id}/messages", data={"content": "send nudes"})
+
+    assert response.status_code == 201, response.text
+    assert response.json()["content"] == "send nudes"
+    assert run_sql("SELECT count(*) FROM report")[0][0] == 0
+
+
+def test_rejected_message_is_reported_with_an_unchanged_response(make_user):
+    alice, chat_id = _group_chat(make_user)
 
     response = alice.client.post(f"/v1/chats/{chat_id}/messages", data={"content": "send nudes"})
 
@@ -113,14 +214,14 @@ def test_rejected_message_is_reported_with_an_unchanged_response(make_user):
 
 
 def test_allowed_message_is_not_reported(make_user):
-    alice, chat_id = _direct_chat(make_user)
+    alice, chat_id = _group_chat(make_user)
 
     assert alice.client.post(f"/v1/chats/{chat_id}/messages", data={"content": "leg day?"}).status_code == 201
     assert run_sql("SELECT count(*) FROM report")[0][0] == 0
 
 
 def test_takeout_contains_the_users_rejected_messages_only(make_user):
-    alice, chat_id = _direct_chat(make_user)
+    alice, chat_id = _group_chat(make_user)
     alice.client.post(f"/v1/chats/{chat_id}/messages", data={"content": "kys"})
 
     takeout, _ = read_takeout(alice.client.get("/v1/users/me/takeout"))

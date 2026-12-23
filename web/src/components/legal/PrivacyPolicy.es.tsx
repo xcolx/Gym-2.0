@@ -113,13 +113,13 @@ export function PrivacyPolicyEs() {
             imágenes de los ejercicios no se comprueban.
           </li>
           <li>
-            Comprobación automática de mensajes de chat: el texto de cada mensaje de chat que envías se compara en nuestro
+            Comprobación automática de mensajes en chats de grupo: el texto de cada mensaje que envías a un chat de grupo se compara en nuestro
             servidor con una lista de palabras no permitidas (insultos, contenido sexual y acoso, consulta los Términos de
             uso). Un mensaje que contiene alguna se rechaza y no se entrega. El mensaje rechazado crea entonces una denuncia
             como lo haría un usuario, con una copia de su texto, tu nombre de usuario, el chat al que lo enviaste y cuándo.
             Estas denuncias se conservan como las demás mencionadas arriba, también cuando eliminas tu cuenta, y forman parte
             de tu descarga de datos (sección 10). No se guarda nada sobre los mensajes que superan la comprobación, aparte de
-            los propios mensajes.
+            los propios mensajes. Los mensajes de los chats privados no se comprueban.
           </li>
         </List>
 
@@ -211,7 +211,7 @@ export function PrivacyPolicyEs() {
             <b>Seguridad y funcionamiento</b> (registros del servidor, rate limiting, detección de ataques con CrowdSec,
             contador de inicios de sesión fallidos, sesiones, copias de seguridad, estadísticas anónimas de peticiones, gestión
             de denuncias, la comprobación automática de desnudez en las imágenes subidas y de palabras no permitidas en los
-            mensajes de chat): nuestro interés legítimo en un servicio seguro, que funcione y libre de abusos.
+            mensajes de los chats de grupo): nuestro interés legítimo en un servicio seguro, que funcione y libre de abusos.
           </li>
           <li>
             <b>Obligaciones legales</b>, p. ej., responder a solicitudes de las autoridades cuando la ley lo exige.
@@ -219,7 +219,7 @@ export function PrivacyPolicyEs() {
         </List>
         <p>
           Las únicas decisiones automatizadas son el rechazo de imágenes subidas en las que la comprobación automática encuentra
-          desnudez y de mensajes de chat que contienen palabras no permitidas (consulta la sección 2). Solo afectan a la subida
+          desnudez y de mensajes en chats de grupo que contienen palabras no permitidas (consulta la sección 2). Solo afectan a la subida
           o al mensaje: las denuncias que crean las revisa una persona, y las decisiones sobre tu cuenta, como una suspensión,
           las toma siempre una persona. Si crees que una imagen o un mensaje se ha rechazado por error, escríbenos a{" "}
           <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. No creamos perfiles para publicidad.
