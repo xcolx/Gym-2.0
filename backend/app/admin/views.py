@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from sqladmin import action
 from sqladmin.filters import BooleanFilter, ForeignKeyFilter
 from sqlalchemy import Select, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
@@ -531,7 +532,7 @@ class FriendAdmin(AdminView, model=Friend):
             statement = statement.where((Friend.user_id_1 == int(user_id)) | (Friend.user_id_2 == int(user_id)))
         return statement
 
-    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> None:
+    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request, session: Session | AsyncSession | None = None) -> None:
         if is_created and data.get("user_id_1") and data.get("user_id_2"):
             data["user_id_1"], data["user_id_2"] = sorted((int(data["user_id_1"]), int(data["user_id_2"])))
             if data["user_id_1"] == data["user_id_2"]:
@@ -669,13 +670,13 @@ class BannedEmailAdmin(AdminView, model=BannedEmail):
     column_formatters = {"reason": truncate(80)}
     form_columns = ["email", "reason"]
 
-    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> None:
+    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request, session: Session | AsyncSession | None = None) -> None:
         # Lowercase like the emails of the accounts (NormalizedEmail), which the check compares it with
         email = (data.get("email") or "").strip().lower()
         if not email:
             raise ValueError("Enter an email.")
         data["email"] = email
-        await super().on_model_change(data, model, is_created, request)
+        await super().on_model_change(data, model, is_created, request, session)
 
 
 class WorkoutAdmin(SoftDeleteMixin, AdminView, model=Workout):
@@ -697,13 +698,13 @@ class WorkoutAdmin(SoftDeleteMixin, AdminView, model=Workout):
     form_columns = ["name", "date", "duration", "in_progress", "notes"]
     form_args = {"notes": {"description": f"Up to {MAX_NOTES_LENGTH} characters, empty notes are removed."}}
 
-    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> None:
+    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request, session: Session | AsyncSession | None = None) -> None:
         # Stored like the API does: trimmed, and NULL instead of empty
         if "notes" in data:
             data["notes"] = normalize_notes(data["notes"])
             if data["notes"] is not None and len(data["notes"]) > MAX_NOTES_LENGTH:
                 raise ValueError(f"Notes can have at most {MAX_NOTES_LENGTH} characters.")
-        await super().on_model_change(data, model, is_created, request)
+        await super().on_model_change(data, model, is_created, request, session)
 
 
 class WorkoutExerciseAdmin(AdminView, model=WorkoutExercise):
@@ -782,11 +783,11 @@ class ChatAdmin(SoftDeleteMixin, ImageUploadMixin, AdminView, model=Chat):
     image_columns = {"image_url": CHAT_IMAGE_PRESET}
     image_columns_owned = ("image_url",)
 
-    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> None:
+    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request, session: Session | AsyncSession | None = None) -> None:
         upload = data.get("image_url")
         if not model.group_chat and isinstance(upload, UploadFile) and upload.filename:
             raise ValueError("Only group chats have an image.")
-        await super().on_model_change(data, model, is_created, request)
+        await super().on_model_change(data, model, is_created, request, session)
 
     def delete_permanently(self, session: Session, obj: Chat) -> None:
         # The messages are removed together with the chat
@@ -1006,7 +1007,7 @@ class PlateSetAdmin(AdminView, model=PlateSet):
         },
     }
 
-    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> None:
+    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request, session: Session | AsyncSession | None = None) -> None:
         # Checked and stored like the API does it (plate_set_service), public is whether the set has no user
         try:
             plate_set = PlateSetRequest.model_validate(
@@ -1020,7 +1021,7 @@ class PlateSetAdmin(AdminView, model=PlateSet):
         data["deadweight"] = plate_set.deadweight
         data["plates"] = plate_set_service.stored_plates(plate_set.plates)
         data["public"] = not data.get("user_id")
-        await super().on_model_change(data, model, is_created, request)
+        await super().on_model_change(data, model, is_created, request, session)
 
 
 class UserPlateSetAdmin(AdminView, model=UserPlateSet):
