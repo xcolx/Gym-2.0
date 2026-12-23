@@ -21,6 +21,7 @@ import {
   resetPasswordFormState,
   signUpFormState,
 } from "@/lib/domain/auth-forms";
+import { withLatinDigits } from "@/lib/domain/format";
 
 /**
  * The login of AuthView.swift (LoginViewModel). An email that isn't verified yet shows the hint to verify it, which
@@ -170,7 +171,7 @@ export const VERIFY_CODE_LENGTH = 6;
 
 /** The digits of a typed or pasted code, e.g. "123 456" or "123-456", at most VERIFY_CODE_LENGTH of them */
 export function verifyCodeDigits(text: string): string {
-  return text.replace(/\D/g, "").slice(0, VERIFY_CODE_LENGTH);
+  return withLatinDigits(text).replace(/\D/g, "").slice(0, VERIFY_CODE_LENGTH);
 }
 
 /**

@@ -40,6 +40,8 @@ struct QRCodeImage: View {
                         .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
                 }
             }
+            // a mirrored code can't be scanned
+            .environment(\.layoutDirection, .leftToRight)
             .accessibilityElement()
             .accessibilityAddTraits(.isImage)
         }

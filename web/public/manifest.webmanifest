@@ -6,7 +6,8 @@
   "description_localized": {
     "de": "Zeichne deine Trainings auf, sieh, welche Muskeln du trainiert hast, und erhalte Trainingsvorschläge.",
     "es": "Registra tus entrenamientos, mira qué músculos has entrenado y recibe entrenamientos sugeridos.",
-    "fr": "Note tes séances, vois quels muscles tu as entraînés et reçois des suggestions de séances."
+    "fr": "Note tes séances, vois quels muscles tu as entraînés et reçois des suggestions de séances.",
+    "ar": { "value": "سجّل جلسات تدريبك، وشاهد العضلات التي دربتها، واحصل على جلسات تدريب مقترحة.", "dir": "rtl" }
   },
   "start_url": "/home",
   "scope": "/",

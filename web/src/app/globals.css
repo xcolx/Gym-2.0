@@ -130,6 +130,14 @@ body {
   accent-color: var(--app-color);
 }
 
+/* Arabic letters are joined, a letter spacing would tear them apart, and they need more room above and below */
+[dir="rtl"] :not(input) {
+  letter-spacing: normal !important;
+}
+[dir="rtl"] :is(h1, h2) {
+  line-height: 1.35;
+}
+
 button {
   cursor: pointer;
 }

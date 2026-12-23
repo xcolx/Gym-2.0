@@ -56,7 +56,7 @@ export function LanguageMenu({
       </button>
       <ul
         hidden={!open}
-        className="absolute right-0 top-full z-[160] mt-2 w-[180px] overflow-hidden rounded-[14px] bg-[rgba(250,250,250,0.97)] shadow-[0_8px_40px_rgba(0,0,0,0.2)] backdrop-blur-xl dark:bg-[rgba(44,44,46,0.97)]"
+        className="absolute inset-e-0 top-full z-[160] mt-2 w-[180px] overflow-hidden rounded-[14px] bg-[rgba(250,250,250,0.97)] shadow-[0_8px_40px_rgba(0,0,0,0.2)] backdrop-blur-xl dark:bg-[rgba(44,44,46,0.97)]"
       >
         {LANGUAGES.map((other, index) => (
           <li key={other} className={index > 0 ? "border-t border-separator" : ""}>
@@ -72,7 +72,7 @@ export function LanguageMenu({
               <Check
                 size={17}
                 strokeWidth={2.5}
-                className={`-ml-1 shrink-0 ${other === language ? "" : "invisible"}`}
+                className={`-ms-1 shrink-0 ${other === language ? "" : "invisible"}`}
                 aria-hidden
               />
               {LANGUAGE_NAMES[other]}

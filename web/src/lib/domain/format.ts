@@ -1,6 +1,6 @@
 // Port of ios/Gym 2.0/Core/Utilities/DateFormatting.swift and small helpers shared by the domain ports.
 
-import { appLanguage, type Language } from "@/lib/i18n";
+import { appLanguage, languageDirection, localeOf, type Language } from "@/lib/i18n";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -17,13 +17,13 @@ export function appLocale(
 ): string {
   const useCache = languages === globalThis.navigator?.languages && language === appLanguage();
   if (useCache && cachedAppLocale) return cachedAppLocale;
-  let result: string = language;
+  let result = localeOf(language);
   try {
     const preferred = languages?.[0];
     if (preferred) {
       const locale = new Intl.Locale(preferred);
       const region = locale.region ?? locale.maximize().region;
-      result = region ? `${language}-${region}` : language;
+      result = localeOf(language, region);
     }
   } catch {
     // an invalid language tag
@@ -45,6 +45,17 @@ export function formatMonthYear(date: Date, locale: string = appLocale()): strin
 /** e.g. "08:05" (HH:mm), in the local time zone */
 export function timeFromDate(date: Date): string {
   return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+/**
+ * Digits and separators of an Arabic keyboard as the ones the inputs read: "٨٠٫٥" is "80.5". Persian digits are
+ * included, some Arabic keyboards enter them.
+ */
+export function withLatinDigits(text: string): string {
+  return text
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/٫/g, ".");
 }
 
 /** Swift's `Double.rounded()`: to the nearest integer, halfway cases away from zero (Math.round rounds -2.5 to -2). */
@@ -111,4 +122,12 @@ export function prefixCharacters(text: string, count: number): string {
     ? Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(text), (segment) => segment.segment)
     : Array.from(text);
   return characters.length <= count ? text : characters.slice(0, count).join("");
+}
+
+/**
+ * Keeps a value with a Latin unit together in Arabic: "2 h 5 min" would be shown as "h 5 min 2" there. Isolated with
+ * invisible characters, nothing is added in the other languages.
+ */
+export function leftToRight(text: string, language: Language = appLanguage()): string {
+  return languageDirection(language) === "rtl" ? `\u2066${text}\u2069` : text;
 }

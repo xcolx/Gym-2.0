@@ -16,11 +16,11 @@ translate_plural.
 from datetime import date
 from types import ModuleType
 
-from app.i18n import de, en, es, fr
+from app.i18n import ar, de, en, es, fr
 
 DEFAULT_LANGUAGE = "en"
 
-LANGUAGES: dict[str, ModuleType] = {"en": en, "de": de, "es": es, "fr": fr}
+LANGUAGES: dict[str, ModuleType] = {"en": en, "de": de, "es": es, "fr": fr, "ar": ar}
 
 # The languages the exercise catalog is translated into in the admin (app/admin/translations.py), English is the source
 TRANSLATED_LANGUAGES = [language for language in LANGUAGES if language != DEFAULT_LANGUAGE]

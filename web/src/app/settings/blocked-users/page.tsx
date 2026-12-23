@@ -64,7 +64,7 @@ export default function BlockedUsersPage() {
                     type="button"
                     aria-label={t`More for ${user.username}`}
                     onClick={() => setMenuTarget(user)}
-                    className="-mr-1 p-1 text-app active:opacity-50"
+                    className="-me-1 p-1 text-app active:opacity-50"
                   >
                     <Ellipsis size={20} />
                   </button>

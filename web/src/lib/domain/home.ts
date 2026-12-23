@@ -1,6 +1,7 @@
 // Ports of the helpers in ios/Gym 2.0/Features/Home/HomeView.swift
 
 import type { Muscle, Workout } from "@/types/models";
+import { leftToRight } from "./format";
 import { formatFixed } from "./units";
 
 /** The total time of the workouts, compact for the home screen cards: "45 min", "2.5 h" or "12 h" */
@@ -10,10 +11,10 @@ export function timeWorkedOutShort(workouts: readonly Workout[]): string {
 
 /** Short for the totals, e.g. "45 min", "2.5 h" or "168 h" (StatsSummary.formatHours) */
 export function formatHours(minutes: number, locale?: string): string {
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return leftToRight(`${minutes} min`);
   // 598 and 599 would be rounded up to 10.0, which is ugly
-  if (minutes < 598) return `${formatFixed(minutes / 60, 1, locale)} h`;
-  return `${formatFixed(minutes / 60, 0, locale)} h`;
+  if (minutes < 598) return leftToRight(`${formatFixed(minutes / 60, 1, locale)} h`);
+  return leftToRight(`${formatFixed(minutes / 60, 0, locale)} h`);
 }
 
 /**

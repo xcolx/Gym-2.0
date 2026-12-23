@@ -46,7 +46,7 @@ the `CurrentVersionOfSchema` typealias pointing to it.
 
 ## Localization
 
-The app is in English (the source language), German, Spanish and French. Its texts are in the String Catalog
+The app is in English (the source language), German, Spanish, French and Arabic. Its texts are in the String Catalog
 [Localizable.xcstrings](Gym%202.0/Resources/Localizable.xcstrings), the permission texts of the Info.plist in
 [InfoPlist.xcstrings](Gym%202.0/Resources/InfoPlist.xcstrings). Xcode adds new texts to the catalog when it builds;
 translate them in the catalog editor (or export with Product → Export Localizations). Users pick the language of the
@@ -65,6 +65,9 @@ never compares the `name` of equipment, a muscle group or a muscle, but its `cod
 - Whole sentences are keys, not pieces glued together: the languages differ in word order and grammar (see
   `SyncRejections.Kind`).
 - Exercise, muscle, muscle group and equipment names come from the server in the exercise language.
+- Arabic is written from right to left, SwiftUI mirrors the layout: use `leading`/`trailing`, `chevron.forward` instead of
+  `chevron.right`, and `.environment(\.layoutDirection, .leftToRight)` for what must not be mirrored. Read typed numbers
+  with `latinDigits`, some regions type ٣ instead of 3.
 - The errors of the API are shown by their `reason` ([APIErrorReason.swift](Gym%202.0/Core/Networking/APIErrorReason.swift),
   the backend's `ErrorReason`), the English `detail` only for a reason the app doesn't know. `APIErrorReasonTests`
   fails for a reason of `backend/app/core/errors.py` without a text.

@@ -133,7 +133,7 @@ export function EditWorkout({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedIndex(isSelected ? null : index)}
-                  className="flex w-full items-center gap-3 py-2 text-left"
+                  className="flex w-full items-center gap-3 py-2 text-start"
                 >
                   <span
                     className={`flex size-[30px] shrink-0 items-center justify-center rounded-full text-subheadline font-semibold tabular-nums transition-colors ${
@@ -174,7 +174,7 @@ export function EditWorkout({
 export function StartLabel() {
   return (
     <>
-      <Play size={17} className="mr-2 fill-current" aria-hidden />
+      <Play size={17} className="me-2 fill-current" aria-hidden />
       {t`Start workout`}
     </>
   );
@@ -184,7 +184,7 @@ export function StartLabel() {
 export function SaveLabel() {
   return (
     <>
-      <Check size={19} strokeWidth={3} className="mr-2" aria-hidden />
+      <Check size={19} strokeWidth={3} className="me-2" aria-hidden />
       {t`Save workout`}
     </>
   );

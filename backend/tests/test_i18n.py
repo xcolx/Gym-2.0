@@ -21,6 +21,7 @@ from app.services import mail_service
 from app.services.mail_service import send_password_reset_email
 
 PLACEHOLDER = re.compile(r"{(\w+)}")
+PLURAL_FORM = re.compile(r"\.(zero|two|few|many)$")
 
 
 @pytest.fixture(autouse=True)
@@ -32,9 +33,14 @@ def push_keys(monkeypatch):
 @pytest.mark.parametrize("language", list(LANGUAGES))
 def test_every_language_has_every_text_with_its_placeholders(language):
     module = LANGUAGES[language]
-    assert module.TEXTS.keys() == en.TEXTS.keys()
+    # The categories "zero", "two", "few" and "many" are only in the languages that have them, like Arabic
+    extra = {key for key in module.TEXTS if PLURAL_FORM.search(key)} - en.TEXTS.keys()
+    assert module.TEXTS.keys() - extra == en.TEXTS.keys()
     for key, text in module.TEXTS.items():
-        assert set(PLACEHOLDER.findall(text)) == set(PLACEHOLDER.findall(en.TEXTS[key])), key
+        expected = set(PLACEHOLDER.findall(en.TEXTS[PLURAL_FORM.sub(".other", key) if key in extra else key]))
+        found = set(PLACEHOLDER.findall(text))
+        # "one" and "two" can say the number as a word
+        assert found == expected or (key.endswith((".one", ".two")) and found == expected - {"count"}), key
     assert len(module.MONTHS) == 12
     assert set(PLACEHOLDER.findall(module.DATE_FORMAT)) == {"day", "month", "year"}
 
@@ -64,6 +70,12 @@ def test_plural_and_dates():
     )
     assert format_date(date(2026, 3, 1), "es") == "1 de marzo de 2026"
     assert format_date(date(2026, 8, 17), "fr") == "17 août 2026"
+    # Arabic has a form of its own for 1, 2, 3-10 and 11-99, which starts again after 100
+    for count, minutes in (
+        (0, "0 دقيقة"), (1, "دقيقة واحدة"), (2, "دقيقتين"), (3, "3 دقائق"), (25, "25 دقيقة"), (100, "100 دقيقة"), (105, "105 دقائق")
+    ):
+        assert f"منذ {minutes}." in translate_plural("push.workout_reminder.body", count, "ar", name="Push")
+    assert format_date(date(2026, 8, 17), "ar") == "17 أغسطس 2026"
 
 
 def test_the_language_is_english_by_default_and_optional(make_user):
@@ -220,6 +232,7 @@ def test_the_catalog_language_is_the_data_language_if_translated():
     assert catalog_language("de") == "de"
     assert catalog_language("es") == "es"
     assert catalog_language("fr") == "fr"
+    assert catalog_language("ar") == "ar"
     assert catalog_language("en") == "en"
     # Not translated (yet)
     assert catalog_language("it") == "en"

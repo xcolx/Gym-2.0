@@ -1,6 +1,7 @@
 // Port of ios/Gym 2.0/Core/Domain/PersonalRecords.swift
 
 import { SET_METRICS, type Exercise, type SetMetric, type UnitSystem, type WorkoutExercise } from "@/types/models";
+import { leftToRight } from "./format";
 import { formatIntensity, formatSetTime } from "./stats";
 import { formatDistance, formatNumber, formatWeight } from "./units";
 import { entryCount } from "./workout-exercise";
@@ -163,5 +164,5 @@ export function formatRecord(values: SetRecordValues, units: { weightUnit: UnitS
   if (time !== null) parts.push(formatSetTime(Math.round(time)));
   if (intensity !== null) parts.push(formatIntensity(intensity));
   if (distance !== null) parts.push(formatDistance(distance, units.distanceUnit));
-  return parts.length === 0 ? "–" : parts.join(", ");
+  return parts.length === 0 ? "–" : leftToRight(parts.join(", "));
 }

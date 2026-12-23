@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { hasTranslation, languageOf, normalizedKey, setAppLanguageForTesting, t, TRANSLATED_LANGUAGES, translate, translator } from ".";
+import { hasTranslation, inlineSign, languageDirection, languageOf, LANGUAGES, localeOf, normalizedKey, setAppLanguageForTesting, t, TRANSLATED_LANGUAGES, translate, translator } from ".";
 import webMessages from "./messages/web.json";
 import { sourceKeys } from "./source-keys";
 
@@ -43,6 +43,15 @@ describe("t", () => {
     setAppLanguageForTesting("fr");
     expect(t`${0} sets`).toBe("0 série");
     expect(t`${3} sets`).toBe("3 séries");
+    // Arabic has a form of its own for 1, 2, 3-10 and 11-99
+    setAppLanguageForTesting("ar");
+    expect([1, 2, 3, 11, 100].map((count) => t`${count} sets`)).toEqual([
+      "مجموعة واحدة",
+      "مجموعتان",
+      "3 مجموعات",
+      "11 مجموعة",
+      "100 مجموعة",
+    ]);
   });
 
   it("fills positional values and the plural of a substitution", () => {
@@ -82,6 +91,20 @@ describe("languageOf", () => {
   });
 });
 
+describe("Arabic", () => {
+  it("is written from right to left", () => {
+    expect(LANGUAGES.filter((language) => languageDirection(language) === "rtl")).toEqual(["ar"]);
+    expect([inlineSign("ar"), inlineSign("en")]).toEqual([-1, 1]);
+  });
+
+  it("has the digits 0-9 in every region", () => {
+    for (const region of [undefined, "EG", "SA", "CH"]) {
+      expect(new Intl.NumberFormat(localeOf("ar", region)).format(1234.5)).toBe("1,234.5");
+    }
+    expect(localeOf("de", "CH")).toBe("de-CH");
+  });
+});
+
 describe("normalizedKey", () => {
   it("treats every format specifier the same", () => {
     expect(normalizedKey("%1$lld of %2$@ (%lf%%)")).toBe("%@ of %@ (%@%%)");
@@ -106,7 +129,11 @@ describe("messages/web.json", () => {
 
   it.each(TRANSLATED_LANGUAGES)("has the values of the key in every translation in %s", (language) => {
     const wrong = Object.entries<string | { plural: Record<string, string> }>(webMessages[language]).filter(([key, value]) => {
-      const values = typeof value === "string" ? [value] : Object.values(value.plural);
+      // "one" and "two" can say the number as a word, e.g. "يومان" (two days)
+      const values =
+        typeof value === "string"
+          ? [value]
+          : Object.entries(value.plural).flatMap(([form, text]) => (["one", "two"].includes(form) && !specifiers(text) ? [] : [text]));
       return values.some((text) => specifiers(text) !== specifiers(key));
     });
     expect(wrong).toEqual([]);

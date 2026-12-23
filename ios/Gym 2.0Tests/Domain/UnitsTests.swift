@@ -85,6 +85,17 @@ struct UnitsTests {
         #expect(UnitSystem.number(80.5, maxDecimals: 2, locale: UnitSystem.fileLocale) == "80.5")
     }
 
+    @Test func writesAndReadsNumbersInArabic() {
+        // Egypt uses the digits ٠-٩ and their separator, these numbers keep 0-9
+        #expect(UnitSystem.number(80.5, maxDecimals: 1, locale: Locale(identifier: "ar_EG")) == "80.5")
+        #expect("٨٠٫٥".latinDigits == "80.5")
+        #expect("۱۲۳".latinDigits == "123")
+        #expect("-80,5 kg".latinDigits == "-80,5 kg")
+        // the unit stays behind its number
+        #expect("80.5 kg".leftToRight(in: "ar") == "\u{2066}80.5 kg\u{2069}")
+        #expect("80.5 kg".leftToRight(in: "de") == "80.5 kg")
+    }
+
     @Test func groupsThousandsWithEitherSeparator() {
         #expect(NumberInsertView.groupThousands("999,5") == "999,5")
         #expect(NumberInsertView.groupThousands("10000,5") == "10'000,5")

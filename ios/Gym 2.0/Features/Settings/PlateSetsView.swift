@@ -320,7 +320,7 @@ struct PlateSetEditor: View {
     // MARK: - Values
 
     private func parse(_ text: String) -> Double? {
-        Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+        Double(text.latinDigits.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
     }
 
     private var deadweightKilograms: Double? {

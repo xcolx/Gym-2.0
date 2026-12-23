@@ -202,7 +202,7 @@ export function WorkoutExercisesSection({
             </>
           );
           return onSelect ? (
-            <button type="button" onClick={() => onSelect(index)} className="flex w-full items-center gap-3 py-2 text-left">
+            <button type="button" onClick={() => onSelect(index)} className="flex w-full items-center gap-3 py-2 text-start">
               {row}
             </button>
           ) : (

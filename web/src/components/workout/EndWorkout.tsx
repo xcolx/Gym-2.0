@@ -83,7 +83,7 @@ export function EndWorkout({ workout, onEnd }: { workout: WorkoutWithExercises; 
           {exercises.map((workoutExercise, index) => {
             const done = doneCounts[index];
             return (
-              <li key={workoutExercise.id} className="flex items-center gap-2.5 pl-4">
+              <li key={workoutExercise.id} className="flex items-center gap-2.5 ps-4">
                 {done > 0 ? (
                   <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-app text-app-foreground" aria-label={t`Done`}>
                     <Check size={13} strokeWidth={3.5} />
@@ -91,7 +91,7 @@ export function EndWorkout({ workout, onEnd }: { workout: WorkoutWithExercises; 
                 ) : (
                   <Circle size={20} className="shrink-0 text-tab-inactive/60" aria-label={t`Not done`} />
                 )}
-                <span className={`flex min-w-0 flex-1 items-center gap-2.5 py-[11px] pr-4 ${index > 0 ? "border-t border-separator" : ""}`}>
+                <span className={`flex min-w-0 flex-1 items-center gap-2.5 py-[11px] pe-4 ${index > 0 ? "border-t border-separator" : ""}`}>
                   <span className={`min-w-0 flex-1 truncate ${done > 0 ? "" : "text-secondary-label"}`}>{workoutExercise.exercise?.name ?? ""}</span>
                   <span className="shrink-0 text-subheadline text-secondary-label">{doneSetsText(done)}</span>
                 </span>
@@ -106,7 +106,7 @@ export function EndWorkout({ workout, onEnd }: { workout: WorkoutWithExercises; 
           <Plus size={22} strokeWidth={2.5} aria-hidden />
         </SquareActionButton>
         <PrimaryButton onClick={onEnd}>
-          <Flag size={18} strokeWidth={2.5} className="mr-1.5" aria-hidden />
+          <Flag size={18} strokeWidth={2.5} className="me-1.5" aria-hidden />
           {t`Finish workout`}
         </PrimaryButton>
       </BottomActionBar>

@@ -5,7 +5,7 @@ import type { Equipment, Exercise, Muscle, ReferenceData } from "@/types/models"
 import { t as appT, type Translate } from "@/lib/i18n";
 
 import { englishNameOf } from "./exercise";
-import { appLocale } from "./format";
+import { appLocale, leftToRight } from "./format";
 import { formatRelativeNamed } from "./relative-date";
 
 /**
@@ -84,9 +84,9 @@ export function moved<Item>(list: readonly Item[], from: number, to: number): It
 export function formatWorkoutMinutes(minutes: number): string {
   const hours = Math.trunc(minutes / 60);
   const rest = minutes % 60;
-  if (hours === 0) return `${rest} min`;
-  if (rest === 0) return `${hours} h`;
-  return `${hours} h ${rest} min`;
+  if (hours === 0) return leftToRight(`${rest} min`);
+  if (rest === 0) return leftToRight(`${hours} h`);
+  return leftToRight(`${hours} h ${rest} min`);
 }
 
 /** Bodyweight exercises are always possible, the equipment "Body" is always selected (WorkoutSuggestion) */

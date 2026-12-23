@@ -2,7 +2,7 @@
 // mutate the model, these functions are pure and return new arrays.
 
 import { SET_METRICS, type Exercise, type SetMetric, type SetValues, type UnitSystem, type WorkoutExercise } from "@/types/models";
-import { roundHalfAwayFromZero } from "./format";
+import { leftToRight, roundHalfAwayFromZero } from "./format";
 import { formatIntensity, formatSetTime } from "./stats";
 import { formatDistance, formatWeight, storedKilograms } from "./units";
 
@@ -195,7 +195,7 @@ export function entryDescription(
 
   const description = parts.length === 0 ? "–" : parts.join(", ");
   if (workoutExercise.unilateral) {
-    return (index % 2 === 0 ? "R " : "L ") + description;
+    return leftToRight((index % 2 === 0 ? "R " : "L ") + description);
   }
-  return description;
+  return leftToRight(description);
 }

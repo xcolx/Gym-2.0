@@ -16,7 +16,7 @@ enum AppLanguage {
 
     static let english = "en"
 
-    /// The languages the app is translated into, e.g. ["de", "en", "es", "fr"]. The server translates the exercise catalog
+    /// The languages the app is translated into, e.g. ["ar", "de", "en", "es", "fr"]. The server translates the exercise catalog
     /// into the same ones, so they are also the data languages.
     static var available: [String] {
         Bundle.main.localizations.filter { $0 != "Base" }.sorted { name(of: $0) < name(of: $1) }

@@ -8,7 +8,7 @@ import { STATUS_PRIMARY_BUTTON, STATUS_SECONDARY_BUTTON, StatusScreen } from "@/
 import { APP_COLOR_SCRIPT } from "@/lib/app-color";
 import { HOME_ROUTE } from "@/lib/auth/routes";
 import { APP_THEME_SCRIPT } from "@/lib/theme";
-import { t } from "@/lib/i18n";
+import { appLanguage, languageDirection, t } from "@/lib/i18n";
 
 /**
  * An error of the root layout itself (the AppShell: session, database, sync). Replaces the whole document, so it has
@@ -20,7 +20,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   }, [error]);
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={appLanguage()} dir={languageDirection(appLanguage())} suppressHydrationWarning>
       <head>
         <title>Gym 2.0</title>
         {/* The appearance and app color of this device, like the root layout */}

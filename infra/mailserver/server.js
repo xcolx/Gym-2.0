@@ -2,7 +2,7 @@ import express from 'express';
 import nodemailer from 'nodemailer';
 import 'dotenv/config';
 
-import { emailsIn } from './emails/index.js';
+import { directionOf, emailsIn } from './emails/index.js';
 
 // Logs one JSON object per line, so the logs can be searched and filtered by field
 function log(level, message, fields = {}) {
@@ -143,8 +143,9 @@ function paragraphHtml(paragraph) {
 }
 
 // The subject, plain text and HTML version of an email (the content a language module of emails/ returns), with a
-// button for every link ({ label, url }), the first one highlighted. copyLinkHint is the language's "Or copy this link".
-function renderEmail({ subject, heading, paragraphs, links = [], footer }, copyLinkHint) {
+// button for every link ({ label, url }), the first one highlighted. emails is the language module,
+// for its "Or copy this link" and its direction.
+function renderEmail({ subject, heading, paragraphs, links = [], footer }, emails) {
     const text = [
         ...paragraphs.map(paragraphText),
         ...links.map(({ label, url }) => (links.length > 1 ? `${label}: ${url}` : url)),
@@ -154,9 +155,9 @@ function renderEmail({ subject, heading, paragraphs, links = [], footer }, copyL
     <p style="margin: 30px 0;">
         <a href="${escapeHtml(url)}" style="background: ${index === 0 ? '#667eea' : '#8a8f98'}; color: white; padding: 12px 24px; border-radius: 10px; text-decoration: none;">${escapeHtml(label)}</a>
     </p>
-    <p style="color: #888; font-size: 12px;">${escapeHtml(copyLinkHint)}<br>${escapeHtml(url)}</p>`).join('');
+    <p style="color: #888; font-size: 12px;">${escapeHtml(emails.copyLinkHint)}<br>${escapeHtml(url)}</p>`).join('');
     const html = `
-<div style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px;">
+<div dir="${directionOf(emails)}" style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px;">
     <h2 style="color: #667eea;">${escapeHtml(heading)}</h2>
     ${paragraphs.map(paragraphHtml).join('\n    ')}${buttons}
     <p style="color: #888; font-size: 12px;">${escapeHtml(footer)}</p>
@@ -239,7 +240,7 @@ app.post('/api/send-verification', async (req, res) => {
         userId: user_id,
         to: email,
         email: renderEmail(
-            emails.verification({ reason, link, validity: emails.validity(expires_in_minutes), code }), emails.copyLinkHint
+            emails.verification({ reason, link, validity: emails.validity(expires_in_minutes), code }), emails
         ),
         successMessage: 'Verification email sent',
         logFields: { reason, language }
@@ -267,7 +268,7 @@ app.post('/api/send-password-reset', async (req, res) => {
         to: email,
         email: renderEmail(
             emails.passwordReset({ link, validity: emails.validity(expires_in_minutes), removalDate: removal_date }),
-            emails.copyLinkHint
+            emails
         ),
         successMessage: 'Password reset email sent',
         logFields: { deleted_account: Boolean(removal_date), language }
@@ -311,7 +312,7 @@ app.post('/api/send-account-notice', async (req, res) => {
             resetLink: hasResetLink ? `${RESET_URL}?token=${encodeURIComponent(token)}` : null,
             validity: hasResetLink ? emails.validity(expires_in_minutes) : null,
             removalDate: removal_date
-        }), emails.copyLinkHint),
+        }), emails),
         successMessage: 'Account notice email sent',
         logFields: { notice, language }
     });
@@ -335,7 +336,7 @@ app.post('/api/send-already-registered', async (req, res) => {
         type: 'already_registered',
         userId: user_id,
         to: email,
-        email: renderEmail(emails.alreadyRegistered(), emails.copyLinkHint),
+        email: renderEmail(emails.alreadyRegistered(), emails),
         successMessage: 'Already registered email sent',
         logFields: { language }
     });

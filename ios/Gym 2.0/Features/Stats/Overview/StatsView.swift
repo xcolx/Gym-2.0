@@ -248,7 +248,7 @@ private struct TotalTile: View {
                     .font(.subheadline)
                     .foregroundStyle(userSettings.appColor)
                 Spacer()
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
@@ -315,7 +315,7 @@ private struct LinkRow: View {
                     .lineLimit(1)
             }
             Spacer()
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }

@@ -15,7 +15,7 @@ import { useAppUpdate } from "@/lib/api/app-update";
 import { applyAppColor, DEFAULT_APP_COLOR } from "@/lib/app-color";
 import { AUTH_ROUTE, HOME_ROUTE, isOpenRoute, isPublicRoute, isSessionActive, startSession, useSession } from "@/lib/auth";
 import { pageLanguageOf } from "@/lib/auth/routes";
-import { appLanguage } from "@/lib/i18n";
+import { appLanguage, languageDirection } from "@/lib/i18n";
 import { useDbState } from "@/lib/db";
 import { listenForInstallPrompt } from "@/lib/pwa/install-prompt";
 import { resetPush } from "@/lib/pwa/push";
@@ -60,7 +60,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const pageLanguage = pageLanguageOf(pathname);
   useEffect(() => {
-    document.documentElement.lang = pageLanguage ?? appLanguage();
+    const language = pageLanguage ?? appLanguage();
+    document.documentElement.lang = language;
+    document.documentElement.dir = languageDirection(language);
   }, [pageLanguage]);
 
   const isOpen = isOpenRoute(pathname);
@@ -135,7 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <PushNotifications />
       <TabBar />
       <UpdateNotice />
-      <div className="pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] md:pb-0 md:pl-[var(--sidebar-w)]">
+      <div className="pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] md:pb-0 md:ps-[var(--sidebar-w)]">
         {children}
       </div>
     </>

@@ -62,9 +62,10 @@ export function AIMessage({ message, onRetry, onDiscard }: { message: AIChatMess
   const isUser = message.role === "user";
   const unsent = isUnsent(message);
   return (
-    <div className={`flex ${isUser ? "justify-end pl-12" : "justify-start pr-12"}`}>
+    <div className={`flex ${isUser ? "justify-end ps-12" : "justify-start pe-12"}`}>
       <div className={`flex min-w-0 flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}>
         <p
+          dir="auto"
           className={`max-w-full whitespace-pre-wrap break-words rounded-[18px] px-3 py-2 select-text [overflow-wrap:anywhere] ${
             isUser ? "bg-app text-app-foreground" : "bg-cell text-foreground"
           } ${unsent ? "opacity-60" : ""}`}
@@ -77,7 +78,7 @@ export function AIMessage({ message, onRetry, onDiscard }: { message: AIChatMess
           <RateLimitedFooter retryAt={message.status.retryAt} error={message.status.error} onRetry={onRetry} onDiscard={onDiscard} />
         ) : (
           <div className="flex flex-col items-end gap-1 px-1.5 text-caption1">
-            <span className={`flex items-start gap-1 text-right ${DESTRUCTIVE_TEXT}`}>
+            <span className={`flex items-start gap-1 text-end ${DESTRUCTIVE_TEXT}`}>
               <CircleAlert size={14} className="mt-px shrink-0 fill-[#ff3b30] text-background dark:fill-[#ff453a]" aria-hidden />
               {message.status.error}
             </span>
@@ -126,7 +127,7 @@ function RateLimitedFooter({ retryAt, error, onRetry, onDiscard }: {
   const wait = formatRetryWait(remaining);
   return (
     <div className="flex flex-col items-end gap-1 px-1.5 text-caption1">
-      <span className="flex items-start gap-1 text-right text-secondary-label">
+      <span className="flex items-start gap-1 text-end text-secondary-label">
         <Hourglass size={14} className="mt-px shrink-0" aria-hidden />
         <span>
           {t`Not sent. ${error}`} {canRetry ? t`You can send it now.` : <span className="tabular-nums">{t`You can send it again in ${wait}.`}</span>}
@@ -140,9 +141,10 @@ function RateLimitedFooter({ retryAt, error, onRetry, onDiscard }: {
 /** The answer of the AI while it is written: the bubble of an answer that grows, without a date yet */
 export function AIStreamingAnswer({ content }: { content: string }) {
   return (
-    <div className="flex justify-start pr-12">
+    <div className="flex justify-start pe-12">
       <p
         aria-live="polite"
+        dir="auto"
         className="max-w-full whitespace-pre-wrap break-words rounded-[18px] bg-cell px-3 py-2 text-foreground select-text [overflow-wrap:anywhere]"
       >
         <InlineMarkdown source={content} linkClassName="text-app" />

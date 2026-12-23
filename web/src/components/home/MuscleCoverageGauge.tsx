@@ -32,7 +32,7 @@ export function MuscleCoverageGauge({ percentage, children }: { percentage: numb
       aria-valuenow={percentage}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuetext={`${percentage} percent`}
+      aria-valuetext={t`${percentage} percent`}
     >
       <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden>
         <defs>

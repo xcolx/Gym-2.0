@@ -16,7 +16,7 @@ export function StartButton({ size, language }: { size: "large" | "small"; langu
         className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-headline font-bold text-[#d10000] shadow-lg transition-transform hover:scale-[1.03] active:scale-95"
       >
         {t`Start training`}
-        <ArrowRight size={20} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+        <ArrowRight size={20} className="rtl:-scale-x-100 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden />
       </Link>
     );
   }
@@ -34,7 +34,7 @@ export function StartButton({ size, language }: { size: "large" | "small"; langu
       <span className="relative mt-2 text-[30px] leading-none font-black tracking-tight md:text-[38px]">{t`Start`}</span>
       <span className="relative mt-1.5 flex items-center gap-1 text-[15px] font-semibold text-white/85">
         {t`your workout`}
-        <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+        <ArrowRight size={16} className="rtl:-scale-x-100 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden />
       </span>
     </Link>
   );

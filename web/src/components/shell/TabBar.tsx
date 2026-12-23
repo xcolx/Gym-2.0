@@ -53,7 +53,7 @@ export function TabBar() {
       </nav>
 
       {/* Laptop / desktop */}
-      <nav aria-label={t`Tabs`} className="fixed inset-y-0 left-0 z-50 hidden w-[var(--sidebar-w)] flex-col border-r border-separator bg-bar px-3 py-6 md:flex">
+      <nav aria-label={t`Tabs`} className="fixed inset-y-0 inset-s-0 z-50 hidden w-[var(--sidebar-w)] flex-col border-e border-separator bg-bar px-3 py-6 md:flex">
         <div className="mb-8 flex items-center gap-3 px-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.png" alt="" className="h-9 w-9 rounded-[9px]" />

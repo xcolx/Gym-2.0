@@ -9,10 +9,12 @@ import { translator, type Language } from "@/lib/i18n";
 import { languageAlternates } from "@/lib/public-pages";
 
 import { PrivacyPolicy } from "./PrivacyPolicy";
+import { PrivacyPolicyAr } from "./PrivacyPolicy.ar";
 import { PrivacyPolicyDe } from "./PrivacyPolicy.de";
 import { PrivacyPolicyEs } from "./PrivacyPolicy.es";
 import { PrivacyPolicyFr } from "./PrivacyPolicy.fr";
 import { TermsOfUse } from "./TermsOfUse";
+import { TermsOfUseAr } from "./TermsOfUse.ar";
 import { TermsOfUseDe } from "./TermsOfUse.de";
 import { TermsOfUseEs } from "./TermsOfUse.es";
 import { TermsOfUseFr } from "./TermsOfUse.fr";
@@ -23,6 +25,7 @@ export const PRIVACY_POLICIES: Record<Language, ComponentType> = {
   de: PrivacyPolicyDe,
   es: PrivacyPolicyEs,
   fr: PrivacyPolicyFr,
+  ar: PrivacyPolicyAr,
 };
 
 export const TERMS_OF_USE: Record<Language, ComponentType> = {
@@ -30,6 +33,7 @@ export const TERMS_OF_USE: Record<Language, ComponentType> = {
   de: TermsOfUseDe,
   es: TermsOfUseEs,
   fr: TermsOfUseFr,
+  ar: TermsOfUseAr,
 };
 
 export function PrivacyPolicyPage({ language }: { language: Language }) {

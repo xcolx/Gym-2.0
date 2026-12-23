@@ -11,6 +11,7 @@ import type { LocalId, Plate, PlateSet, UnitSystem } from "@/types/models";
 import { DEFAULT_PLATE_COUNT, MAX_PLATE_COUNT, MIN_PLATE_COUNT } from "@/lib/api/mapping";
 import { t } from "@/lib/i18n";
 import { formatNumber, kilogramsFromWeight, weightFromKilograms, weightSymbol } from "./units";
+import { withLatinDigits } from "./format";
 
 export interface PlateLoading {
   /** The plates for one side of the bar, heaviest first (innermost first) */
@@ -204,7 +205,7 @@ export interface PlateSetDraftCheck {
 
 /** A weight in the user's unit as kilograms like the server stores them (grams), null if it isn't a number */
 function enteredKilograms(text: string, unit: UnitSystem): number | null {
-  const trimmed = text.trim().replace(",", ".");
+  const trimmed = withLatinDigits(text).trim().replace(",", ".");
   if (trimmed === "" || !/^\d*\.?\d*$/.test(trimmed)) return null;
   const value = Number(trimmed);
   if (!Number.isFinite(value)) return null;

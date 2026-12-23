@@ -19,7 +19,7 @@ export function PastWorkoutExerciseList({ workout, settings }: { workout: Workou
             <ol className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-subheadline">
               {entryDescriptions(workoutExercise, settings).map((description, index) => (
                 <li key={index} className="col-span-2 grid grid-cols-subgrid">
-                  <span className="text-right text-secondary-label tabular-nums">{index + 1}</span>
+                  <span className="text-end text-secondary-label tabular-nums">{index + 1}</span>
                   <span>{description}</span>
                 </li>
               ))}

@@ -12,7 +12,7 @@ import {
   minutesSince,
   monthStartIndices,
 } from "@/lib/domain/stats-overview";
-import { t } from "@/lib/i18n";
+import { inlineSign, t } from "@/lib/i18n";
 
 const LEVEL_COLORS = ["bg-field", "bg-app/30", "bg-app/55", "bg-app/80", "bg-app"] as const;
 const CELL = "size-[13px] rounded-[3px]";
@@ -43,14 +43,17 @@ export function ActivityBoard({
   const minutesThisYear = minutesSince(minutesByDay, weeks[0][0]);
 
   useEffect(() => {
-    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+    if (scroller.current) {
+      // the last week is at the end of the line, on the left in Arabic, where scrollLeft is negative
+      scroller.current.scrollLeft = inlineSign() * scroller.current.scrollWidth;
+    }
   }, []);
 
   const selectedMinutes = selectedDay === null ? 0 : (minutesByDay.get(selectedDay) ?? 0);
   const caption =
     selectedDay === null
       ? t`${formatDuration(minutesThisYear)} in the last year`
-      : `${formatDayMonth(new Date(selectedDay), locale)}: ${selectedMinutes === 0 ? "no workout" : formatDuration(selectedMinutes)}`;
+      : `${formatDayMonth(new Date(selectedDay), locale)}: ${selectedMinutes === 0 ? t`no workout` : formatDuration(selectedMinutes)}`;
 
   return (
     <section className="card flex flex-col gap-3 p-4" aria-label={t`Activity`}>
@@ -112,11 +115,11 @@ export function ActivityBoard({
       </div>
 
       <div className="flex items-center justify-end gap-[3px] text-[10px] text-secondary-label" aria-hidden>
-        <span className="pr-0.5">{t`Less`}</span>
+        <span className="pe-0.5">{t`Less`}</span>
         {LEVEL_COLORS.map((color) => (
           <span key={color} className={`${CELL} ${color}`} />
         ))}
-        <span className="pl-0.5">{t`More`}</span>
+        <span className="ps-0.5">{t`More`}</span>
       </div>
     </section>
   );

@@ -74,7 +74,7 @@ export function PerformingExercise({
             type="button"
             aria-label={t`Details of ${exercise.name}`}
             onClick={() => onShowExercise(exercise.id)}
-            className="-mr-2 flex size-9 shrink-0 items-center justify-center text-app active:opacity-50"
+            className="-me-2 flex size-9 shrink-0 items-center justify-center text-app active:opacity-50"
           >
             <Info size={22} aria-hidden />
           </button>

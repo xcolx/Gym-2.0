@@ -51,7 +51,7 @@ export default function PlateSetsPage() {
         type="button"
         disabled={!canSelect}
         onClick={() => void selectPlateSet(plateSet.id)}
-        className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2 text-left active:opacity-60"
+        className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2 text-start active:opacity-60"
         aria-pressed={plateSet.id === current?.id}
       >
         <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -67,7 +67,7 @@ export default function PlateSetsPage() {
         type="button"
         aria-label={t`More for ${plateSet.name}`}
         onClick={() => setMenuTarget(plateSet)}
-        className="-mr-2 shrink-0 p-2 text-app active:opacity-50"
+        className="-me-2 shrink-0 p-2 text-app active:opacity-50"
       >
         <Ellipsis size={20} />
       </button>
@@ -84,8 +84,8 @@ export default function PlateSetsPage() {
       >
         {ownSets.map(row)}
         {canAdd ? (
-          <Link href="/settings/plate-sets/new" className="block w-full pl-4 hover:bg-field/15 active:bg-field/40 [&:first-child>*]:border-t-0">
-            <span className="flex min-h-11 items-center gap-3 border-t border-separator py-2.5 pr-4 text-app">
+          <Link href="/settings/plate-sets/new" className="block w-full ps-4 hover:bg-field/15 active:bg-field/40 [&:first-child>*]:border-t-0">
+            <span className="flex min-h-11 items-center gap-3 border-t border-separator py-2.5 pe-4 text-app">
               <Plus size={20} className="w-6" aria-hidden />
               {t`New plate set`}
             </span>

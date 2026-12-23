@@ -17,14 +17,35 @@
 import iosMessages from "./messages/ios.json";
 import webMessages from "./messages/web.json";
 
-export const LANGUAGES = ["en", "de", "es", "fr"] as const;
+export const LANGUAGES = ["en", "de", "es", "fr", "ar"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /** The languages besides English, which have their own URLs of the public pages (/de, /es/exercises) */
 export const TRANSLATED_LANGUAGES = LANGUAGES.filter((language) => language !== "en");
 
 /** The name of each language in itself, for the language picker */
-export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", de: "Deutsch", es: "Español", fr: "Français" };
+export const LANGUAGE_NAMES: Record<Language, string> = { en: "English", de: "Deutsch", es: "Español", fr: "Français", ar: "العربية" };
+
+const RIGHT_TO_LEFT_LANGUAGES: readonly Language[] = ["ar"];
+
+/** The direction a language is written in, `<html dir>`: the layout of the app is mirrored for Arabic */
+export function languageDirection(language: Language): "ltr" | "rtl" {
+  return RIGHT_TO_LEFT_LANGUAGES.includes(language) ? "rtl" : "ltr";
+}
+
+/** 1 if x grows along the line, -1 in Arabic, where it grows against it (swipes, `scrollLeft` of a pager) */
+export function inlineSign(language: Language = appLanguage()): 1 | -1 {
+  return languageDirection(language) === "rtl" ? -1 : 1;
+}
+
+/**
+ * The locale of a language with the region of the device ("de-CH"). Arabic always gets the digits 0-9: some of its
+ * regions use other ones (٣), which the inputs, the files and the texts formatted without a locale do not have.
+ */
+export function localeOf(language: Language, region?: string): string {
+  const locale = region ? `${language}-${region}` : language;
+  return language === "ar" ? `${locale}-u-nu-latn` : locale;
+}
 
 /** The language picked in the settings, missing while the app follows the browser */
 export const LANGUAGE_KEY = "gym2.language";
@@ -43,12 +64,12 @@ export const LANGUAGE_DECIDED_KEY = "gym2.languageDecided";
 export const KEEP_ENGLISH_SCRIPT = `try{if(!localStorage.getItem("${LANGUAGE_DECIDED_KEY}")){if(localStorage.getItem("gym2.session")&&!localStorage.getItem("${LANGUAGE_KEY}"))localStorage.setItem("${LANGUAGE_KEY}","en");localStorage.setItem("${LANGUAGE_DECIDED_KEY}","1")}}catch(e){}`;
 
 /**
- * Sets `<html lang>` before the first paint (root layout), like APP_THEME_SCRIPT. The pages with a language of their
+ * Sets `<html lang>` and `<html dir>` before the first paint (root layout), like APP_THEME_SCRIPT. The pages with a language of their
  * own keep it (pageLanguageOf): the ones matching `englishOnly` "en", the ones matching `translated` the language of
  * its first group.
  */
 export function languageScript(englishOnly: RegExp, translated: RegExp): string {
-  return `try{var l=localStorage.getItem("${LANGUAGE_KEY}"),s=${JSON.stringify(LANGUAGES)};if(s.indexOf(l)<0){l="en";var b=navigator.languages||[];for(var i=0;i<b.length;i++){var c=String(b[i]).slice(0,2).toLowerCase();if(s.indexOf(c)>=0){l=c;break}}}var m=location.pathname.match(${translated});if(m)l=m[1];else if(${englishOnly}.test(location.pathname))l="en";document.documentElement.lang=l}catch(e){}`;
+  return `try{var l=localStorage.getItem("${LANGUAGE_KEY}"),s=${JSON.stringify(LANGUAGES)};if(s.indexOf(l)<0){l="en";var b=navigator.languages||[];for(var i=0;i<b.length;i++){var c=String(b[i]).slice(0,2).toLowerCase();if(s.indexOf(c)>=0){l=c;break}}}var m=location.pathname.match(${translated});if(m)l=m[1];else if(${englishOnly}.test(location.pathname))l="en";var d=document.documentElement;d.lang=l;d.dir=${JSON.stringify(RIGHT_TO_LEFT_LANGUAGES)}.indexOf(l)<0?"ltr":"rtl"}catch(e){}`;
 }
 
 export function isLanguage(value: unknown): value is Language {
@@ -164,13 +185,13 @@ function fill(value: string, args: readonly unknown[], language: Language, local
 
 /** The locale of formatted numbers: the language with the region of the browser, e.g. "de-CH" */
 function numberLocale(language: Language): string {
-  if (isServer()) return language;
+  if (isServer()) return localeOf(language);
   try {
     const preferred = globalThis.navigator?.languages?.[0];
     const region = preferred ? new Intl.Locale(preferred).maximize().region : undefined;
-    return region ? `${language}-${region}` : language;
+    return localeOf(language, region);
   } catch {
-    return language;
+    return localeOf(language);
   }
 }
 

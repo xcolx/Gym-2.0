@@ -39,12 +39,12 @@ extension AIChatMessage {
 /// The time until a rate limited message can be sent again, e.g. "24 s", "12 min" or "3 h 5 min"
 func formatRetryWait(_ interval: TimeInterval) -> String {
     let seconds = max(1, Int(interval.rounded(.up)))
-    if seconds < 60 { return "\(seconds) s" }
+    if seconds < 60 { return "\(seconds) s".leftToRight }
     let minutes = Int((Double(seconds) / 60).rounded(.up))
-    if minutes < 60 { return "\(minutes) min" }
+    if minutes < 60 { return "\(minutes) min".leftToRight }
     let hours = minutes / 60
     let rest = minutes % 60
-    return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
+    return (rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min").leftToRight
 }
 
 /// One conversation with the Gym-AI. A new conversation is only created on the server when its first message is sent,

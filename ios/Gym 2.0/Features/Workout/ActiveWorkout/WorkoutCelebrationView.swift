@@ -76,6 +76,8 @@ struct WorkoutCelebrationView: View {
                 arrivalHaptics.prepare()
             }
         }
+        // the target is a point of the screen, which has its origin on the left in every language
+        .environment(\.layoutDirection, .leftToRight)
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .sensoryFeedback(.impact(weight: .heavy), trigger: particles.count)

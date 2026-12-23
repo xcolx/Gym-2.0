@@ -217,7 +217,7 @@ function ExerciseRowLabel({
 
 /** The separator below a row of the exercise list, from the name on */
 export function ExerciseRowSeparator() {
-  return <span className="absolute bottom-0 left-[68px] right-0 h-px bg-separator group-last/row:hidden" aria-hidden />;
+  return <span className="absolute bottom-0 inset-s-[68px] inset-e-0 h-px bg-separator group-last/row:hidden" aria-hidden />;
 }
 
 function chipClass(active: boolean) {

@@ -124,11 +124,11 @@ struct SuggestedWorkoutSettingsView: View {
         let minutes = timeInMinutes % 60
 
         if hours == 0 {
-            return "\(minutes) min"
+            return "\(minutes) min".leftToRight
         } else if minutes == 0 {
-            return "\(hours) h"
+            return "\(hours) h".leftToRight
         } else {
-            return "\(hours) h \(minutes) min"
+            return "\(hours) h \(minutes) min".leftToRight
         }
     }
 

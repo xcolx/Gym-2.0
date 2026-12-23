@@ -142,7 +142,7 @@ function AIImageTag() {
   const note = t`The form isn't necessarily completely correct. It's only here to give you a general idea of the movement.`;
   const [showsNote, setShowsNote] = useState(false);
   return (
-    <div className="absolute left-2.5 top-2.5 z-10 flex max-w-[calc(100%-20px)] flex-col items-start gap-1.5">
+    <div className="absolute inset-s-2.5 top-2.5 z-10 flex max-w-[calc(100%-20px)] flex-col items-start gap-1.5">
       <button
         type="button"
         aria-expanded={showsNote}

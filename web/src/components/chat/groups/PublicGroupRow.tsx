@@ -52,7 +52,7 @@ export function PublicGroupRow({
           <span className="rounded-full bg-app px-3.5 py-1.5 text-subheadline font-semibold text-app-foreground">{t`Join`}</span>
         )}
       </span>
-      <span className="absolute bottom-0 left-[72px] right-0 h-px bg-separator group-last/row:hidden" aria-hidden />
+      <span className="absolute bottom-0 inset-s-[72px] inset-e-0 h-px bg-separator group-last/row:hidden" aria-hidden />
     </li>
   );
 }

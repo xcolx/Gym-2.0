@@ -5,9 +5,15 @@ candidates are missing or only listed as a phrase: "retard" (French: delay), "Pu
 "Kike" (Spanish nickname), "con" (Spanish: with), "bite" (English), "molest*" (Spanish: to bother), "trainee" (French:
 slut) and, in a gym app, "jerk off" or "hang yourself". tests/test_content_filter.py has such sentences.
 
-The entries are lowercase without accents ("ß" is "ss"), only letters and spaces. "word*" matches any ending, a single
-letter also matches repeated ones ("poufiasse" also matches "pouffiasse"), and a space matches anything that isn't a
-letter. To add a language, add its key to MESSAGE_WORDS and USERNAME_WORDS (the tests check that none is missing).
+The entries are lowercase without accents ("ß" is "ss", "أ" is "ا"), only letters of one script and spaces. "word*"
+matches any ending, a single letter also matches repeated ones ("poufiasse" also matches "pouffiasse"), and a space
+matches anything that isn't a letter. To add a language, add its key to MESSAGE_WORDS and USERNAME_WORDS (the tests
+check that none is missing).
+
+The Arabic entries are written with "ه" and "ي" instead of "ة" and "ى", and also match with "and" ("و") and the article
+("ال") in front of the first word. Usernames only have Latin letters and Arabic is often typed with them in chats, so
+the common words are listed in that spelling too. Left out are "نيك" (the name Nick), "زبر" (iron plates), "قضيب" (bar)
+and "nayak" (an Indian surname).
 """
 
 # Slurs, sexual content, harassment and hate, rejected in group chat messages, usernames and group names. Ordinary swearing is not
@@ -84,6 +90,25 @@ MESSAGE_WORDS: dict[str, list[str]] = {
         "nique ta mere", "nique ta race", "nique tes morts", "nique sa mere", "suicide toi", "tue toi", "va te tuer",
         "va te pendre", "va mourir", "mort aux juifs", "mort aux arabes", "mort aux noirs",
     ],
+    "ar": [
+        # slurs
+        "يا خول", "خولات", "منيوك", "منيوكه", "منايك", "مخنث", "مخنثين", "خنيث", "لوطي", "لوطيين", "زنجي قذر",
+        "عبد اسود", "يا منغولي", "يا معاق", "متخلف عقليا", "متخلفه عقليا", "يهودي قذر", "عربي قذر", "مسلم قذر",
+        "ya khawal",
+        # sexual content
+        "شرموط*", "شراميط", "قحبه", "قحبات", "قحاب", "عاهره", "عاهرات", "مومس", "مومسات", "متناك", "متناكه", "ممحونه",
+        "كس ام", "كس امك", "كسمك", "كس امه", "كس اختك", "كسختك", "نيك امك", "نيك اختك", "انيك امك", "انيكك", "انيكها",
+        "نيكني", "مص زبي", "مصي زبي", "مص زبري", "مصي زبري", "سكس", "بورنو", "اباحي", "اباحيه", "صور عاريه", "نودز",
+        "جنس فموي", "استمناء", "عاده سريه", "عاده السريه", "ابن زنا", "ابن الزنا", "sharmuta*", "sharmouta*",
+        "sharmoota*", "charmouta*", "kosomak*", "kos omak", "kusomak*", "kahba", "qahba", "nikomak",
+        "nik omak", "nik mok",
+        # sexual violence and abuse
+        "اغتصاب", "اغتصبك", "اغتصبها", "ساغتصبك", "ساغتصبها", "يغتصب", "مغتصب", "بيدوفيل*", "زنا المحارم",
+        # harassment and hate
+        "اقتل نفسك", "اقتلي نفسك", "اشنق نفسك", "اشنقي نفسك", "روح انتحر", "روحي انتحري", "اذهب وانتحر", "روح موت",
+        "روحي موتي", "هتلر", "الموت لليهود", "الموت للعرب", "الموت للمسلمين", "الموت للشيعه", "اقتلوا اليهود",
+        "اقتلوا العرب", "اقتلوا المسلمين",
+    ],
 }
 
 # Swearing and sexual words that are fine in a group chat, but not in a name everyone sees. Rejected in
@@ -112,6 +137,11 @@ USERNAME_WORDS: dict[str, list[str]] = {
         "nique", "niquer", "niquetamere*", "baise", "baiser", "baiseur*", "foutre", "chier", "cul", "couille*", "nichon*",
         "bordel", "lopette*", "branleur*", "sucer",
     ],
+    "ar": [
+        "كس", "طيز", "طياز", "زب", "زبي", "خرا", "خراء", "منيك", "ينيك", "تنيك", "نياك", "عرص", "معرص", "ديوث", "مهبل",
+        "ابن الكلب", "ابن كلب", "ابن الحرام", "ابن حرام", "نازي", "نازيه", "نازيين", "ibn el kalb", "ibn kalb", "manyak",
+        "manyok*",
+    ],
 }
 
 # Too short or part of harmless words ("grape", "therapist", "peacock", "analysis", "spicy", "marsch", "reputation",
@@ -134,6 +164,8 @@ WHOLE_PART_ONLY = {
     "negre", "negres", "bicot", "bicots", "viols", "merde", "merdes", "nique", "niquer", "baise", "baiser", "foutre",
     "chier", "putes", "batard", "batards", "bordel", "sucer", "salope", "salopes", "la violer", "te violer", "tue toi",
     "encule*", "youtre*", "fiotte*", "gouine*",
+    # ar
+    "kahba", "qahba", "nik mok", "manyak", "manyok*",
 }
 
 # Harmless expressions that would match without their accents, double letters or context, ignored before the words are searched. Unlike
@@ -145,4 +177,5 @@ HARMLESS_EXPRESSIONS = [
     r"baiss\w*",                        # French: to lower
     r"bonner\w*",                       # German: from Bonn
     r"maine[\W_]+coons?",               # the cat
+    r"(?:و?ال)?سي?كس[\W_]*باك\w*",               # Arabic: six-pack
 ]

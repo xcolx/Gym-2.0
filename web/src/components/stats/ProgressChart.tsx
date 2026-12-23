@@ -35,7 +35,8 @@ export function ProgressChart({ points, label }: { points: readonly { date: Date
   const dotSize = points.length > 30 ? 5 : 8;
 
   return (
-    <figure aria-label={label} className="flex flex-col gap-1">
+    // time runs from left to right in every language
+    <figure aria-label={label} dir="ltr" className="flex flex-col gap-1">
       <div className="flex gap-2" style={{ height: HEIGHT }}>
         <div className="relative min-w-0 flex-1">
           {ticks.map((tick) => (

@@ -203,7 +203,7 @@ private struct BodyweightRow: View {
 
     /// The entered number, also with a comma as the decimal separator (e.g. a German keyboard)
     private var value: Double? {
-        Double(text.replacingOccurrences(of: ",", with: "."))
+        Double(text.latinDigits.replacingOccurrences(of: ",", with: "."))
     }
 
     /// The server takes 0 < kg < 1000
@@ -468,7 +468,7 @@ private struct LinkRow: View {
         HStack {
             SettingsLabel(title, systemImage: systemImage)
             Spacer()
-            Image(systemName: "arrow.up.right")
+            Image(systemName: "arrow.up.forward")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }

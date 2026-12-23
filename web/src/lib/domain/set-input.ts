@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import { SET_METRIC_RANGES, isInRange } from "./set-metric";
 import { formatSetTime } from "./stats";
 import { distanceFromMeters, distanceSymbol, formatNumber, kilogramsFromEnteredWeight, metersFromDistance, weightFromKilograms, weightSymbol } from "./units";
+import { withLatinDigits } from "./format";
 
 export interface SetInputUnits {
   weightUnit: UnitSystem;
@@ -73,7 +74,7 @@ export function secondsFromText(text: string): number | null {
  * Then no value is entered, which is not the same as 0.
  */
 export function isWithoutValue(text: string, metric: SetMetric): boolean {
-  const trimmed = text.trim();
+  const trimmed = withLatinDigits(text).trim();
   if (trimmed === "") return true;
   if (metric === "intensity") return trimmed === "-";
   return metric === "time" && [".", ",", ":"].includes(trimmed);
@@ -84,7 +85,7 @@ export function isWithoutValue(text: string, metric: SetMetric): boolean {
  * comma (e.g. of a German keyboard) is read as point, "'" are ignored. Weights are rounded to a tenth of the unit.
  */
 export function parseSetInput(text: string, metric: SetMetric, units: SetInputUnits): number | null {
-  const cleaned = text.trim().replaceAll(",", ".").replaceAll("'", "");
+  const cleaned = withLatinDigits(text).trim().replaceAll(",", ".").replaceAll("'", "");
   switch (metric) {
     case "reps":
       return INTEGER.test(cleaned) ? Number(cleaned) : null;

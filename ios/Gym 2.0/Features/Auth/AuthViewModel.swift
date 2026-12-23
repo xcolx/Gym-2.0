@@ -285,7 +285,7 @@ final class CheckEmailViewModel {
     /// now, so the view sends it right away (useVerifyEmailCode in the web app).
     @discardableResult
     func setCode(_ text: String) -> Bool {
-        let digits = String(text.filter(\.isASCII).filter(\.isNumber).prefix(Self.codeLength))
+        let digits = String(text.latinDigits.filter(\.isASCII).filter(\.isNumber).prefix(Self.codeLength))
         let wasComplete = code.count == Self.codeLength
         if digits != code, case .error = codeResult {
             codeResult = nil

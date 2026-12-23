@@ -13,14 +13,17 @@ export function StatusScreen({
   title,
   description,
   children,
+  dir,
 }: {
   icon: LucideIcon;
   title: string;
   description: ReactNode;
   children?: ReactNode;
+  /** The direction of the texts, if they can be in another language than the page */
+  dir?: "ltr" | "rtl";
 }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 px-8 py-10 text-center">
+    <div dir={dir} className="flex flex-1 flex-col items-center justify-center gap-2 px-8 py-10 text-center">
       <Icon size={48} strokeWidth={1.5} className="mb-2 text-secondary-label" aria-hidden />
       <h1 className="text-title2 font-bold">{title}</h1>
       <div className="max-w-md text-[15px] leading-5 text-secondary-label">{description}</div>

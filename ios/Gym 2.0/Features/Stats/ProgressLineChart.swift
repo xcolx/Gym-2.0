@@ -35,6 +35,8 @@ struct ProgressLineChart: View {
                 }
                 .foregroundStyle(userSettings.appColor)
                 .chartYScale(domain: .automatic(includesZero: false))
+                // time runs from left to right in every language, like in the web app
+                .environment(\.layoutDirection, .leftToRight)
             }
         }
         .frame(height: 180)

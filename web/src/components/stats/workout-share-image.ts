@@ -11,6 +11,7 @@ import {
   type WorkoutShareImageContent,
 } from "@/lib/domain/workout-share-image";
 import type { Muscle } from "@/types/models";
+import { appLanguage, languageDirection } from "@/lib/i18n";
 
 // 2:3, in points like the SwiftUI view. Drawn at 2x.
 const WIDTH = 800;
@@ -207,50 +208,58 @@ export async function renderWorkoutShareImage(
   if (!context) throw new Error("No canvas");
   context.scale(SCALE, SCALE);
   context.textBaseline = "middle";
+  // Mirrored in Arabic: the x of a text is where its line starts, the x of a box its left edge
+  const isRtl = languageDirection(appLanguage()) === "rtl";
+  const textX = (x: number) => (isRtl ? WIDTH - x : x);
+  const boxX = (x: number, width: number) => (isRtl ? WIDTH - x - width : x);
+  context.direction = isRtl ? "rtl" : "ltr";
+  context.textAlign = "start";
 
   context.fillStyle = palette.background;
   context.fillRect(0, 0, WIDTH, HEIGHT);
 
   // The logo in the top left corner, the date on the right
+  const logoX = boxX(PADDING, LOGO_SIZE);
   const headerCenter = 32 + LOGO_SIZE / 2;
   if (logo) {
     context.save();
     context.beginPath();
-    context.roundRect(PADDING, 32, LOGO_SIZE, LOGO_SIZE, 11);
+    context.roundRect(logoX, 32, LOGO_SIZE, LOGO_SIZE, 11);
     context.clip();
-    context.drawImage(logo, PADDING, 32, LOGO_SIZE, LOGO_SIZE);
+    context.drawImage(logo, logoX, 32, LOGO_SIZE, LOGO_SIZE);
     context.restore();
     if (palette.dark) {
       // the black icon would disappear on the dark background without its edge
       context.strokeStyle = "rgba(255, 255, 255, 0.2)";
       context.lineWidth = 1;
       context.beginPath();
-      context.roundRect(PADDING + 0.5, 32.5, LOGO_SIZE - 1, LOGO_SIZE - 1, 10.5);
+      context.roundRect(logoX + 0.5, 32.5, LOGO_SIZE - 1, LOGO_SIZE - 1, 10.5);
       context.stroke();
     }
   }
   context.fillStyle = palette.label;
   context.font = `700 24px ${palette.rounded}`;
   const wordmarkX = PADDING + (logo ? LOGO_SIZE + 12 : 0);
-  context.fillText("Gym 2.0", wordmarkX, headerCenter);
+  context.fillText("Gym 2.0", textX(wordmarkX), headerCenter);
   const wordmarkEnd = wordmarkX + context.measureText("Gym 2.0").width;
 
   context.fillStyle = palette.secondaryLabel;
   context.font = `400 19px ${palette.sans}`;
-  context.textAlign = "right";
-  context.fillText(fitText(context, content.date, WIDTH - PADDING - wordmarkEnd - 40), WIDTH - PADDING, headerCenter);
-  context.textAlign = "left";
+  context.textAlign = "end";
+  context.fillText(fitText(context, content.date, WIDTH - PADDING - wordmarkEnd - 40), textX(WIDTH - PADDING), headerCenter);
+  context.textAlign = "start";
 
   context.fillStyle = palette.label;
   context.font = `700 40px ${palette.sans}`;
-  context.fillText(fitText(context, content.name, WIDTH - 2 * PADDING), PADDING, 118);
+  context.fillText(fitText(context, content.name, WIDTH - 2 * PADDING), textX(PADDING), 118);
 
   // The body with the totals of the workout next to it
   const cardWidth = WIDTH - 2 * PADDING;
   fillCard(context, palette, PADDING, OVERVIEW_TOP, cardWidth, OVERVIEW_HEIGHT);
   const bodyHeight = OVERVIEW_HEIGHT - 2 * CARD_PADDING;
   const bodyWidth = bodyHeight * BODY_ASPECT;
-  const bodyX = PADDING + CARD_PADDING;
+  const bodyStart = PADDING + CARD_PADDING;
+  const bodyX = boxX(bodyStart, bodyWidth);
   const bodyY = OVERVIEW_TOP + CARD_PADDING;
   for (const mask of secondaryMasks) {
     if (mask) drawMuscle(context, mask, palette.secondaryMuscle, bodyX, bodyY, bodyWidth, bodyHeight);
@@ -260,11 +269,11 @@ export async function renderWorkoutShareImage(
   }
   if (outline) drawContained(context, outline, bodyX, bodyY, bodyWidth, bodyHeight);
 
-  const summaryX = bodyX + bodyWidth + 40;
+  const summaryX = bodyStart + bodyWidth + 40;
   const summaryColumnWidth = (PADDING + cardWidth - CARD_PADDING - summaryX) / SUMMARY_COLUMNS;
   const summaryRowHeight = bodyHeight / SUMMARY_ROWS;
   content.lines.slice(0, SUMMARY_ROWS * SUMMARY_COLUMNS).forEach((line, index) => {
-    const x = summaryX + (index % SUMMARY_COLUMNS) * summaryColumnWidth;
+    const x = textX(summaryX + (index % SUMMARY_COLUMNS) * summaryColumnWidth);
     const center = bodyY + Math.floor(index / SUMMARY_COLUMNS) * summaryRowHeight + summaryRowHeight / 2;
     context.fillStyle = palette.secondaryLabel;
     context.font = `400 18px ${palette.sans}`;
@@ -283,7 +292,7 @@ export async function renderWorkoutShareImage(
     const lines = wrapText(context, content.notes, cardWidth - 2 * CARD_PADDING, SHARE_IMAGE_LIST.notesMaxLines);
     lines.forEach((line, index) => {
       const center = LIST_TOP + LIST_PADDING + (index + 0.5) * NOTES_LINE_HEIGHT;
-      context.fillText(line, PADDING + CARD_PADDING, center);
+      context.fillText(line, textX(PADDING + CARD_PADDING), center);
     });
     listTop += SHARE_IMAGE_LIST.notesHeight + SHARE_IMAGE_LIST.notesGap;
   }
@@ -300,15 +309,15 @@ export async function renderWorkoutShareImage(
       const nameCenter = y + SHARE_IMAGE_LIST.nameHeight / 2;
       context.fillStyle = palette.secondaryLabel;
       context.font = `600 18px ${palette.rounded}`;
-      context.fillText(String(exercise.number), x, nameCenter);
+      context.fillText(String(exercise.number), textX(x), nameCenter);
       context.fillStyle = palette.label;
       context.font = `600 20px ${palette.sans}`;
-      context.fillText(fitText(context, exercise.name, textWidth), x + INDEX_WIDTH, nameCenter);
+      context.fillText(fitText(context, exercise.name, textWidth), textX(x + INDEX_WIDTH), nameCenter);
       context.fillStyle = palette.secondaryLabel;
       context.font = `400 16px ${palette.sans}`;
       exercise.lines.forEach((line, index) => {
         const center = y + SHARE_IMAGE_LIST.nameHeight + (index + 0.5) * SHARE_IMAGE_LIST.lineHeight;
-        context.fillText(fitText(context, line, textWidth), x + INDEX_WIDTH, center);
+        context.fillText(fitText(context, line, textWidth), textX(x + INDEX_WIDTH), center);
       });
       y += shareImageExerciseHeight(exercise) + SHARE_IMAGE_LIST.gap;
     }

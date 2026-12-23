@@ -127,6 +127,8 @@ export function SetTable({
       type="text"
       inputMode={setInputMode(field.metric)}
       enterKeyHint="done"
+      // keeps the sign in front of a negative level in Arabic
+      dir="ltr"
       autoComplete="off"
       autoCorrect="off"
       spellCheck={false}

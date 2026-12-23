@@ -103,7 +103,7 @@ export function PlateSetEditor({
               placeholder="0"
               value={deadweight}
               onChange={(event) => setDeadweight(event.target.value)}
-              className={`h-11 w-24 bg-transparent text-right outline-none ${check.invalidDeadweight ? invalid : ""}`}
+              className={`h-11 w-24 bg-transparent text-end outline-none ${check.invalidDeadweight ? invalid : ""}`}
             />
             <span className="text-secondary-label">{symbol}</span>
           </FormRow>
@@ -139,7 +139,7 @@ export function PlateSetEditor({
                 }`}
               />
               <span className="text-secondary-label">{symbol}</span>
-              <span className="min-w-[26px] text-right tabular-nums" aria-hidden>
+              <span className="min-w-[26px] text-end tabular-nums" aria-hidden>
                 ×{plate.count}
               </span>
               <Stepper
@@ -153,7 +153,7 @@ export function PlateSetEditor({
                 type="button"
                 aria-label={t`Remove plate ${index + 1}`}
                 onClick={() => setPlates((list) => list.filter((entry) => entry.key !== plate.key))}
-                className="-mr-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#ff3b30] text-white active:opacity-60"
+                className="-me-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-[#ff3b30] text-white active:opacity-60"
               >
                 <Minus size={16} strokeWidth={3} aria-hidden />
               </button>

@@ -67,6 +67,7 @@ import { useAppTheme } from "@/lib/use-app-theme";
 import { useOnline } from "@/lib/use-online";
 import { UnitSystem, type User } from "@/types/models";
 import { appLanguage, type Language, LANGUAGE_NAMES, LANGUAGES, setLanguage, storedLanguage, t } from "@/lib/i18n";
+import { withLatinDigits } from "@/lib/domain/format";
 
 export const ACCOUNT_ROUTE = "/settings/account";
 export const SYNC_ROUTE = "/settings/sync";
@@ -88,7 +89,7 @@ export function AccountCard({ user }: { user: User }) {
           <span className="truncate text-title3 font-semibold">{user.username}</span>
           <span className="text-subheadline text-secondary-label">{t`Account, password and data`}</span>
         </span>
-        <ChevronRight size={18} strokeWidth={2.5} className="-mr-1 shrink-0 text-tab-inactive/70" aria-hidden />
+        <ChevronRight size={18} strokeWidth={2.5} className="rtl:-scale-x-100 -me-1 shrink-0 text-tab-inactive/70" aria-hidden />
       </Link>
     </FormSection>
   );
@@ -156,7 +157,7 @@ export function TrainingCycleRow({ days }: { days: number }) {
       {/* The days go below the title if they don't fit next to it, e.g. in German on a small phone */}
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
         <SettingsLabel icon={CalendarSync} title={t`Training cycle`} />
-        <span className="ml-auto whitespace-nowrap text-secondary-label tabular-nums" aria-live="polite">
+        <span className="ms-auto whitespace-nowrap text-secondary-label tabular-nums" aria-live="polite">
           {t`${days} days`}
         </span>
       </span>
@@ -187,7 +188,8 @@ function BodyweightRow({ settings }: { settings: UserSettingsValues }) {
   const kilograms = kilogramsFromEnteredWeight(value, unit);
   const isValid = text === "" || (/\d/.test(text) && Number.isFinite(value) && kilograms > 0 && kilograms < 1000);
 
-  const change = (next: string) => {
+  const change = (entered: string) => {
+    const next = withLatinDigits(entered);
     const normalized = next.replace(",", ".");
     if (!/^\d*\.?\d*$/.test(normalized)) return;
     setDraft(next);
@@ -209,7 +211,7 @@ function BodyweightRow({ settings }: { settings: UserSettingsValues }) {
           onChange={(event) => change(event.target.value)}
           onBlur={() => setDraft(null)}
           inputMode="decimal"
-          className={`w-20 bg-transparent text-right outline-none placeholder:text-[var(--placeholder)] ${isValid ? "" : "text-[#ff3b30]"}`}
+          className={`w-20 bg-transparent text-end outline-none placeholder:text-[var(--placeholder)] ${isValid ? "" : "text-[#ff3b30]"}`}
         />
         <span className="text-secondary-label">{weightSymbol(unit)}</span>
       </span>
@@ -676,7 +678,7 @@ function ExternalRow({ icon, title, onClick }: { icon: LucideIcon; title: ReactN
       <span className="flex-1">
         <SettingsLabel icon={icon} title={title} />
       </span>
-      <ArrowUpRight size={16} strokeWidth={2.5} className="shrink-0 text-tab-inactive/70" aria-hidden />
+      <ArrowUpRight size={16} strokeWidth={2.5} className="rtl:-scale-x-100 shrink-0 text-tab-inactive/70" aria-hidden />
     </PressableRow>
   );
 }

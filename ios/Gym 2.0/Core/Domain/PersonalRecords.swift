@@ -206,6 +206,6 @@ struct PersonalRecords {
         if let time = values.time { parts.append(StatsSummary.formatSetTime(seconds: Int(time.rounded()))) }
         if let intensity = values.intensity { parts.append(StatsSummary.formatIntensity(intensity)) }
         if let distance = values.distance { parts.append(distanceUnit.formatDistance(meters: distance)) }
-        return parts.isEmpty ? "–" : parts.joined(separator: ", ")
+        return parts.isEmpty ? "–" : parts.joined(separator: ", ").leftToRight
     }
 }

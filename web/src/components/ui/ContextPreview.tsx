@@ -95,7 +95,7 @@ export function ContextPreview({
             tabIndex={0}
             aria-label={actions[0]?.label}
             // Like iOS, the preview is a bit lighter than the page in the dark appearance
-            className="relative max-h-[65dvh] w-full cursor-pointer select-none overflow-hidden rounded-[14px] bg-grouped text-left text-foreground shadow-[0_8px_40px_rgba(0,0,0,0.25)] [-webkit-touch-callout:none] dark:[--cell-bg:#2c2c2e] dark:[--grouped-bg:#1c1c1e]"
+            className="relative max-h-[65dvh] w-full cursor-pointer select-none overflow-hidden rounded-[14px] bg-grouped text-start text-foreground shadow-[0_8px_40px_rgba(0,0,0,0.25)] [-webkit-touch-callout:none] dark:[--cell-bg:#2c2c2e] dark:[--grouped-bg:#1c1c1e]"
             onClick={(event) => {
               event.stopPropagation();
               if (counts(event)) run(actions[0]);
@@ -120,7 +120,7 @@ export function ContextPreview({
                 key={action.label}
                 type="button"
                 role="menuitem"
-                className={`flex w-full items-center gap-3 px-4 py-3 text-left text-body text-foreground hover:bg-field/20 active:bg-field/40 ${
+                className={`flex w-full items-center gap-3 px-4 py-3 text-start text-body text-foreground hover:bg-field/20 active:bg-field/40 ${
                   index > 0 ? "border-t border-separator" : ""
                 }`}
                 onClick={(event) => {

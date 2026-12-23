@@ -54,11 +54,11 @@ export function PageHeader({
                 else goBack(router, back.href);
               }}
             >
-              <ChevronLeft size={30} strokeWidth={2.25} className="-mr-0.5 shrink-0" aria-hidden />
+              <ChevronLeft size={30} strokeWidth={2.25} className="rtl:-scale-x-100 -me-0.5 shrink-0" aria-hidden />
               <span className={`truncate ${inline ? "max-w-[72px]" : ""}`}>{back.label}</span>
             </Link>
           )}
-          {leading && <div className={`flex items-center gap-4 ${back ? "" : "pl-1"}`}>{leading}</div>}
+          {leading && <div className={`flex items-center gap-4 ${back ? "" : "ps-1"}`}>{leading}</div>}
         </div>
         {inline && principal && (
           <div className="absolute inset-x-[104px] flex justify-center">
@@ -71,7 +71,7 @@ export function PageHeader({
             {title}
           </h1>
         )}
-        <div className="z-10 flex items-center gap-4 pr-2 text-app">{trailing}</div>
+        <div className="z-10 flex items-center gap-4 pe-2 text-app">{trailing}</div>
       </div>
       {!inline && <h1 className="px-4 pb-2 pt-0.5 text-large-title font-bold tracking-tight">{title}</h1>}
     </header>

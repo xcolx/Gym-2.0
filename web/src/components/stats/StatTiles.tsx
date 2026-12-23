@@ -13,7 +13,7 @@ export function TotalTile({ icon: Icon, value, label, href }: { icon: LucideIcon
     <Link href={href} className="card flex min-w-0 flex-col gap-1.5 p-3 transition-opacity active:opacity-60">
       <span className="flex items-center justify-between">
         <Icon size={17} className="text-app" aria-hidden />
-        <ChevronRight size={15} strokeWidth={2.5} className="-mr-0.5 text-tab-inactive/70" aria-hidden />
+        <ChevronRight size={15} strokeWidth={2.5} className="rtl:-scale-x-100 -me-0.5 text-tab-inactive/70" aria-hidden />
       </span>
       <span className="truncate font-rounded text-title3 font-bold tabular-nums">{value}</span>
       <span className="text-footnote text-secondary-label">{label}</span>

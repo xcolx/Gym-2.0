@@ -2,7 +2,7 @@
 
 import { GripVertical } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { t } from "@/lib/i18n";
+import { inlineSign, t } from "@/lib/i18n";
 
 const DELETE_W = 80;
 
@@ -46,6 +46,8 @@ export function ReorderableList({
     if (drag.from > target && index < drag.from && index >= target) return rowHeight;
     return 0;
   };
+  // A row is swiped towards the start of the line, to the right in Arabic: the offsets are along the line
+  const inline = inlineSign();
   const swipeOffset = (index: number) => (swipe?.index === index ? swipe.dx : 0);
 
   return (
@@ -59,7 +61,7 @@ export function ReorderableList({
           {swipe?.index === index && (
             <button
               type="button"
-              className="absolute inset-y-0 right-0 flex items-center justify-end bg-[#ff3b30] pr-4 text-body text-white"
+              className="absolute inset-y-0 inset-e-0 flex items-center justify-end bg-[#ff3b30] pe-4 text-body text-white"
               style={{ width: Math.max(DELETE_W, -swipe.dx) }}
               onClick={() => {
                 setSwipe(null);
@@ -70,10 +72,10 @@ export function ReorderableList({
             </button>
           )}
           <div
-            className={`relative flex h-full touch-pan-y items-center pl-4 ${rowClassName?.(index) ?? "bg-cell"} ${
+            className={`relative flex h-full touch-pan-y items-center ps-4 ${rowClassName?.(index) ?? "bg-cell"} ${
               swipe?.dragging ? "" : "transition-transform duration-200"
             }`}
-            style={{ transform: `translateX(${swipeOffset(index)}px)` }}
+            style={{ transform: `translateX(${swipeOffset(index) * inline}px)` }}
             onPointerDown={(event) => {
               swiped.current = false;
               swipeStart.current = { x: event.clientX, y: event.clientY, index, base: swipeOffset(index), horizontal: null };
@@ -82,7 +84,7 @@ export function ReorderableList({
             onPointerMove={(event) => {
               const start = swipeStart.current;
               if (!start || start.index !== index) return;
-              const dx = event.clientX - start.x;
+              const dx = (event.clientX - start.x) * inline;
               const dy = event.clientY - start.y;
               if (start.horizontal === null && Math.hypot(dx, dy) > 8) {
                 start.horizontal = Math.abs(dx) > Math.abs(dy);

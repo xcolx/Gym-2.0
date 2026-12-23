@@ -17,8 +17,10 @@ it.each([
   ["/es/exercises/12-sentadilla", "es"],
   ["/fr", "fr"],
   ["/fr/exercises/12-squat", "fr"],
+  ["/ar", "ar"],
+  ["/ar/exercises/12-squat", "ar"],
   ["/home", "en"],
 ])("sends %s with the language %s", (pathname, language) => {
   path.current = pathname;
-  expect(renderToStaticMarkup(<Html>{null}</Html>)).toContain(`<html lang="${language}">`);
+  expect(renderToStaticMarkup(<Html>{null}</Html>)).toContain(`<html lang="${language}"${language === "ar" ? ' dir="rtl"' : ""}>`);
 });
