@@ -25,6 +25,8 @@ REJECTED_MESSAGE_REASON = "Word filter rejected a message"
 # Hamza to yeh, without the forms NFKD takes apart ("أ" is "ا")
 ARABIC_LETTERS = "ء-ي"
 _TATWEEL = "ـ"  # only stretches a word
+# Teh marbuta and alef maksura, often typed as heh and yeh at the end of a word
+_ARABIC_SPELLING = str.maketrans("ةى", "هي")
 
 _LEET = str.maketrans("013457@$!", "oieastasi")
 
@@ -48,8 +50,8 @@ def _word_pattern(entry: str) -> str:
     """The entry as a whole word, or with any ending for "word*" """
     word = entry.removesuffix("*")
     end = "" if entry.endswith("*") else f"(?![{_letters(entry)}])"
-    # The Arabic article ("the") and "and the" are written together with the word
-    start = "(?<![a-z])" if entry.isascii() else f"(?<![{ARABIC_LETTERS}])(?:و?ال)?"
+    # The Arabic "and" and article ("the") are written together with the word
+    start = "(?<![a-z])" if entry.isascii() else f"(?<![{ARABIC_LETTERS}])و?(?:ال)?"
     return start + _letters_pattern(word) + end
 
 
@@ -79,15 +81,19 @@ _USERNAME_PART_PATTERN = re.compile(
 _HARMLESS_PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(HARMLESS_EXPRESSIONS) + r")(?!\w)")
 
 
+def _without_harmless_expressions(text: str) -> str:
+    text = unicodedata.normalize("NFC", text.casefold())  # casefold also turns "ß" into "ss"
+    return _HARMLESS_PATTERN.sub(" ", text)
+
+
 def _variants(text: str) -> set[str]:
     """
     The lowercased text without accents and harmless expressions, once with digits and symbols read as letters
     ("n1gg3r") and once with digits as separators ("dick69")
     """
-    text = unicodedata.normalize("NFC", text.casefold())  # casefold also turns "ß" into "ss"
-    text = _HARMLESS_PATTERN.sub(" ", text)
-    text = unicodedata.normalize("NFKD", text)
+    text = unicodedata.normalize("NFKD", _without_harmless_expressions(text))
     text = "".join(char for char in text if not unicodedata.combining(char) and char != _TATWEEL)
+    text = text.translate(_ARABIC_SPELLING)
     return {text.translate(_LEET), re.sub(r"[0-9]", " ", text)}
 
 
@@ -112,7 +118,11 @@ def is_objectionable_group_name(name: str) -> bool:
     Like a username, but word by word, so that the end and start of two words ("Glass Hole") don't match. Phrases
     ("Heil Hitler") are matched in the whole name.
     """
-    return contains_objectionable_words(name) or any(is_objectionable_username(word) for word in name.split())
+    return (
+        contains_objectionable_words(name)
+        or any(_USERNAME_WORD_PATTERN.search(variant) for variant in _variants(name))
+        or any(is_objectionable_username(word) for word in _without_harmless_expressions(name).split())
+    )
 
 
 def check_message(content: str) -> None:

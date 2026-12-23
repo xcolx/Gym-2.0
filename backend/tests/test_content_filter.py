@@ -19,6 +19,7 @@ def test_word_lists_are_consistent():
     assert set(entries) >= WHOLE_PART_ONLY
     # Anything else (accents, capitals, digits) could never match the normalized texts
     assert [entry for entry in entries if not re.fullmatch(r"([a-z]+( [a-z]+)*|[ء-ي]+( [ء-ي]+)*)\*?", entry)] == []
+    assert [entry for entry in entries if re.search("[ةى]", entry)] == []
 
 
 @pytest.mark.parametrize("entry", [entry for listed in MESSAGE_WORDS.values() for entry in listed])
@@ -54,6 +55,12 @@ def test_every_message_word_is_rejected_everywhere(entry):
     "ابن القحبة",
     "كـــس أمك",
     "اقتل نفسك!",
+    "انتي قحبة",
+    "صور عارية",
+    "شباب وسكس",
+    "العادة السرية",
+    "ya sharmouta",
+    "Kos Ommak",
 ])
 def test_messages_with_objectionable_words_are_rejected(message):
     assert content_filter.contains_objectionable_words(message)
@@ -96,6 +103,14 @@ def test_messages_with_objectionable_words_are_rejected(message):
     "نيك يتدرب معنا اليوم",           # the name Nick
     "خوّلتك بتعديل الخطة",
     "ثلاث مجموعات للصدر ثم بكس",
+    "أريد سكس باك قبل الصيف",         # six-pack
+    "السكس باك يحتاج إلى صبر",
+    "أمسك قضيب الباربل بقوة",
+    "تمرين المؤخرة والفخذين",
+    "أنا فخور، فخرًا كبيرًا بك",
+    "وصلت متأخرًا، أكملوا التمرين",
+    "رفعت 100 كغ وكسرت رقمي",
+    "Holidays on Kos, Omar is coming too",
 ])
 def test_ordinary_messages_are_allowed(message):
     assert not content_filter.contains_objectionable_words(message)
@@ -120,6 +135,10 @@ def test_ordinary_messages_are_allowed(message):
     "dumbshit",
     "superporno",
     "gros.cul",
+    "sharmouta99",
+    "kos_omak",
+    "xXkosomakXx",
+    "ibn.kalb",
 ])
 def test_objectionable_usernames_are_rejected(username):
     assert content_filter.is_objectionable_username(username)
@@ -150,6 +169,10 @@ def test_objectionable_usernames_are_rejected(username):
     "sussex",
     "bonner_jung",
     "baisse_la_barre",
+    "khaled_nayak",
+    "omar.kos",
+    "nikmokhtar",
+    "nick_kosovo",
 ])
 def test_harmless_usernames_are_allowed(username):
     assert not content_filter.is_objectionable_username(username)
@@ -170,6 +193,10 @@ def test_harmless_usernames_are_allowed(username):
     ("نادي الطيز", True),
     ("أبطال الحديد", False),
     ("نادي البكس", False),
+    ("أبناء ابن الكلب", True),
+    ("فريق السكس باك", False),
+    ("زبر الحديد", False),
+    ("Maine Coon Club", False),
 ])
 def test_group_names(name, objectionable):
     assert content_filter.is_objectionable_group_name(name) is objectionable
