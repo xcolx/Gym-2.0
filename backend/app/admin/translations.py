@@ -19,16 +19,17 @@ from __future__ import annotations
 import csv
 import io
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from anyio import to_thread
 from sqladmin import BaseView, action, expose
-from sqladmin._types import _UNSET, UnsetAny
+from sqladmin._types import _UNSET, MODEL_ATTR, UnsetAny
 from sqladmin.filters import StaticValuesFilter
 from sqlalchemy import ColumnElement, Select, and_, func, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
@@ -556,7 +557,7 @@ class TranslationFieldsMixin(_AdminViewBase):
     """
     translation_kind: ClassVar[str]
 
-    async def scaffold_form(self, rules: list[str] | None = None) -> type[Form]:
+    async def scaffold_form(self, rules: Sequence[MODEL_ATTR] | None = None) -> type[Form]:
         form = await super().scaffold_form(rules)
         kind = KINDS[self.translation_kind]
         fields: dict[str, Any] = {}
@@ -596,8 +597,8 @@ class TranslationFieldsMixin(_AdminViewBase):
                 data[_field(language, "description")], data[_field(language, "aliases")] = details
         return data
 
-    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> None:
-        await super().on_model_change(data, model, is_created, request)
+    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request, session: Session | AsyncSession | None = None) -> None:
+        await super().on_model_change(data, model, is_created, request, session)
         sent = {key: data.pop(key) for key in [key for key in data if key.startswith("translation_")]}
         if not sent:
             return

@@ -6,6 +6,8 @@ from markupsafe import Markup
 from sqladmin import Admin, ModelView
 from sqladmin.fields import FileField
 from sqlalchemy import inspect
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 from starlette.datastructures import FormData, UploadFile
 from starlette.requests import Request
 from wtforms.fields import MultipleFileField
@@ -97,8 +99,8 @@ class ImageUploadMixin(_ModelViewBase):
     image_list_columns: ClassVar[dict[str, ImagePreset]] = {}
     max_list_images: ClassVar[int | None] = None
 
-    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> None:
-        await super().on_model_change(data, model, is_created, request)
+    async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request, session: Session | AsyncSession | None = None) -> None:
+        await super().on_model_change(data, model, is_created, request, session)
         form = await request.form()
         discarded = []
 
@@ -148,22 +150,22 @@ class ImageUploadMixin(_ModelViewBase):
             raise ImageTooLargeError(f"Images cannot be larger than {settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024)} MB.", ErrorReason.IMAGE_TOO_LARGE, max=settings.IMAGE_MAX_UPLOAD_BYTES // (1024 * 1024))
         return contents
 
-    async def after_model_change(self, data: dict, model: Any, is_created: bool, request: Request) -> Any:
+    async def after_model_change(self, data: dict, model: Any, is_created: bool, request: Request, session: Session | AsyncSession | None = None) -> Any:
         for image_hash in getattr(request.state, "discarded_images", []):
             image_service.delete_image_file(image_hash)
-        return await super().after_model_change(data, model, is_created, request)
+        return await super().after_model_change(data, model, is_created, request, session)
 
-    async def on_model_delete(self, model: Any, request: Request) -> None:
+    async def on_model_delete(self, model: Any, request: Request, session: Session | AsyncSession | None = None) -> None:
         request.state.discarded_images = [
             *(getattr(model, column) for column in self.image_columns),
             *(image_hash for column in self.image_list_columns for image_hash in getattr(model, column)),
         ]
-        await super().on_model_delete(model, request)
+        await super().on_model_delete(model, request, session)
 
-    async def after_model_delete(self, model: Any, request: Request) -> None:
+    async def after_model_delete(self, model: Any, request: Request, session: Session | AsyncSession | None = None) -> None:
         for image_hash in getattr(request.state, "discarded_images", []):
             image_service.delete_image_file(image_hash)
-        await super().after_model_delete(model, request)
+        await super().after_model_delete(model, request, session)
 
     @staticmethod
     def _store_image(contents: bytes, preset: ImagePreset) -> str:
