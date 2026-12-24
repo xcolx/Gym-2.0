@@ -29,6 +29,19 @@ extension Chat {
         return users[otherId]?.username ?? String(localized: "Unknown user")
     }
 
+    /// The server's preview of a photo without caption
+    static let photoPreview = "📷 Photo"
+
+    /// The preview of the latest message as it is shown: the server stores the ones of photos and locations in English
+    /// for every member. Like `translatedPreview` in web/src/lib/domain/chat-feature.ts
+    var translatedPreview: String? {
+        switch latestMessagePreview {
+        case Self.photoPreview: "📷 \(String(localized: "Photo"))"
+        case ChatLocation.preview: "📍 \(String(localized: "Location"))"
+        default: latestMessagePreview
+        }
+    }
+
     /// The messages of others the user hasn't read yet
     func unreadCount(currentUserId: Int?) -> Int {
         guard let currentUserId, let member = members.first(where: { $0.userId == currentUserId }) else { return 0 }

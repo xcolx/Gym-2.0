@@ -119,7 +119,7 @@ final class ChatSync {
         try insert(dto, into: chat)
         chat.latestMessageTimestamp = dto.createdAt
         // Like the server's preview
-        chat.latestMessagePreview = caption.map { String($0.prefix(50)) } ?? "📷 Photo"
+        chat.latestMessagePreview = caption.map { String($0.prefix(50)) } ?? Chat.photoPreview
         chat.latestMessageSenderId = dto.senderId
     }
 

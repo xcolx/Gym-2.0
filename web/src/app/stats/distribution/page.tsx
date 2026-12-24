@@ -52,7 +52,7 @@ export default function DistributionPage() {
           />
           <AppColorSegmentedPicker label={t`Value`} options={VALUE_CRITERIA} selection={value} title={criteriaTitle} onChange={setValue} />
 
-          <ul className="card mt-1 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-3 p-4" aria-label={`${value} per ${category.toLowerCase()}`}>
+          <ul className="card mt-1 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-3 p-4" aria-label={`${criteriaTitle(value)}, ${criteriaTitle(category)}`}>
             {rows.map((row) => (
               <li key={row.name} className="col-span-3 grid grid-cols-subgrid items-center text-subheadline">
                 <span>{row.name}</span>

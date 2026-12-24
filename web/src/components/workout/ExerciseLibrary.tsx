@@ -37,7 +37,7 @@ export function ExerciseLibrary() {
               <button
                 type="button"
                 onClick={() => setDetailId(exercise.id)}
-                aria-label={`${exercise.name}${exercise.verified ? ", verified" : ""}`}
+                aria-label={exercise.verified ? t`${exercise.name}, verified` : exercise.name}
                 className="flex w-full items-center gap-3 py-2 ps-4 pe-3 text-start active:bg-field/30"
               >
                 {label}
