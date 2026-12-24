@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import (
     AIConversation,
+    AppError,
     Chat,
     Exercise,
     Message,
@@ -35,6 +36,8 @@ RETENTION = timedelta(days=30)
 UNVERIFIED_RETENTION = timedelta(days=3)
 # The hourly request counts of the admin's traffic page are kept this long
 REQUEST_STATS_RETENTION = timedelta(days=90)
+# The errors of the admin's errors page are removed when they didn't happen again for this long
+APP_ERROR_RETENTION = timedelta(days=14)
 # Push subscriptions whose device didn't register again for this long are removed. The apps register on every start, and
 # a device that isn't used is logged out long before (its session expires, which removes the subscription with it), so
 # this only catches devices whose app stopped registering, e.g. after the user turned off its notifications.
@@ -122,7 +125,7 @@ def remove_old_data(session: Session) -> tuple[dict[str, int], int]:
     Permanently deletes the rows that were soft deleted longer than RETENTION ago and the accounts that weren't verified
     within UNVERIFIED_RETENTION, together with their dependent rows (ON DELETE rules) and the images they reference.
     The workouts, schemes and unverified exercises of the removed users go with them, exercises that workouts or schemes
-    still use are kept. Also removes the old request stats, the expired login sessions (with their push subscriptions), the
+    still use are kept. Also removes the old request stats and errors, the expired login sessions (with their push subscriptions), the
     push subscriptions of devices that stopped registering, the push notifications too old to be sent and the times of
     friend request and friend workout notifications that no longer hold back another.
     Returns the number of removed rows per table and the number of kept exercises.
@@ -177,5 +180,6 @@ def remove_old_data(session: Session) -> tuple[dict[str, int], int]:
     remove("friend request notification times", PushFriendRequestNotice, _is_old_friend_request_notice())
     remove("friend workout notification times", PushFriendWorkoutNotice, _is_old_friend_workout_notice())
     remove("hourly request stats", RequestStat, RequestStat.hour < func.now() - REQUEST_STATS_RETENTION)
+    remove("old errors", AppError, AppError.last_seen < func.now() - APP_ERROR_RETENTION)
 
     return removed, kept_exercises

@@ -19,6 +19,7 @@ import signal
 from types import FrameType
 from typing import Any
 
+from app.core.error_log import error_log
 from app.db.queries.push import (
     OUTBOX_CHANNEL,
     seconds_until_next_announcement,
@@ -165,7 +166,8 @@ def main() -> None:
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
-    worker.run()
+    with error_log.collecting("push-worker"):
+        worker.run()
 
 
 if __name__ == "__main__":

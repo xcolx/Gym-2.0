@@ -10,6 +10,7 @@ import logging
 import time
 from datetime import UTC, datetime, timedelta
 
+from app.core.error_log import error_log
 from app.db.session import SessionLocal
 from app.services import maintenance_service
 
@@ -53,10 +54,12 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     parser = argparse.ArgumentParser(description="Removes old soft deleted data, unverified accounts and expired sessions.")
     parser.add_argument("--once", action="store_true", help="run once right away instead of every day")
-    if parser.parse_args().once:
-        prune()
-    else:
-        run_forever()
+    once = parser.parse_args().once
+    with error_log.collecting("maintenance"):
+        if once:
+            prune()
+        else:
+            run_forever()
 
 
 if __name__ == "__main__":

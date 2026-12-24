@@ -333,7 +333,7 @@ def record_outcome(db: Session, notification: PushOutbox, outcome: Outcome) -> N
         crud.delete_subscription(db, notification.subscription_id)
     elif outcome is Outcome.RETRY:
         if notification.attempts >= MAX_ATTEMPTS or is_too_old(notification):
-            logger.warning("Gave up a push notification after %d attempts", notification.attempts)
+            logger.error("Gave up a push notification after %d attempts", notification.attempts)
             crud.delete_outbox_row(db, notification.id)
         else:
             crud.reschedule(db, notification.id, retry_delay(notification.attempts))

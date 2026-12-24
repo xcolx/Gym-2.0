@@ -38,8 +38,9 @@ backend/
     schemas/            Pydantic request and response models, the value limits (e.g. MAX_EXERCISES)
     i18n/               the texts sent to users in their language (push notifications, dates of emails)
     core/               config, errors (AppException subclasses → JSON {error, detail, reason, params}), deps (DbSession,
-                        get_current_user), cookies, security, rate_limit, request_stats, content and nudity filters
-    admin/              the sqladmin interface (dashboard, traffic, image moderation)
+                        get_current_user), cookies, security, rate_limit, request_stats, error_log, content and nudity
+                        filters
+    admin/              the sqladmin interface (dashboard, traffic, errors, image moderation)
     jobs/prune.py       nightly cleanup (python -m app.jobs.prune)
     jobs/push.py        the push worker (python -m app.jobs.push)
     util/               small helpers (time, ids, logging, routing)
@@ -221,6 +222,21 @@ see `infra/README.md`, Push notifications).
 - `chat_user.muted`: a muted chat sends the member no notifications of its messages (`PUT` and
   `DELETE /v1/chats/{id}/mute`). `GET /v1/chats` and `GET /v1/chats/delta` return `muted_chat_ids`, the complete list,
   like the likes of exercises. Only the member sees it, `members` doesn't include it.
+
+## Errors page (`app/core/error_log.py`)
+
+The errors page of the admin lists the errors of the last 14 days, equal ones counted in one row of `app_errors`. The
+backend and both jobs collect them in memory and write them every 10 seconds, also the ones of a database outage once
+it is over:
+
+- everything the app logs with `logger.error` or `logger.exception`, so an error that needs attention is logged with
+  one of them and an expected or temporary one as a warning
+- the exceptions no handler caught (`ErrorLogMiddleware`)
+- the database errors answered with 500 or 503
+
+The table never contains data of the users. The message of an exception isn't stored, only its class and the lines of
+the app, for database errors also the names of the constraint, table and column. The arguments of a log message are
+replaced by "…"; pass what is safe and useful with `extra={"detail": ...}`.
 
 ## Languages (`app/i18n`, `user.language`)
 

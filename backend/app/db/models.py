@@ -4,6 +4,7 @@ from uuid import UUID
 
 from sqlalchemy import (
     BIGINT,
+    CHAR,
     Boolean,
     Date,
     DateTime,
@@ -507,3 +508,20 @@ class RequestStat(Base):
     duration_ms_sum: Mapped[int] = mapped_column(BIGINT, nullable=False)
     duration_ms_max: Mapped[int] = mapped_column(Integer, nullable=False)
     duration_buckets: Mapped[list[int]] = mapped_column(ARRAY(Integer), nullable=False)
+
+
+class AppError(Base):
+    """An error of the backend or its jobs with how often it happened, see app/core/error_log.py."""
+    __tablename__ = "app_errors"
+    fingerprint: Mapped[str] = mapped_column(CHAR(64), primary_key=True)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)
+    message: Mapped[str] = mapped_column(String(255), nullable=False)
+    error: Mapped[str] = mapped_column(String(1000), nullable=False)
+    method: Mapped[str] = mapped_column(String(10), nullable=False)
+    route: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[int | None] = mapped_column(SmallInteger)
+    traceback: Mapped[str] = mapped_column(Text, nullable=False)
+    platforms: Mapped[list[str]] = mapped_column(ARRAY(String(5)), nullable=False)
+    count: Mapped[int] = mapped_column(Integer, nullable=False)
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

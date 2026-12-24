@@ -1,4 +1,5 @@
 from app.admin.dashboard import GymAdmin
+from app.admin.errors import ErrorsView
 from app.admin.image_moderation import ImagesView
 from app.admin.traffic import TrafficView
 from app.admin.translations import (
@@ -11,6 +12,7 @@ from app.admin.translations import (
 from app.admin.views import (
     AIConversationAdmin,
     AIMessageAdmin,
+    AppErrorAdmin,
     BannedEmailAdmin,
     BlockedUserAdmin,
     ChatAdmin,
@@ -53,7 +55,7 @@ all_admin_views = [
     ChatAdmin, ChatUserAdmin, MessageAdmin, AIConversationAdmin, AIMessageAdmin,
     PushSubscriptionAdmin, PushOutboxAdmin, PushFriendRequestNoticeAdmin, PushFriendWorkoutNoticeAdmin,
     EquipmentTranslationAdmin, MuscleGroupTranslationAdmin, MuscleTranslationAdmin, ExerciseTranslationAdmin,
-    RequestStatAdmin,
+    RequestStatAdmin, AppErrorAdmin,
     # The pages with their own UI come after all raw tables
-    ImagesView, TranslationsView, TrafficView,
+    ImagesView, TranslationsView, TrafficView, ErrorsView,
 ]
