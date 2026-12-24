@@ -512,6 +512,17 @@ struct ChatHelpersTests {
         #expect(group.otherMemberId(currentUserId: 1) == nil)
     }
 
+    @Test func translatesThePreviewsOfPhotosAndLocations() {
+        let chat = directChat(with: 2)
+        #expect(chat.translatedPreview == nil)
+        chat.latestMessagePreview = "Photo"
+        #expect(chat.translatedPreview == "Photo")
+        chat.latestMessagePreview = Chat.photoPreview
+        #expect(chat.translatedPreview == "📷 \(String(localized: "Photo"))")
+        chat.latestMessagePreview = ChatLocation.preview
+        #expect(chat.translatedPreview == "📍 \(String(localized: "Location"))")
+    }
+
     @Test func countsTheUnreadMessagesOfOthers() {
         let chat = directChat(with: 2)
         chat.members.first { $0.userId == 1 }?.lastReadMessageId = 11

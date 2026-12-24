@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { ChatDTO } from "@/lib/api/dto";
 import { setAppLanguageForTesting } from "@/lib/i18n";
@@ -31,6 +31,8 @@ import { characterCount, prefixCharacters } from "./format";
 import { formatRelativeNamed } from "./relative-date";
 
 const ME = 1;
+
+afterEach(() => setAppLanguageForTesting(null));
 
 function user(serverId: number, username: string, flags: Partial<User> = {}): User {
   return {
@@ -97,6 +99,15 @@ describe("chatPreview", () => {
       "hi",
     );
     expect(chatPreview(chat(), users, ME)).toBeNull();
+  });
+
+  it("translates the previews of photos and locations", () => {
+    const photo = chat({ groupChat: false, latestMessagePreview: "📷 Photo", latestMessageSenderId: 2 });
+    const location = chat({ latestMessagePreview: "📍 Location", latestMessageSenderId: 2 });
+    expect(chatPreview(photo, users, ME)).toBe("📷 Photo");
+    setAppLanguageForTesting("de");
+    expect(chatPreview(photo, users, ME)).toBe("📷 Foto");
+    expect(chatPreview(location, users, ME)).toBe("bea: 📍 Standort");
   });
 });
 
@@ -324,9 +335,11 @@ describe("helpers", () => {
     expect(blockedMembersWarning(group([2, 5]), blocked)).toBe(
       "anna, who you blocked, is a member of this group. In a group you see each other's messages.",
     );
-    expect(blockedMembersWarning(group([2, 3, 4]), blocked)).toBe(
+    expect(blockedMembersWarning(group([2, 3, 4]), blocked, "en-US")).toBe(
       "anna, ben, and cleo, who you blocked, are members of this group. In a group you see each other's messages.",
     );
+    setAppLanguageForTesting("de");
+    expect(blockedMembersWarning(group([2, 3, 4]), blocked, "de")).toContain("anna, ben und cleo");
   });
 });
 

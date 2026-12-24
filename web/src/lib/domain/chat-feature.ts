@@ -5,6 +5,7 @@ import type { ChatDTO, UserDTO } from "@/lib/api/dto";
 import type { Chat, ChatMember, ChatWithMembers, Message, User } from "@/types/models";
 import { t } from "@/lib/i18n";
 import { appLocale, characterCount, prefixCharacters, timeFromDate } from "./format";
+import { LOCATION_PREVIEW } from "./location";
 
 /** ChatView.maxMessageLength, the backend's limit of a message (and of a photo caption) */
 export const MAX_MESSAGE_LENGTH = 10_000;
@@ -19,10 +20,25 @@ export const PHOTO_PREVIEW = "📷 Photo";
 
 // MARK: - Chat list (ChatRowView)
 
+/**
+ * The preview as it is shown: the server stores the ones of photos and locations in English for every member.
+ * Like `Chat.translatedPreview` on iOS.
+ */
+function translatedPreview(preview: string): string {
+  switch (preview) {
+    case PHOTO_PREVIEW:
+      return `📷 ${t`Photo`}`;
+    case LOCATION_PREVIEW:
+      return `📍 ${t`Location`}`;
+    default:
+      return preview;
+  }
+}
+
 /** The preview of the latest message, with the sender in groups and "You: " for the user's own messages */
 export function chatPreview(chat: Chat, users: ReadonlyMap<number, User>, currentUserId: number | null): string | null {
-  const text = chat.latestMessagePreview;
-  if (text === null) return null;
+  if (chat.latestMessagePreview === null) return null;
+  const text = translatedPreview(chat.latestMessagePreview);
   const senderId = chat.latestMessageSenderId;
   if (!(chat.groupChat || senderId === currentUserId) || senderId === null) return text;
   const sender = senderId === currentUserId ? t`You` : (users.get(senderId)?.username ?? t`Unknown`);
@@ -293,11 +309,11 @@ export function memberCountText(count: number): string {
  * The warning before joining a public group with members the user blocked, null if there are none. Blocking only
  * hides the direct chat, so in a group both see each other's messages.
  */
-export function blockedMembersWarning(group: ChatDTO, blockedUsers: readonly User[]): string | null {
+export function blockedMembersWarning(group: ChatDTO, blockedUsers: readonly User[], locale: string = appLocale()): string | null {
   const memberIds = new Set(group.members.map((member) => member.userId));
   const names = blockedUsers.filter((user) => memberIds.has(user.serverId)).map((user) => user.username);
   if (names.length === 0) return null;
-  const list = new Intl.ListFormat("en", { type: "conjunction" }).format(names);
+  const list = new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
   return names.length === 1
     ? t`${list}, who you blocked, is a member of this group. In a group you see each other's messages.`
     : t`${list}, who you blocked, are members of this group. In a group you see each other's messages.`;

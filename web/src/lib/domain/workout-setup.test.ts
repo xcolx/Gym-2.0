@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { translator } from "@/lib/i18n";
+import { setAppLanguageForTesting, translator } from "@/lib/i18n";
 import { equipment, makeExercise, muscles, reference } from "@/test/fixtures";
 
 import {
@@ -15,6 +15,8 @@ import {
   schemeDetails,
   withoutLastPick,
 } from "./workout-setup";
+
+afterEach(() => setAppLanguageForTesting(null));
 
 describe("musclesWorked", () => {
   it("lists a muscle trained as primary muscle by any exercise only as primary muscle", () => {
@@ -45,6 +47,8 @@ describe("texts", () => {
     const now = new Date(2026, 10, 5, 12);
     expect(schemeDetails(3, new Date(2026, 10, 3, 12), now, "en-US")).toBe("3 exercises · last done 2 days ago");
     expect(schemeDetails(1, null, now, "en-US")).toBe("1 exercise");
+    setAppLanguageForTesting("de");
+    expect(schemeDetails(3, new Date(2026, 10, 4, 12), now, "de-CH")).toBe("3 Übungen · zuletzt gestern");
   });
 
   it("names the muscle group and equipment of an exercise", () => {

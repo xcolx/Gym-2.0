@@ -262,7 +262,7 @@ struct ChatRowView: View {
     @AppStorage(MutedChats.key) private var mutedChats = MutedChats()
 
     private var preview: String? {
-        guard let text = chat.latestMessagePreview else { return nil }
+        guard let text = chat.translatedPreview else { return nil }
         guard chat.groupChat || chat.latestMessageSenderId == currentUserId, let senderId = chat.latestMessageSenderId else {
             return text
         }

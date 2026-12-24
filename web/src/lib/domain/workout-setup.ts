@@ -2,7 +2,7 @@
 // EditWorkoutView, SuggestedWorkoutSettingsView, ExercisesView)
 
 import type { Equipment, Exercise, Muscle, ReferenceData } from "@/types/models";
-import { t as appT, type Translate } from "@/lib/i18n";
+import { t, t as appT, type Translate } from "@/lib/i18n";
 
 import { englishNameOf } from "./exercise";
 import { appLocale, leftToRight } from "./format";
@@ -47,7 +47,7 @@ export function filterSchemesByName<Scheme extends { name: string }>(schemes: Sc
 /** The line below the name of a saved workout: "3 exercises · last done yesterday" */
 export function schemeDetails(exerciseCount: number, lastPerformed: Date | null, now: Date, locale: string = appLocale()): string {
   const details = [exerciseCountText(exerciseCount)];
-  if (lastPerformed) details.push(`last done ${formatRelativeNamed(lastPerformed, now, locale)}`);
+  if (lastPerformed) details.push(t`last done ${formatRelativeNamed(lastPerformed, now, locale)}`);
   return details.join(" · ");
 }
 
