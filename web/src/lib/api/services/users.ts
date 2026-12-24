@@ -11,6 +11,7 @@ import type {
   SentFriendRequestDTO,
   UpdateResultDTO,
   UserDTO,
+  UserStatsDTO,
 } from "../dto";
 
 export const userApi = {
@@ -22,6 +23,12 @@ export const userApi = {
    * Fails with 403 if the user blocked the current user.
    */
   user: (id: number) => send<UserDTO>({ method: "GET", path: `/users/${id}` }),
+
+  /**
+   * How the totals of the user's workouts grew. Fails with 403 if the user doesn't share them with the current user, see
+   * `statsVisibility` of `user()`.
+   */
+  stats: (id: number) => send<UserStatsDTO>({ method: "GET", path: `/users/${id}/stats` }),
 
   /** Finds a user by their exact, case-sensitive username. Fails with 404 if there is none. */
   lookup: (username: string) => send<UserDTO>({ method: "GET", path: "/users", query: { username } }),

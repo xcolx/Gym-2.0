@@ -13,6 +13,7 @@ from app.core import nudity_filter
 from app.core.errors import ImageNotFoundError
 from app.db.models import User
 from app.schemas.plate_sets import DEFAULT_PLATE_COUNT
+from app.schemas.users import DEFAULT_SHARE_STATS
 from app.services import image_service
 from app.util.time import to_iso
 
@@ -120,6 +121,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             },
             "privacy_preferences": {
                 "share_workouts_with_friends": privacy.share_workouts if privacy else True,
+                "share_stats_with": privacy.share_stats if privacy else DEFAULT_SHARE_STATS,
             },
             "uses_ios": user.uses_ios,
             "uses_web": user.uses_web,

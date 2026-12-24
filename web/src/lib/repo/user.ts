@@ -6,7 +6,7 @@ import { DEFAULT_APP_COLOR } from "@/lib/app-color";
 import type { GymDB } from "@/lib/db";
 import { storedKilograms } from "@/lib/domain/units";
 import { MAX_TRAINING_CYCLE_DAYS, MIN_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
-import type { UnitSystem, User } from "@/types/models";
+import type { ShareStats, UnitSystem, User } from "@/types/models";
 import { changedState, write } from "./write";
 
 /** The app color until the user picks one, as the server stores it (UserSettings.defaultColorHex) */
@@ -78,6 +78,11 @@ export function setNotifyWorkoutReminders(isOn: boolean): Promise<void> {
 /** Whether the friends are told when the user works out (a privacy setting) */
 export function setShareWorkouts(isOn: boolean): Promise<void> {
   return updateSettings(() => ({ shareWorkouts: isOn }));
+}
+
+/** Who can see the user's stats (a privacy setting) */
+export function setShareStats(shareStats: ShareStats): Promise<void> {
+  return updateSettings(() => ({ shareStats }));
 }
 
 /**

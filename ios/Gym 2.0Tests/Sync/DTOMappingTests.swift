@@ -299,7 +299,7 @@ struct DTOMappingTests {
         #expect(user.syncState == .synced)
         #expect(user.weightUnit == UnitSystem.imperial.rawValue)
         #expect(user.trainingCycleDays == 5)
-        #expect(user.profileUpdate == ProfileUpdate(bodyweight: 80, schemeColor: "#00FF00", weightUnit: .imperial, distanceUnit: .metric, trainingCycleDays: 5, notifyFriendRequests: true, notifyMessages: true, notifyFriendWorkouts: true, notifyWorkoutReminders: true, shareWorkouts: true))
+        #expect(user.profileUpdate == ProfileUpdate(bodyweight: 80, schemeColor: "#00FF00", weightUnit: .imperial, distanceUnit: .metric, trainingCycleDays: 5, notifyFriendRequests: true, notifyMessages: true, notifyFriendWorkouts: true, notifyWorkoutReminders: true, shareWorkouts: true, shareStats: .friends))
 
         // Older servers don't send the notification preferences, which are on then
         user.apply(userDTO(notifyMessages: nil, shareWorkouts: false))
@@ -309,6 +309,10 @@ struct DTOMappingTests {
         user.apply(userDTO(notifyWorkoutReminders: false))
         #expect(user.notifyWorkoutReminders == false)
         #expect(user.profileUpdate.notifyWorkoutReminders == false)
+
+        user.apply(userDTO(shareStats: .noOne))
+        #expect(user.shareStats == "no_one")
+        #expect(user.profileUpdate.shareStats == .noOne)
 
         // Every setting is pushed at once: a false would take back that the user has seen it on another device
         #expect(user.tutorialSeen == nil && user.profileUpdate.tutorialSeen == nil)

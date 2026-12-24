@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/controls";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import type { UserDTO } from "@/lib/api";
 import type { FoundUserStatus } from "@/lib/domain/chat-screens";
+import { profileHref } from "@/lib/domain/user-profile";
 import { t } from "@/lib/i18n";
 
 import type { OpenContextMenu } from "./use-context-menu";
@@ -106,7 +107,14 @@ export function AddFriendSection({
             { label: t`Report…`, destructive: true, onSelect: () => onReport(foundUser) },
           ])}
         >
-          <ProfileIcon hash={foundUser.profileIconUrl} size={44} color={foundUser.schemeColor} imageHash={foundUser.profileImageUrl} />
+          <ProfileIcon
+            hash={foundUser.profileIconUrl}
+            size={44}
+            color={foundUser.schemeColor}
+            imageHash={foundUser.profileImageUrl}
+            href={foundUserStatus(foundUser) === "you" ? undefined : profileHref(foundUser.id, { kind: "friends" })}
+            label={t`Profile of ${foundUser.username}`}
+          />
           <span className="min-w-0 flex-1 truncate font-medium">{foundUser.username}</span>
           <FoundUserAction
             status={foundUserStatus(foundUser)}

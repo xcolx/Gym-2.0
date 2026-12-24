@@ -215,17 +215,19 @@ describe("pushSettings", () => {
       notifyFriendWorkouts: true,
       notifyWorkoutReminders: true,
       shareWorkouts: true,
+      shareStats: "friends",
     });
     expect((await db.users.get(USER_ID))?.syncState).toBe("synced");
   });
 
   it("sends a changed notification preference and leaves out the unknown ones", async () => {
-    await db.users.update(USER_ID, { shareWorkouts: false, notifyMessages: null, syncState: "updated" });
+    await db.users.update(USER_ID, { shareWorkouts: false, shareStats: "no_one", notifyMessages: null, syncState: "updated" });
 
     expect(await userSync.pushSettings()).toBeNull();
 
     const sent = vi.mocked(server.api.users.updateProfile).mock.calls[0][0];
     expect(sent.shareWorkouts).toBe(false);
+    expect(sent.shareStats).toBe("no_one");
     expect("notifyMessages" in sent).toBe(false);
   });
 

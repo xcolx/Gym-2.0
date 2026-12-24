@@ -207,6 +207,23 @@ final class FakeUserService: UserServicing {
         if let failure { throw failure }
     }
 
+    /// The profile user(id:) returns
+    var profile = userDTO(id: 2, username: "bea", statsVisibility: true)
+    var stats = UserStatsDTO(workouts: [StatsPointDTO(date: "2026-12-24", value: 3)], trained: [], sets: [], reps: [], volume: [], distance: [])
+    var statsFailure: Error?
+    var requestedStats: [Int] = []
+
+    func user(id: Int) async throws -> UserDTO {
+        try check()
+        return profile
+    }
+
+    func stats(userId: Int) async throws -> UserStatsDTO {
+        requestedStats.append(userId)
+        if let statsFailure { throw statsFailure }
+        return stats
+    }
+
     func user(username: String) async throws -> UserDTO {
         try check()
         return userDTO(username: username)

@@ -38,7 +38,7 @@ import type { ChatMember, ChatWithMembers, User } from "@/types/models";
 import { t } from "@/lib/i18n";
 
 /**
- * The state and actions of ChatInfoView.swift: the friend actions for the members, leaving and deleting the chat and
+ * The state and actions of ChatInfoView.swift: the friend actions for the members, leaving and deleting the group and
  * the confirmation, report and add members dialogs. All changes need a connection.
  */
 export function useChatInfo(chat: ChatWithMembers, users: Map<number, User>) {
@@ -73,22 +73,10 @@ export function useChatInfo(chat: ChatWithMembers, users: Map<number, User>) {
     }
   };
 
-  const didBlock = () => {
-    // The direct chat with a blocked user is hidden
-    if (!chat.groupChat) popTo(router, "/chat");
-  };
-
-  const block = (id: number) =>
-    run(id, async () => {
-      await blockUser(id);
-      didBlock();
-    });
+  const block = (id: number) => run(id, () => blockUser(id));
 
   /** Blocks from the report dialog ("Block and Report…") */
-  const blockFromReport = async (id: number) => {
-    await blockUser(id);
-    didBlock();
-  };
+  const blockFromReport = (id: number) => blockUser(id);
 
   const leave = async () => {
     if (currentUserId === null) return;
@@ -130,16 +118,14 @@ export function useChatInfo(chat: ChatWithMembers, users: Map<number, User>) {
     const items: MenuItem[] = [];
     if (userId !== currentUserId && user && !user.isBlocked) {
       if (user.isFriend) {
-        if (chat.groupChat) {
-          items.push({
-            label: t`Message`,
-            icon: MessageCircle,
-            onSelect: () =>
-              void run(userId, async () => {
-                router.push(`/chat/${await openDirectChat(userId)}`);
-              }),
-          });
-        }
+        items.push({
+          label: t`Message`,
+          icon: MessageCircle,
+          onSelect: () =>
+            void run(userId, async () => {
+              router.push(`/chat/${await openDirectChat(userId)}`);
+            }),
+        });
         items.push({
           label: t`Remove friend`,
           icon: UserMinus,

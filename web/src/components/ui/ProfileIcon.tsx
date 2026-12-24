@@ -1,6 +1,7 @@
 "use client";
 
 import { UserRound } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { OpensPhotoViewer } from "@/components/ui/PhotoViewer";
@@ -18,13 +19,14 @@ function PersonPlaceholder({ size }: { size: number }) {
 }
 
 /**
- * Port of ProfileIconView.swift. `overlay` is shown on top, e.g. a spinner while a new image is uploaded.
+ * Port of ProfileIconView.swift. A tap opens the profile of the user (`href`) or the full image (`imageHash`). `overlay` is shown on top, e.g. a spinner while a new image is uploaded.
  */
 export function ProfileIcon({
   hash,
   size,
   color,
   imageHash,
+  href,
   label = t`Profile image`,
   overlay,
 }: {
@@ -33,14 +35,27 @@ export function ProfileIcon({
   /** The app color of the user as hex code, the default color if null */
   color: string | null | undefined;
   imageHash?: string | null;
+  /** The profile of another user, see `profileHref` */
+  href?: string;
   label?: string;
   overlay?: ReactNode;
 }) {
+  const circle = (
+    <ProfileCircle size={size} color={color} overlay={overlay}>
+      <ServerImage hash={hash || null} fit="cover" className="h-full w-full" placeholder={<PersonPlaceholder size={size} />} />
+    </ProfileCircle>
+  );
+  if (href) {
+    // Above the link or button of the row it's in
+    return (
+      <Link href={href} prefetch={false} aria-label={label} className="relative z-10 shrink-0 rounded-full active:opacity-70">
+        {circle}
+      </Link>
+    );
+  }
   return (
     <OpensPhotoViewer hash={imageHash || null} label={label}>
-      <ProfileCircle size={size} color={color} overlay={overlay}>
-        <ServerImage hash={hash || null} fit="cover" className="h-full w-full" placeholder={<PersonPlaceholder size={size} />} />
-      </ProfileCircle>
+      {circle}
     </OpensPhotoViewer>
   );
 }

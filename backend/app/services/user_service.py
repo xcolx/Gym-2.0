@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import cast
 
 from sqlalchemy.orm import Session
 
@@ -28,9 +29,18 @@ from app.schemas import (
     UpdateUserRequest,
     UserImageUpdateResponse,
     UserResponse,
+    UserStatsResponse,
     UserUpdateResponse,
 )
-from app.services import chat_service, image_service, plate_set_service, push_service, report_service
+from app.schemas.users import DEFAULT_SHARE_STATS, ShareStats
+from app.services import (
+    chat_service,
+    image_service,
+    plate_set_service,
+    push_service,
+    report_service,
+    workout_service,
+)
 from app.services.auth_service import (
     check_email_not_banned,
     clear_email_verification,
@@ -49,6 +59,7 @@ NOTIFICATION_PREFERENCE_FIELDS = {
 }
 PRIVACY_PREFERENCE_FIELDS = {
     "share_workouts": "share_workouts",
+    "share_stats": "share_stats",
 }
 
 PROFILE_IMAGE_QUALITY = 85
@@ -295,6 +306,7 @@ def get_user_profile(db: Session, current_user: User, target_id: int) -> UserRes
             notify_friend_workouts=preferences.friend_workouts if preferences else True,
             notify_workout_reminders=preferences.workout_reminders if preferences else True,
             share_workouts=privacy.share_workouts if privacy else True,
+            share_stats=cast(ShareStats, privacy.share_stats) if privacy else DEFAULT_SHARE_STATS,
             language=target_user.language,
             data_language=target_user.data_language,
             tutorial_seen=target_user.tutorial_seen,
@@ -306,23 +318,45 @@ def get_user_profile(db: Session, current_user: User, target_id: int) -> UserRes
     if crud.is_blocked(db, current_user.id, target_user.id):
         raise PermissionDeniedError("Cannot access this user's profile.", ErrorReason.PROFILE_NOT_ACCESSIBLE)
 
-    if crud.are_friends(db, current_user.id, target_user.id):
-        return UserResponse(
-            id=target_user.id,
-            username=target_user.user_name,
-            profile_image_url=target_user.profile_image_url or "",
-            profile_icon_url=target_user.profile_icon_url or "",
-            scheme_color=target_user.scheme_color,
-            language=target_user.language
-        )
+    return _other_profiles(db, [target_user], are_friends=crud.are_friends(db, current_user.id, target_user.id))[0]
 
-    return UserResponse(
-        id=target_user.id,
-        username=target_user.user_name,
-        profile_image_url=target_user.profile_image_url or "",
-        profile_icon_url=target_user.profile_icon_url or "",
-        scheme_color=target_user.scheme_color
-    )
+
+def _other_profiles(db: Session, users: list[User], are_friends: bool) -> list[UserResponse]:
+    """
+    What the current user sees of other users, who are all friends or all not. Not for users blocked by either side,
+    see get_blocked_users.
+    """
+    share_stats = crud.get_share_stats(db, [user.id for user in users])
+    return [
+        UserResponse(
+            id=user.id,
+            username=user.user_name,
+            profile_image_url=user.profile_image_url or "",
+            profile_icon_url=user.profile_icon_url or "",
+            scheme_color=user.scheme_color,
+            language=user.language if are_friends else None,
+            stats_visibility=_shares_stats(share_stats.get(user.id, DEFAULT_SHARE_STATS), are_friends)
+        ) for user in users
+    ]
+
+
+def _shares_stats(share_stats: str, are_friends: bool) -> bool:
+    return share_stats == "everyone" or (share_stats == "friends" and are_friends)
+
+
+def get_user_stats(db: Session, current_user: User, target_id: int) -> UserStatsResponse:
+    """
+    The points of the graphs of the user's totals, if the user shares them with the current user (share_stats). The
+    current user always sees their own.
+    """
+    target_user = crud.get_user_by_id(db, target_id)
+    if not target_user:
+        raise UserNotFoundError("User not found.", ErrorReason.USER_NOT_FOUND)
+
+    if not get_user_profile(db, current_user, target_id).stats_visibility and current_user.id != target_id:
+        raise PermissionDeniedError("This user doesn't share their stats with you.", ErrorReason.STATS_NOT_VISIBLE)
+
+    return workout_service.get_stats(db, target_user)
 
 
 def find_user_by_username(db: Session, current_user: User, username: str) -> UserResponse:
@@ -378,50 +412,26 @@ def ban_user(db: Session, user: User) -> None:
 
 def get_pending_friend_requests(db: Session, user: User) -> list[FriendRequestResponse]:
     requests_data = crud.get_pending_friend_requests(db, user.id)
+    senders = _other_profiles(db, [sender for _, sender in requests_data], are_friends=False)
 
     return [
-        FriendRequestResponse(
-            sender=UserResponse(
-                id=sender.id,
-                username=sender.user_name,
-                profile_image_url=sender.profile_image_url or "",
-                profile_icon_url=sender.profile_icon_url or "",
-                scheme_color=sender.scheme_color
-            ),
-            timestamp=request.timestamp.isoformat()
-        ) for request, sender in requests_data
+        FriendRequestResponse(sender=sender, timestamp=request.timestamp.isoformat())
+        for (request, _), sender in zip(requests_data, senders, strict=True)
     ]
 
 
 def get_sent_friend_requests(db: Session, user: User) -> list[SentFriendRequestResponse]:
     requests_data = crud.get_sent_friend_requests(db, user.id)
+    receivers = _other_profiles(db, [receiver for _, receiver in requests_data], are_friends=False)
 
     return [
-        SentFriendRequestResponse(
-            receiver=UserResponse(
-                id=receiver.id,
-                username=receiver.user_name,
-                profile_image_url=receiver.profile_image_url or "",
-                profile_icon_url=receiver.profile_icon_url or "",
-                scheme_color=receiver.scheme_color
-            ),
-            timestamp=request.timestamp.isoformat()
-        ) for request, receiver in requests_data
+        SentFriendRequestResponse(receiver=receiver, timestamp=request.timestamp.isoformat())
+        for (request, _), receiver in zip(requests_data, receivers, strict=True)
     ]
 
 
 def get_friends(db: Session, user: User) -> list[UserResponse]:
-    friends = crud.get_friends_list(db, user.id)
-    return [
-        UserResponse(
-            id=f.id,
-            username=f.user_name,
-            profile_image_url=f.profile_image_url or "",
-            profile_icon_url=f.profile_icon_url or "",
-            scheme_color=f.scheme_color,
-            language=f.language
-        ) for f in friends
-    ]
+    return _other_profiles(db, crud.get_friends_list(db, user.id), are_friends=True)
 
 
 def send_friend_request(db: Session, current_user: User, receiver_id: int) -> UserUpdateResponse:
@@ -483,14 +493,7 @@ def respond_to_friend_request(db: Session, current_user: User, sender_id: int, p
 
         crud.accept_friend_request(db, sender_id, current_user.id)
         push_service.notify_friend_request_accepted(db, current_user, sender_id)
-        new_friend = UserResponse(
-            id=sender.id,
-            username=sender.user_name,
-            profile_image_url=sender.profile_image_url or "",
-            profile_icon_url=sender.profile_icon_url or "",
-            scheme_color=sender.scheme_color,
-            language=sender.language
-        )
+        new_friend = _other_profiles(db, [sender], are_friends=True)[0]
         message = "Friend request accepted."
     else:
         crud.reject_friend_request(db, sender_id, current_user.id)
@@ -518,7 +521,8 @@ def get_blocked_users(db: Session, user: User) -> list[UserResponse]:
             username=u.user_name,
             profile_image_url=u.profile_image_url or "",
             profile_icon_url=u.profile_icon_url or "",
-            scheme_color=u.scheme_color
+            scheme_color=u.scheme_color,
+            stats_visibility=False
         ) for u in crud.get_blocked_users(db, user.id)
     ]
 

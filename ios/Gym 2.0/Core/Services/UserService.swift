@@ -38,6 +38,11 @@ final class UserService {
         try await api.send(.lookup(username: username))
     }
 
+    /// How the totals of a user grew. Fails with 403 unless `statsVisibility` of their profile is true.
+    func stats(userId: Int) async throws -> UserStatsDTO {
+        try await api.send(.stats(userId: userId))
+    }
+
     // MARK: - Current user
 
     func updateProfile(_ update: ProfileUpdate) async throws -> UpdateResultDTO {
@@ -92,6 +97,10 @@ private extension Endpoint {
 
     static func user(id: Int) -> Endpoint {
         Endpoint(method: .get, path: "/users/\(id)")
+    }
+
+    static func stats(userId: Int) -> Endpoint {
+        Endpoint(method: .get, path: "/users/\(userId)/stats")
     }
 
     static func lookup(username: String) -> Endpoint {

@@ -11,7 +11,12 @@ import SwiftData
 /// The screens of the chat tab besides the Gym-AI. Register them with `chatNavigationDestinations(path:)`.
 enum ChatRoute: Hashable {
     case chat(Chat)
+    /// The info of a group, or the profile of the other member of a direct chat
     case info(Chat)
+    /// The profile of another user. `profile` is of one who may not be stored, e.g. looked up by the username.
+    case user(id: Int, profile: UserDTO? = nil)
+    /// A total of another user compared with the current user's
+    case comparison(StatsComparison)
     case friends
     /// The friends searching for the user of a friend link
     case friendLink(username: String)
@@ -26,6 +31,10 @@ extension View {
                 ChatView(chat: chat)
             case .info(let chat):
                 ChatInfoView(chat: chat, path: path)
+            case .user(let id, let profile):
+                UserProfileView(userId: id, profile: profile, path: path)
+            case .comparison(let comparison):
+                StatsComparisonView(comparison: comparison)
             case .friends:
                 FriendsView(path: path)
             case .friendLink(let username):
@@ -119,7 +128,9 @@ struct ChatsView: View {
                 Section {
                     ForEach(shownChats) { chat in
                         NavigationLink(value: ChatRoute.chat(chat)) {
-                            ChatRowView(chat: chat, users: users, currentUserId: currentUserId)
+                            ChatRowView(chat: chat, users: users, currentUserId: currentUserId) { userId in
+                                path.append(ChatRoute.user(id: userId))
+                            }
                         }
                     }
                 }
@@ -245,6 +256,7 @@ struct ChatRowView: View {
     let chat: Chat
     let users: [Int: User]
     let currentUserId: Int?
+    let openProfile: (_ userId: Int) -> Void
 
     @Environment(UserSettings.self) private var userSettings
     @AppStorage(MutedChats.key) private var mutedChats = MutedChats()
@@ -261,7 +273,7 @@ struct ChatRowView: View {
     var body: some View {
         let unread = chat.unreadCount(currentUserId: currentUserId)
         HStack(spacing: 12) {
-            ChatImageView(chat: chat, users: users, currentUserId: currentUserId, size: 52)
+            ChatImageView(chat: chat, users: users, currentUserId: currentUserId, size: 52, openProfile: openProfile)
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
@@ -307,7 +319,10 @@ struct ChatImageView: View {
     let users: [Int: User]
     let currentUserId: Int?
     let size: CGFloat
+    /// Whether a tap opens the image of a group in full screen
     var opensPhotoViewer = true
+    /// Opens the profile of the other member of a direct chat when tapped
+    var openProfile: ((_ userId: Int) -> Void)? = nil
 
     @Environment(UserSettings.self) private var userSettings
 
@@ -344,7 +359,14 @@ struct ChatImageView: View {
             .opensPhotoViewer(hash: opensPhotoViewer ? chat.imageUrl : nil)
         } else {
             let other = chat.otherMemberId(currentUserId: currentUserId).flatMap { users[$0] }
-            ProfileIconView(hash: other?.profileIconUrl ?? "", size: size, color: other?.schemeColor, imageHash: opensPhotoViewer ? other?.profileImageUrl : nil)
+            ProfileIconView(
+                hash: other?.profileIconUrl ?? "",
+                size: size,
+                color: other?.schemeColor,
+                profileLink: other.flatMap { other in
+                    openProfile.map { open in .init(username: other.username) { open(other.serverId) } }
+                }
+            )
         }
     }
 }

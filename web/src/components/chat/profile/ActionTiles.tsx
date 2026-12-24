@@ -3,11 +3,8 @@
 import type { MenuItem } from "@/components/chat/chat-controls";
 import { Spinner } from "@/components/ui/controls";
 
-/**
- * directActions of ChatInfoView.swift: the friend actions for the other member of a direct chat as tiles with the icon
- * above the title, below the header
- */
-export function DirectChatActions({ actions, isBusy }: { actions: MenuItem[]; isBusy: boolean }) {
+/** The friend actions of UserProfileView.swift as tiles with the icon above the title, below the header */
+export function ActionTiles({ actions, isBusy }: { actions: MenuItem[]; isBusy: boolean }) {
   return (
     <div className="relative">
       <div className={`flex gap-2.5 ${isBusy ? "pointer-events-none opacity-50" : ""}`} aria-busy={isBusy || undefined}>
@@ -22,7 +19,7 @@ export function DirectChatActions({ actions, isBusy }: { actions: MenuItem[]; is
           >
             {Icon && <Icon size={22} className="h-6" aria-hidden />}
             {/* "Report…" opens a dialog, the tile says "Report" like on iOS */}
-            <span className="w-full truncate text-caption1 font-medium">{label.replace(/…$/u, "")}</span>
+            <span className="line-clamp-2 w-full text-center break-words text-caption1 font-medium">{label.replace(/…$/u, "")}</span>
           </button>
         ))}
       </div>

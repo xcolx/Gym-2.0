@@ -174,7 +174,7 @@ function TitleButton({
       className="flex min-w-0 items-center gap-2 rounded-full py-1 ps-1 pe-2 hover:bg-field/20 active:opacity-60"
     >
       {/* A tap opens the chat info, not the photo */}
-      <ChatImage chat={chat} users={users} currentUserId={currentUserId} size={30} opensPhotoViewer={false} />
+      <ChatImage chat={chat} users={users} currentUserId={currentUserId} size={30} isInteractive={false} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-subheadline font-semibold">{title}</span>
         {chat.groupChat && (

@@ -172,8 +172,6 @@ describe("canSendText", () => {
 describe("chat info", () => {
   it("sorts the current user first, then by username", () => {
     expect(sortedChatMembers(chat(), users, ME).map((m) => m.userId)).toEqual([ME, 3, 2]);
-    const direct = chat({ groupChat: false, members: [{ chatId: 10, userId: ME, lastReadMessageId: 0, admin: null }, { chatId: 10, userId: 2, lastReadMessageId: 0, admin: null }] });
-    expect(sortedChatMembers(direct, users, ME).map((m) => m.userId)).toEqual([2]);
   });
 
   it("describes the members", () => {
@@ -187,22 +185,12 @@ describe("chat info", () => {
     expect(isMemberAdmin(chat({ groupChat: false }), creator)).toBe(false);
   });
 
-  it("says what kind of chat it is below its name", () => {
-    expect(chatInfoSubtitle(chat(), users, ME)).toBe("Private group · 3 members");
-    expect(chatInfoSubtitle(chat({ isPublic: true }), users, ME)).toBe("Public group · 3 members");
+  it("says what kind of group it is below its name", () => {
+    expect(chatInfoSubtitle(chat())).toBe("Private group · 3 members");
+    expect(chatInfoSubtitle(chat({ isPublic: true }))).toBe("Public group · 3 members");
     setAppLanguageForTesting("de");
-    expect(chatInfoSubtitle(chat(), users, ME)).toBe("Private Gruppe · 3 Mitglieder");
+    expect(chatInfoSubtitle(chat())).toBe("Private Gruppe · 3 Mitglieder");
     setAppLanguageForTesting(null);
-    const direct = (otherId: number) =>
-      chat({
-        groupChat: false,
-        members: [
-          { chatId: 10, userId: ME, lastReadMessageId: 0, admin: null },
-          { chatId: 10, userId: otherId, lastReadMessageId: 0, admin: null },
-        ],
-      });
-    expect(chatInfoSubtitle(direct(2), users, ME)).toBe("Friend");
-    expect(chatInfoSubtitle(direct(3), users, ME)).toBe("Blocked");
   });
 
   it("only lets admins change the group", () => {

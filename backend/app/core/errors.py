@@ -47,6 +47,7 @@ class ErrorReason(StrEnum):
     # Users and friends
     USER_NOT_FOUND = "user_not_found"
     PROFILE_NOT_ACCESSIBLE = "profile_not_accessible"
+    STATS_NOT_VISIBLE = "stats_not_visible"
     FRIEND_REQUEST_TO_YOURSELF = "friend_request_to_yourself"
     FRIEND_REQUEST_NOT_ALLOWED = "friend_request_not_allowed"
     ALREADY_FRIENDS = "already_friends"

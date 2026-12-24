@@ -1,3 +1,5 @@
+from datetime import date as Date
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from pydantic_core import PydanticCustomError
@@ -10,6 +12,10 @@ from app.schemas.fields import NormalizedEmail, StrongPassword, Username
 MIN_TRAINING_CYCLE_DAYS = 1
 MAX_TRAINING_CYCLE_DAYS = 14
 DEFAULT_TRAINING_CYCLE_DAYS = 3
+
+# Who can see the stats of a user (privacy_preferences.share_stats, a CHECK constraint in the database)
+ShareStats = Literal["no_one", "friends", "everyone"]
+DEFAULT_SHARE_STATS: ShareStats = "friends"
 
 
 class UpdateUserRequest(BaseModel):
@@ -82,6 +88,12 @@ class UpdateUserRequest(BaseModel):
         None,
         description="Whether the user's friends are notified when the user is working out. true for new users.",
         examples=[True]
+    )
+    share_stats: ShareStats | None = Field(
+        None,
+        description="Who can see the user's stats (GET /v1/users/{id}/stats): 'no_one', 'friends' or 'everyone'. "
+        "'friends' for new users.",
+        examples=["no_one", "friends", "everyone"]
     )
     language: str | None = Field(
         None,
@@ -291,6 +303,17 @@ class UserResponse(BaseModel):
         description="Whether the user's friends are notified when the user is working out.",
         examples=[True]
     )
+    share_stats: ShareStats | None = Field( # only if requested user is current user
+        None,
+        description="Who can see the user's stats: 'no_one', 'friends' or 'everyone'.",
+        examples=["friends"]
+    )
+    stats_visibility: bool | None = Field( # only if requested user is another user
+        None,
+        description="Whether the current user can see the stats of this user (GET /v1/users/{id}/stats). null for the "
+        "current user.",
+        examples=[True]
+    )
     language: str | None = Field( # only if requested user is friend of / or current user
         None,
         max_length=2,
@@ -325,6 +348,32 @@ class UserResponse(BaseModel):
         "recorded. Outdated if it is before privacy_updated_at of GET /v1/legal.",
         examples=["2026-12-11T18:30:00+00:00"]
     )
+
+
+class StatsPoint(BaseModel):
+    date: Date = Field(
+        ...,
+        description="The day in the time zone of the user.",
+        examples=["2026-12-24"]
+    )
+    value: float = Field(
+        ...,
+        description="The total at the end of the day.",
+        examples=[42]
+    )
+
+
+class UserStatsResponse(BaseModel):
+    """
+    How the totals of a user's finished workouts grew, for the graphs: per total a point for each day that added to it,
+    oldest first. The last point is the total. Nothing about the workouts themselves.
+    """
+    workouts: list[StatsPoint] = Field(..., description="The number of workouts.")
+    trained: list[StatsPoint] = Field(..., description="The time trained in minutes.")
+    sets: list[StatsPoint] = Field(..., description="The number of sets, the right and the left side of a unilateral set are one.")
+    reps: list[StatsPoint] = Field(..., description="The number of reps.")
+    volume: list[StatsPoint] = Field(..., description="The volume (reps x weight) in kilograms.")
+    distance: list[StatsPoint] = Field(..., description="The distance in meters.")
 
 
 class FriendRequestResponse(BaseModel):

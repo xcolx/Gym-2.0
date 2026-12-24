@@ -8,6 +8,7 @@ import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import { ServerImage } from "@/components/ui/ServerImage";
 import { otherMemberId } from "@/lib/domain/chat";
 import { groupInitials } from "@/lib/domain/chat-feature";
+import { profileHref } from "@/lib/domain/user-profile";
 import type { ChatWithMembers, User } from "@/types/models";
 import { t } from "@/lib/i18n";
 
@@ -27,23 +28,26 @@ function GroupPlaceholder({ name, size }: { name: string | null; size: number })
   );
 }
 
-/** ChatImageView of ChatsView.swift: the group image, or the profile icon of the other member of a direct chat */
+/**
+ * ChatImageView of ChatsView.swift: the group image, which a tap opens in the photo viewer, or the profile icon of the
+ * other member of a direct chat, which opens their profile
+ */
 export function ChatImage({
   chat,
   users,
   currentUserId,
   size,
-  opensPhotoViewer = true,
+  isInteractive = true,
 }: {
   chat: ChatWithMembers;
   users: ReadonlyMap<number, User>;
   currentUserId: number | null;
   size: number;
-  /** Whether a tap opens the image in the photo viewer */
-  opensPhotoViewer?: boolean;
+  /** Whether a tap opens the image or the profile */
+  isInteractive?: boolean;
 }) {
   if (chat.groupChat) {
-    return <GroupImage hash={chat.imageUrl} name={chat.name} size={size} opensPhotoViewer={opensPhotoViewer} />;
+    return <GroupImage hash={chat.imageUrl} name={chat.name} size={size} opensPhotoViewer={isInteractive} />;
   }
   const otherId = otherMemberId(chat, currentUserId);
   const other = otherId === null ? undefined : users.get(otherId);
@@ -52,7 +56,8 @@ export function ChatImage({
       hash={other?.profileIconUrl}
       size={size}
       color={other?.schemeColor}
-      imageHash={opensPhotoViewer ? other?.profileImageUrl : null}
+      href={isInteractive && other ? profileHref(other.serverId) : undefined}
+      label={other && t`Profile of ${other.username}`}
     />
   );
 }

@@ -17,8 +17,9 @@ import SwiftData
 // so a complete resync never breaks relationships.
 
 // V8: the language of the exercise catalog the server delivers (User.dataLanguage), whether the user has seen the welcome
-// tutorial (User.tutorialSeen), the English names of the equipment, muscle groups and muscles (englishName), all new and
-// optional, and the names of the exercises in the other languages (Exercise.otherLanguageNames), new with a default.
+// tutorial (User.tutorialSeen), who can see their stats (User.shareStats), the English names of the equipment, muscle
+// groups and muscles (englishName), all new and optional, and the names of the exercises in the other languages
+// (Exercise.otherLanguageNames), new with a default.
 // Everything else is the same as in V7. See MyMigrationPlan.migrateV7toV8.
 
 enum VersionedSchemaV8: VersionedSchema {
@@ -79,6 +80,9 @@ extension VersionedSchemaV8 {
         // the language of the exercise catalog the server delivers (ISO 639-1), independent of the language of the app.
         // Can be changed offline. Nil until the server sent it, English then.
         var dataLanguage: String?
+        // who can see the totals of the user's workouts (ShareStats). Can be changed offline. Nil until the server sent
+        // it, the friends then.
+        var shareStats: String?
         // whether the user finished or skipped the welcome tutorial (TutorialService). Can be changed offline. Nil until
         // the server sent it.
         var tutorialSeen: Bool?

@@ -150,6 +150,8 @@ extension GlobalStateTests {
             #expect(user.dataLanguage == nil)
             // added in V8, the tutorial isn't shown before the server said that the user hasn't seen it
             #expect(user.tutorialSeen == nil)
+            // added in V8, only the friends see the stats until the first sync loads it
+            #expect(user.shareStats == nil)
         }
 
         @Test func migratesAV6StoreToV7AndKeepsTheWorkoutsWithoutALastChange() throws {

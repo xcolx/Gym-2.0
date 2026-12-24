@@ -72,8 +72,8 @@ export function PrivacyPolicy() {
           </li>
           <li>
             Your profile image, bodyweight, app color, weight and distance units and training cycle (the number of days
-            in which you train every muscle once), if you set them, and which push notifications you want and whether
-            your friends are told when you work out (Settings).
+            in which you train every muscle once), if you set them, and which push notifications you want, whether
+            your friends are told when you work out and who can see your stats (Settings).
           </li>
           <li>
             Your app language and your exercise language (Settings). The app language is the one of your device or browser,
@@ -244,11 +244,14 @@ export function PrivacyPolicy() {
         <List>
           <li>
             <b>Every user</b> who finds you by your exact username or meets you in a chat sees your username, profile
-            image and app color.
+            image and app color. If you choose “Everyone” for “Who can see your stats” (Settings → Privacy and data), they
+            also see your stats: the totals of your workouts (number of workouts, time trained, sets, reps, volume and
+            distance) and how they grew from day to day, but not the workouts themselves.
           </li>
           <li>
             <b>Your friends</b> additionally see your app language and, unless you turn it off, get a notification when
-            you have been working out for 5 minutes (see section 2, Push notifications).
+            you have been working out for 5 minutes (see section 2, Push notifications). They also see your stats, unless
+            you choose “No one” in the same setting.
           </li>
           <li>
             <b>Members of a chat</b> see the messages, photos and positions sent in it and who is a member. <b>Public groups</b>{" "}

@@ -478,6 +478,8 @@ class PrivacyPreferences(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
     # The friends are told when the user works out
     share_workouts: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    # Who can see the totals of the user's workouts: no_one, friends or everyone (V20__add_share_stats.sql)
+    share_stats: Mapped[str] = mapped_column(String(10), nullable=False, server_default="friends")
 
 
 class PushFriendWorkoutNotice(Base):

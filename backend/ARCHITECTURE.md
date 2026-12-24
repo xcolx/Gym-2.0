@@ -184,9 +184,15 @@ see `infra/README.md`, Push notifications).
   notify. Acceptances aren't limited, they need the other user each time.
 - `notification_preferences` and `privacy_preferences`: one row per user and table once one of its preferences was
   changed (no row: the column defaults, everything on). Notifications: `notify_friend_requests`, `notify_messages`,
-  `notify_friend_workouts` and `notify_workout_reminders`; privacy (more will follow): `share_workouts`. Set with these fields of `PATCH /v1/users/me`
+  `notify_friend_workouts` and `notify_workout_reminders`; privacy (more will follow): `share_workouts` and
+  `share_stats`. Set with these fields of `PATCH /v1/users/me`
   (400 for null) and returned by `GET /v1/users/me` for the current user only, flat like the other settings. `_queue` leaves out the users who turned
   the kind off (`PREFERENCE_OF_KIND`): friend requests also cover their acceptance, messages also being added to a group.
+- `privacy_preferences.share_stats` (`no_one`, `friends`, the default, or `everyone`): who can see the user's stats. Only
+  the user gets the setting itself. Every profile of another user has `stats_visibility`, whether the current user can see
+  their stats, never between blocked users. `GET /v1/users/{id}/stats` (403 `stats_not_visible` otherwise) returns the
+  points of the graphs of the totals (`workout_service.get_stats`): the running total per day in the time zone of the
+  user, calculated like in the apps. Nothing about the workouts themselves, also not when on the day they were.
 - Friends working out (`push_service.announce_workouts`, run by the push worker before it sends): a workout that is in
   progress for 5 minutes (`FRIEND_WORKOUT_DELAY`, by its `date`) and not deleted notifies the user's friends once
   (`kind` `friend_workout`, title "<username> is working out", the apps open Home). `workout.announced` marks the

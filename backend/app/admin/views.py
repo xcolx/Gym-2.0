@@ -1067,7 +1067,7 @@ class NotificationPreferencesAdmin(AdminView, model=NotificationPreferences):
 
 class PrivacyPreferencesAdmin(AdminView, model=PrivacyPreferences):
     """
-    What the users share with others. Only users who changed one of them have a row, the defaults (everything shared)
+    What the users share with others. Only users who changed one of them have a row, the defaults (shared with the friends)
     apply to the others. Read only: only the users change them, in the apps.
     """
     name = "Privacy settings"
@@ -1076,11 +1076,19 @@ class PrivacyPreferencesAdmin(AdminView, model=PrivacyPreferences):
     can_create = False
     can_edit = False
     can_delete = False
-    column_list = ["user_id", "share_workouts"]
+    column_list = ["user_id", "share_workouts", "share_stats"]
     column_sortable_list = column_list
     column_details_list = column_list
-    column_filters = [ValueFilter(PrivacyPreferences.user_id, "User ID"), BooleanFilter(PrivacyPreferences.share_workouts)]
-    column_labels = {"user_id": "User", "share_workouts": "Friends are told about workouts"}
+    column_filters = [
+        ValueFilter(PrivacyPreferences.user_id, "User ID"),
+        BooleanFilter(PrivacyPreferences.share_workouts),
+        ValueFilter(PrivacyPreferences.share_stats, "Who can see the stats"),
+    ]
+    column_labels = {
+        "user_id": "User",
+        "share_workouts": "Friends are told about workouts",
+        "share_stats": "Who can see the stats",
+    }
     column_formatters = {"user_id": link_to("user")}
     column_formatters_detail = column_formatters
 

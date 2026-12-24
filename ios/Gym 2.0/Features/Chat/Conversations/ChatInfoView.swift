@@ -9,10 +9,11 @@ import SwiftUI
 import SwiftData
 import PhotosUI
 
-/// The members of a chat with the friend actions for them, and the name and image of a group.
-/// Only the admins of a group can change its name and image, make it public or private, add and remove members of a
-/// private group, make other members admins and delete it. Both members of a direct chat can delete it.
-/// All changes need a connection.
+/// The members of a group with the friend actions for them, and its name and image. Only its admins can change its name
+/// and image, make it public or private, add and remove members of a private group, make other members admins and
+/// delete it. All changes need a connection.
+///
+/// A direct chat has no info of its own, only the profile of the other member.
 struct ChatInfoView: View {
 
     let chat: Chat
@@ -22,10 +23,30 @@ struct ChatInfoView: View {
     @Environment(\.friendService) private var friendService
     @Environment(\.chatService) private var chatService
     @Environment(SyncService.self) private var syncService
+    @Environment(AuthService.self) private var authService
+
+    @Query(filter: #Predicate<User> { $0.isCurrentUser }) private var currentUsers: [User]
+
+    /// The other member of a direct chat. Kept, since the chat is deleted from its profile.
+    @State private var otherId: Int?
 
     var body: some View {
+        if let otherId = otherId ?? currentOtherId {
+            UserProfileView(userId: otherId, isOpenedFromChat: true, path: $path)
+                .onAppear { self.otherId = otherId }
+        } else {
+            groupInfo
+        }
+    }
+
+    private var currentOtherId: Int? {
+        guard chat.modelContext != nil, !chat.isDeleted else { return nil }
+        return chat.otherMemberId(currentUserId: currentUsers.first?.serverId ?? authService.currentUser?.id)
+    }
+
+    private var groupInfo: some View {
         let chats = ChatRepository(context: context)
-        ChatInfoContentView(model: ChatInfoViewModel(
+        return ChatInfoContentView(model: ChatInfoViewModel(
             chat: chat,
             chatService: chatService,
             syncService: syncService,
@@ -33,13 +54,14 @@ struct ChatInfoView: View {
             chats: chats,
             close: { path = NavigationPath() },
             open: { path.append(ChatRoute.chat($0)) }
-        ))
+        ), openProfile: { path.append(ChatRoute.user(id: $0)) })
     }
 }
 
 private struct ChatInfoContentView: View {
 
     @State private var model: ChatInfoViewModel
+    let openProfile: (_ userId: Int) -> Void
 
     @Environment(\.chatService) private var chatService
     @Environment(SyncService.self) private var syncService
@@ -51,8 +73,9 @@ private struct ChatInfoContentView: View {
     @Query(filter: #Predicate<User> { $0.isCurrentUser }) private var currentUsers: [User]
 
     // The view model is created once, later ones of the parent's body are discarded
-    init(model: ChatInfoViewModel) {
+    init(model: ChatInfoViewModel, openProfile: @escaping (_ userId: Int) -> Void) {
         _model = State(initialValue: model)
+        self.openProfile = openProfile
     }
 
     private var chat: Chat { model.chat }
@@ -84,48 +107,35 @@ private struct ChatInfoContentView: View {
             }
             .listRowBackground(Color.clear)
 
-            if chat.groupChat {
-                if membership.isAdmin {
-                    groupSection
-                }
+            if membership.isAdmin {
+                groupSection
+            }
 
-                Section {
-                    if membership.isAdmin && !chat.isPublic {
-                        Button {
-                            model.showsAddMembers = true
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "person.badge.plus")
-                                    .font(.body.weight(.medium))
-                                    .foregroundStyle(userSettings.appColor)
-                                    .frame(width: 40, height: 40)
-                                    .background(userSettings.appColor.opacity(0.15), in: Circle())
-                                Text("Add members")
-                                    .foregroundStyle(userSettings.appColor)
-                            }
+            Section {
+                if membership.isAdmin && !chat.isPublic {
+                    Button {
+                        model.showsAddMembers = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "person.badge.plus")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(userSettings.appColor)
+                                .frame(width: 40, height: 40)
+                                .background(userSettings.appColor.opacity(0.15), in: Circle())
+                            Text("Add members")
+                                .foregroundStyle(userSettings.appColor)
                         }
                     }
-                    ForEach(membership.sortedMembers(users: users), id: \.userId) { member in
-                        memberRow(member, user: users[member.userId])
-                    }
-                } header: {
-                    Text(chat.members.count == 1 ? "1 member" : "\(chat.members.count) members")
-                } footer: {
-                    if let message = model.message {
-                        Text(message)
-                    }
                 }
-            } else if let otherId = chat.otherMemberId(currentUserId: currentUserId), let other = users[otherId] {
-                Section {
-                    directActions(for: other)
-                } footer: {
-                    if let message = model.message {
-                        Text(message)
-                            .frame(maxWidth: .infinity)
-                    }
+                ForEach(membership.sortedMembers(users: users), id: \.userId) { member in
+                    memberRow(member, user: users[member.userId])
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+            } header: {
+                Text(chat.members.count == 1 ? "1 member" : "\(chat.members.count) members")
+            } footer: {
+                if let message = model.message {
+                    Text(message)
+                }
             }
 
             Section {
@@ -138,29 +148,27 @@ private struct ChatInfoContentView: View {
             }
 
             Section {
-                if chat.groupChat {
-                    Button("Report group…", systemImage: "exclamationmark.bubble", role: .destructive) {
-                        model.reportTarget = .chat(id: chat.serverId, name: chat.name ?? String(localized: "Group"))
-                    }
-                    Button(role: .destructive) {
-                        model.confirmation = .leave
-                    } label: {
-                        HStack {
-                            Label("Leave group", systemImage: "rectangle.portrait.and.arrow.right")
-                            if model.isLeaving {
-                                Spacer()
-                                ProgressView()
-                            }
+                Button("Report group…", systemImage: "exclamationmark.bubble", role: .destructive) {
+                    model.reportTarget = .chat(id: chat.serverId, name: chat.name ?? String(localized: "Group"))
+                }
+                Button(role: .destructive) {
+                    model.confirmation = .leave
+                } label: {
+                    HStack {
+                        Label("Leave group", systemImage: "rectangle.portrait.and.arrow.right")
+                        if model.isLeaving {
+                            Spacer()
+                            ProgressView()
                         }
                     }
-                    .disabled(model.isLeaving || model.isDeleting)
                 }
-                if !chat.groupChat || membership.isAdmin {
+                .disabled(model.isLeaving || model.isDeleting)
+                if membership.isAdmin {
                     Button(role: .destructive) {
                         model.confirmation = .delete
                     } label: {
                         HStack {
-                            Label(chat.groupChat ? "Delete group" : "Delete chat", systemImage: "trash")
+                            Label("Delete group", systemImage: "trash")
                             if model.isDeleting {
                                 Spacer()
                                 ProgressView()
@@ -198,7 +206,7 @@ private struct ChatInfoContentView: View {
             case .leave:
                 Button("Leave group", role: .destructive) { Task { await model.leave(currentUserId: currentUserId) } }
             case .delete:
-                Button(chat.groupChat ? "Delete group" : "Delete chat", role: .destructive) { Task { await model.delete() } }
+                Button("Delete group", role: .destructive) { Task { await model.delete() } }
             case .block(let id, let username):
                 Button("Block", role: .destructive) { Task { await model.block(id: id) } }
                 Button("Block and report…", role: .destructive) {
@@ -221,9 +229,7 @@ private struct ChatInfoContentView: View {
                      ? rejoin + " " + String(localized: "You're its only admin, so a random member becomes admin.")
                      : rejoin)
             case .delete:
-                Text(chat.groupChat
-                     ? "The group and all its messages are deleted for all members."
-                     : "The chat and all its messages are deleted for both of you.")
+                Text("The group and all its messages are deleted for all members.")
             }
         }
         .reportAlert(for: $model.reportTarget) { id, _ in
@@ -233,17 +239,13 @@ private struct ChatInfoContentView: View {
 
     // MARK: - Header
 
-    /// The large image with the name, and what kind of chat it is below
+    /// The large image with the name, and what kind of group it is below
     private func header(users: [Int: User]) -> some View {
         @Bindable var model = model
         let title = chat.title(users: users, currentUserId: currentUserId)
-        let subtitle: String? = if chat.groupChat {
-            (chat.isPublic ? String(localized: "Public group") : String(localized: "Private group")) + " · " + String(localized: "\(chat.members.count) members")
-        } else {
-            membership.relation(to: chat.otherMemberId(currentUserId: currentUserId).flatMap { users[$0] })
-        }
+        let subtitle = (chat.isPublic ? String(localized: "Public group") : String(localized: "Private group")) + " · " + String(localized: "\(chat.members.count) members")
         return VStack(spacing: 10) {
-            if chat.groupChat && membership.isAdmin {
+            if membership.isAdmin {
                 PhotosPicker(selection: $model.selectedPhoto, matching: .images, photoLibrary: .shared()) {
                     ChatImageView(chat: chat, users: users, currentUserId: currentUserId, size: 96, opensPhotoViewer: false)
                         .overlay {
@@ -273,50 +275,13 @@ private struct ChatInfoContentView: View {
                 Text(title)
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
-    }
-
-    // MARK: - Direct chat
-
-    /// The friend actions for the other member of a direct chat, as buttons below the header
-    @ViewBuilder
-    private func directActions(for user: User) -> some View {
-        let userId = user.serverId
-        let isBusy = model.busyIds.contains(userId)
-        HStack(spacing: 10) {
-            if !user.isBlocked {
-                if user.isFriend {
-                    ActionTile(title: "Remove friend", systemImage: "person.badge.minus", isDestructive: true) {
-                        model.confirmation = .remove(id: userId, username: user.username)
-                    }
-                } else {
-                    ActionTile(title: "Add friend", systemImage: "person.badge.plus") {
-                        Task { await model.sendRequest(to: userId) }
-                    }
-                }
-                ActionTile(title: "Block", systemImage: "hand.raised", isDestructive: true) {
-                    model.confirmation = .block(id: userId, username: user.username)
-                }
-            }
-            ActionTile(title: "Report", systemImage: "exclamationmark.bubble", isDestructive: true) {
-                model.reportTarget = .user(id: userId, username: user.username)
-            }
-        }
-        .disabled(isBusy)
-        .opacity(isBusy ? 0.5 : 1)
-        .overlay {
-            if isBusy {
-                ProgressView()
-            }
-        }
     }
 
     // MARK: - Group
@@ -375,7 +340,7 @@ private struct ChatInfoContentView: View {
         let membership = membership
         let details = [userId == currentUserId ? String(localized: "You") : nil, membership.relation(to: user)].compactMap { $0 }
         HStack(spacing: 12) {
-            ProfileIconView(hash: user?.profileIconUrl ?? "", size: 40, color: user?.schemeColor, imageHash: user?.profileImageUrl)
+            ProfileIconView(hash: user?.profileIconUrl ?? "", size: 40, color: user?.schemeColor, imageHash: user?.profileImageUrl, profileLink: userId == currentUserId || user == nil ? nil : .init(username: username) { openProfile(userId) })
             VStack(alignment: .leading, spacing: 1) {
                 Text(username)
                     .lineLimit(1)
@@ -417,10 +382,8 @@ private struct ChatInfoContentView: View {
         let membership = membership
         if userId != currentUserId, let user, !user.isBlocked {
             if user.isFriend {
-                if chat.groupChat {
-                    Button("Message", systemImage: "bubble.left") {
-                        Task { await model.openDirectChat(with: userId) }
-                    }
+                Button("Message", systemImage: "bubble.left") {
+                    Task { await model.openDirectChat(with: userId) }
                 }
                 Button("Remove friend", systemImage: "person.badge.minus", role: .destructive) {
                     model.confirmation = .remove(id: userId, username: username)
@@ -515,35 +478,5 @@ private struct AddMembersView: View {
                 dismiss()
             }
         }
-    }
-}
-
-/// A button with its icon above its title, for the actions of a direct chat
-private struct ActionTile: View {
-
-    let title: LocalizedStringKey
-    let systemImage: String
-    var isDestructive = false
-    let action: () -> Void
-
-    @Environment(UserSettings.self) private var userSettings
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: systemImage)
-                    .font(.title3)
-                    .frame(height: 24)
-                Text(title)
-                    .font(.caption.weight(.medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .foregroundStyle(isDestructive ? Color.red : userSettings.appColor)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(.plain)
     }
 }

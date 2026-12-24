@@ -22,6 +22,7 @@ import type {
   Muscle,
   MuscleGroup,
   ReferenceData,
+  ShareStats,
   UnitSystem,
   User,
   Workout,
@@ -183,6 +184,8 @@ export interface UserSettingsValues {
   notifyWorkoutReminders: boolean;
   /** Whether the friends are told when the user works out, on until turned off */
   shareWorkouts: boolean;
+  /** Who can see the user's stats, the friends until changed */
+  shareStats: ShareStats;
   /** The language of the exercise catalog the server delivers, English until the user chooses another one */
   dataLanguage: string;
   /** False until the first sync loaded the current user. The settings can't be changed before. */
@@ -205,6 +208,7 @@ export function useUserSettings(): UserSettingsValues | undefined {
       notifyFriendWorkouts: user?.notifyFriendWorkouts ?? true,
       notifyWorkoutReminders: user?.notifyWorkoutReminders ?? true,
       shareWorkouts: user?.shareWorkouts ?? true,
+      shareStats: user?.shareStats ?? "friends",
       dataLanguage: user?.dataLanguage ?? "en",
       isAvailable: user !== null,
     };

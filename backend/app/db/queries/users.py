@@ -372,7 +372,17 @@ def get_privacy_preferences(db: Session, user_id: int) -> PrivacyPreferences | N
     return db.get(PrivacyPreferences, user_id)
 
 
-def upsert_privacy_preferences(db: Session, user_id: int, values: dict[str, bool]) -> None:
+def get_share_stats(db: Session, user_ids: list[int]) -> dict[int, str]:
+    """Who can see the stats of each of the users, by id. Users who didn't change any privacy preference are left out."""
+    if not user_ids:
+        return {}
+    rows = db.execute(
+        select(PrivacyPreferences.user_id, PrivacyPreferences.share_stats).where(PrivacyPreferences.user_id.in_(user_ids))
+    ).all()
+    return {user_id: share_stats for user_id, share_stats in rows}
+
+
+def upsert_privacy_preferences(db: Session, user_id: int, values: dict[str, bool | str]) -> None:
     """Sets the given preferences, the others keep their value (the default for a new row)."""
     db.execute(
         insert(PrivacyPreferences)

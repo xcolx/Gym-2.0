@@ -36,6 +36,9 @@ export type SetValues = (number | null)[];
 
 // MARK: - Users
 
+/** Who can see the stats of a user (UserDTO.shareStats) */
+export type ShareStats = "no_one" | "friends" | "everyone";
+
 /**
  * The current user, friends, blocked users and users in the same group chat.
  * Only created online, the settings of the current user can be changed offline: only `synced` and `updated` are used.
@@ -85,6 +88,11 @@ export interface User {
   notifyFriendWorkouts?: boolean | null;
   notifyWorkoutReminders?: boolean | null;
   shareWorkouts?: boolean | null;
+  /**
+   * Who can see the user's stats, only for the current user. Can be changed offline. Null (or missing in the rows stored
+   * before it was added) until the server sent it, the friends then.
+   */
+  shareStats?: ShareStats | null;
   /**
    * The language of the exercise catalog the server delivers (ISO 639-1), independent of the language of the app. Can
    * be changed offline. Null (or missing in the rows stored before it was added) until the server sent it, English then.

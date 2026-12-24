@@ -31,13 +31,16 @@ struct FriendsView: View {
             actions: .make(friendService: friendService, chatService: chatService, syncService: syncService, users: UserRepository(context: context), chats: ChatRepository(context: context)),
             search: search,
             openChat: { path.append(ChatRoute.chat($0)) }
-        ))
+        ), openProfile: { id, profile in
+            path.append(ChatRoute.user(id: id, profile: profile))
+        })
     }
 }
 
 private struct FriendsContentView: View {
 
     @State private var model: FriendsViewModel
+    let openProfile: (_ id: Int, _ profile: UserDTO?) -> Void
 
     @Query(filter: #Predicate<User> { $0.isFriend }, sort: \User.username) private var friends: [User]
     @Query private var users: [User]
@@ -48,8 +51,9 @@ private struct FriendsContentView: View {
     @State private var showsScanner = false
 
     // The view model is created once, later ones of the parent's body are discarded
-    init(model: FriendsViewModel) {
+    init(model: FriendsViewModel, openProfile: @escaping (_ id: Int, _ profile: UserDTO?) -> Void) {
         _model = State(initialValue: model)
+        self.openProfile = openProfile
     }
 
     var body: some View {
@@ -144,7 +148,7 @@ private struct FriendsContentView: View {
 
             if let foundUser = model.foundUser {
                 HStack(spacing: 12) {
-                    ProfileIconView(hash: foundUser.profileIconUrl, size: 44, color: foundUser.schemeColor, imageHash: foundUser.profileImageUrl)
+                    ProfileIconView(hash: foundUser.profileIconUrl, size: 44, color: foundUser.schemeColor, imageHash: foundUser.profileImageUrl, profileLink: profileLink(to: foundUser))
                     Text(foundUser.username)
                         .font(.body.weight(.medium))
                         .lineLimit(1)
@@ -165,6 +169,12 @@ private struct FriendsContentView: View {
         } footer: {
             Text("Usernames are case-sensitive.")
         }
+    }
+
+    /// Nil for the current user
+    private func profileLink(to user: UserDTO) -> ProfileIconView.ProfileLink? {
+        guard !users.contains(where: { $0.serverId == user.id && $0.isCurrentUser }) else { return nil }
+        return .init(username: user.username) { openProfile(user.id, user) }
     }
 
     @ViewBuilder
@@ -222,7 +232,7 @@ private struct FriendsContentView: View {
                 }
                 ForEach(model.requests, id: \.sender.id) { request in
                     VStack(spacing: 12) {
-                        PersonRow(user: request.sender, detail: request.timestamp.formatted(.relative(presentation: .named)))
+                        PersonRow(user: request.sender, detail: request.timestamp.formatted(.relative(presentation: .named)), profileLink: profileLink(to: request.sender))
                         if model.busyIds.contains(request.sender.id) {
                             ProgressView()
                                 .frame(maxWidth: .infinity, minHeight: 34)
@@ -275,7 +285,7 @@ private struct FriendsContentView: View {
             Section("Sent") {
                 ForEach(model.sentRequests, id: \.receiver.id) { request in
                     HStack(spacing: 12) {
-                        PersonRow(user: request.receiver, detail: String(localized: "Waiting · sent \(request.timestamp.formatted(.relative(presentation: .named)))"))
+                        PersonRow(user: request.receiver, detail: String(localized: "Waiting · sent \(request.timestamp.formatted(.relative(presentation: .named)))"), profileLink: profileLink(to: request.receiver))
                         if model.busyIds.contains(request.receiver.id) {
                             ProgressView()
                         } else {
@@ -315,7 +325,7 @@ private struct FriendsContentView: View {
                     openChat(with: friend.serverId)
                 } label: {
                     HStack(spacing: 12) {
-                        ProfileIconView(hash: friend.profileIconUrl, size: 44, color: friend.schemeColor, imageHash: friend.profileImageUrl)
+                        ProfileIconView(hash: friend.profileIconUrl, size: 44, color: friend.schemeColor, profileLink: .init(username: friend.username) { openProfile(friend.serverId, nil) })
                         Text(friend.username)
                             .font(.body.weight(.medium))
                             // not tinted like the button
@@ -374,10 +384,11 @@ private struct PersonRow: View {
 
     let user: UserDTO
     let detail: String
+    let profileLink: ProfileIconView.ProfileLink?
 
     var body: some View {
         HStack(spacing: 12) {
-            ProfileIconView(hash: user.profileIconUrl, size: 44, color: user.schemeColor, imageHash: user.profileImageUrl)
+            ProfileIconView(hash: user.profileIconUrl, size: 44, color: user.schemeColor, profileLink: profileLink)
             VStack(alignment: .leading, spacing: 1) {
                 Text(user.username)
                     .font(.body.weight(.medium))

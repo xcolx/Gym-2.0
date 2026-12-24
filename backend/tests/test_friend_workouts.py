@@ -412,7 +412,7 @@ def test_takeout_contains_the_preferences_timezone_and_notices(friends):
     assert takeout["account"]["notification_preferences"] == {
         "friend_requests": True, "chat_messages": False, "friend_workouts": True, "workout_reminders": True
     }
-    assert takeout["account"]["privacy_preferences"] == {"share_workouts_with_friends": True}
+    assert takeout["account"]["privacy_preferences"] == {"share_workouts_with_friends": True, "share_stats_with": "friends"}
     sent = takeout["friend_workout_notifications"]
     assert sorted(notice["username"] for notice in sent) == ["bob", "carol"]
     assert {notice["direction"] for notice in sent} == {"sent"}

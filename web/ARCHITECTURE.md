@@ -90,8 +90,10 @@ web/
         conversation/       ChatConversationScreen.tsx (ChatView: runs of bubbles, DaySeparator), ChatComposer,
                             PendingMessage, PhotoCompose, LocationCompose,
                             use-chat-conversation.ts (draft, sending, current position, polling, the menu of a message)
-        info/               ChatInfoScreen.tsx, ChatInfoHeader, DirectChatActions (the tiles of a direct chat),
-                            MembersSection, GroupSection, AddMembersSheet, use-chat-info.ts
+        profile/            the profile of another user (see "Profiles of other users"): UserProfileScreen.tsx,
+                            ActionTiles, use-user-profile.ts, use-user-stats.ts, StatsComparisonScreen.tsx
+        info/               ChatInfoScreen.tsx (groups, a direct chat shows the profile), ChatInfoHeader, MembersSection,
+                            GroupSection, AddMembersSheet, MuteSection, use-chat-info.ts
                             (useChatInfo, useAddMembers), use-group-section.ts
         friends/            FriendsScreen.tsx, AddFriendSection, FriendRequestsSection (+ SentRequestsSection),
                             FriendsListSection, PersonRow,
@@ -420,7 +422,7 @@ messages), `thread` (`chat-<id>` or `friends`) and `chat_id`, `message_id` or `u
   (`/chat/<id>`, `/chat/friends`, `/home` for a friend working out or `/chat`), which navigates with the router, or
   opens a new window.
 - An open chat closes its notifications (`closeChatNotifications`, `use-chat-conversation.ts`).
-- Muting a chat (`MuteSection` of the chat info, `setChatMuted` of `lib/chat/actions.ts`): `PUT/DELETE
+- Muting a chat (`MuteSection` of the chat info and the profile, `setChatMuted` of `lib/chat/actions.ts`): `PUT/DELETE
   /chats/{id}/mute`, stored right away in `Chat.muted` and undone if the server refuses it. Every pull of the chats
   replaces it with the server's `mutedChatIds` (`storeMutedChatsIn`). The chat list shows a muted chat with a crossed
   out bell.
@@ -788,6 +790,13 @@ selection is `User.plateSetId` (a local id, pushed as the server id by the user 
   The other devices remove it with their next delta, which delivers it with `deletedAt` set and without text or photo
   (`storeChatIn` removes it, or never stores it). A full reload (GET /chats, `storeChatIn(..., { complete: true })`)
   also removes the stored messages it doesn't contain anymore, e.g. ones deleted in the admin.
+- Profiles of other users (UserProfileView.swift, `components/chat/profile`): `/chat/users/[userId]`, opened with a tap
+  on a profile image (`ProfileIcon` with `href`) in the chats, friends and group members, and in place of the info of a
+  direct chat. `?from=` says where it was opened from, for the back button (`lib/domain/user-profile.ts`). The stored user is
+  combined with `GET /users/{id}`, whose `statsVisibility` says whether `GET /users/{id}/stats` can be requested: the
+  running totals per day, never stored. A total opens `/chat/users/[userId]/stats/[metric]`, which draws it with the
+  current user's own (`stats-comparison.ts`). Muting and deleting are only shown with a private chat. Who sees the own
+  stats is `User.shareStats` (settings).
 - The AI conversations are server-only (`aiApi`, `lib/domain/ai-chat.ts`, components/chat/AIChat.tsx).
 
 ## Shared UI components (`components/ui`)
@@ -863,6 +872,8 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   sets per muscle, exercise count), `topMuscles`, the activity board (`activityWeeks`, `activityLevel`,
   `monthStartIndices`), `workoutsByMonth`, `exerciseStatsRows` / `shownExerciseStatsRows`, the progress chart
   (`chartMetrics`, `chartValue`, `chartRangeStart`).
+- `stats-comparison.ts` (StatsComparison.swift): the totals of two users over time (`seriesOfWorkouts`,
+  `seriesOfStats`), their chart (`chartSeries`) and a color for the other user (`comparisonColor`).
 - `interesting-facts.ts`: `interestingFacts({ workouts, equipment, muscleGroups, memberSince, weightUnit, distanceUnit, now?, weekStartsOn?, locale? })`, `formatCount`.
 - `format.ts` (DateFormatting.swift): `formatDate` (dd.MM.yy), `formatMonthYear`, `timeFromDate` (HH:mm), `startOfWeek`, `firstWeekday`, `roundHalfAwayFromZero`,
   `appLocale()` (the app language with the browser's region), `characterCount` (unicode scalars like the server's limits), `prefixCharacters` (grapheme clusters like Swift's `prefix`).

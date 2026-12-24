@@ -5772,6 +5772,34 @@
         }
       }
     },
+    "%@ doesn't share their stats with you." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ لا يشارك إحصائياته معك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ teilt die eigenen Statistiken nicht mit dir."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no comparte sus estadísticas contigo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne partage pas ses statistiques avec toi."
+          }
+        }
+      }
+    },
     "%lld of the %lld exercises before trained the same muscles" : {
       "localizations" : {
         "ar" : {
@@ -12616,6 +12644,34 @@
         }
       }
     },
+    "Comparison with %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مقارنة مع %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergleich mit %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparación con %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparaison avec %@"
+          }
+        }
+      }
+    },
     "Confirm your new email" : {
       "localizations" : {
         "ar" : {
@@ -15500,6 +15556,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chaque poids ne peut figurer qu’une fois dans le jeu."
+          }
+        }
+      }
+    },
+    "Everyone" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الجميع"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout le monde"
           }
         }
       }
@@ -20356,6 +20440,34 @@
         }
       }
     },
+    "No one" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا أحد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niemand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadie"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personne"
+          }
+        }
+      }
+    },
     "No public groups yet" : {
       "localizations" : {
         "ar" : {
@@ -21976,6 +22088,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Groupe privé"
+          }
+        }
+      }
+    },
+    "Profile image" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صورة الملف الشخصي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilbild"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagen de perfil"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo de profil"
+          }
+        }
+      }
+    },
+    "Profile not available" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الملف الشخصي غير متاح"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil nicht verfügbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perfil no disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil indisponible"
+          }
+        }
+      }
+    },
+    "Profile of %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الملف الشخصي لـ %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil von %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perfil de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil de %@"
           }
         }
       }
@@ -25567,6 +25763,34 @@
         }
       }
     },
+    "Tap a total to compare it with yours." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط على أحد الإجماليات لمقارنته بإجماليك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf einen Wert, um ihn mit deinem zu vergleichen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca un total para compararlo con el tuyo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche un total pour le comparer au tien."
+          }
+        }
+      }
+    },
     "Tap an exercise to go to it, hold and drag to move it, swipe to remove it." : {
       "localizations" : {
         "ar" : {
@@ -27555,6 +27779,34 @@
         }
       }
     },
+    "This user doesn't share their stats with you." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا المستخدم لا يشارك إحصائياته معك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Benutzer teilt seine Statistiken nicht mit dir."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este usuario no comparte sus estadísticas contigo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet utilisateur ne partage pas ses statistiques avec toi."
+          }
+        }
+      }
+    },
     "This version of Gym 2.0 is no longer supported. Please update the app in the App Store to continue. Your data on this device is kept and uploaded after the update." : {
       "localizations" : {
         "ar" : {
@@ -29097,6 +29349,34 @@
         }
       }
     },
+    "Who can see your stats" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "من يمكنه رؤية إحصائياتك"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistiken sichtbar für"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quién ve tus estadísticas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui voit tes statistiques"
+          }
+        }
+      }
+    },
     "Whole workout" : {
       "localizations" : {
         "ar" : {
@@ -30441,30 +30721,30 @@
         }
       }
     },
-    "Your friends get a notification once you've been training for 5 minutes, unless they turned it off." : {
+    "Your friends get a notification once you've been training for 5 minutes, unless they turned it off. Your stats are the totals of your workouts and how they grew, without the workouts themselves." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يتلقى أصدقاؤك إشعارًا بعد أن تتدرب لمدة 5 دقائق، ما لم يوقفوا ذلك."
+            "value" : "يتلقى أصدقاؤك إشعارًا بعد أن تتدرب لمدة 5 دقائق، ما لم يوقفوا ذلك. إحصائياتك هي إجماليات تمارينك وكيف نمت، دون التمارين نفسها."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Freunde erhalten eine Mitteilung, sobald du seit 5 Minuten trainierst, außer sie haben das ausgeschaltet."
+            "value" : "Deine Freunde erhalten eine Mitteilung, sobald du seit 5 Minuten trainierst, außer sie haben das ausgeschaltet. Deine Statistiken sind die Gesamtwerte deiner Workouts und wie sie gewachsen sind, ohne die Workouts selbst."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus amigos reciben una notificación cuando llevas 5 minutos entrenando, a menos que la hayan desactivado."
+            "value" : "Tus amigos reciben una notificación cuando llevas 5 minutos entrenando, a menos que la hayan desactivado. Tus estadísticas son los totales de tus entrenamientos y cómo han crecido, sin los entrenamientos en sí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tes amis reçoivent une notification quand tu t’entraînes depuis 5 minutes, sauf s’ils l’ont désactivée."
+            "value" : "Tes amis reçoivent une notification quand tu t’entraînes depuis 5 minutes, sauf s’ils l’ont désactivée. Tes statistiques sont les totaux de tes entraînements et leur évolution, sans les entraînements eux-mêmes."
           }
         }
       }

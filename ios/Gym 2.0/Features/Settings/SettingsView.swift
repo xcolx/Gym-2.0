@@ -179,11 +179,28 @@ struct SettingsView: View {
             Toggle(isOn: Binding(get: { userSettings.shareWorkouts }, set: { userSettings.setShareWorkouts($0) })) {
                 SettingsLabel("Tell friends when I work out", systemImage: "figure.wave")
             }
+            Picker(selection: Binding(get: { userSettings.shareStats }, set: { userSettings.setShareStats($0) })) {
+                ForEach(ShareStats.allCases, id: \.self) { shareStats in
+                    Text(shareStats.title).tag(shareStats)
+                }
+            } label: {
+                SettingsLabel("Who can see your stats", systemImage: "chart.bar.xaxis")
+            }
             SyncLink()
         } header: {
             Text("Privacy and data")
         } footer: {
-            Text("Your friends get a notification once you've been training for 5 minutes, unless they turned it off.")
+            Text("Your friends get a notification once you've been training for 5 minutes, unless they turned it off. Your stats are the totals of your workouts and how they grew, without the workouts themselves.")
+        }
+    }
+}
+
+private extension ShareStats {
+    var title: LocalizedStringKey {
+        switch self {
+        case .noOne: "No one"
+        case .friends: "Friends"
+        case .everyone: "Everyone"
         }
     }
 }

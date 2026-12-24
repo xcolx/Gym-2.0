@@ -75,7 +75,7 @@ export function PrivacyPolicyFr() {
           <li>
             Ta photo de profil, ton poids du corps, la couleur de l’app, les unités de poids et de distance et ton cycle
             d’entraînement (le nombre de jours pendant lesquels tu entraînes chaque muscle une fois), si tu les définis, ainsi que
-            les notifications push que tu souhaites et si tes amis sont informés quand tu t’entraînes (Réglages).
+            les notifications push que tu souhaites, si tes amis sont informés quand tu t’entraînes et qui voit tes statistiques (Réglages).
           </li>
           <li>
             La langue de l’app et la langue des exercices (Réglages). La langue de l’app est celle de ton appareil ou de ton navigateur,
@@ -250,11 +250,15 @@ export function PrivacyPolicyFr() {
         <List>
           <li>
             <b>Tout utilisateur</b> qui te trouve par ton nom d’utilisateur exact ou te rencontre dans une discussion voit ton nom
-            d’utilisateur, ta photo de profil et la couleur de ton app.
+            d’utilisateur, ta photo de profil et la couleur de ton app. Si tu choisis « Tout le monde » pour « Qui voit tes
+            statistiques » (Réglages → Confidentialité et données), il voit aussi tes statistiques : les totaux de tes entraînements
+            (nombre d’entraînements, temps d’entraînement, séries, répétitions, volume et distance) et leur évolution de jour en jour,
+            mais pas les entraînements eux-mêmes.
           </li>
           <li>
             <b>Tes amis</b> voient en plus la langue de ton app et, sauf si tu le désactives, reçoivent une notification quand tu t’entraînes depuis 5
-            minutes (voir la section 2, Notifications push).
+            minutes (voir la section 2, Notifications push). Ils voient aussi tes statistiques, sauf si tu choisis « Personne » dans le
+            même réglage.
           </li>
           <li>
             <b>Les membres d’une discussion</b> voient les messages, photos et positions qui y sont envoyés et qui en est membre.{" "}

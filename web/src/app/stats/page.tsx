@@ -4,27 +4,21 @@ import Link from "next/link";
 import {
   CalendarDays,
   ChevronRight,
-  Clock,
   Dumbbell,
-  Footprints,
-  Layers,
   Lightbulb,
-  Repeat,
-  Weight,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { ShareTextButton } from "@/components/stats/ShareTextButton";
 import { ActivityBoard } from "@/components/stats/ActivityBoard";
-import { StatsSectionHeader, TotalTile } from "@/components/stats/StatTiles";
+import { StatsSectionHeader } from "@/components/stats/StatTiles";
+import { TotalsGrid } from "@/components/stats/TotalsGrid";
 import { Page, PageHeader } from "@/components/ui/Page";
-import { timeWorkedOutShort } from "@/lib/domain/home";
 import { interestingFacts } from "@/lib/domain/interesting-facts";
-import { summaryOfWorkouts } from "@/lib/domain/stats";
 import { relativeDay, statsOverview, topMuscles } from "@/lib/domain/stats-overview";
 import { interestingFactShareText } from "@/lib/domain/stats-screens";
-import { formatDistance, formatVolume } from "@/lib/domain/units";
+import { workoutAmount } from "@/lib/domain/stats-totals";
 import {
   useCurrentUser,
   useEquipment,
@@ -69,7 +63,6 @@ export default function StatsPage() {
     );
   }
 
-  const summary = summaryOfWorkouts(workouts);
   const overview = statsOverview(workouts);
   const facts = interestingFacts({
     workouts,
@@ -90,24 +83,10 @@ export default function StatsPage() {
       <PageHeader title={t`Statistics`} />
       {/* a tap anywhere else than on a day of the activity board clears it */}
       <div className="flex flex-col gap-6 px-4 pb-6" onClick={() => setSelectedDay(null)}>
-        <div className="grid grid-cols-3 gap-2.5">
-          <TotalTile icon={Dumbbell} value={String(summary.workouts)} label={t`Workouts`} href="/stats/totals/workouts" />
-          <TotalTile icon={Clock} value={timeWorkedOutShort(workouts)} label={t`Trained`} href="/stats/totals/trained" />
-          <TotalTile icon={Layers} value={String(summary.sets)} label={t`Sets`} href="/stats/totals/sets" />
-          <TotalTile icon={Repeat} value={String(Math.trunc(summary.reps.total))} label={t`Reps`} href="/stats/totals/reps" />
-          <TotalTile
-            icon={Weight}
-            value={formatVolume(summary.volume, settings.weightUnit)}
-            label={t`Volume`}
-            href="/stats/totals/volume"
-          />
-          <TotalTile
-            icon={Footprints}
-            value={formatDistance(summary.distance.total, settings.distanceUnit)}
-            label={t`Distance`}
-            href="/stats/totals/distance"
-          />
-        </div>
+        <TotalsGrid
+          total={(metric) => workouts.reduce((sum, workout) => sum + workoutAmount(workout, metric), 0)}
+          href={(metric) => `/stats/totals/${metric}`}
+        />
 
         <ActivityBoard minutesByDay={overview.minutesByDay} now={now} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
 

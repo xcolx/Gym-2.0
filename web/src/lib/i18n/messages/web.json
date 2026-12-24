@@ -138,7 +138,6 @@
     "Duration in minutes": "Dauer in Minuten",
     "min": "Min.",
     "Loading": "Wird geladen",
-    "Profile image": "Profilbild",
     "Move %@": "%@ verschieben",
     "Decrease %@": "%@ verringern",
     "Increase %@": "%@ erhöhen",
@@ -311,7 +310,9 @@
     "The package contains no license file. It is published under the %@ license.": "Das Paket enthält keine Lizenzdatei. Es ist unter der %@-Lizenz veröffentlicht.",
     "Which data Gym 2.0 processes, why, where it is stored, who receives it and which rights you have.": "Welche Daten Gym 2.0 verarbeitet, warum, wo sie gespeichert werden, wer sie erhält und welche Rechte du hast.",
     "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "Die Regeln für die Nutzung von Gym 2.0, die Inhalte, die du darin teilst, und Gym-AI.",
-    "The open source packages in the Gym 2.0 web app and their licenses.": "Die Open-Source-Pakete in der Web-App von Gym 2.0 und ihre Lizenzen."
+    "The open source packages in the Gym 2.0 web app and their licenses.": "Die Open-Source-Pakete in der Web-App von Gym 2.0 und ihre Lizenzen.",
+    "Who can see your stats, %@": "Statistiken sichtbar für, %@",
+    "Profile": "Profil"
   },
   "es": {
     "You're offline. Gym-AI needs a connection.": "No tienes conexión. Gym-AI necesita una conexión.",
@@ -390,7 +391,6 @@
     "Duration in minutes": "Duración en minutos",
     "min": "min",
     "Loading": "Cargando",
-    "Profile image": "Imagen de perfil",
     "Move %@": "Mover %@",
     "Decrease %@": "Disminuir %@",
     "Increase %@": "Aumentar %@",
@@ -563,7 +563,9 @@
     "The package contains no license file. It is published under the %@ license.": "El paquete no contiene ningún archivo de licencia. Se publica bajo la licencia %@.",
     "Which data Gym 2.0 processes, why, where it is stored, who receives it and which rights you have.": "Qué datos trata Gym 2.0, por qué, dónde se guardan, quién los recibe y qué derechos tienes.",
     "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "Las reglas para usar Gym 2.0, el contenido que compartes en la app y Gym-AI.",
-    "The open source packages in the Gym 2.0 web app and their licenses.": "Los paquetes de código abierto de la app web de Gym 2.0 y sus licencias."
+    "The open source packages in the Gym 2.0 web app and their licenses.": "Los paquetes de código abierto de la app web de Gym 2.0 y sus licencias.",
+    "Who can see your stats, %@": "Quién ve tus estadísticas, %@",
+    "Profile": "Perfil"
   },
   "fr": {
     "You're offline. Gym-AI needs a connection.": "Tu es hors ligne. Gym-AI a besoin d’une connexion.",
@@ -642,7 +644,6 @@
     "Duration in minutes": "Durée en minutes",
     "min": "min",
     "Loading": "Chargement",
-    "Profile image": "Photo de profil",
     "Move %@": "Déplacer %@",
     "Decrease %@": "Diminuer %@",
     "Increase %@": "Augmenter %@",
@@ -815,7 +816,9 @@
     "The package contains no license file. It is published under the %@ license.": "Le paquet ne contient pas de fichier de licence. Il est publié sous la licence %@.",
     "Which data Gym 2.0 processes, why, where it is stored, who receives it and which rights you have.": "Quelles données Gym 2.0 traite, pourquoi, où elles sont stockées, qui les reçoit et quels sont tes droits.",
     "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "Les règles d’utilisation de Gym 2.0, des contenus que tu y partages et de Gym-AI.",
-    "The open source packages in the Gym 2.0 web app and their licenses.": "Les paquets open source de l’app web de Gym 2.0 et leurs licences."
+    "The open source packages in the Gym 2.0 web app and their licenses.": "Les paquets open source de l’app web de Gym 2.0 et leurs licences.",
+    "Who can see your stats, %@": "Qui voit tes statistiques, %@",
+    "Profile": "Profil"
   },
   "ar": {
     "You're offline. Gym-AI needs a connection.": "أنت غير متصل. يحتاج Gym-AI إلى اتصال.",
@@ -894,7 +897,6 @@
     "Duration in minutes": "المدة بالدقائق",
     "min": "د",
     "Loading": "جارٍ التحميل",
-    "Profile image": "صورة الملف الشخصي",
     "Move %@": "نقل %@",
     "Decrease %@": "تقليل %@",
     "Increase %@": "زيادة %@",
@@ -1071,6 +1073,8 @@
     "The package contains no license file. It is published under the %@ license.": "لا تحتوي الحزمة على ملف ترخيص. وهي منشورة بموجب رخصة %@.",
     "Which data Gym 2.0 processes, why, where it is stored, who receives it and which rights you have.": "ما البيانات التي يعالجها Gym 2.0 ولماذا وأين تُخزَّن ومن يتلقاها وما حقوقك.",
     "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "قواعد استخدام Gym 2.0 والمحتوى الذي تشاركه فيه وGym-AI.",
-    "The open source packages in the Gym 2.0 web app and their licenses.": "الحزم مفتوحة المصدر في تطبيق الويب Gym 2.0 وتراخيصها."
+    "The open source packages in the Gym 2.0 web app and their licenses.": "الحزم مفتوحة المصدر في تطبيق الويب Gym 2.0 وتراخيصها.",
+    "Who can see your stats, %@": "من يمكنه رؤية إحصائياتك، %@",
+    "Profile": "الملف الشخصي"
   }
 }

@@ -100,7 +100,7 @@ export function SettingsLabel({ icon: Icon, title }: { icon: LucideIcon; title: 
   return (
     <span className="flex min-w-0 items-center gap-3">
       <Icon size={20} className="w-6 shrink-0 text-app" aria-hidden />
-      <span className="min-w-0 truncate">{title}</span>
+      <span className="min-w-0 break-words">{title}</span>
     </span>
   );
 }

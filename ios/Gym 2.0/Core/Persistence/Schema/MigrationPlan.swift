@@ -103,8 +103,8 @@ enum MyMigrationPlan: SchemaMigrationPlan {
         toVersion: VersionedSchemaV7.self
     )
 
-    // Only User.dataLanguage, User.tutorialSeen, the englishName of the equipment, muscle groups and muscles (all optional)
-    // and Exercise.otherLanguageNames (with a default) were added, so the store is migrated by SwiftData itself. The
+    // Only User.dataLanguage, User.tutorialSeen, User.shareStats, the englishName of the equipment, muscle groups and
+    // muscles (all optional) and Exercise.otherLanguageNames (with a default) were added, so the store is migrated by SwiftData itself. The
     // settings show English until the first sync loads the language, and the names of V7 are English.
     static let migrateV7toV8 = MigrationStage.lightweight(
         fromVersion: VersionedSchemaV7.self,

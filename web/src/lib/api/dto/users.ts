@@ -1,6 +1,6 @@
 // Mirrors ios/Gym 2.0/Core/Networking/DTOs/UserDTOs.swift and backend/app/schemas/users.py
 
-import type { UnitSystem } from "@/types/models";
+import type { ShareStats, UnitSystem } from "@/types/models";
 import type { ISODateString } from "./common";
 
 // MARK: - Responses
@@ -35,6 +35,10 @@ export interface UserDTO {
   notifyFriendWorkouts?: boolean | null;
   notifyWorkoutReminders?: boolean | null;
   shareWorkouts?: boolean | null;
+  /** Who can see the user's stats, only for the current user. Missing on older servers, the friends then. */
+  shareStats?: ShareStats | null;
+  /** Whether the current user can see the stats of this user (`userApi.stats`), only for other users. */
+  statsVisibility?: boolean | null;
   /** ISO 639-1 code, e.g. "en". */
   language: string | null;
   /** The language of the exercise catalog the server delivers, only for the current user. Missing on older servers. */
@@ -46,6 +50,19 @@ export interface UserDTO {
   acceptedTos: ISODateString | null;
   acceptedPrivacy: ISODateString | null;
 }
+
+/** A day that added to a total, and the total at its end */
+export interface StatsPointDTO {
+  /** The day in the time zone of the user, e.g. "2026-12-24" */
+  date: string;
+  value: number;
+}
+
+/**
+ * How the totals of a user's workouts grew, oldest first, for the graphs. The time is in minutes, the volume in
+ * kilograms and the distance in meters.
+ */
+export type UserStatsDTO = Record<"workouts" | "trained" | "sets" | "reps" | "volume" | "distance", StatsPointDTO[]>;
 
 /** The result of an update. `success` is false if nothing had to be changed (e.g. the same username again). */
 export interface UpdateResultDTO {
@@ -102,6 +119,8 @@ export interface ProfileUpdate {
   notifyWorkoutReminders?: boolean;
   /** The friends are told when the user works out. Never sent as null. */
   shareWorkouts?: boolean;
+  /** Who can see the user's stats. Never sent as null. */
+  shareStats?: ShareStats;
   /** The language of the push notifications and emails (ISO 639-1), sent by itself when it differs from the app's. */
   language?: string;
   /** The language of the exercise catalog the server delivers (ISO 639-1), chosen in the settings. Never sent as null. */
