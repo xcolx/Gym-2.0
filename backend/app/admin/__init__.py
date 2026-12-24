@@ -53,5 +53,7 @@ all_admin_views = [
     ChatAdmin, ChatUserAdmin, MessageAdmin, AIConversationAdmin, AIMessageAdmin,
     PushSubscriptionAdmin, PushOutboxAdmin, PushFriendRequestNoticeAdmin, PushFriendWorkoutNoticeAdmin,
     EquipmentTranslationAdmin, MuscleGroupTranslationAdmin, MuscleTranslationAdmin, ExerciseTranslationAdmin,
-    ImagesView, TranslationsView, TrafficView, RequestStatAdmin,
+    RequestStatAdmin,
+    # The pages with their own UI come after all raw tables
+    ImagesView, TranslationsView, TrafficView,
 ]

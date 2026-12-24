@@ -661,7 +661,6 @@ class OutdatedFilter:
 
 class TranslationAdmin(AdminView):
     category = "Translations"
-    category_icon = "fa-solid fa-language"
     column_searchable_list = ["name"]
     form_overrides: ClassVar[dict[str, Any]] = {"language": SelectField}
     form_args: ClassVar[dict[str, Any]] = {"language": {"choices": LANGUAGE_CHOICES}}

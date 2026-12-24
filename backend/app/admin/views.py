@@ -1189,7 +1189,6 @@ class RequestStatAdmin(AdminView, model=RequestStat):
     duration bucket (app/core/request_stats.py).
     """
     name = "Request stat"
-    icon = "fa-solid fa-table"
     can_create = False
     can_edit = False
     can_delete = False
