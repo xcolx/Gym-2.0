@@ -22,6 +22,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.core.config import settings
 from app.db.models import RequestStat
 from app.db.session import SessionLocal
+from app.util.routing import route_template
 
 logger = logging.getLogger(__name__)
 
@@ -94,17 +95,16 @@ def api_version_of(path: str, matched: bool) -> str:
 
 
 def record(scope: Scope, status: int, duration_ms: int) -> None:
-    route = scope.get("route")
     method = scope["method"]
     key = StatKey(
         hour=datetime.now(UTC).replace(minute=0, second=0, microsecond=0),
         # The matched route's template, so /v1/workouts/1 and /v1/workouts/2 count together. Paths that matched no
         # route all count as "", anyone can make up any number of them.
-        route=getattr(route, "path_format", "")[:255],
+        route=route_template(scope)[:255],
         # Clients can send any method, the made-up ones count together
         method=method if method in STANDARD_METHODS else "OTHER",
         status=status,
-        api_version=api_version_of(scope["path"], route is not None),
+        api_version=api_version_of(scope["path"], "route" in scope),
         platform=platform_of(Headers(scope=scope).get("user-agent", "")),
     )
     _pending.setdefault(key, StatValue()).add(duration_ms)

@@ -42,7 +42,7 @@ backend/
     admin/              the sqladmin interface (dashboard, traffic, image moderation)
     jobs/prune.py       nightly cleanup (python -m app.jobs.prune)
     jobs/push.py        the push worker (python -m app.jobs.push)
-    util/               small helpers (time, ids, logging)
+    util/               small helpers (time, ids, logging, routing)
   tests/                pytest against a real Postgres, one file per resource
   pyproject.toml        ruff and mypy settings (pytest's are in pytest.ini)
 ```
