@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -26,6 +27,9 @@ from app.core.request_stats import RequestStatsMiddleware, flush_periodically
 from app.db.session import engine
 from app.schemas import ImageResponse
 from app.services import image_service
+from app.util.logging import app_traceback, describe_database_error, route_template
+
+logger = logging.getLogger(__name__)
 
 SHOW_DOCS = settings.ENVIRONMENT != "production"
 
@@ -325,7 +329,25 @@ async def not_implemented_handler(request: Request, exc: errors.AppException):
         content=exc.response_content()
     )
 
+def log_database_error(request: Request, exc: errors.AppException) -> None:
+    """
+    Logs the cause of a failed database operation (see get_db), which the response leaves out. With the template of the
+    route instead of the path, and nothing else of the request.
+    """
+    cause = exc.__cause__ or exc
+    logger.error(
+        "Database error in %s %s: %s\n%s",
+        request.method, route_template(request.scope), describe_database_error(cause), app_traceback(cause)
+    )
+
 @app.exception_handler(errors.DatabaseTimeoutError)
+async def database_timeout_handler(request: Request, exc: errors.AppException):
+    log_database_error(request, exc)
+    return JSONResponse(
+        status_code=503,
+        content=exc.response_content()
+    )
+
 @app.exception_handler(errors.AIServiceUnavailableError)
 async def infrastructure_failure_handler(request: Request, exc: errors.AppException):
     return JSONResponse(
@@ -335,6 +357,7 @@ async def infrastructure_failure_handler(request: Request, exc: errors.AppExcept
 
 @app.exception_handler(errors.DatabaseError)
 async def database_error_handler(request: Request, exc: errors.AppException):
+    log_database_error(request, exc)
     return JSONResponse(
         status_code=500,
         content=exc.response_content()

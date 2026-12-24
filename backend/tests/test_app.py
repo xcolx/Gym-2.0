@@ -1,4 +1,7 @@
+import logging
+
 import pytest
+from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
@@ -103,3 +106,55 @@ def test_other_database_errors_stay_500():
         sessions.throw(ProgrammingError("SELEC 1", {}, Exception("syntax error")))
 
     assert not isinstance(raised.value, DatabaseTimeoutError)
+
+
+@pytest.fixture
+def failing_request(make_user, monkeypatch, caplog):
+    """Requests a workout of the user while the database fails, returns the status and the log entry of the app."""
+    user = make_user("alice")
+
+    def request(fail) -> tuple[int, str]:
+        monkeypatch.setattr(deps, "check_session_token", lambda db, raw_token: fail(db))
+        caplog.clear()
+        with caplog.at_level(logging.ERROR, logger="app.main"):
+            response = user.client.delete("/v1/workouts/4711")
+        [record] = [record for record in caplog.records if record.name == "app.main"]
+        return response.status_code, record.getMessage()
+
+    return request
+
+
+def test_database_errors_are_logged_without_values(failing_request):
+    status, message = failing_request(lambda db: db.execute(
+        text("INSERT INTO banned_email (email) VALUES (:email), (:email)"), {"email": "secret@example.com"}
+    ))
+
+    assert status == 500
+    assert message.startswith("Database error in DELETE /v1/workouts/{workout_id}: IntegrityError (UniqueViolation) sqlstate=23505")
+    assert "table=banned_email" in message and "message=duplicate key value violates unique constraint" in message
+    # Where it happened, with the lines of the app only
+    assert "app/core/deps.py" in message and "site-packages" not in message
+    # Neither the parameters, the SQL nor the id in the path
+    assert "secret" not in message and "INSERT" not in message and "4711" not in message
+
+
+def test_database_errors_that_quote_the_value_are_logged_without_message(failing_request):
+    status, message = failing_request(lambda db: db.execute(text("SELECT CAST(:value AS integer)"), {"value": "secret"}))
+
+    assert status == 500
+    assert "DataError (InvalidTextRepresentation) sqlstate=22P02" in message
+    assert "secret" not in message
+
+
+def test_an_unavailable_database_is_logged(failing_request):
+    def refuse(db):
+        raise OperationalError("SELECT 1", {}, Exception("connection refused"))
+
+    def time_out(db):
+        raise PoolTimeoutError("QueuePool limit reached")
+
+    status, message = failing_request(refuse)
+    assert status == 503 and "OperationalError (Exception) message=connection refused" in message
+
+    status, message = failing_request(time_out)
+    assert status == 503 and "/v1/workouts/{workout_id}: TimeoutError" in message
