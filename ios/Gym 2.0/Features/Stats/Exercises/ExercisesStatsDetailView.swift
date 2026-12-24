@@ -195,7 +195,7 @@ struct ExercisesStatsDetailView: View {
 
             ProgressLineChart(points: points, valueTitle: metric.title)
 
-            AppColorSegmentedPicker(options: ExerciseChartRange.allCases, selection: $chartRange) { $0.rawValue }
+            AppColorSegmentedPicker(options: ExerciseChartRange.allCases, selection: $chartRange) { $0.title }
         }
         .padding()
         .cardBackground()
@@ -385,6 +385,11 @@ enum ExerciseChartRange: String, Hashable, CaseIterable {
     case sixMonths = "6M"
     case year = "1Y"
     case all = "All"
+
+    /// Only all is translated, the short forms are the same in every language
+    var title: String {
+        self == .all ? String(localized: "All") : rawValue
+    }
 
     /// Nil for all
     func start(from now: Date, calendar: Calendar = .current) -> Date? {

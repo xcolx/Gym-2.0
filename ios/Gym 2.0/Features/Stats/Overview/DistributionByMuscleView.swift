@@ -8,19 +8,31 @@
 import SwiftUI
 import SwiftData
 
-enum ValueCriteria: String, CaseIterable, Identifiable{
-    case reps = "Reps"
-    case sets = "Sets"
-    case workouts = "Workouts"
+enum ValueCriteria: CaseIterable, Identifiable{
+    case reps, sets, workouts
     
-    var id: String { rawValue }
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .reps: String(localized: "Reps")
+        case .sets: String(localized: "Sets")
+        case .workouts: String(localized: "Workouts")
+        }
+    }
 }
 
-enum CategoryCriteria: String, CaseIterable, Identifiable{
-    case muscle = "Muscle"
-    case muscleGroup = "Muscle group"
+enum CategoryCriteria: CaseIterable, Identifiable{
+    case muscle, muscleGroup
     
-    var id: String { rawValue }
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .muscle: String(localized: "Muscle")
+        case .muscleGroup: String(localized: "Muscle group")
+        }
+    }
 }
 
 struct DistributionByMuscleView: View {
@@ -54,8 +66,8 @@ struct DistributionByMuscleView: View {
                     ContentUnavailableView("No workouts yet", systemImage: "figure.strengthtraining.traditional", description: Text("After your first workout you will see here how much you trained each muscle."))
                         .padding(.top, 40)
                 } else {
-                    AppColorSegmentedPicker(options: CategoryCriteria.allCases, selection: $selectedCategoryCriteria) { $0.rawValue }
-                    AppColorSegmentedPicker(options: ValueCriteria.allCases, selection: $selectedValueCriteria) { $0.rawValue }
+                    AppColorSegmentedPicker(options: CategoryCriteria.allCases, selection: $selectedCategoryCriteria) { $0.title }
+                    AppColorSegmentedPicker(options: ValueCriteria.allCases, selection: $selectedValueCriteria) { $0.title }
 
                     let rows = rows
                     let highest = max(rows.first?.value ?? 0, 1)

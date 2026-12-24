@@ -8,13 +8,21 @@
 import SwiftUI
 import SwiftData
 
-/// The order of the exercises in the stats
+/// The order of the exercises in the stats. The raw values are stored in the UserDefaults, title is the shown text.
 enum ExerciseStatsSort: String, CaseIterable, Identifiable {
     case name = "Name"
     case mostDone = "Most done"
     case lastDone = "Last done"
 
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .name: String(localized: "Name")
+        case .mostDone: String(localized: "Most done")
+        case .lastDone: String(localized: "Last done")
+        }
+    }
 }
 
 /// The exercises done in the finished workouts, with how often and when they were last done
@@ -61,7 +69,7 @@ struct ExercisesStatsView: View {
                 Menu {
                     Picker("Sort by", selection: $sort) {
                         ForEach(ExerciseStatsSort.allCases) { sort in
-                            Text(sort.rawValue).tag(sort)
+                            Text(sort.title).tag(sort)
                         }
                     }
                 } label: {

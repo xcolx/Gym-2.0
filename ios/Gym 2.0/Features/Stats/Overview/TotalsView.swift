@@ -58,7 +58,7 @@ struct TotalsView: View {
 
                 ProgressLineChart(points: points, valueTitle: metric.title)
 
-                AppColorSegmentedPicker(options: ExerciseChartRange.allCases, selection: $range) { $0.rawValue }
+                AppColorSegmentedPicker(options: ExerciseChartRange.allCases, selection: $range) { $0.title }
             }
             .padding()
             .cardBackground()
