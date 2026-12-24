@@ -27,7 +27,8 @@ from app.core.request_stats import RequestStatsMiddleware, flush_periodically
 from app.db.session import engine
 from app.schemas import ImageResponse
 from app.services import image_service
-from app.util.logging import app_traceback, describe_database_error, route_template
+from app.util.logging import app_traceback, describe_database_error
+from app.util.routing import route_template
 
 logger = logging.getLogger(__name__)
 

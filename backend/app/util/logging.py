@@ -2,18 +2,8 @@ import traceback
 from pathlib import Path
 
 from sqlalchemy.exc import DBAPIError, OperationalError
-from starlette.types import Scope
 
 APP_DIRECTORY = Path(__file__).resolve().parent.parent
-
-
-def route_template(scope: Scope) -> str:
-    """
-    The template of the matched route, e.g. /v1/workouts/{workout_id}, "" if none matched. The route itself only knows
-    its path within its router (/{workout_id}), FastAPI keeps the one with the prefixes next to it.
-    """
-    route = scope.get("fastapi", {}).get("effective_route_context") or scope.get("route")
-    return getattr(route, "path_format", "")
 
 
 def describe_database_error(error: BaseException) -> str:
