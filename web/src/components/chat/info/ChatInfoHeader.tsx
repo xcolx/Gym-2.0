@@ -43,7 +43,7 @@ export function ChatInfoHeader({
             onClick={() => input.current?.click()}
             className="relative rounded-full transition-[scale,opacity] active:scale-95 active:opacity-80"
           >
-            <ChatImage chat={chat} users={users} currentUserId={currentUserId} size={96} opensPhotoViewer={false} />
+            <ChatImage chat={chat} users={users} currentUserId={currentUserId} size={96} isInteractive={false} />
             {isSaving && (
               <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/35">
                 <Spinner className="text-white" />

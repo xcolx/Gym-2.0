@@ -1,4 +1,4 @@
-// The confirmation dialogs of ChatInfoView.swift and FriendsView.swift
+// The confirmation dialogs of ChatInfoView.swift, FriendsView.swift and UserProfileView.swift
 
 import type { UserDTO } from "@/lib/api/dto";
 import type { ChatWithMembers } from "@/types/models";
@@ -17,7 +17,7 @@ export interface ConfirmationDialog {
   buttons: ConfirmationButton[];
 }
 
-// MARK: - Chat info
+// MARK: - Chat info (groups)
 
 export type ChatInfoConfirmation =
   | { kind: "remove"; id: number; username: string }
@@ -77,11 +77,9 @@ export function chatInfoConfirmation(
     }
     case "delete":
       return {
-        title: chat.groupChat ? t`Delete the group?` : t`Delete the chat?`,
-        message: chat.groupChat
-          ? t`The group and all its messages are deleted for all members.`
-          : t`The chat and all its messages are deleted for both of you.`,
-        buttons: [{ label: chat.groupChat ? t`Delete group` : t`Delete chat`, destructive: true, onSelect: actions.delete }],
+        title: t`Delete the group?`,
+        message: t`The group and all its messages are deleted for all members.`,
+        buttons: [{ label: t`Delete group`, destructive: true, onSelect: actions.delete }],
       };
   }
 }
@@ -127,4 +125,21 @@ export function friendsConfirmation(
         ],
       };
   }
+}
+
+// MARK: - Profile of a user
+
+export type ProfileConfirmation = FriendsConfirmation | { kind: "deleteChat" };
+
+/** The title, message and buttons of the confirmation dialog of a profile, null while none is shown */
+export function profileConfirmation(
+  confirmation: ProfileConfirmation | null,
+  actions: FriendsConfirmationActions & { deleteChat: () => void },
+): ConfirmationDialog | null {
+  if (confirmation?.kind !== "deleteChat") return friendsConfirmation(confirmation, actions);
+  return {
+    title: t`Delete the chat?`,
+    message: t`The chat and all its messages are deleted for both of you.`,
+    buttons: [{ label: t`Delete chat`, destructive: true, onSelect: actions.deleteChat }],
+  };
 }

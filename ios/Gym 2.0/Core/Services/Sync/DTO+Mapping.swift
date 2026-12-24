@@ -357,6 +357,7 @@ extension User {
             notifyFriendWorkouts: notifyFriendWorkouts,
             notifyWorkoutReminders: notifyWorkoutReminders,
             shareWorkouts: shareWorkouts,
+            shareStats: shareStats.flatMap(ShareStats.init(rawValue:)),
             dataLanguage: dataLanguage,
             // Only once it's true: every changed setting pushes all of them, and a device that still has the old value
             // would show the tutorial again to a user who finished it on another one
@@ -384,6 +385,7 @@ extension User {
         notifyFriendWorkouts = dto.notifyFriendWorkouts
         notifyWorkoutReminders = dto.notifyWorkoutReminders
         shareWorkouts = dto.shareWorkouts
+        shareStats = dto.shareStats?.rawValue
         dataLanguage = dto.dataLanguage
         tutorialSeen = dto.tutorialSeen
     }

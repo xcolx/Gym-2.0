@@ -58,6 +58,17 @@ export function useUnreadMessageCount(currentUserId: number | null): number | un
   );
 }
 
+/** The private chat with the user, null if there is none */
+export function useDirectChat(userId: number): ChatWithMembers | null | undefined {
+  return useDbQuery(
+    async (db) =>
+      (await chatsWithMembers(db)).find(
+        (chat) => !chat.groupChat && chat.members.some((member) => member.userId === userId),
+      ) ?? null,
+    [userId],
+  );
+}
+
 /** The server ids of the stored chats, e.g. to show which public groups the user joined */
 export function useChatIds(): Set<number> | undefined {
   return useDbQuery(async (db) => new Set(await db.chats.toCollection().primaryKeys()));

@@ -82,7 +82,8 @@ export function totalChartUnit(metric: TotalMetric, units: Units): string {
   }
 }
 
-function chartValue(amount: number, metric: TotalMetric, units: Units): number {
+/** The total in the unit of the chart (`totalChartUnit`) */
+export function chartValue(amount: number, metric: TotalMetric, units: Units): number {
   switch (metric) {
     case "trained":
       return amount / 60;

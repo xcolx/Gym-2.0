@@ -13,7 +13,7 @@ import Foundation
 
 /// A user profile. The optional fields are only included for the current user (the language also for friends,
 /// the scheme color for everyone).
-struct UserDTO: Decodable, Identifiable, Equatable {
+struct UserDTO: Decodable, Identifiable, Hashable {
     let id: Int
     let username: String
     let email: String?
@@ -37,6 +37,10 @@ struct UserDTO: Decodable, Identifiable, Equatable {
     let notifyFriendWorkouts: Bool?
     var notifyWorkoutReminders: Bool? = nil
     let shareWorkouts: Bool?
+    /// Who can see the totals of the user's workouts, only for the current user. Nil from older servers.
+    var shareStats: ShareStats? = nil
+    /// Whether the current user can request the stats of this user. Nil from older servers, which have none.
+    var statsVisibility: Bool? = nil
     /// ISO 639-1 code, e.g. "en".
     let language: String?
     /// The language of the exercise catalog the server delivers, only for the current user. Nil from older servers.
@@ -52,6 +56,30 @@ struct UserDTO: Decodable, Identifiable, Equatable {
 enum UnitSystem: Int, Codable {
     case metric = 0
     case imperial = 1
+}
+
+/// Who can see the totals of a user's workouts and how they grew
+enum ShareStats: String, Codable, CaseIterable {
+    case noOne = "no_one"
+    case friends
+    case everyone
+}
+
+/// How the totals of a user grew: a point per day that added to one, oldest first, with the total until then. In
+/// minutes, kilograms and meters.
+struct UserStatsDTO: Decodable, Hashable {
+    let workouts: [StatsPointDTO]
+    let trained: [StatsPointDTO]
+    let sets: [StatsPointDTO]
+    let reps: [StatsPointDTO]
+    let volume: [StatsPointDTO]
+    let distance: [StatsPointDTO]
+}
+
+struct StatsPointDTO: Decodable, Hashable {
+    /// A day in the time zone of the user, e.g. "2026-12-24"
+    let date: String
+    let value: Double
 }
 
 /// The result of an update. `success` is false if nothing had to be changed (e.g. the same username again).
@@ -109,6 +137,8 @@ struct ProfileUpdate: Encodable, Equatable {
     var notifyWorkoutReminders: Bool?
     /// The friends are told when the user works out
     var shareWorkouts: Bool?
+    /// Who can see the totals of the user's workouts
+    var shareStats: ShareStats?
     /// The language of the push notifications and emails (ISO 639-1), sent by itself when it differs from the app's
     var language: String?
     /// The language of the exercise catalog the server delivers (ISO 639-1), chosen in the settings

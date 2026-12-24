@@ -107,11 +107,6 @@ import Testing
         #expect(membership.status(of: member(3, of: chat), user: users[3]) == "Friend")
     }
 
-    @Test func aDirectChatOnlyListsTheOtherMember() throws {
-        let chat = try chat(groupChat: false, name: nil, members: [(1, nil), (2, nil)])
-        #expect(ChatMembership(chat: chat, currentUserId: 1).sortedMembers(users: [:]).map(\.userId) == [2])
-    }
-
     // MARK: - Leaving and deleting
 
     @Test func leavingRemovesTheChatAndGoesBack() async throws {
@@ -129,7 +124,7 @@ import Testing
     }
 
     @Test func aChatThatWasAlreadyDeletedIsRemovedToo() async throws {
-        let chat = try chat(groupChat: false, name: nil, members: [(1, nil), (2, nil)])
+        let chat = try chat(members: [(1, true), (2, false)])
         chatService.failure = serverError(404, "Chat not found.")
         let navigation = Navigation()
         let model = model(for: chat, navigation: navigation)
@@ -181,8 +176,8 @@ import Testing
         #expect(model.busyIds.isEmpty)
     }
 
-    @Test func blockingTheOtherMemberOfADirectChatGoesBack() async throws {
-        let chat = try chat(groupChat: false, name: nil, members: [(1, nil), (2, nil)])
+    @Test func blockingAMemberKeepsTheGroupOpen() async throws {
+        let chat = try chat(members: [(1, false), (2, false)])
         let other = User(serverId: 2, username: "other", profileImageUrl: "", profileIconUrl: "")
         other.isFriend = true
         store.context.insert(other)
@@ -194,7 +189,7 @@ import Testing
         #expect(friendService.blocked == [2])
         #expect(other.isBlocked)
         #expect(!other.isFriend)
-        #expect(navigation.closeCount == 1)
+        #expect(navigation.closeCount == 0)
     }
 
     @Test func showsTheMessageOfTheFriendRequest() async throws {

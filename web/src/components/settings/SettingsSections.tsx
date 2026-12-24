@@ -6,6 +6,7 @@ import {
   BookA,
   CalendarSync,
   ChevronRight,
+  ChartNoAxesColumn,
   ChevronsUpDown,
   CircleDot,
   Code,
@@ -55,6 +56,7 @@ import {
   setNotifyMessages,
   setNotifyWorkoutReminders,
   setSchemeColor,
+  setShareStats,
   setShareWorkouts,
   setTrainingCycleDays,
   setWeightUnit,
@@ -65,7 +67,7 @@ import { APP_THEMES } from "@/lib/theme";
 import { sync, useSyncProblems, useSyncState } from "@/lib/sync";
 import { useAppTheme } from "@/lib/use-app-theme";
 import { useOnline } from "@/lib/use-online";
-import { UnitSystem, type User } from "@/types/models";
+import { UnitSystem, type ShareStats, type User } from "@/types/models";
 import { appLanguage, type Language, LANGUAGE_NAMES, LANGUAGES, setLanguage, storedLanguage, t } from "@/lib/i18n";
 import { withLatinDigits } from "@/lib/domain/format";
 
@@ -430,8 +432,8 @@ export function AppColorSwatches({ color }: { color: string }) {
 // MARK: - Privacy and data
 
 /**
- * The privacy section of SettingsView.swift: the blocked users, whether the friends are told when the user works out and
- * the state of the sync
+ * The privacy section of SettingsView.swift: the blocked users, whether the friends are told when the user works out,
+ * who can see the user's stats and the state of the sync
  */
 export function PrivacySection({
   blockedUsersCount,
@@ -444,7 +446,7 @@ export function PrivacySection({
   return (
     <FormSection
       header={t`Privacy and data`}
-      footer={t`Your friends get a notification once you've been training for 5 minutes, unless they turned it off.`}
+      footer={t`Your friends get a notification once you've been training for 5 minutes, unless they turned it off. Your stats are the totals of your workouts and how they grew, without the workouts themselves.`}
     >
       {disabled ? (
         <FormRow className="opacity-40">
@@ -467,8 +469,42 @@ export function PrivacySection({
         disabled={disabled}
         onChange={setShareWorkouts}
       />
+      <ShareStatsRow shareStats={settings.shareStats} disabled={disabled} />
       <LinkRow href={SYNC_ROUTE} label={<SettingsLabel icon={RefreshCw} title={t`Sync`} />} value={<SyncStatusText withProblems />} />
     </FormSection>
+  );
+}
+
+const SHARE_STATS_TITLES: Record<ShareStats, string> = {
+  no_one: t`No one`,
+  friends: t`Friends`,
+  everyone: t`Everyone`,
+};
+
+/** Who can see the totals of the user's workouts in their profile */
+function ShareStatsRow({ shareStats, disabled }: { shareStats: ShareStats; disabled: boolean }) {
+  const current = SHARE_STATS_TITLES[shareStats];
+  return (
+    <fieldset disabled={disabled} className="min-w-0 disabled:opacity-40">
+      <FormRow className="py-1.5">
+        <span className="min-w-0 flex-1">
+          <SettingsLabel icon={ChartNoAxesColumn} title={t`Who can see your stats`} />
+        </span>
+        <Menu
+          label={t`Who can see your stats, ${current}`}
+          items={(Object.keys(SHARE_STATS_TITLES) as ShareStats[]).map((option) => ({
+            label: SHARE_STATS_TITLES[option],
+            checked: option === shareStats,
+            onSelect: () => void setShareStats(option),
+          }))}
+        >
+          <span className="flex items-center gap-1 py-1.5 text-secondary-label">
+            {current}
+            <ChevronsUpDown size={14} aria-hidden />
+          </span>
+        </Menu>
+      </FormRow>
+    </fieldset>
   );
 }
 
@@ -527,7 +563,7 @@ function PreferenceRow({
 }) {
   return (
     <FormRow className={disabled ? "opacity-40" : undefined}>
-      <span className="flex-1">
+      <span className="min-w-0 flex-1">
         <SettingsLabel icon={icon} title={title} />
       </span>
       <Switch label={title} checked={checked} disabled={disabled} onChange={(on) => void onChange(on)} />
@@ -564,7 +600,7 @@ export function NotificationsSection({ settings }: { settings: UserSettingsValue
   return (
     <FormSection footer={notificationsFooter(state)}>
       <FormRow>
-        <span className="flex-1">
+        <span className="min-w-0 flex-1">
           <SettingsLabel icon={Bell} title={t`Notifications`} />
         </span>
         {isChanging && <Spinner />}

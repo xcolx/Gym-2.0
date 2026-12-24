@@ -54,19 +54,12 @@ struct ChatMembership {
 
     /// "Blocked" or "Friend", if the user is either
     func relation(to user: User?) -> String? {
-        if user?.isBlocked ?? false {
-            String(localized: "Blocked")
-        } else if user?.isFriend ?? false {
-            String(localized: "Friend")
-        } else {
-            nil
-        }
+        user?.relation
     }
 
     /// The current user first, then by username
     func sortedMembers(users: [Int: User]) -> [ChatMember] {
         chat.members
-            .filter { chat.groupChat || $0.userId != currentUserId }
             .sorted { a, b in
                 if a.userId == currentUserId { return true }
                 if b.userId == currentUserId { return false }
@@ -75,7 +68,7 @@ struct ChatMembership {
     }
 }
 
-/// The changes of a chat in ChatInfoView. All need a connection, the stored chat is updated with the server's answer.
+/// The changes of a group in ChatInfoView. All need a connection, the stored chat is updated with the server's answer.
 @MainActor
 @Observable
 final class ChatInfoViewModel {
@@ -144,7 +137,7 @@ final class ChatInfoViewModel {
         case .block(_, let username): String(localized: "Block \(username)?")
         case .removeFromGroup(_, let username): String(localized: "Remove \(username) from the group?")
         case .leave: chat.members.count <= 1 ? String(localized: "Leave and delete the group?") : String(localized: "Leave the group?")
-        case .delete: chat.groupChat ? String(localized: "Delete the group?") : String(localized: "Delete the chat?")
+        case .delete: String(localized: "Delete the group?")
         case nil: ""
         }
     }
@@ -156,24 +149,12 @@ final class ChatInfoViewModel {
     }
 
     func block(id: Int) async {
-        await run(for: id) { actions in
-            try await actions.block(id: id)
-            self.didBlock()
-        }
+        await run(for: id) { try await $0.block(id: id) }
     }
 
     /// Blocks the user after the report of "Block and Report…"
     func blockAfterReport(id: Int) async throws {
-        guard let actions else { return }
-        try await actions.block(id: id)
-        didBlock()
-    }
-
-    private func didBlock() {
-        // The direct chat with a blocked user is hidden
-        if !chat.groupChat {
-            close()
-        }
+        try await actions?.block(id: id)
     }
 
     func sendRequest(to userId: Int) async {
@@ -374,6 +355,19 @@ final class AddMembersViewModel {
         } catch {
             errorMessage = error.localizedDescription
             return false
+        }
+    }
+}
+
+extension User {
+    /// "Blocked" or "Friend", if the user is either
+    var relation: String? {
+        if isBlocked {
+            String(localized: "Blocked")
+        } else if isFriend {
+            String(localized: "Friend")
+        } else {
+            nil
         }
     }
 }

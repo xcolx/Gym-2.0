@@ -73,6 +73,7 @@ from app.schemas.users import (
     UpdateUserRequest,
     UserImageUpdateResponse,
     UserResponse,
+    UserStatsResponse,
     UserUpdateResponse,
 )
 from app.schemas.workout_schemes import (
@@ -163,6 +164,7 @@ __all__ = [
     "UserUpdateResponse",
     "UserImageUpdateResponse",
     "UserResponse",
+    "UserStatsResponse",
     "FriendRequestResponse",
     "SentFriendRequestResponse",
     "FriendRequestPatchResponse",

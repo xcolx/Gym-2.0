@@ -107,6 +107,8 @@ export function reasonMessage(reason: string, params: ErrorParams = {}): string 
       return t`This user doesn't exist.`;
     case "profile_not_accessible":
       return t`You can't see this user's profile.`;
+    case "stats_not_visible":
+      return t`This user doesn't share their stats with you.`;
     case "friend_request_to_yourself":
       return t`You can't send a friend request to yourself.`;
     case "friend_request_not_allowed":

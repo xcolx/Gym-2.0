@@ -1,4 +1,5 @@
-from datetime import UTC, datetime
+from collections import defaultdict
+from datetime import UTC, date, datetime
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -13,7 +14,7 @@ from app.core.errors import (
     WorkoutExerciseNotFoundError,
     WorkoutNotFoundError,
 )
-from app.db.models import Exercise, Workout, WorkoutExercise
+from app.db.models import Exercise, User, Workout, WorkoutExercise
 from app.db.queries.sync import check_last_sync_time
 from app.schemas import (
     CreateWorkoutExerciseChange,
@@ -26,7 +27,9 @@ from app.schemas import (
     WorkoutListResponse,
     WorkoutResponse,
 )
+from app.schemas.users import StatsPoint, UserStatsResponse
 from app.schemas.workouts import MAX_EXERCISES
+from app.services.push_service import local_day
 from app.util.time import to_iso
 
 SET_FIELDS = ("reps", "weights", "time", "intensity", "distance")
@@ -420,3 +423,47 @@ def delete_workout_exercise(db: Session, user_id: int, workout_exercise_id: int)
     _note_change(db_workout)
     db_workout.updated_at = func.now()
     db.flush()
+
+
+def _number_of_sets(ex: WorkoutExercise) -> int:
+    """Like the apps count them: the right and the left side of a unilateral set have an entry each, but are one set."""
+    entries = next((len(values) for field in SET_FIELDS if (values := getattr(ex, field)) is not None), 0)
+    return entries // 2 if ex.unilateral else entries
+
+
+def _workout_amounts(workout: Workout) -> dict[str, float]:
+    """What the workout adds to each total of UserStatsResponse, calculated like in the apps (StatsOverview.swift)."""
+    return {
+        "workouts": 1,
+        "trained": workout.duration,
+        "sets": sum(_number_of_sets(ex) for ex in workout.exercises),
+        "reps": sum(reps or 0 for ex in workout.exercises for reps in ex.reps or []),
+        # Only of the exercises that track both
+        "volume": sum(
+            (reps or 0) * float(weight or 0)
+            for ex in workout.exercises
+            for reps, weight in zip(ex.reps or [], ex.weights or [], strict=False)
+        ),
+        "distance": sum(float(distance or 0) for ex in workout.exercises for distance in ex.distance or []),
+    }
+
+
+def get_stats(db: Session, user: User) -> UserStatsResponse:
+    """
+    How the totals of the user's finished workouts grew. Per day in the user's time zone rather than per workout, so
+    the points don't tell when the user trained.
+    """
+    totals: dict[str, float] = defaultdict(float)
+    # The total at the end of each day that added to it. The workouts are sorted by date, and so are the days.
+    points: dict[str, dict[date, float]] = defaultdict(dict)
+    for workout in crud.get_finished_workouts(db, user.id):
+        day, _ = local_day(workout.date, user.timezone)
+        for name, amount in _workout_amounts(workout).items():
+            if amount > 0:
+                totals[name] += amount
+                points[name][day] = round(totals[name], 3)
+
+    return UserStatsResponse(**{
+        name: [StatsPoint(date=day, value=value) for day, value in points[name].items()]
+        for name in UserStatsResponse.model_fields
+    })

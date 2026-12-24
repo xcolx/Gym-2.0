@@ -502,6 +502,7 @@ export function userFromDTO(dto: UserDTO, existing?: User | null, includingSetti
     notifyFriendWorkouts: dto.notifyFriendWorkouts ?? null,
     notifyWorkoutReminders: dto.notifyWorkoutReminders ?? null,
     shareWorkouts: dto.shareWorkouts ?? null,
+    shareStats: dto.shareStats ?? null,
     dataLanguage: dto.dataLanguage ?? null,
     tutorialSeen: dto.tutorialSeen ?? null,
   };
@@ -522,6 +523,7 @@ export function profileUpdate(user: User): ProfileUpdate {
     ...definedPreference("notifyFriendWorkouts", user.notifyFriendWorkouts),
     ...definedPreference("notifyWorkoutReminders", user.notifyWorkoutReminders),
     ...definedPreference("shareWorkouts", user.shareWorkouts),
+    ...(user.shareStats ? { shareStats: user.shareStats } : {}),
     ...(user.dataLanguage ? { dataLanguage: user.dataLanguage } : {}),
     // Only once it's true: every changed setting pushes all of them, and a device that still has the old value would show
     // the tutorial again to a user who finished it on another one

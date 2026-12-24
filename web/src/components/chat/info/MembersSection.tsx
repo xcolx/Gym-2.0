@@ -7,6 +7,7 @@ import { Menu, type MenuItem } from "@/components/chat/chat-controls";
 import { Spinner } from "@/components/ui/controls";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import { isMemberAdmin, memberCountText, memberDetails } from "@/lib/domain/chat-feature";
+import { profileHref } from "@/lib/domain/user-profile";
 import type { ChatMember, ChatWithMembers, User } from "@/types/models";
 import { t } from "@/lib/i18n";
 
@@ -50,7 +51,14 @@ export function MembersSection({
         const actions = memberActions(member, user, username);
         return (
           <FormRow key={userId}>
-            <ProfileIcon hash={user?.profileIconUrl} size={40} color={user?.schemeColor} imageHash={user?.profileImageUrl} />
+            <ProfileIcon
+              hash={user?.profileIconUrl}
+              size={40}
+              color={user?.schemeColor}
+              imageHash={user?.profileImageUrl}
+              href={user && userId !== currentUserId ? profileHref(userId, { kind: "group", chatId: chat.serverId }) : undefined}
+              label={t`Profile of ${username}`}
+            />
             <div className="flex min-w-0 flex-1 flex-col gap-px">
               <p className="truncate">{username}</p>
               {details && <p className="text-caption1 text-secondary-label">{details}</p>}

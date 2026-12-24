@@ -5,6 +5,7 @@ import { MessageCircle, Users } from "lucide-react";
 import { FormRow, FormSection } from "@/components/ui/Form";
 import { Spinner } from "@/components/ui/controls";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
+import { profileHref } from "@/lib/domain/user-profile";
 import type { User } from "@/types/models";
 import { t } from "@/lib/i18n";
 
@@ -56,7 +57,13 @@ export function FriendsListSection({
             aria-label={t`Message ${friend.username}`}
             onClick={() => onMessage(friend)}
           />
-          <ProfileIcon hash={friend.profileIconUrl} size={44} color={friend.schemeColor} imageHash={friend.profileImageUrl} />
+          <ProfileIcon
+            hash={friend.profileIconUrl}
+            size={44}
+            color={friend.schemeColor}
+            href={profileHref(friend.serverId, { kind: "friends" })}
+            label={t`Profile of ${friend.username}`}
+          />
           <span className="pointer-events-none min-w-0 flex-1 truncate font-medium">{friend.username}</span>
           {busyIds.has(friend.serverId) ? (
             <Spinner />

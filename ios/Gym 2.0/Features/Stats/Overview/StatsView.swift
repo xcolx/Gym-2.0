@@ -102,17 +102,11 @@ struct StatsView: View {
     // MARK: - Totals
 
     private var totals: some View {
-        let summary = workoutTotals.summary ?? StatsSummary()
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-            TotalTile(systemImage: "figure.strengthtraining.traditional", value: "\(summary.workouts)", metric: .workouts)
-            TotalTile(systemImage: "clock", value: StatsSummary.formatHours(minutes: summary.duration), metric: .trained)
-            TotalTile(systemImage: "square.stack.3d.up", value: "\(summary.sets)", metric: .sets)
-            TotalTile(systemImage: "repeat", value: "\(Int(summary.reps.total))", metric: .reps)
-            TotalTile(systemImage: "scalemass", value: userSettings.weightUnit.formatVolume(kilograms: summary.volume), metric: .volume)
-            TotalTile(systemImage: "figure.run", value: userSettings.distanceUnit.formatDistance(meters: summary.distance.total), metric: .distance)
+        TotalsGrid(total: workoutTotals.summary.map { summary in { $0.total(of: summary) } }) { metric, tile in
+            NavigationLink(value: StatsRoute.totals(metric)) {
+                tile
+            }
         }
-        .buttonStyle(.plain)
-        .redacted(reason: workoutTotals.summary == nil ? .placeholder : [])
     }
 
     // MARK: - Muscles
@@ -226,50 +220,6 @@ struct StatsView: View {
 }
 
 // MARK: - Parts
-
-/// One of the totals at the top, opens how it grew
-private struct TotalTile: View {
-    let systemImage: String
-    let value: String
-    let metric: TotalsMetric
-
-    @Environment(UserSettings.self) private var userSettings
-
-    var body: some View {
-        NavigationLink(value: StatsRoute.totals(metric)) {
-            tile
-        }
-    }
-
-    private var tile: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Image(systemName: systemImage)
-                    .font(.subheadline)
-                    .foregroundStyle(userSettings.appColor)
-                Spacer()
-                Image(systemName: "chevron.forward")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .accessibilityHidden(true)
-            Text(value)
-                .font(.title3.bold())
-                .fontDesign(.rounded)
-                .monospacedDigit()
-                // large numbers shrink instead of wrapping out of the tile
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-            Text(metric.title)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardBackground()
-        .accessibilityElement(children: .combine)
-    }
-}
 
 /// The title of a part of the overview, with a link to all of it
 private struct SectionHeader: View {

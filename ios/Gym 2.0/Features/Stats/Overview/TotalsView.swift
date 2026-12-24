@@ -102,6 +102,18 @@ enum TotalsMetric: String, Hashable, CaseIterable {
         }
     }
 
+    /// The total of all workouts, in the same units
+    func total(of summary: StatsSummary) -> Double {
+        switch self {
+        case .workouts: Double(summary.workouts)
+        case .trained: Double(summary.duration)
+        case .sets: Double(summary.sets)
+        case .reps: summary.reps.total
+        case .volume: summary.volume
+        case .distance: summary.distance.total
+        }
+    }
+
     /// The total as on its tile, e.g. "12", "2.5 h" or "12.5k kg"
     func format(_ amount: Double, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> String {
         switch self {
@@ -135,7 +147,7 @@ enum TotalsMetric: String, Hashable, CaseIterable {
         }
     }
 
-    private func chartValue(_ amount: Double, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> Double {
+    func chartValue(_ amount: Double, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> Double {
         switch self {
         case .trained: amount / 60
         case .volume: weightUnit.weight(fromKilograms: amount)

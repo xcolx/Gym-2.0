@@ -163,6 +163,7 @@ export function makeUserDTO(overrides: Partial<UserDTO> = {}): UserDTO {
     notifyFriendWorkouts: true,
     notifyWorkoutReminders: true,
     shareWorkouts: true,
+    shareStats: "friends",
     language: "en",
     createdAt: "2026-10-01T10:00:00+00:00",
     acceptedTos: "2026-12-11T10:00:00+00:00",

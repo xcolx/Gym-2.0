@@ -34,7 +34,9 @@ protocol LegalServicing: AnyObject {
 extension LegalService: LegalServicing {}
 
 protocol UserServicing: AnyObject {
+    func user(id: Int) async throws -> UserDTO
     func user(username: String) async throws -> UserDTO
+    func stats(userId: Int) async throws -> UserStatsDTO
     func updateProfileImage(_ image: ImageUpload) async throws -> ProfileImageDTO
     func deleteProfileImage() async throws
     func changeUsername(to username: String) async throws -> UpdateResultDTO

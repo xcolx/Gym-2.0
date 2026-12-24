@@ -2,7 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, or_
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.db.models import User, Workout, WorkoutExercise, WorkoutScheme, WorkoutSchemeExercise
 from app.db.queries.sync import get_sync_time  # noqa: F401 (re-exported for the workout services)
@@ -211,4 +211,17 @@ def get_workout_scheme_by_client_uuid(db: Session, user_id: int, client_uuid: UU
         db.query(WorkoutScheme)
         .filter(WorkoutScheme.user_id == user_id, WorkoutScheme.client_uuid == client_uuid)
         .first()
+    )
+
+
+def get_finished_workouts(db: Session, user_id: int) -> list[Workout]:
+    """
+    With their exercises, oldest first, without the deleted ones.
+    """
+    return (
+        db.query(Workout)
+        .options(selectinload(Workout.exercises))
+        .filter(Workout.user_id == user_id, Workout.in_progress.is_(False), Workout.deleted_at.is_(None))
+        .order_by(Workout.date, Workout.id)
+        .all()
     )

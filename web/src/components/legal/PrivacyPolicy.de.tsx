@@ -71,7 +71,8 @@ export function PrivacyPolicyDe() {
           <li>
             Dein Profilbild, dein Körpergewicht, deine App-Farbe, deine Gewichts- und Distanzeinheiten und dein
             Trainingszyklus (die Anzahl Tage, in denen du jeden Muskel einmal trainierst), wenn du sie einstellst, sowie
-            welche Push-Mitteilungen du möchtest und ob deine Freunde erfahren, wenn du trainierst (Einstellungen).
+            welche Push-Mitteilungen du möchtest, ob deine Freunde erfahren, wenn du trainierst, und wer deine Statistiken
+            sieht (Einstellungen).
           </li>
           <li>
             Deine App-Sprache und deine Übungssprache (Einstellungen). Die App-Sprache ist die deines Geräts oder Browsers,
@@ -258,11 +259,15 @@ export function PrivacyPolicyDe() {
         <List>
           <li>
             <b>Jeder Benutzer</b>, der dich über deinen genauen Benutzernamen findet oder dir in einem Chat begegnet,
-            sieht deinen Benutzernamen, dein Profilbild und deine App-Farbe.
+            sieht deinen Benutzernamen, dein Profilbild und deine App-Farbe. Wenn du bei „Statistiken sichtbar für“
+            (Einstellungen → Datenschutz und Daten) „Alle“ wählst, sieht er auch deine Statistiken: die Gesamtwerte deiner
+            Workouts (Anzahl Workouts, Trainingszeit, Sätze, Wiederholungen, Volumen und Distanz) und wie sie von Tag zu Tag
+            gewachsen sind, aber nicht die Workouts selbst.
           </li>
           <li>
             <b>Deine Freunde</b> sehen zusätzlich deine App-Sprache und erhalten, sofern du es nicht ausschaltest, eine
-            Mitteilung, wenn du seit 5 Minuten trainierst (siehe Abschnitt 2, Push-Mitteilungen).
+            Mitteilung, wenn du seit 5 Minuten trainierst (siehe Abschnitt 2, Push-Mitteilungen). Sie sehen auch deine
+            Statistiken, sofern du in derselben Einstellung nicht „Niemand“ wählst.
           </li>
           <li>
             <b>Mitglieder eines Chats</b> sehen die darin gesendeten Nachrichten, Fotos und Standorte und wer Mitglied

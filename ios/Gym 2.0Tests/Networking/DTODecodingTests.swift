@@ -118,18 +118,29 @@ struct DTODecodingTests {
             {"id": 1, "username": "colin", "email": "c@example.com", "profile_image_url": "", "profile_icon_url": "",
              "bodyweight": 80, "scheme_color": "#00FF00", "weight_unit": 1, "distance_unit": 0, "training_cycle_days": 5,
              "notify_friend_requests": true, "notify_messages": true, "notify_friend_workouts": true,
-             "notify_workout_reminders": true, "share_workouts": true,
+             "notify_workout_reminders": true, "share_workouts": true, "share_stats": "friends",
              "language": "en", "created_at": "2024-07-28T10:00:00+00:00"}
             """)
         #expect(full == userDTO())
         // Other users come without the private fields
-        let other = try await decode(UserDTO.self, #"{"id": 2, "username": "anna", "profile_image_url": "a", "profile_icon_url": "b", "scheme_color": null}"#)
+        let other = try await decode(UserDTO.self, #"{"id": 2, "username": "anna", "profile_image_url": "a", "profile_icon_url": "b", "scheme_color": null, "stats_visibility": true}"#)
+        #expect(other.shareStats == nil)
+        #expect(other.statsVisibility == true)
         #expect(other.email == nil)
         #expect(other.weightUnit == nil)
         #expect(other.trainingCycleDays == nil)
         #expect(other.shareWorkouts == nil)
         #expect(other.notifyWorkoutReminders == nil)
         #expect(other.createdAt == nil)
+    }
+
+    @Test func decodesTheStatsOfAUser() async throws {
+        let stats = try await decode(UserStatsDTO.self, """
+            {"workouts": [{"date": "2026-12-01", "value": 1}, {"date": "2026-12-24", "value": 2}], "trained": [], "sets": [],
+             "reps": [], "volume": [{"date": "2026-12-24", "value": 980.5}], "distance": []}
+            """)
+        #expect(stats.workouts == [StatsPointDTO(date: "2026-12-01", value: 1), StatsPointDTO(date: "2026-12-24", value: 2)])
+        #expect(stats.volume.map(\.value) == [980.5])
     }
 
     @Test func decodesChatsWithTheirRenamedKeys() async throws {

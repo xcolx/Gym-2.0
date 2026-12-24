@@ -151,21 +151,19 @@ export function isChatAdmin(chat: ChatWithMembers, currentUserId: number | null)
   return chat.groupChat && chat.members.some((member) => member.userId === currentUserId && member.admin === true);
 }
 
-/** The members to show: the current user first, then by username. A direct chat only shows the other member. */
+/** The members to show: the current user first, then by username */
 export function sortedChatMembers(
   chat: ChatWithMembers,
   users: ReadonlyMap<number, User>,
   currentUserId: number | null,
 ): ChatWithMembers["members"] {
-  return chat.members
-    .filter((member) => chat.groupChat || member.userId !== currentUserId)
-    .sort((a, b) => {
-      if (a.userId === currentUserId) return -1;
-      if (b.userId === currentUserId) return 1;
-      const nameA = users.get(a.userId)?.username ?? "";
-      const nameB = users.get(b.userId)?.username ?? "";
-      return nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
-    });
+  return [...chat.members].sort((a, b) => {
+    if (a.userId === currentUserId) return -1;
+    if (b.userId === currentUserId) return 1;
+    const nameA = users.get(a.userId)?.username ?? "";
+    const nameB = users.get(b.userId)?.username ?? "";
+    return nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
+  });
 }
 
 /** "Blocked" or "Friend", null for anyone else (ChatMembership.relation) */
@@ -179,11 +177,9 @@ export function memberDetails(userId: number, user: User | undefined, currentUse
   return details.length > 0 ? details.join(" · ") : null;
 }
 
-/** The line below the name in the header of the chat info: the kind of group and its members, or the relation */
-export function chatInfoSubtitle(chat: ChatWithMembers, users: ReadonlyMap<number, User>, currentUserId: number | null): string | null {
-  if (chat.groupChat) return `${chat.isPublic ? t`Public group` : t`Private group`} · ${memberCountText(chat.members.length)}`;
-  const otherId = chat.members.find((member) => member.userId !== currentUserId)?.userId;
-  return userRelation(otherId === undefined ? undefined : users.get(otherId));
+/** The line below the name in the header of the info of a group: its kind and members */
+export function chatInfoSubtitle(chat: ChatWithMembers): string {
+  return `${chat.isPublic ? t`Public group` : t`Private group`} · ${memberCountText(chat.members.length)}`;
 }
 
 /** Whether the member has the "Admin" badge, only in groups */

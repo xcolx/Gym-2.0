@@ -25,6 +25,7 @@ from app.schemas import (
     UpdateUserRequest,
     UserImageUpdateResponse,
     UserResponse,
+    UserStatsResponse,
     UserUpdateResponse,
 )
 from app.schemas.fields import Username
@@ -423,3 +424,19 @@ def get_user(
     friend-level info if they are friends, or public info otherwise.
     """
     return user_service.get_user_profile(db, user, id)
+
+
+@router.get("/{id}/stats", status_code=status.HTTP_200_OK, response_model=UserStatsResponse)
+@limiter.limit("60/minute")
+def get_user_stats(
+    id: int,
+    request: Request,
+    db: Session = DbSession,
+    user = Depends(get_current_user)
+):
+    """
+    How the totals of a user's finished workouts grew (workouts, time, sets, reps, volume, distance), as the points of
+    their graphs. Nothing about the workouts themselves. 403 (stats_not_visible) if the user doesn't share them with
+    the current user, see stats_visibility of GET /users/{id}.
+    """
+    return user_service.get_user_stats(db, user, id)

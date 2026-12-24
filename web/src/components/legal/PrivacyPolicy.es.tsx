@@ -67,7 +67,7 @@ export function PrivacyPolicyEs() {
           <li>
             Tu imagen de perfil, tu peso corporal, el color de la app, las unidades de peso y distancia y tu
             ciclo de entrenamiento (el número de días en los que entrenas cada músculo una vez), si los configuras, y qué
-            notificaciones push quieres y si se avisa a tus amigos cuando entrenas (Ajustes).
+            notificaciones push quieres, si se avisa a tus amigos cuando entrenas y quién ve tus estadísticas (Ajustes).
           </li>
           <li>
             El idioma de la app y el idioma de los ejercicios (Ajustes). El idioma de la app es el de tu dispositivo o
@@ -244,11 +244,14 @@ export function PrivacyPolicyEs() {
         <List>
           <li>
             <b>Cualquier usuario</b> que te encuentre por tu nombre de usuario exacto o coincida contigo en un chat ve tu nombre
-            de usuario, tu imagen de perfil y el color de tu app.
+            de usuario, tu imagen de perfil y el color de tu app. Si eliges «Todos» en «Quién ve tus estadísticas» (Ajustes →
+            Privacidad y datos), también ve tus estadísticas: los totales de tus entrenamientos (número de entrenamientos, tiempo
+            entrenado, series, repeticiones, volumen y distancia) y cómo han crecido día a día, pero no los entrenamientos en sí.
           </li>
           <li>
             <b>Tus amigos</b> ven además el idioma de tu app y, salvo que lo desactives, reciben una notificación cuando llevas 5 minutos
-            entrenando (consulta la sección 2, Notificaciones push).
+            entrenando (consulta la sección 2, Notificaciones push). También ven tus estadísticas, salvo que elijas «Nadie» en el
+            mismo ajuste.
           </li>
           <li>
             <b>Los miembros de un chat</b> ven los mensajes, las fotos y las ubicaciones que se envían en él y quién es miembro.{" "}

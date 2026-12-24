@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { makeChat, makeMembers, makeUserDTO } from "@/test/fixtures";
 import type { ChatWithMembers } from "@/types/models";
-import { chatInfoConfirmation, friendsConfirmation } from "./chat-confirmations";
+import { chatInfoConfirmation, friendsConfirmation, profileConfirmation } from "./chat-confirmations";
 
 const ME = 1;
 
@@ -63,10 +63,7 @@ describe("chatInfoConfirmation", () => {
     expect(actions.leave).toHaveBeenCalled();
   });
 
-  it("deletes a direct chat or a group", () => {
-    const direct = chatInfoConfirmation({ kind: "delete" }, chat(), ME, chatInfoActions());
-    expect(direct?.title).toBe("Delete the chat?");
-    expect(direct?.buttons[0].label).toBe("Delete chat");
+  it("deletes a group", () => {
     const group = chatInfoConfirmation({ kind: "delete" }, chat({ groupChat: true }), ME, chatInfoActions());
     expect(group?.title).toBe("Delete the group?");
     expect(group?.message).toBe("The group and all its messages are deleted for all members.");
@@ -99,5 +96,23 @@ describe("friendsConfirmation", () => {
     dialog?.buttons[1].onSelect();
     expect(spies.block).toHaveBeenCalledWith(3, profile);
     expect(spies.blockAndReport).toHaveBeenCalledWith(3, "al", profile);
+  });
+});
+
+describe("profileConfirmation", () => {
+  const actions = () => ({ removeFriend: vi.fn(), block: vi.fn(), blockAndReport: vi.fn(), deleteChat: vi.fn() });
+
+  it("deletes the private chat", () => {
+    const spies = actions();
+    const dialog = profileConfirmation({ kind: "deleteChat" }, spies);
+    expect(dialog?.title).toBe("Delete the chat?");
+    expect(dialog?.message).toBe("The chat and all its messages are deleted for both of you.");
+    dialog?.buttons[0].onSelect();
+    expect(spies.deleteChat).toHaveBeenCalled();
+  });
+
+  it("asks like the friends screen for the friend actions", () => {
+    expect(profileConfirmation(null, actions())).toBeNull();
+    expect(profileConfirmation({ kind: "remove", id: 3, username: "al" }, actions())?.title).toBe("Remove al as a friend?");
   });
 });
