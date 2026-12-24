@@ -41,8 +41,12 @@ struct StatsComparisonTests {
         #expect(TotalSeries(sums: sums, metric: .workouts).total == 3)
     }
 
-    @Test func takesTheDaysOfTheServerAsLocalDays() {
-        #expect(TotalSeries(stats: stats, metric: .trained).points == [.init(date: Calendar.current.startOfDay(for: date(2026, 8, 1)), total: 90)])
+    @Test(arguments: ["Europe/Zurich", "UTC", "America/Los_Angeles", "Pacific/Auckland"])
+    func takesTheDaysOfTheServerAsLocalDays(timeZone: String) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: timeZone))
+        let day = try #require(calendar.date(from: DateComponents(year: 2026, month: 8, day: 1)))
+        #expect(TotalSeries(stats: stats, metric: .trained, calendar: calendar).points == [.init(date: day, total: 90)])
         #expect(TotalSeries(stats: stats, metric: .sets).total == 0)
     }
 
