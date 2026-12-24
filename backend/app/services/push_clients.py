@@ -123,7 +123,10 @@ class ApnsClient:
         if response.status_code == 403 and reason == "ExpiredProviderToken":
             self._token = None  # Signed anew for the retry
             return Outcome.RETRY
-        logger.error("APNs refused a notification: %s %s", response.status_code, reason)
+        logger.error(
+            "APNs refused a notification: %s %s", response.status_code, reason,
+            extra={"detail": f"status={response.status_code} reason={reason}"}
+        )
         return _status_outcome(response)
 
     @staticmethod
@@ -204,5 +207,8 @@ class WebPushClient:
             return Outcome.DELIVERED
         if response.status_code in (404, 410):
             return Outcome.GONE
-        logger.error("A push service refused a notification: %s %s", response.status_code, response.text[:200])
+        logger.error(
+            "A push service refused a notification: %s %s", response.status_code, response.text[:200],
+            extra={"detail": f"status={response.status_code}"}
+        )
         return _status_outcome(response)

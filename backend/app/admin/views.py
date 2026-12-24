@@ -38,6 +38,7 @@ from app.admin.translations import TranslationFieldsMixin
 from app.db.models import (
     AIConversation,
     AIMessage,
+    AppError,
     BannedEmail,
     BlockedUser,
     Chat,
@@ -1189,6 +1190,7 @@ class RequestStatAdmin(AdminView, model=RequestStat):
     duration bucket (app/core/request_stats.py).
     """
     name = "Request stat"
+    category = "Monitoring"
     can_create = False
     can_edit = False
     can_delete = False
@@ -1204,3 +1206,20 @@ class RequestStatAdmin(AdminView, model=RequestStat):
         ValueFilter(RequestStat.platform, "Platform"),
     ]
     column_labels = {"duration_ms_sum": "Total duration (ms)", "duration_ms_max": "Max duration (ms)", "duration_buckets": "Requests per duration bucket"}
+
+
+class AppErrorAdmin(AdminView, model=AppError):
+    """
+    The raw rows of the Errors page: the errors of the backend and its jobs, equal ones counted in one row
+    (app/core/error_log.py). Read only, the prune job removes the ones that didn't happen again.
+    """
+    name = "App error"
+    category = "Monitoring"
+    can_create = False
+    can_edit = False
+    can_delete = False
+    column_list = ["last_seen", "source", "message", "error", "method", "route", "status", "platforms", "count", "first_seen"]
+    column_sortable_list = ["last_seen", "source", "message", "error", "method", "route", "status", "count", "first_seen"]
+    column_details_list = [*column_list, "traceback", "fingerprint"]
+    column_default_sort = ("last_seen", True)
+    column_searchable_list = ["source", "message", "error", "route"]

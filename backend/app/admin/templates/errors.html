@@ -1,0 +1,103 @@
+{% extends "sqladmin/layout.html" %}
+{% block content_header %}
+<h2 class="page-title">Errors</h2>
+{% endblock %}
+{% block content %}
+<div class="col-12">
+  <div class="w-100">
+  <p class="text-secondary small mb-3">
+    What failed in the backend and its jobs, equal errors counted together: exceptions, database errors, emails and push
+    notifications that couldn't be sent. Without data of the users, the full messages are in the logs. An error is
+    removed when it didn't happen again for {{ retention_days }} days.
+    <span id="errors-status" class="text-nowrap">Refreshes every {{ refresh_seconds }} seconds.</span>
+  </p>
+
+  <div id="errors">
+  <div class="card mb-4">
+    <div class="table-responsive">
+      <table class="table card-table">
+        <thead><tr><th>Error</th><th>Where</th><th class="text-end">Count</th><th class="text-nowrap">Last seen (UTC)</th></tr></thead>
+        <tbody>
+          {% for error in errors %}
+          {# The traceback has a row of its own, so that it can use the whole width #}
+          <tr>
+            <td style="min-width: 16rem">
+              <div class="fw-bold">{{ error.message }}</div>
+              {% if error.error %}<div class="small text-break">{{ error.error }}</div>{% endif %}
+            </td>
+            <td style="min-width: 11rem">
+              {% if error.method %}
+              <code class="text-break">{{ error.method }} {{ error.route or "(no route)" }}</code>
+              <div class="small text-secondary">{{ [error.status, error.platforms | join(", ")] | select | join(" · ") }}</div>
+              {% else %}
+              {{ sources.get(error.source, error.source) }}
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">{{ "{:,}".format(error.count) }}</td>
+            <td class="text-nowrap">
+              <div{% if error.last_seen >= day_ago %} class="text-danger"{% endif %}>{{ error.last_seen.strftime("%Y-%m-%d %H:%M:%S") }}</div>
+              <div class="small text-secondary">first {{ error.first_seen.strftime("%Y-%m-%d %H:%M:%S") }}</div>
+            </td>
+          </tr>
+          {% if error.traceback %}
+          <tr>
+            <td colspan="4" class="pt-0">
+              <details data-fingerprint="{{ error.fingerprint }}" class="small">
+                <summary class="text-secondary">Traceback</summary>
+                <pre class="mt-2 mb-0" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ error.traceback }}</pre>
+              </details>
+            </td>
+          </tr>
+          {% endif %}
+          {% else %}
+          <tr><td colspan="4" class="text-secondary">No errors in the last {{ retention_days }} days.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if total > errors | length %}
+    <div class="card-footer small text-secondary">The {{ errors | length }} most recent of {{ total }} errors.</div>
+    {% endif %}
+  </div>
+  </div>
+  </div>
+</div>
+{% endblock %}
+{% block tail %}
+{{ super() }}
+<script>
+  (() => {
+    const status = document.getElementById("errors-status");
+    let shown = document.getElementById("errors").innerHTML;
+
+    async function refresh() {
+      if (document.hidden) return;
+      try {
+        const response = await fetch(location.href, { cache: "no-store" });
+        const page = new DOMParser().parseFromString(await response.text(), "text/html");
+        // Missing on an error page and on the login of the reverse proxy
+        const errors = response.ok && page.getElementById("errors");
+        if (!errors) throw new Error(`Unexpected response (${response.status})`);
+        // Only replaced if something changed, so a selected text stays selected
+        if (errors.innerHTML !== shown) {
+          shown = errors.innerHTML;
+          const container = document.getElementById("errors");
+          const open = new Set([...container.querySelectorAll("details[open]")].map((details) => details.dataset.fingerprint));
+          container.innerHTML = shown;
+          for (const details of container.querySelectorAll("details")) {
+            details.open = open.has(details.dataset.fingerprint);
+          }
+        }
+        status.textContent = `Updated at ${new Date().toLocaleTimeString()}.`;
+        status.classList.remove("text-danger");
+      } catch {
+        status.textContent = "Refreshing failed, reload the page if this stays.";
+        status.classList.add("text-danger");
+      }
+    }
+
+    setInterval(refresh, {{ refresh_seconds * 1000 }});
+    document.addEventListener("visibilitychange", refresh);
+  })();
+</script>
+{% endblock %}

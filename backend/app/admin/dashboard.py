@@ -87,6 +87,7 @@ class GymAdmin(ImageAwareAdmin):
         retention_days = maintenance_service.RETENTION.days
         unverified_days = maintenance_service.UNVERIFIED_RETENTION.days
         stats_days = maintenance_service.REQUEST_STATS_RETENTION.days
+        errors_days = maintenance_service.APP_ERROR_RETENTION.days
         week_ago = datetime.now(UTC) - timedelta(days=7)
         day_ago = datetime.now(UTC) - timedelta(days=1)
         stale_workout_cutoff = datetime.now(UTC) - STALE_WORKOUT_AFTER
@@ -150,7 +151,8 @@ class GymAdmin(ImageAwareAdmin):
                             "remove_old_data", "Remove old data now",
                             f"Permanently delete all rows that were deleted more than {retention_days} days ago and the "
                             f"accounts that weren't verified within {unverified_days} days, with their dependent rows and "
-                            f"images, the request stats older than {stats_days} days, the expired sessions and the push "
+                            f"images, the request stats older than {stats_days} days, the errors not seen for "
+                            f"{errors_days} days, the expired sessions and the push "
                             "subscriptions and notifications that are too old? This also "
                             "runs every day at 01:00 UTC. This can't be undone.",
                         ),

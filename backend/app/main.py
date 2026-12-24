@@ -22,6 +22,7 @@ from app.api import health as global_health
 from app.api.v1.router import api_router as v1_router
 from app.core import errors, nudity_filter
 from app.core.config import settings
+from app.core.error_log import ErrorLogMiddleware, error_log
 from app.core.rate_limit import limiter
 from app.core.request_stats import RequestStatsMiddleware, flush_periodically
 from app.db.session import engine
@@ -41,9 +42,13 @@ async def lifespan(app: FastAPI):
     await asyncio.to_thread(nudity_filter.load)
     # Writes the counted requests to request_stats once a minute and the rest when the backend stops
     flusher = asyncio.create_task(flush_periodically())
-    yield
-    flusher.cancel()
-    await asyncio.gather(flusher, return_exceptions=True)
+    # For the logs of the app, uvicorn only sets up its own. Needed as soon as error_log adds its handler, before that
+    # Python prints the warnings and errors itself.
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    with error_log.collecting("api"):
+        yield
+        flusher.cancel()
+        await asyncio.gather(flusher, return_exceptions=True)
 
 
 app = FastAPI(
@@ -250,6 +255,8 @@ app.add_middleware(SecurityHeadersMiddleware)
 # Counts every API request incl. the ones answered by the middlewares added above, not the admin's (AdminHostMiddleware)
 app.add_middleware(RequestStatsMiddleware)
 app.add_middleware(AdminHostMiddleware)
+# Around everything else, the admin too
+app.add_middleware(ErrorLogMiddleware)
 
 
 @app.exception_handler(errors.UserNotFoundError)
@@ -330,20 +337,22 @@ async def not_implemented_handler(request: Request, exc: errors.AppException):
         content=exc.response_content()
     )
 
-def log_database_error(request: Request, exc: errors.AppException) -> None:
+def log_database_error(request: Request, exc: errors.AppException, status: int) -> None:
     """
-    Logs the cause of a failed database operation (see get_db), which the response leaves out. With the template of the
+    Logs and records the cause of a failed database operation (see get_db), which the response leaves out. With the template of the
     route instead of the path, and nothing else of the request.
     """
     cause = exc.__cause__ or exc
     logger.error(
         "Database error in %s %s: %s\n%s",
-        request.method, route_template(request.scope), describe_database_error(cause), app_traceback(cause)
+        request.method, route_template(request.scope), describe_database_error(cause), app_traceback(cause),
+        extra={"recorded": True}
     )
+    error_log.record("Database error", cause, scope=request.scope, status=status)
 
 @app.exception_handler(errors.DatabaseTimeoutError)
 async def database_timeout_handler(request: Request, exc: errors.AppException):
-    log_database_error(request, exc)
+    log_database_error(request, exc, 503)
     return JSONResponse(
         status_code=503,
         content=exc.response_content()
@@ -358,7 +367,7 @@ async def infrastructure_failure_handler(request: Request, exc: errors.AppExcept
 
 @app.exception_handler(errors.DatabaseError)
 async def database_error_handler(request: Request, exc: errors.AppException):
-    log_database_error(request, exc)
+    log_database_error(request, exc, 500)
     return JSONResponse(
         status_code=500,
         content=exc.response_content()

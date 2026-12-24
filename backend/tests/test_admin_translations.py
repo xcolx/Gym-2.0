@@ -239,13 +239,15 @@ def test_the_translation_tables_are_in_the_menu(admin, catalog):
     for identity in ("muscle-group-translation", "muscle-translation", "exercise-translation"):
         assert admin.get(f"/{identity}/list").status_code == 200
     menu = admin.get("/").text
-    # The raw tables come first, the request stats last of them, then the pages with their own UI
+    # The raw tables come first, the monitoring last of them, then the pages with their own UI
     positions = [
         menu.index(text) for text in (
             'data-sqladmin-menu-category="Push Notifications"', 'data-sqladmin-menu-category="Translations"',
-            "/equipment-translation/list", "/exercise-translation/list", "/request-stat/list",
+            "/equipment-translation/list", "/exercise-translation/list",
+            'data-sqladmin-menu-category="Monitoring"', "/request-stat/list", "/app-error/list",
             'href="http://admin.localhost/images"',
             'href="http://admin.localhost/translations"', 'href="http://admin.localhost/traffic"',
+            'href="http://admin.localhost/errors"',
         )
     ]
     assert positions == sorted(positions)
