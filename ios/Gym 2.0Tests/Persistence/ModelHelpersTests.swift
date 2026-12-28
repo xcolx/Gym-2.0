@@ -318,20 +318,7 @@ struct WorkoutHelpersTests {
         #expect(Set(muscleNames(singleSecondary)) == ["Triceps", "Front Deltoid"])
     }
 
-    @Test func countsAMuscleTrainedAsSecondaryMuscleInThreeExercisesAsPrimaryWhenPromoting() {
-        let fly = store.exercise("Fly", primaryMuscleIds: [1], secondaryMuscleIds: [3])
-        let three = store.workout(exercises: [(fly, Sets()), (fly, Sets()), (fly, Sets())])
-        let (primary, secondary) = [three].musclesTrained(promotingSecondaryMuscles: true)
-        #expect(muscleNames(primary) == ["Chest", "Front Deltoid"])
-        #expect(secondary.isEmpty)
-
-        let two = store.workout(exercises: [(fly, Sets()), (fly, Sets())])
-        let (primaryOfTwo, secondaryOfTwo) = [two].musclesTrained(promotingSecondaryMuscles: true)
-        #expect(muscleNames(primaryOfTwo) == ["Chest"])
-        #expect(muscleNames(secondaryOfTwo) == ["Front Deltoid"])
-    }
-
-    @Test func keepsAMuscleTrainedAsSecondaryMuscleInThreeExercisesSecondaryByDefault() {
+    @Test func keepsAMuscleTrainedAsSecondaryMuscleInThreeExercisesSecondary() {
         let fly = store.exercise("Fly", primaryMuscleIds: [1], secondaryMuscleIds: [3])
         let three = store.workout(exercises: [(fly, Sets()), (fly, Sets()), (fly, Sets())])
         let (primary, secondary) = [three].musclesTrained()

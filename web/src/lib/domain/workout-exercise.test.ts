@@ -35,6 +35,8 @@ describe("set arrays", () => {
     const exercise = makeExercise({ tracksReps: true, tracksWeights: true, tracksTime: true });
     expect(startSets(exercise, false, 80)).toEqual(sets({ reps: [null], weights: [80], time: [null] }));
     expect(entryCount(startSets(exercise, true, null))).toBe(2);
+    expect(startSets(exercise, false, 80, 3).weights).toEqual([80, 80, 80]);
+    expect(entryCount(startSets(exercise, true, null, 3))).toBe(6);
   });
 
   it("appends and removes entries in every tracked metric", () => {

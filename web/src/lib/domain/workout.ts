@@ -4,7 +4,7 @@
 import type { LocalId, Muscle, ReferenceData, Workout, WorkoutExercise, WorkoutExerciseWithExercise } from "@/types/models";
 import { t } from "@/lib/i18n";
 import { exercisePrimaryMuscles, exerciseSecondaryMuscles } from "./exercise";
-import { prefixUnicodeScalars, startOfWeek } from "./format";
+import { prefixUnicodeScalars } from "./format";
 import { entryCount, isEntryEmpty, removeEntry, type SetArrays } from "./workout-exercise";
 
 /** The server takes at most 25 characters for the names of workouts and workout schemes */
@@ -48,11 +48,6 @@ export function durationInput(text: string): { text: string; minutes: number | n
 /** The name a free workout gets when none was entered (FreeWorkoutView) */
 export const DEFAULT_FREE_WORKOUT_NAME = t`Free workout`;
 
-/** Finished workouts started in the current week (Workout.currentWeek(), `date > startOfWeek && !inProgress`) */
-export function isInCurrentWeek(workout: Workout, now: Date = new Date(), weekStartsOn?: number): boolean {
-  return !workout.inProgress && workout.date > startOfWeek(now, weekStartsOn);
-}
-
 /**
  * The days in which the user trains every muscle once (`trainingCycleDays` of the settings, UserSettings.swift). Home
  * shows the muscles trained in these days, today included ("Muscles · last 3 days"). The server takes 1 to 14.
@@ -93,19 +88,14 @@ export function musclesTrainedInWorkout(
 
 /**
  * Muscles trained as primary muscle and muscles only trained as secondary muscle ([Workout].musclesTrained()).
- * With `promoteSecondaryMuscles`, a muscle trained as secondary muscle in three exercises counts as trained as primary
- * muscle (the workout suggestion), without it it stays a secondary muscle (Home). Both lists contain a muscle at most
- * once.
+ * Both lists contain a muscle at most once.
  */
 export function musclesTrained(
   workouts: readonly { workoutExercises: readonly WorkoutExerciseWithExercise[] }[],
   reference: Pick<ReferenceData, "muscles">,
-  { promoteSecondaryMuscles = false }: { promoteSecondaryMuscles?: boolean } = {},
 ): [primary: Muscle[], secondary: Muscle[]] {
   const primary: Muscle[] = [];
   let secondary: Muscle[] = [];
-  // how many exercises trained the muscle as secondary muscle
-  const secondaryCounts = new Map<Muscle, number>();
   for (const workout of workouts) {
     for (const { exercise } of workout.workoutExercises) {
       if (!exercise) continue;
@@ -116,15 +106,7 @@ export function musclesTrained(
         }
       }
       for (const muscle of exerciseSecondaryMuscles(exercise, reference)) {
-        if (primary.includes(muscle)) continue;
-        const count = (secondaryCounts.get(muscle) ?? 0) + 1;
-        secondaryCounts.set(muscle, count);
-        if (promoteSecondaryMuscles && count >= 3) {
-          secondary = secondary.filter((other) => other !== muscle);
-          primary.push(muscle);
-        } else if (!secondary.includes(muscle)) {
-          secondary.push(muscle);
-        }
+        if (!primary.includes(muscle) && !secondary.includes(muscle)) secondary.push(muscle);
       }
     }
   }
