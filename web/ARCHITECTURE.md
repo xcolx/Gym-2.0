@@ -58,7 +58,7 @@ web/
       chat/                 ChatsView, [chatId] (ChatView), [chatId]/info, friends, groups, ai (Gym-AI)
       workout/              WorkoutView entry, free, exercises (ExerciseLibraryView), schemes/{add,[schemeId],
                             [schemeId]/edit}, suggested/settings,
-                            suggested (?exercises=&minutes=&equipment=, see suggest-workout.ts), active/[workoutId]
+                            suggested (?exercises=&minutes=&equipment=&muscles=&locked=, see suggest-workout.ts), active/[workoutId]
       stats/                StatsView, distribution, exercises/[exerciseId], past-workouts/[workoutId]/{edit,scheme}
       settings/             SettingsView, account (AccountView) and account/{username,email,password}, blocked-users,
                             sync (SyncView) and sync/problems
@@ -672,7 +672,7 @@ They re-render on every change of the data they read (also from the sync or anot
 - `useDbQuery(query, deps)` — build your own live query on the current database.
 - Exercises: `useExercises()` (by name), `useExerciseMap()` (by local id), `useExercise(id)`, `useExerciseInUse(id)`.
 - Reference data: `useMuscles()`, `useMuscleGroups()`, `useEquipment()` (by name), `useReferenceData()` (maps by server id).
-- Workouts: `useFinishedWorkouts()` (with exercises, for stats), `useWorkoutsThisWeek()`,
+- Workouts: `useFinishedWorkouts()` (with exercises, for stats),
   `useWorkoutsInProgress()`, `useWorkout(id)` (`WorkoutWithExercises`: sorted `workoutExercises`, each with `exercise`).
 - Schemes: `useSchemes()` (by name, with ordered `exercises`), `useScheme(id)`.
 - Users: `useCurrentUser()` (null before the first sync), `useUserSettings()` (`bodyweight, weightUnit, distanceUnit, trainingCycleDays, schemeColor, notifyFriendRequests, notifyMessages, notifyFriendWorkouts, shareWorkouts, isAvailable`),
@@ -884,7 +884,7 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   `exercise-form.ts` (CreateExerciseView), `stopwatch.ts`, `celebration.ts`, `chat-feature.ts` (chat views), `location.ts` (location messages: maps links, accuracy limits), `inline-markdown.ts`,
   `ai-chat.ts` (AIChatViewModel), `image-size.ts`, `profile-image-crop.ts`, `printf.ts`.
 - `workout-exercise.ts` (WorkoutExercise+Helpers): set arrays (null is a value that wasn't entered, 0 is a value) — `isFailedAttempt` (0 reps entered, never a personal record), `defaultWeight`, `entryCount`, `numberOfSets`, `totalReps`, `volume`, `trackedMetrics`, `startSets`, `appendEntry`, `removeEntry`, `convertEntries`, `valueOf`, `withValue`, `isEntryEmpty`, `entryDescription`.
-- `workout.ts` (Workout+Helpers): `musclesTrained` (3x secondary = primary only with `promoteSecondaryMuscles`, which the suggestion passes and Home doesn't), `musclesTrainedInWorkout`, `isInCurrentWeek`, `planFinishWorkout`, `MAX_WORKOUT_NAME_LENGTH`.
+- `workout.ts` (Workout+Helpers): `musclesTrained`, `musclesTrainedInWorkout`, `planFinishWorkout`, `MAX_WORKOUT_NAME_LENGTH`.
 - `exercise.ts` (Exercise+Helpers): reference lookups, `exerciseUsesBodyweight`, `toggledLike`, `exerciseNote`, `exerciseCanEdit`, `exerciseCanChangeTrackedMetrics`, `EXERCISE_LIMITS`, `BODYWEIGHT_EQUIPMENT_NAMES`.
 - `set-metric.ts` (SetMetric): names, input ranges, server ranges.
 - `plate-calculator.ts` (PlateCalculator.swift): `loadPlateSet(weight, set, unit)` gives the plates for each side
@@ -894,7 +894,10 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   equally close). `sortPlateSets`, `currentPlateSet` (the selected set, else the first public one),
   `checkPlateSetDraft` (the editor's rules, like the backend's) and `DEFAULT_PLATES` until the sets were loaded.
 - `chat.ts` (Chat+Helpers): `chatTitle`, `isChatHidden`, `sendingBlockedReason`, `otherMemberId`, `chatLastActivity`, `sortMessages`.
-- `home.ts` (HomeView helpers): `timeWorkedOutShort`, `progressPercentage`, `notTrainedMuscles`. `suggest.ts`: `suggestExercises`.
+- `home.ts` (HomeView helpers): `timeWorkedOutShort`, `progressPercentage`, `notTrainedMuscles`. `suggest.ts`
+  (WorkoutSuggestion.swift): `suggestionHistory` (from the workouts of the last year: how often each exercise was done, the
+  recent sets per muscle, the average time per exercise and set) and `suggestExercises`, which fills the time with the best
+  scored exercises: about four of five are known (done in 3 workouts, or liked and done once), disliked ones never.
 - `workout-setup.ts` (the workout setup and the exercise picker): `musclesWorked` ([Exercise].musclesWorked),
   `schemeDetails`, `exerciseDetailsText` ("Chest · Barbell"), `pickedPositions`, `withoutLastPick`, `moved`,
   `formatWorkoutMinutes`, `isAlwaysAvailable`. `active-workout.ts` (the workout in progress): `doneSetCount`,

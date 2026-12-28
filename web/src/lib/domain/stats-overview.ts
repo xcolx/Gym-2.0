@@ -12,7 +12,7 @@ import { isFailedAttempt, numberOfSets, totalReps, volume } from "./workout-exer
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The share of a set that a secondary muscle gets, like in the distribution by muscle */
-const SECONDARY_MUSCLE_SHARE = 0.33;
+export const SECONDARY_MUSCLE_SHARE = 0.33;
 
 /** The start of the local day, as the key of `minutesByDay` */
 export function dayKey(date: Date): number {

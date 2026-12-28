@@ -1,7 +1,6 @@
 // Every function only uses Dexie calls, so it can run inside `useLiveQuery` and inside transactions.
 
 import type { GymDB } from "@/lib/db";
-import { isInCurrentWeek } from "@/lib/domain/workout";
 import type {
   ChatWithMembers,
   Exercise,
@@ -68,12 +67,6 @@ async function withExercises(db: GymDB, workouts: readonly Workout[]): Promise<W
 /** The finished workouts with their exercises, the newest first */
 export async function finishedWorkouts(db: GymDB): Promise<WorkoutWithExercises[]> {
   const workouts = await db.workouts.filter((workout) => !workout.inProgress).toArray();
-  return withExercises(db, workouts.sort(newestFirst));
-}
-
-/** The finished workouts started in the current week, the newest first */
-export async function workoutsThisWeek(db: GymDB, now: Date = new Date()): Promise<WorkoutWithExercises[]> {
-  const workouts = await db.workouts.filter((workout) => isInCurrentWeek(workout, now)).toArray();
   return withExercises(db, workouts.sort(newestFirst));
 }
 

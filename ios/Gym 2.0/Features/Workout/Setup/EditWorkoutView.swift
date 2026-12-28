@@ -15,6 +15,10 @@ struct EditWorkoutView<Actions: View>: View {
     let navStackTitle: String
     @Binding var workoutTitle: String
     @Binding var exerciseList: [Exercise]
+    /// The clientUUIDs of the locked exercises, with it every exercise has a lock in front of it (the suggested workout)
+    var lockedIds: Binding<Set<UUID>>?
+    /// How long the exercises probably take
+    var estimatedMinutes: Int?
     /// The buttons at the bottom, e.g. "Start workout"
     @ViewBuilder let actions: () -> Actions
 
@@ -69,10 +73,15 @@ struct EditWorkoutView<Actions: View>: View {
                 }
                 // by position, an exercise can be in the list more than once
                 ForEach(Array(exerciseList.enumerated()), id: \.offset) { index, exercise in
-                    // a tap gesture, not a button, so that the row can still be dragged
-                    ExerciseRow(number: index + 1, exercise: exercise, muscles: exercise.primaryMuscleIds.compactMap { muscleNames[$0] }, isSelected: selectedIndex == index)
-                        .onTapGesture { select(index) }
-                        .accessibilityAction { select(index) }
+                    HStack(spacing: 12) {
+                        if let lockedIds {
+                            lockButton(exercise, lockedIds: lockedIds)
+                        }
+                        // a tap gesture, not a button, so that the row can still be dragged
+                        ExerciseRow(number: index + 1, exercise: exercise, muscles: exercise.primaryMuscleIds.compactMap { muscleNames[$0] }, isSelected: selectedIndex == index)
+                            .onTapGesture { select(index) }
+                            .accessibilityAction { select(index) }
+                    }
                     .listRowBackground(selectedIndex == index ? userSettings.appColor.opacity(0.12) : Color(.secondarySystemGroupedBackground))
                 }
                 .onDelete { exerciseList.remove(atOffsets: $0) }
@@ -85,10 +94,21 @@ struct EditWorkoutView<Actions: View>: View {
                         .font(.body.weight(.medium))
                 }
             } header: {
-                Text(exerciseList.isEmpty ? "Exercises" : exerciseList.count == 1 ? "1 exercise" : "\(exerciseList.count) exercises")
+                HStack {
+                    Text(exerciseList.isEmpty ? "Exercises" : exerciseList.count == 1 ? "1 exercise" : "\(exerciseList.count) exercises")
+                    if let estimatedMinutes {
+                        Spacer()
+                        Text("About \(StatsSummary.formatTime(seconds: Double(estimatedMinutes * 60)))")
+                    }
+                }
             } footer: {
-                if exerciseList.count > 1 {
-                    Text("Hold and drag an exercise to move it, swipe to remove it.")
+                VStack(alignment: .leading, spacing: 4) {
+                    if exerciseList.count > 1 {
+                        Text("Hold and drag an exercise to move it, swipe to remove it.")
+                    }
+                    if lockedIds != nil && !exerciseList.isEmpty {
+                        Text("Locked exercises stay when you shuffle.")
+                    }
                 }
             }
         }
@@ -110,6 +130,22 @@ struct EditWorkoutView<Actions: View>: View {
         .sheet(isPresented: $showExercisesView) {
             ExercisesView(showExercisesView: $showExercisesView, exerciseList: $exerciseList)
         }
+    }
+
+    private func lockButton(_ exercise: Exercise, lockedIds: Binding<Set<UUID>>) -> some View {
+        let isLocked = lockedIds.wrappedValue.contains(exercise.clientUUID)
+        return Button {
+            lockedIds.wrappedValue.formSymmetricDifference([exercise.clientUUID])
+        } label: {
+            Image(systemName: isLocked ? "lock.fill" : "lock.open")
+                .foregroundStyle(isLocked ? userSettings.appColor : Color(.tertiaryLabel))
+                .frame(width: 28, height: 44)
+                .contentShape(Rectangle())
+        }
+        // only the lock reacts to the tap, not the whole row
+        .buttonStyle(.borderless)
+        .sensoryFeedback(.selection, trigger: isLocked)
+        .accessibilityLabel(isLocked ? "Unlock \(exercise.name)" : "Lock \(exercise.name)")
     }
 
     private func select(_ index: Int) {

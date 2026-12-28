@@ -8,7 +8,15 @@ import { EditWorkout, SquareActionButton, StartLabel } from "@/components/workou
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { InProgressWorkoutChooser } from "@/components/workout/InProgressWorkoutChooser";
 import { useStartWorkout } from "@/components/workout/start-workout";
-import { suggestionExerciseIds, suggestionRoute, suggestionSettings, useSuggestWorkout } from "@/components/workout/suggest-workout";
+import {
+  suggestionExerciseIds,
+  suggestionLockedIds,
+  suggestionRoute,
+  suggestionSettings,
+  useSuggestionHistory,
+  useSuggestWorkout,
+} from "@/components/workout/suggest-workout";
+import { estimatedWorkoutMinutes, suggestedSetCount } from "@/lib/domain/suggest";
 import { startWorkout } from "@/lib/repo";
 import { useExerciseMap } from "@/lib/repo/hooks";
 import type { Exercise, LocalId } from "@/types/models";
@@ -18,7 +26,7 @@ const DEFAULT_SUGGESTED_WORKOUT_NAME = t`Suggested workout`;
 
 /**
  * Port of SuggestedWorkoutView.swift. The query has the local ids of the exercises and the settings (suggestionRoute),
- * so the page survives reloads and can be shuffled.
+ * so the page survives reloads and can be shuffled. A shuffle keeps the locked exercises.
  */
 export default function SuggestedWorkoutPage() {
   // useSearchParams needs a boundary, the page is prerendered without a query
@@ -36,23 +44,37 @@ function SuggestedWorkoutFromQuery() {
   if (!exercises) return null;
   // the list of the query when the page opens, later only the state of SuggestedWorkout
   const list = suggestionExerciseIds(query).flatMap((id: LocalId) => exercises.get(id) ?? []);
-  return <SuggestedWorkout initialList={list} />;
+  return <SuggestedWorkout initialList={list} initialLocked={suggestionLockedIds(query)} />;
 }
 
-function SuggestedWorkout({ initialList }: { initialList: Exercise[] }) {
+function SuggestedWorkout({ initialList, initialLocked }: { initialList: Exercise[]; initialLocked: LocalId[] }) {
   const router = useRouter();
   const settings = suggestionSettings(useSearchParams());
-  const suggest = useSuggestWorkout();
+  const history = useSuggestionHistory();
+  const suggest = useSuggestWorkout(history);
   const [title, setTitle] = useState("");
   const [list, setList] = useState(initialList);
+  const [locked, setLocked] = useState<ReadonlySet<LocalId>>(() => new Set(initialLocked));
   const { start, chooser } = useStartWorkout();
 
   const shuffle = () => {
     if (!settings || !suggest) return;
-    const shuffled = suggest(settings);
+    const shuffled = suggest(settings, { current: list, locked });
     setList(shuffled);
     // kept for a reload, without a new history entry
-    router.replace(suggestionRoute(shuffled, settings), { scroll: false });
+    router.replace(suggestionRoute(shuffled, settings, locked), { scroll: false });
+  };
+
+  const changeList = (next: Exercise[]) => {
+    setList(next);
+    // an exercise that is removed and added again isn't locked
+    setLocked(new Set(next.map((exercise) => exercise.id).filter((id) => locked.has(id))));
+  };
+
+  const toggleLock = (id: LocalId) => {
+    const next = new Set(locked);
+    if (!next.delete(id)) next.add(id);
+    setLocked(next);
   };
 
   return (
@@ -62,16 +84,22 @@ function SuggestedWorkout({ initialList }: { initialList: Exercise[] }) {
       workoutTitle={title}
       onWorkoutTitleChange={setTitle}
       exerciseList={list}
-      onExerciseListChange={setList}
+      onExerciseListChange={changeList}
+      locks={{ ids: locked, onToggle: toggleLock }}
+      estimatedMinutes={history && list.length > 0 ? estimatedWorkoutMinutes(list, history) : undefined}
     >
       {settings && (
-        <SquareActionButton label={t`Shuffle`} onClick={shuffle}>
+        <SquareActionButton
+          label={t`Shuffle`}
+          disabled={list.length > 0 && list.every((exercise) => locked.has(exercise.id))}
+          onClick={shuffle}
+        >
           <Shuffle size={21} aria-hidden />
         </SquareActionButton>
       )}
       <PrimaryButton
         disabled={list.length === 0}
-        onClick={() => void start(() => startWorkout(title.trim() || DEFAULT_SUGGESTED_WORKOUT_NAME, list.map((e) => e.id)))}
+        onClick={() => void start(() => startWorkout(title.trim() || DEFAULT_SUGGESTED_WORKOUT_NAME, list.map((e) => e.id), suggestedSetCount))}
       >
         <StartLabel />
       </PrimaryButton>

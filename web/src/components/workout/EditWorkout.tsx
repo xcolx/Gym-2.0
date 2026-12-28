@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, CirclePlus, Dumbbell, Play, Plus } from "lucide-react";
+import { Check, CirclePlus, Dumbbell, Lock, LockOpen, Play, Plus } from "lucide-react";
 
 import { ExercisesSheet } from "./ExercisesSheet";
 import { ExerciseName } from "@/components/ui/ExerciseName";
@@ -12,10 +12,11 @@ import { Page, PageHeader } from "@/components/ui/Page";
 import { BottomActionBar } from "@/components/ui/PrimaryButton";
 import { ReorderableList } from "@/components/ui/ReorderableList";
 import { prefixCharacters } from "@/lib/domain/format";
+import { formatTime } from "@/lib/domain/stats";
 import { MAX_WORKOUT_NAME_LENGTH } from "@/lib/domain/workout";
 import { exerciseCountText, moved, musclesWorked } from "@/lib/domain/workout-setup";
 import { useMuscles } from "@/lib/repo/hooks";
-import type { Exercise } from "@/types/models";
+import type { Exercise, LocalId } from "@/types/models";
 import { t } from "@/lib/i18n";
 
 const ROW_HEIGHT = 60;
@@ -33,6 +34,8 @@ export function EditWorkout({
   onWorkoutTitleChange,
   exerciseList,
   onExerciseListChange,
+  locks,
+  estimatedMinutes,
   children,
 }: {
   navTitle: string;
@@ -43,6 +46,10 @@ export function EditWorkout({
   onWorkoutTitleChange: (v: string) => void;
   exerciseList: Exercise[];
   onExerciseListChange: (list: Exercise[]) => void;
+  /** The locked exercises, with it every exercise has a lock in front of it (the suggested workout) */
+  locks?: { ids: ReadonlySet<LocalId>; onToggle: (id: LocalId) => void };
+  /** How long the exercises probably take */
+  estimatedMinutes?: number;
   /** The buttons at the bottom, e.g. "Start workout" */
   children?: ReactNode;
 }) {
@@ -107,8 +114,20 @@ export function EditWorkout({
         )}
 
         <FormSection
-          header={exerciseList.length === 0 ? t`Exercises` : exerciseCountText(exerciseList.length)}
-          footer={exerciseList.length > 1 ? t`Drag an exercise by its handle to move it, swipe it to the left to remove it.` : undefined}
+          header={
+            <span className="flex justify-between gap-4">
+              <span>{exerciseList.length === 0 ? t`Exercises` : exerciseCountText(exerciseList.length)}</span>
+              {estimatedMinutes !== undefined && <span>{t`About ${formatTime(estimatedMinutes * 60)}`}</span>}
+            </span>
+          }
+          footer={
+            exerciseList.length > 1 || (locks && exerciseList.length > 0) ? (
+              <span className="flex flex-col gap-1">
+                {exerciseList.length > 1 && <span>{t`Drag an exercise by its handle to move it, swipe it to the left to remove it.`}</span>}
+                {locks && <span>{t`Locked exercises stay when you shuffle.`}</span>}
+              </span>
+            ) : undefined
+          }
         >
           {exerciseList.length === 0 && (
             <div className="flex flex-col items-center gap-2 px-4 py-5 text-center">
@@ -128,12 +147,14 @@ export function EditWorkout({
               const exercise = exerciseList[index];
               const isSelected = index === selectedIndex;
               const names = exercise.primaryMuscleIds.flatMap((id) => muscleNames.get(id) ?? []);
-              return (
+              const isLocked = locks?.ids.has(exercise.id) ?? false;
+              const LockIcon = isLocked ? Lock : LockOpen;
+              const row = (
                 <button
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedIndex(isSelected ? null : index)}
-                  className="flex w-full items-center gap-3 py-2 text-start"
+                  className="flex w-full min-w-0 items-center gap-3 py-2 text-start"
                 >
                   <span
                     className={`flex size-[30px] shrink-0 items-center justify-center rounded-full text-subheadline font-semibold tabular-nums transition-colors ${
@@ -147,6 +168,20 @@ export function EditWorkout({
                     {names.length > 0 && <span className="truncate text-caption1 text-secondary-label">{names.join(", ")}</span>}
                   </span>
                 </button>
+              );
+              if (!locks) return row;
+              return (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label={isLocked ? t`Unlock ${exercise.name}` : t`Lock ${exercise.name}`}
+                    onClick={() => locks.onToggle(exercise.id)}
+                    className={`-ms-2 flex h-11 w-9 shrink-0 items-center justify-center active:opacity-50 ${isLocked ? "text-app" : "text-tab-inactive"}`}
+                  >
+                    <LockIcon size={18} aria-hidden />
+                  </button>
+                  {row}
+                </div>
               );
             }}
           />
@@ -195,6 +230,7 @@ export function SquareActionButton({
   label,
   destructive = false,
   tinted = false,
+  disabled = false,
   onClick,
   children,
 }: {
@@ -202,6 +238,7 @@ export function SquareActionButton({
   destructive?: boolean;
   /** in the app color, e.g. the button that adds exercises */
   tinted?: boolean;
+  disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -209,8 +246,9 @@ export function SquareActionButton({
     <button
       type="button"
       aria-label={label}
+      disabled={disabled}
       onClick={onClick}
-      className={`flex size-[52px] shrink-0 items-center justify-center rounded-2xl transition-[scale,opacity] active:scale-95 active:opacity-70 ${
+      className={`flex size-[52px] shrink-0 items-center justify-center rounded-2xl transition-[scale,opacity] active:scale-95 active:opacity-70 disabled:pointer-events-none disabled:opacity-40 ${
         destructive ? "bg-[#ff3b30]/12 text-[#ff3b30] dark:text-[#ff453a]" : tinted ? "bg-app/15 text-app" : "bg-field/40 text-app"
       }`}
     >

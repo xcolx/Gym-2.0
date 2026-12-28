@@ -3,10 +3,8 @@ import { describe, expect, it } from "vitest";
 import { makeExercise, makeWorkout, makeWorkoutExercise, makeWorkoutWithExercises, muscles, reference } from "@/test/fixtures";
 import { formatDate, roundHalfAwayFromZero, startOfWeek, timeFromDate } from "./format";
 import { notTrainedMuscles, progressPercentage, timeWorkedOutShort } from "./home";
-import { suggestExercises, suggestedExerciseCount } from "./suggest";
 import {
   durationInput,
-  isInCurrentWeek,
   isRecent,
   MAX_WORKOUT_NOTES_LENGTH,
   musclesTrained,
@@ -25,15 +23,7 @@ describe("musclesTrained", () => {
     expect(secondary.map((m) => m.name)).toEqual(["Front Deltoid"]);
   });
 
-  it("counts a muscle trained as secondary muscle in three exercises as primary when promoting", () => {
-    const fly = makeExercise({ primaryMuscleIds: [1], secondaryMuscleIds: [3] });
-    const workout = makeWorkoutWithExercises({}, [[fly, {}], [fly, {}], [fly, {}]]);
-    const [primary, secondary] = musclesTrained([workout], reference, { promoteSecondaryMuscles: true });
-    expect(primary.map((m) => m.name)).toEqual(["Chest", "Front Deltoid"]);
-    expect(secondary).toEqual([]);
-  });
-
-  it("keeps a muscle trained as secondary muscle in three exercises secondary by default", () => {
+  it("keeps a muscle trained as secondary muscle in three exercises secondary", () => {
     const fly = makeExercise({ primaryMuscleIds: [1], secondaryMuscleIds: [3] });
     const workout = makeWorkoutWithExercises({}, [[fly, {}], [fly, {}], [fly, {}]]);
     const [primary, secondary] = musclesTrained([workout], reference);
@@ -43,9 +33,7 @@ describe("musclesTrained", () => {
 
   it("lists a muscle trained as secondary muscle in two exercises once", () => {
     const fly = makeExercise({ primaryMuscleIds: [1], secondaryMuscleIds: [3] });
-    const [primary, secondary] = musclesTrained([makeWorkoutWithExercises({}, [[fly, {}], [fly, {}]])], reference, {
-      promoteSecondaryMuscles: true,
-    });
+    const [primary, secondary] = musclesTrained([makeWorkoutWithExercises({}, [[fly, {}], [fly, {}]])], reference);
     expect(primary.map((m) => m.name)).toEqual(["Chest"]);
     expect(secondary.map((m) => m.name)).toEqual(["Front Deltoid"]);
   });
@@ -124,12 +112,6 @@ describe("weeks", () => {
     expect(startOfWeek(thursday, 0)).toEqual(new Date(2026, 9, 11, 0, 0));
   });
 
-  it("only counts finished workouts of the current week", () => {
-    const now = new Date(2026, 9, 15, 12, 0);
-    expect(isInCurrentWeek(makeWorkout({ date: new Date(2026, 9, 13) }), now, 1)).toBe(true);
-    expect(isInCurrentWeek(makeWorkout({ date: new Date(2026, 9, 13), inProgress: true }), now, 1)).toBe(false);
-    expect(isInCurrentWeek(makeWorkout({ date: new Date(2026, 9, 11) }), now, 1)).toBe(false);
-  });
 });
 
 describe("recent days", () => {
@@ -178,25 +160,6 @@ describe("home", () => {
     expect(progressPercentage([[muscles[0], muscles[1]], [muscles[2]]], muscles)).toBe(58);
     expect(progressPercentage([[], []], [])).toBe(0);
     expect(notTrainedMuscles([[muscles[0]], []], muscles).muscles.map((m) => m.name)).toEqual(["Triceps", "Front Deltoid", "Quads"]);
-  });
-});
-
-describe("suggestExercises", () => {
-  it("fits the number of exercises to the time", () => {
-    expect(suggestedExerciseCount(15)).toBe(2);
-    expect(suggestedExerciseCount(60)).toBe(5);
-    expect(suggestedExerciseCount(90)).toBe(6);
-  });
-
-  it("prefers exercises of muscles that weren't trained and only uses the available equipment", () => {
-    const chest = makeExercise({ name: "Chest", equipmentId: 1, primaryMuscleIds: [1] });
-    const legs = makeExercise({ name: "Legs", equipmentId: 1, primaryMuscleIds: [4] });
-    const body = makeExercise({ name: "Body", equipmentId: 2, primaryMuscleIds: [4] });
-    const result = suggestExercises([chest, legs, body], new Set([1]), 15, [muscles[0]], () => 0);
-    expect(result).toHaveLength(2);
-    expect(result[0]).toBe(legs);
-    expect(result).toContain(chest);
-    expect(result).not.toContain(body);
   });
 });
 

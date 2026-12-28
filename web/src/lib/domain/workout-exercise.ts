@@ -55,10 +55,10 @@ export function defaultWeight(usesBodyweight: boolean, bodyweight: number): numb
 }
 
 /**
- * The set arrays of a new workout exercise: one empty entry (two if unilateral) for every metric the exercise tracks
- * (startSets).
+ * The set arrays of a new workout exercise: `count` empty sets (with two entries each if unilateral) for every metric the
+ * exercise tracks (startSets).
  */
-export function startSets(exercise: Exercise, unilateral: boolean, weight: number | null): SetArrays {
+export function startSets(exercise: Exercise, unilateral: boolean, weight: number | null, count = 1): SetArrays {
   let sets: SetArrays = {
     reps: exercise.tracksReps ? [] : null,
     weights: exercise.tracksWeights ? [] : null,
@@ -66,8 +66,7 @@ export function startSets(exercise: Exercise, unilateral: boolean, weight: numbe
     intensity: exercise.tracksIntensity ? [] : null,
     distance: exercise.tracksDistance ? [] : null,
   };
-  sets = appendEntry(sets, weight);
-  if (unilateral) sets = appendEntry(sets, weight);
+  for (let entry = 0; entry < count * (unilateral ? 2 : 1); entry++) sets = appendEntry(sets, weight);
   return sets;
 }
 

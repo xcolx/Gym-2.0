@@ -76,16 +76,15 @@ extension WorkoutExercise {
         value(of: .reps, at: index) == 0
     }
 
-    // Starts the set arrays of a new workout exercise with one empty set for every metric the exercise tracks
-    func startSets(bodyWeight: Double) {
+    // Starts the set arrays of a new workout exercise with empty sets (one by default) for every metric the exercise tracks
+    func startSets(count: Int = 1, bodyWeight: Double) {
         guard let exercise else { return }
         reps = exercise.tracksReps ? [] : nil
         weights = exercise.tracksWeights ? [] : nil
         time = exercise.tracksTime ? [] : nil
         intensity = exercise.tracksIntensity ? [] : nil
         distance = exercise.tracksDistance ? [] : nil
-        appendEntry(bodyWeight: bodyWeight)
-        if unilateral {
+        for _ in 0..<count * (unilateral ? 2 : 1) {
             appendEntry(bodyWeight: bodyWeight)
         }
     }

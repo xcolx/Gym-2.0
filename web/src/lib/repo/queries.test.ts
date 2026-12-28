@@ -14,7 +14,6 @@ import {
   referenceData,
   schemesWithExercises,
   workoutsInProgress,
-  workoutsThisWeek,
   workoutWithExercises,
 } from "./queries";
 import { createScheme, deleteScheme, updateScheme } from "./schemes";
@@ -91,20 +90,6 @@ describe("workouts", () => {
     await db.workouts.put(makeWorkout({ id: "w" }));
     expect(await workoutWithExercises(db, "missing")).toBeNull();
     expect((await workoutWithExercises(db, "w"))?.workoutExercises).toEqual([]);
-  });
-
-  it("lists the finished workouts of the current week", async () => {
-    // Wednesday
-    const now = new Date(2026, 9, 21, 12, 0);
-    await db.workouts.bulkPut([
-      makeWorkout({ id: "monday", date: new Date(2026, 9, 19, 7, 0) }),
-      makeWorkout({ id: "last week", date: new Date(2026, 9, 14, 12, 0) }),
-      makeWorkout({ id: "running", inProgress: true, date: new Date(2026, 9, 20) }),
-    ]);
-    const ids = (await workoutsThisWeek(db, now)).map((workout) => workout.id);
-    expect(ids).toContain("monday");
-    expect(ids).not.toContain("last week");
-    expect(ids).not.toContain("running");
   });
 
   it("maps the exercises by local id", async () => {

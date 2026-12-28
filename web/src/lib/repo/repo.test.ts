@@ -103,6 +103,17 @@ describe("workouts", () => {
     expect(requestSync).toHaveBeenCalled();
   });
 
+  it("starts a workout with more empty sets, which finishing removes again", async () => {
+    const workout = await startWorkout("Suggested", ["bench", "pullUps"], () => 3);
+    const loaded = (await workoutWithExercises(db, workout.id))!;
+    expect(loaded.workoutExercises.map((we) => [we.reps, we.weights])).toEqual([
+      [[null, null, null], [null, null, null]],
+      [[null, null, null], [80, 80, 80]],
+    ]);
+    await finishWorkout(workout.id);
+    expect(await workoutWithExercises(db, workout.id)).toBeNull();
+  });
+
   it("changes sets and marks synced rows as updated", async () => {
     const workout = await startWorkout("Push", ["bench"]);
     const [we] = (await workoutWithExercises(db, workout.id))!.workoutExercises;

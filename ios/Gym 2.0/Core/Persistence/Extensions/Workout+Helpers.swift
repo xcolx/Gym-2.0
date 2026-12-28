@@ -14,16 +14,7 @@ extension Logger {
 }
 
 extension Workout {
-    
-    static func currentWeek() -> Predicate<Workout> {
-        
-        let startOfWeek = Calendar.current.dateInterval(of: .weekOfYear, for: Date())!.start
-        
-        return #Predicate<Workout> { workout in
-            workout.date > startOfWeek && workout.inProgress == false
-        }
-    }
-    
+
     // Finished and started today or on the days - 1 days before, regardless of the week, so that Home doesn't start
     // empty on the first day of the week. Home uses the training cycle of the user (UserSettings.trainingCycleDays).
     func isRecent(days: Int = UserSettings.defaultTrainingCycleDays, now: Date = .now, calendar: Calendar = .current) -> Bool {
@@ -151,14 +142,14 @@ extension Workout {
         }
     }
     
-    // The bodyweight is in kilograms
-    static func create(name: String, exercises: [Exercise], bodyWeight: Double) -> Workout{
+    // The bodyweight is in kilograms. `setCount` is the number of empty sets an exercise starts with.
+    static func create(name: String, exercises: [Exercise], bodyWeight: Double, setCount: (Exercise) -> Int = { _ in 1 }) -> Workout{
         
         let workout = Workout(name: name)
         
         workout.workoutExercises = exercises.enumerated().map { index, exercise in
             let workoutExercise = WorkoutExercise(workout: workout, exercise: exercise, index: index)
-            workoutExercise.startSets(bodyWeight: bodyWeight)
+            workoutExercise.startSets(count: setCount(exercise), bodyWeight: bodyWeight)
             return workoutExercise
         }
         
@@ -169,13 +160,9 @@ extension Workout {
 
 extension Array where Element == Workout {
     
-    // Muscles trained as primary muscle and muscles only trained as secondary muscle.
-    // With `promotingSecondaryMuscles`, a muscle trained as secondary muscle in three exercises counts as trained as
-    // primary muscle (the workout suggestion), without it it stays a secondary muscle (Home).
-    func musclesTrained(promotingSecondaryMuscles: Bool = false) -> ([Muscle], [Muscle]){
+    // Muscles trained as primary muscle and muscles only trained as secondary muscle
+    func musclesTrained() -> ([Muscle], [Muscle]){
         var muscles: ([Muscle], [Muscle]) = ([], [])
-        // how many exercises trained the muscle as secondary muscle
-        var secondaryCounts: [Muscle: Int] = [:]
         self.forEach { workout in
             workout.workoutExercises.forEach {workoutExercise in
                 workoutExercise.exercise?.primaryMuscles.forEach{ muscle in
@@ -185,13 +172,7 @@ extension Array where Element == Workout {
                     }
                 }
                 workoutExercise.exercise?.secondaryMuscles.forEach{ muscle in
-                    guard !muscles.0.contains(muscle) else { return }
-                    let count = secondaryCounts[muscle, default: 0] + 1
-                    secondaryCounts[muscle] = count
-                    if promotingSecondaryMuscles && count >= 3 {
-                        muscles.1.removeAll { $0 == muscle }
-                        muscles.0.append(muscle)
-                    } else if !muscles.1.contains(muscle) {
+                    if !muscles.0.contains(muscle) && !muscles.1.contains(muscle) {
                         muscles.1.append(muscle)
                     }
                 }

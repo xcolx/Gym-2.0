@@ -48,8 +48,14 @@ async function bodyweightContext(db: GymDB) {
   };
 }
 
-/** A new workout exercise with one empty set, see `defaultWeight` for the weight (`Workout.addExercises`) */
-export function newWorkoutExercise(workoutId: LocalId, exercise: Exercise, index: number, weight: number | null): WorkoutExercise {
+/** A new workout exercise with one empty set (or `setCount`), see `defaultWeight` for the weight (`Workout.addExercises`) */
+export function newWorkoutExercise(
+  workoutId: LocalId,
+  exercise: Exercise,
+  index: number,
+  weight: number | null,
+  setCount = 1,
+): WorkoutExercise {
   return {
     id: newUUID(),
     serverId: null,
@@ -59,7 +65,7 @@ export function newWorkoutExercise(workoutId: LocalId, exercise: Exercise, index
     exerciseId: exercise.id,
     unilateral: false,
     index,
-    ...startSets(exercise, false, weight),
+    ...startSets(exercise, false, weight, setCount),
   };
 }
 
@@ -98,12 +104,17 @@ export async function getWorkoutsInProgress(): Promise<Workout[]> {
 }
 
 /**
- * Starts a workout now with the exercises in this order, each with one empty set (`Workout.create` + insert).
+ * Starts a workout now with the exercises in this order, each with one empty set or `setCount` of them
+ * (`Workout.create` + insert).
  * The caller checks first that no workout is in progress (`getWorkoutsInProgress()`), and gives a free workout without
  * name the name "Free workout" (DEFAULT_FREE_WORKOUT_NAME). Returns the new workout.
  */
-export async function startWorkout(name: string, exerciseIds: readonly LocalId[]): Promise<Workout> {
-  return write(workoutTables, (db) => startWorkoutIn(db, name, exerciseIds));
+export async function startWorkout(
+  name: string,
+  exerciseIds: readonly LocalId[],
+  setCount?: (exercise: Exercise) => number,
+): Promise<Workout> {
+  return write(workoutTables, (db) => startWorkoutIn(db, name, exerciseIds, setCount));
 }
 
 /**
@@ -128,7 +139,12 @@ export async function startWorkoutFromScheme(
   return workout;
 }
 
-async function startWorkoutIn(db: GymDB, name: string, exerciseIds: readonly LocalId[]): Promise<Workout> {
+async function startWorkoutIn(
+  db: GymDB,
+  name: string,
+  exerciseIds: readonly LocalId[],
+  setCount: (exercise: Exercise) => number = () => 1,
+): Promise<Workout> {
   const { weightFor } = await bodyweightContext(db);
   const exercises = await exercisesInOrder(db, exerciseIds);
   const workout: Workout = {
@@ -143,7 +159,7 @@ async function startWorkoutIn(db: GymDB, name: string, exerciseIds: readonly Loc
   };
   await db.workouts.add(workout);
   await db.workoutExercises.bulkAdd(
-    exercises.map((exercise, index) => newWorkoutExercise(workout.id, exercise, index, weightFor(exercise))),
+    exercises.map((exercise, index) => newWorkoutExercise(workout.id, exercise, index, weightFor(exercise), setCount(exercise))),
   );
   return workout;
 }

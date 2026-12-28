@@ -38,7 +38,6 @@ import {
   referenceData,
   schemesWithExercises,
   workoutsInProgress,
-  workoutsThisWeek,
   workoutWithExercises,
 } from "./queries";
 import { DEFAULT_SCHEME_COLOR, isHexColor } from "./user";
@@ -108,14 +107,6 @@ export function useReferenceData(): ReferenceData | undefined {
 /** The finished workouts with their exercises, the newest first (for the stats) */
 export function useFinishedWorkouts(): WorkoutWithExercises[] | undefined {
   return useDbQuery(finishedWorkouts);
-}
-
-/**
- * The finished workouts started in the current week, with their exercises (`Workout.currentWeek()`). The week is
- * checked when the data changes, not at midnight.
- */
-export function useWorkoutsThisWeek(): WorkoutWithExercises[] | undefined {
-  return useDbQuery((db) => workoutsThisWeek(db));
 }
 
 /** The workouts in progress, the newest first. Usually one, several if they were started on different devices. */
