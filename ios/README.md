@@ -42,7 +42,8 @@ ios/
 A screen consists of its view and, if it has logic, a view model next to it. View models get the services from
 AppEnvironment and use the repositories for the store; views keep `@Query` for their live lists. Changes to the
 SwiftData models need a new `VersionedSchemaV<n>` in `Core/Persistence/Schema`, a stage in `MigrationPlan.swift` and
-the `CurrentVersionOfSchema` typealias pointing to it.
+the `CurrentVersionOfSchema` typealias pointing to it. Never change a version that is in an uploaded app: the app
+couldn't open the store of its users anymore (`SchemaTests` checks it).
 
 ## Localization
 
@@ -120,6 +121,8 @@ The app uses the production API, App Review too, so release the server changes a
    upload, also those only for TestFlight.
 2. Archive and upload a commit of `main` whose CI run passed (Product → Archive).
 3. Tag that commit `ios-v<version>+<build>`. The tag marks the source of the version in the App Store.
+4. If the version has a new `VersionedSchemaV<n>`, add it to `releasedVersions` in
+   [MigrationTests.swift](Gym%202.0Tests/Persistence/MigrationTests.swift), so it can't be changed anymore.
 
 ```bash
 git tag ios-v3.1.0+42
