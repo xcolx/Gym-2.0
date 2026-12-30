@@ -7,6 +7,8 @@ import {
   estimatedOneRepMax,
   formatRecord,
   personalRecords,
+  personalRecordsAsOf,
+  recordOfEntry,
   recordOrder,
   type SetRecordValues,
 } from "./personal-record";
@@ -160,6 +162,51 @@ describe("estimatedOneRepMax", () => {
   it("ranks capped sets by their reps", () => {
     const records = personalRecords(bench, history({ reps: [30], weights: [20] }, { reps: [20], weights: [20] }));
     expect(recordAt(records.oneRepMax)).toEqual(["we0", 0]);
+  });
+});
+
+describe("personalRecordsAsOf", () => {
+  const workout = (id: string, day: number) => ({ id, date: new Date(2026, 9, day) });
+  const first = { ...makeWorkoutExercise({ id: "first", reps: [5], weights: [80] }), workout: workout("w1", 1) };
+  const second = { ...makeWorkoutExercise({ id: "second", reps: [1, 12], weights: [90, 85] }), workout: workout("w2", 2) };
+  const worse = { ...makeWorkoutExercise({ id: "worse", reps: [5], weights: [70] }), workout: workout("w3", 3) };
+  const latest = { ...makeWorkoutExercise({ id: "latest", reps: [8], weights: [100] }), workout: workout("w4", 4) };
+  // in any order
+  const all = [worse, latest, first, second];
+  const asOf = ({ workout }: typeof first, entries = all) => {
+    const records = personalRecordsAsOf(workout, bench, entries);
+    return [recordAt(records.best), recordAt(records.oneRepMax)];
+  };
+
+  it("gives the records back then, also if they were beaten since", () => {
+    expect(asOf(first)).toEqual([["first", 0], ["first", 0]]);
+    expect(asOf(second)).toEqual([["second", 0], ["second", 1]]);
+    expect(asOf(latest)).toEqual([["latest", 0], ["latest", 0]]);
+  });
+
+  it("stays with the earlier workout if the workout beat nothing", () => {
+    expect(asOf(worse)).toEqual([["second", 0], ["second", 1]]);
+  });
+
+  it("holds the record with the first of equal sets of an exercise done twice in the workout", () => {
+    const again = { ...first, id: "again", index: 1 };
+    expect(asOf(first, [first, again])).toEqual([["first", 0], ["first", 0]]);
+    expect(asOf(first, [again, first])).toEqual([["first", 0], ["first", 0]]);
+  });
+});
+
+describe("recordOfEntry", () => {
+  it("finds the record of an entry, the personal record if the set holds both", () => {
+    const records = personalRecords(bench, history({ reps: [1, 12, 3], weights: [90, 85, 50] }));
+    expect(recordOfEntry(records, "we0", 0)).toEqual({ kind: "record", isFirst: true });
+    expect(recordOfEntry(records, "we0", 1)).toEqual({ kind: "oneRepMax", isFirst: true });
+    expect(recordOfEntry(records, "we0", 2)).toBeNull();
+    expect(recordOfEntry(records, "other", 0)).toBeNull();
+    expect(recordOfEntry(null, "we0", 0)).toBeNull();
+
+    const both = personalRecords(bench, history({ unilateral: true, reps: [8, 8], weights: [20, 20] }));
+    expect(recordOfEntry(both, "we0", 0)).toEqual({ kind: "record", isFirst: true });
+    expect(recordOfEntry(both, "we0", 1)).toEqual({ kind: "record", isFirst: false });
   });
 });
 

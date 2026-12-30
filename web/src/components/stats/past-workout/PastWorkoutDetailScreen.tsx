@@ -26,10 +26,10 @@ import { usePastWorkoutDetail } from "./use-past-workout-detail";
  */
 export function PastWorkoutDetailScreen({ workoutId }: { workoutId: string }) {
   const router = useRouter();
-  const { workout, reference, settings, leaving, alert, showAlert, closeAlert, onContinue, onRepeat, onDelete } =
+  const { workout, records, reference, settings, leaving, alert, showAlert, closeAlert, onContinue, onRepeat, onDelete } =
     usePastWorkoutDetail(workoutId);
 
-  if (leaving || workout === undefined || reference === undefined || settings === undefined) return null;
+  if (leaving || workout === undefined || records === undefined || reference === undefined || settings === undefined) return null;
   if (workout === null) notFound();
 
   const [primary, secondary] = musclesTrainedInWorkout(workout, reference);
@@ -92,7 +92,7 @@ export function PastWorkoutDetailScreen({ workoutId }: { workoutId: string }) {
 
         <WorkoutNotesCard notes={workout.notes} />
 
-        <PastWorkoutExerciseList workout={workout} settings={settings} />
+        <PastWorkoutExerciseList workout={workout} records={records} settings={settings} />
       </div>
 
       <BottomActionBar>

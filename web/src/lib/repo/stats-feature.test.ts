@@ -6,7 +6,7 @@ import { deleteUserDb, openUserDb, type GymDB } from "@/lib/db";
 import { exportWorkouts, readWorkoutFile } from "@/lib/domain/workout-file";
 import { makeExercise } from "@/test/fixtures";
 import { finishedWorkouts } from "./queries";
-import { exerciseHistory, planImportOfWorkoutFile } from "./stats-feature";
+import { exerciseHistory, planImportOfWorkoutFile, workoutRecords } from "./stats-feature";
 import { finishWorkout, importWorkouts, setSetValue, startWorkout } from "./workouts";
 
 const USER_ID = 43;
@@ -48,6 +48,24 @@ describe("exerciseHistory", () => {
       [older, "Older", [8]],
     ]);
     expect(await exerciseHistory(db, "unknown")).toEqual([]);
+  });
+});
+
+describe("workoutRecords", () => {
+  it("gives the records of every exercise right after the workout", async () => {
+    const older = await finishedWorkout("Older", new Date(2026, 8, 1, 18), 8);
+    const newer = await finishedWorkout("Newer", new Date(2026, 9, 1, 18), 10);
+    const holders = async (workoutId: string, exerciseId: string) => {
+      const best = (await workoutRecords(db, workoutId)).get(exerciseId)?.best;
+      return best && (await db.workoutExercises.get(best.workoutExerciseId))?.workoutId;
+    };
+
+    // beaten since
+    expect(await holders(older, "bench")).toBe(older);
+    expect(await holders(newer, "bench")).toBe(newer);
+    // the same reps as before are no new record
+    expect(await holders(newer, "squat")).toBe(older);
+    expect(await workoutRecords(db, "unknown")).toEqual(new Map());
   });
 });
 

@@ -1,6 +1,6 @@
 // Port of ios/Gym 2.0/Core/Domain/PersonalRecords.swift
 
-import { SET_METRICS, type Exercise, type SetMetric, type UnitSystem, type WorkoutExercise } from "@/types/models";
+import { SET_METRICS, type Exercise, type SetMetric, type UnitSystem, type Workout, type WorkoutExercise } from "@/types/models";
 import { leftToRight } from "./format";
 import { formatIntensity, formatSetTime } from "./stats";
 import { formatDistance, formatNumber, formatWeight } from "./units";
@@ -137,6 +137,41 @@ export function personalRecords(tracks: TrackedMetrics, history: readonly Workou
     }
   }
   return records;
+}
+
+/**
+ * The personal records as they were right after the workout was done, for looking back at it. `history` has the exercise
+ * in the finished workouts in any order: the later workouts are left out. The first time an exercise was done sets its
+ * first records.
+ */
+export function personalRecordsAsOf(
+  workout: Pick<Workout, "id" | "date">,
+  tracks: TrackedMetrics,
+  history: readonly (WorkoutExercise & { workout: Pick<Workout, "id" | "date"> })[],
+): PersonalRecords {
+  const untilThen = history
+    .filter((entry) => entry.workout.id === workout.id || entry.workout.date < workout.date)
+    .sort((a, b) => b.workout.date.getTime() - a.workout.date.getTime() || b.index - a.index);
+  return personalRecords(tracks, untilThen);
+}
+
+/** Which record a set holds, the personal record if it holds both */
+export type RecordKind = "record" | "oneRepMax";
+
+/**
+ * The record that the entry at `index` of the workout exercise belongs to (both sides of a unilateral set do), null if
+ * none. `isFirst` is its first entry, which shows the trophy.
+ */
+export function recordOfEntry(
+  records: PersonalRecords | null | undefined,
+  workoutExerciseId: string,
+  index: number,
+): { kind: RecordKind; isFirst: boolean } | null {
+  const contains = (set: RecordSet | null | undefined): set is RecordSet =>
+    set?.workoutExerciseId === workoutExerciseId && index >= set.index && index < set.index + set.entries;
+  if (contains(records?.best)) return { kind: "record", isFirst: records.best.index === index };
+  if (contains(records?.oneRepMax)) return { kind: "oneRepMax", isFirst: records.oneRepMax.index === index };
+  return null;
 }
 
 /** Whether `records` beat `before`: a better set or a higher estimated one-rep max. Nothing beats no record. */

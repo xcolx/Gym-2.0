@@ -177,6 +177,51 @@ struct PersonalRecordsTests {
         #expect(position(PersonalRecords(of: bench, in: sets).oneRepMax, in: sets) == [0, 0])
     }
 
+    // MARK: Records back then
+
+    @Test func givesTheRecordsBackThenAlsoIfTheyWereBeatenSince() {
+        let exercise = store.exercise()
+        let other = store.exercise("Other")
+        // stored in any order
+        let latest = store.workout(date: date(2026, 10, 4), exercises: [(exercise, Sets(reps: [8], weights: [100]))])
+        let first = store.workout(date: date(2026, 10, 1), exercises: [(exercise, Sets(reps: [5], weights: [80])), (other, Sets(reps: [5], weights: [200]))])
+        let worse = store.workout(date: date(2026, 10, 3), exercises: [(exercise, Sets(reps: [5], weights: [70]))])
+        let second = store.workout(date: date(2026, 10, 2), exercises: [(exercise, Sets(reps: [1, 12], weights: [90, 85]))])
+        store.workout(date: date(2026, 9, 30), inProgress: true, exercises: [(exercise, Sets(reps: [5], weights: [300]))])
+
+        func expectRecords(asOf workout: Workout, in holder: Workout, best: Int, oneRepMax: Int) {
+            let records = PersonalRecords(of: exercise, asOf: workout)
+            #expect(records.best?.workoutExercise.workout == holder && records.best?.index == best)
+            #expect(records.oneRepMax?.workoutExercise.workout == holder && records.oneRepMax?.index == oneRepMax)
+        }
+        expectRecords(asOf: first, in: first, best: 0, oneRepMax: 0)
+        expectRecords(asOf: second, in: second, best: 0, oneRepMax: 1)
+        // it beat nothing
+        expectRecords(asOf: worse, in: second, best: 0, oneRepMax: 1)
+        expectRecords(asOf: latest, in: latest, best: 0, oneRepMax: 0)
+    }
+
+    @Test func holdsTheRecordBackThenWithTheFirstOfEqualSetsOfTheWorkout() {
+        let exercise = store.exercise()
+        let sets = Sets(reps: [5], weights: [80])
+        let workout = store.workout(exercises: [(exercise, sets), (exercise, sets)])
+        #expect(PersonalRecords(of: exercise, asOf: workout).best?.workoutExercise.index == 0)
+    }
+
+    @Test func findsTheRecordOfAnEntryThePersonalRecordIfTheSetHoldsBoth() {
+        let sets = history(Sets(reps: [1, 12, 3], weights: [90, 85, 50]))
+        let records = PersonalRecords(of: bench, in: sets)
+        #expect(records.record(of: sets[0], entry: 0)?.kind == .best)
+        #expect(records.record(of: sets[0], entry: 1)?.kind == .oneRepMax)
+        #expect(records.record(of: sets[0], entry: 2) == nil)
+
+        let unilateral = history(Sets(reps: [8, 8], weights: [20, 20], unilateral: true))
+        let both = PersonalRecords(of: bench, in: unilateral)
+        #expect(both.record(of: unilateral[0], entry: 0)?.kind == .best)
+        #expect(both.record(of: unilateral[0], entry: 0)?.isFirst == true)
+        #expect(both.record(of: unilateral[0], entry: 1)?.isFirst == false)
+    }
+
     // MARK: Beating records
 
     @Test func isBeatenByABetterSetOrAHigherEstimatedOneRepMax() {
