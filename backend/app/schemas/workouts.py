@@ -136,6 +136,11 @@ class CreateWorkoutRequest(BaseModel):
         description=LAST_CHANGE_DESCRIPTION,
         examples=["2024-06-01T19:05:00Z"]
     )
+    post: bool = Field(
+        default=False,
+        description="Whether the user's friends see the workout in their feed (GET /v1/posts) once it is finished.",
+        examples=[True]
+    )
     exercises: list[WorkoutExerciseRequest] = Field(
         ...,
         max_length=MAX_EXERCISES,
@@ -278,6 +283,11 @@ class UpdateWorkoutRequest(BaseModel):
         description=LAST_CHANGE_DESCRIPTION + " Null removes it.",
         examples=["2024-06-01T19:05:00Z"]
     )
+    post: bool | None = Field(
+        default=None,
+        description="Whether the user's friends see the workout in their feed (GET /v1/posts) once it is finished. Can't be null.",
+        examples=[True]
+    )
 
     exercise_changes: list[WorkoutExerciseChange] = Field(
         default=[],
@@ -285,7 +295,7 @@ class UpdateWorkoutRequest(BaseModel):
         description="Changes to the workout's exercises, applied in order after the workout fields. If one of them fails, nothing of the request is applied."
     )
 
-    @field_validator("name", "date", "duration", "in_progress")
+    @field_validator("name", "date", "duration", "in_progress", "post")
     @classmethod
     def not_null(cls, value):
         # Only runs for fields that were sent. They may be omitted, but not explicitly set to null.
@@ -363,6 +373,11 @@ class WorkoutResponse(BaseModel):
         description="Time of the user's last change while the workout was in progress in ISO 8601 format (UTC), null if it has none. Ending the workout long after it, the apps ask whether it ended then.",
         examples=["2024-06-01T19:05:00+00:00"]
     )
+    post: bool = Field(
+        ...,
+        description="Whether the user's friends see the workout in their feed (GET /v1/posts) once it is finished",
+        examples=[False]
+    )
     exercises: list[WorkoutExerciseResponse] = Field(
         ...,
         description="List of exercises included in the workout, ordered by index"
@@ -396,6 +411,7 @@ class SingleWorkoutDeltaResponse(WorkoutResponse):
     date: str | None = Field(default=None)  # type: ignore[assignment]
     duration: int | None = Field(default=None)  # type: ignore[assignment]
     in_progress: bool | None = Field(default=None)  # type: ignore[assignment]
+    post: bool | None = Field(default=None)  # type: ignore[assignment]
     exercises: list[WorkoutExerciseResponse] = Field(default=[])
 
 class WorkoutDeltaResponse(BaseModel):

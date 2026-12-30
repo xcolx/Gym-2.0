@@ -29,6 +29,9 @@ struct MainView: View {
 
     @State private var showsWorkoutChooser = false
     @State private var celebration: WorkoutCelebration?
+    // The ended workout while asking whether to post it, after its celebration
+    @State private var workoutToPost: Workout?
+    @AppStorage(PostPrompt.key) private var asksToPost = true
 
     // Whether an exercise was being created when the app went to the background. Scene storage is restored after the
     // system ended the app in the background, but not after the user closed it in the app switcher, so only then is
@@ -77,6 +80,20 @@ struct MainView: View {
             openWorkoutInProgress()
         }
         tabSelection = "Workout"
+    }
+
+    private func offerPost(_ workout: Workout) {
+        switch PostPrompt.decision(for: workout, autoPost: userSettings.autoPost, asks: asksToPost) {
+        case .post: post(workout)
+        case .ask: workoutToPost = workout
+        case .nothing: break
+        }
+    }
+
+    private func post(_ workout: Workout) {
+        // It may have been deleted on another device while the question was shown
+        guard !workout.isDeleted, workout.modelContext != nil else { return }
+        WorkoutRepository(context: context).setPost(true, for: workout)
     }
 
     var body: some View {
@@ -137,6 +154,23 @@ struct MainView: View {
                 ?? CGPoint(x: screen.width * 0.7, y: screen.height - 50)
             celebration = WorkoutCelebration(durationMinutes: minutes, badges: badges, target: target)
         })
+        .environment(\.offerPost, OfferPostAction { offerPost($0) })
+        .alert(
+            "Do you want to post this workout to your friends' feeds?",
+            isPresented: Binding(get: { workoutToPost != nil && celebration == nil }, set: { if !$0 { workoutToPost = nil } }),
+            presenting: workoutToPost
+        ) { workout in
+            Button("Yes") { post(workout) }
+                .keyboardShortcut(.defaultAction)
+            Button("Always") {
+                userSettings.setAutoPost(true)
+                post(workout)
+            }
+            Button("Never") { asksToPost = false }
+            Button("No", role: .cancel) {}
+        } message: { _ in
+            Text("Your friends see its muscles, notes and exercises on Home. You can change your answer in the settings.")
+        }
         // If the app was closed during a workout, the running workout is opened again
         .onAppear{
             openWorkoutInProgress()

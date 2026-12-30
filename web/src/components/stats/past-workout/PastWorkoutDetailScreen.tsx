@@ -1,7 +1,7 @@
 "use client";
 
 import { notFound, useRouter } from "next/navigation";
-import { Ellipsis, ListPlus, Pencil, Play, RotateCcw, Trash } from "lucide-react";
+import { Ellipsis, LayersMinus, LayersPlus, ListPlus, Pencil, Play, RotateCcw, Trash } from "lucide-react";
 
 import { HighlightedBody } from "@/components/ui/HighlightedBody";
 import { Alert } from "@/components/ui/Alert";
@@ -26,7 +26,7 @@ import { usePastWorkoutDetail } from "./use-past-workout-detail";
  */
 export function PastWorkoutDetailScreen({ workoutId }: { workoutId: string }) {
   const router = useRouter();
-  const { workout, records, reference, settings, leaving, alert, showAlert, closeAlert, onContinue, onRepeat, onDelete } =
+  const { workout, records, reference, settings, leaving, alert, showAlert, closeAlert, onContinue, onRepeat, onTogglePost, onDelete } =
     usePastWorkoutDetail(workoutId);
 
   if (leaving || workout === undefined || records === undefined || reference === undefined || settings === undefined) return null;
@@ -63,6 +63,9 @@ export function PastWorkoutDetailScreen({ workoutId }: { workoutId: string }) {
                   icon: ListPlus,
                   onSelect: () => router.push(`/stats/past-workouts/${workout.id}/scheme`),
                 },
+                workout.post === true
+                  ? { label: t`Remove from feed`, icon: LayersMinus, onSelect: () => void onTogglePost() }
+                  : { label: t`Add to feed`, icon: LayersPlus, onSelect: () => void onTogglePost() },
                 { label: t`Delete workout`, icon: Trash, destructive: true, onSelect: () => showAlert("delete") },
               ]}
             >

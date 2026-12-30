@@ -37,6 +37,8 @@ export interface UserDTO {
   shareWorkouts?: boolean | null;
   /** Who can see the user's stats, only for the current user. Missing on older servers, the friends then. */
   shareStats?: ShareStats | null;
+  /** Whether every workout the user ends is posted without asking, only for the current user. Missing on older servers. */
+  autoPost?: boolean | null;
   /** Whether the current user can see the stats of this user (`userApi.stats`), only for other users. */
   statsVisibility?: boolean | null;
   /** ISO 639-1 code, e.g. "en". */
@@ -121,6 +123,8 @@ export interface ProfileUpdate {
   shareWorkouts?: boolean;
   /** Who can see the user's stats. Never sent as null. */
   shareStats?: ShareStats;
+  /** Every workout the user ends is posted without asking. Never sent as null. */
+  autoPost?: boolean;
   /** The language of the push notifications and emails (ISO 639-1), sent by itself when it differs from the app's. */
   language?: string;
   /** The language of the exercise catalog the server delivers (ISO 639-1), chosen in the settings. Never sent as null. */

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { continueWorkout, deleteWorkout, getWorkoutsInProgress } from "@/lib/repo";
+import { continueWorkout, deleteWorkout, getWorkoutsInProgress, setWorkoutPost } from "@/lib/repo";
 import { useReferenceData, useUserSettings, useWorkout } from "@/lib/repo/hooks";
 import { useWorkoutRecords } from "@/lib/repo/stats-feature";
 
@@ -11,8 +11,7 @@ export type PastWorkoutAlert = "delete" | "continue" | "notContinue" | "notRepea
 
 /**
  * PastWorkoutDetailViewModel.swift: the workout with its records back then, the reference data and the settings to
- * show it, and continuing,
- * repeating and deleting it
+ * show it, and continuing, repeating, posting and deleting it
  */
 export function usePastWorkoutDetail(workoutId: string) {
   const router = useRouter();
@@ -46,6 +45,12 @@ export function usePastWorkoutDetail(workoutId: string) {
     router.push(`/workout/repeat/${workout.id}`);
   };
 
+  /** Adds the workout to the feed of the friends, or removes it if it's there */
+  const onTogglePost = async () => {
+    if (!workout) return;
+    await setWorkoutPost(workout.id, workout.post !== true);
+  };
+
   const onDelete = async () => {
     if (!workout) return;
     setLeaving(true);
@@ -64,6 +69,7 @@ export function usePastWorkoutDetail(workoutId: string) {
     closeAlert: () => setAlert(null),
     onContinue,
     onRepeat,
+    onTogglePost,
     onDelete,
   };
 }

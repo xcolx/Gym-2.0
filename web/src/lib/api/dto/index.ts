@@ -4,6 +4,7 @@ export * from "./workouts";
 export * from "./workout-schemes";
 export * from "./plate-sets";
 export * from "./users";
+export * from "./posts";
 export * from "./chat";
 export * from "./ai";
 export * from "./auth";

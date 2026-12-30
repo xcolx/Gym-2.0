@@ -125,13 +125,15 @@ extension Workout {
             inProgress: inProgress,
             notes: serverNotes(notes).isEmpty ? nil : serverNotes(notes),
             lastChange: lastChange,
+            post: post,
             exercises: drafts
         )
     }
 
-    /// The notes are always sent, an empty text removes them. The last change is sent once there is one.
+    /// The notes are always sent, an empty text removes them. The last change is sent once there is one, and whether it is
+    /// posted once that is known.
     var updateRequest: WorkoutUpdate {
-        WorkoutUpdate(name: serverName(name, fallback: String(localized: "Workout")), date: date, duration: Limits.duration.clamped(duration), inProgress: inProgress, notes: serverNotes(notes), lastChange: lastChange)
+        WorkoutUpdate(name: serverName(name, fallback: String(localized: "Workout")), date: date, duration: Limits.duration.clamped(duration), inProgress: inProgress, notes: serverNotes(notes), lastChange: lastChange, post: post)
     }
 
     var sortedWorkoutExercises: [WorkoutExercise] {
@@ -152,6 +154,7 @@ extension Workout {
         duration = dto.duration
         inProgress = dto.inProgress
         lastChange = dto.lastChange
+        post = dto.post
         // The server trims the notes: notes that only differ by that are kept, e.g. the space just typed
         if (notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines) != (dto.notes ?? "") {
             notes = dto.notes
@@ -358,6 +361,7 @@ extension User {
             notifyWorkoutReminders: notifyWorkoutReminders,
             shareWorkouts: shareWorkouts,
             shareStats: shareStats.flatMap(ShareStats.init(rawValue:)),
+            autoPost: autoPost,
             dataLanguage: dataLanguage,
             // Only once it's true: every changed setting pushes all of them, and a device that still has the old value
             // would show the tutorial again to a user who finished it on another one
@@ -386,6 +390,7 @@ extension User {
         notifyWorkoutReminders = dto.notifyWorkoutReminders
         shareWorkouts = dto.shareWorkouts
         shareStats = dto.shareStats?.rawValue
+        autoPost = dto.autoPost
         dataLanguage = dto.dataLanguage
         tutorialSeen = dto.tutorialSeen
     }

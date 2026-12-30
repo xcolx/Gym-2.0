@@ -14,10 +14,12 @@ import {
   Download,
   Dumbbell,
   FileText,
+  GalleryVerticalEnd,
   Hand,
   Languages,
   Mail,
   MessageCircle,
+  MessageCircleQuestionMark,
   Palette,
   PersonStanding,
   RefreshCw,
@@ -45,9 +47,11 @@ import { LICENSES_ROUTE, localizedPath, PRIVACY_ROUTE, TERMS_ROUTE } from "@/lib
 import { useSession } from "@/lib/auth/session";
 import { syncStatusLabel } from "@/lib/domain/sync-status";
 import { DEFAULT_TRAINING_CYCLE_DAYS, MAX_TRAINING_CYCLE_DAYS, MIN_TRAINING_CYCLE_DAYS } from "@/lib/domain/workout";
+import { ASKS_TO_POST_KEY } from "@/lib/domain/post";
 import { promptInstall, useInstallPrompt } from "@/lib/pwa/install-prompt";
 import { disablePush, enablePush, loadPushState, usePushState, type PushState } from "@/lib/pwa/push";
 import {
+  setAutoPost,
   setBodyweight,
   setDataLanguage,
   setDistanceUnit,
@@ -66,6 +70,7 @@ import { DEFAULT_PLATE_SET_NAME } from "@/lib/domain/plate-calculator";
 import { APP_THEMES } from "@/lib/theme";
 import { sync, useSyncProblems, useSyncState } from "@/lib/sync";
 import { useAppTheme } from "@/lib/use-app-theme";
+import { useLocalStorage } from "@/lib/use-local-storage";
 import { useOnline } from "@/lib/use-online";
 import { UnitSystem, type ShareStats, type User } from "@/types/models";
 import { appLanguage, type Language, LANGUAGE_NAMES, LANGUAGES, setLanguage, storedLanguage, t } from "@/lib/i18n";
@@ -443,10 +448,11 @@ export function PrivacySection({
   settings: UserSettingsValues;
 }) {
   const disabled = !settings.isAvailable;
+  const [asksToPost, setAsksToPost] = useLocalStorage(ASKS_TO_POST_KEY, "true");
   return (
     <FormSection
       header={t`Privacy and data`}
-      footer={t`Your friends get a notification once you've been training for 5 minutes, unless they turned it off. Your stats are the totals of your workouts and how they grew, without the workouts themselves.`}
+      footer={t`Your friends get a notification once you've been training for 5 minutes, unless they turned it off. Your stats are the totals of your workouts and how they grew, without the workouts themselves. Only your friends see the workouts you post, with their muscles, notes and exercises.`}
     >
       {disabled ? (
         <FormRow className="opacity-40">
@@ -470,6 +476,23 @@ export function PrivacySection({
         onChange={setShareWorkouts}
       />
       <ShareStatsRow shareStats={settings.shareStats} disabled={disabled} />
+      <PreferenceRow
+        icon={GalleryVerticalEnd}
+        title={t`Post workouts automatically`}
+        checked={settings.autoPost}
+        disabled={disabled}
+        onChange={setAutoPost}
+      />
+      {/* Only stored on the device, "Never" turns it off */}
+      {!settings.autoPost && (
+        <PreferenceRow
+          icon={MessageCircleQuestionMark}
+          title={t`Ask to post after a workout`}
+          checked={asksToPost === "true"}
+          disabled={disabled}
+          onChange={async (on) => setAsksToPost(String(on))}
+        />
+      )}
       <LinkRow href={SYNC_ROUTE} label={<SettingsLabel icon={RefreshCw} title={t`Sync`} />} value={<SyncStatusText withProblems />} />
     </FormSection>
   );

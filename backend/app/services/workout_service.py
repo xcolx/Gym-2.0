@@ -144,6 +144,7 @@ def _map_workout(workout: Workout, nullable_sets: bool) -> WorkoutResponse:
         in_progress=workout.in_progress,
         notes=workout.notes,
         last_change=_iso_or_none(workout.last_change),
+        post=workout.post,
         # Sorted, since exercises created or moved in this session keep their position in the loaded collection
         exercises=[_map_workout_exercise(ex, nullable_sets) for ex in sorted(workout.exercises, key=lambda ex: ex.index)]
     )
@@ -216,6 +217,7 @@ def get_workout_delta(db: Session, user_id: int, last_sync_time: datetime, nulla
                 in_progress=workout.in_progress if action != 2 else None,
                 notes=workout.notes if action != 2 else None,
                 last_change=_iso_or_none(workout.last_change) if action != 2 else None,
+                post=workout.post if action != 2 else None,
                 exercises=mapped_exercises
             )
         )
@@ -254,7 +256,8 @@ def create_workout(db: Session, user_id: int, payload: CreateWorkoutRequest, nul
         notes=payload.notes,
         client_uuid=payload.client_uuid,
         # Without one the start counts, see push_service.remind_inactive_workouts
-        last_change=_last_change(payload.last_change)
+        last_change=_last_change(payload.last_change),
+        post=payload.post
     )
     db.flush()
 
@@ -425,7 +428,7 @@ def delete_workout_exercise(db: Session, user_id: int, workout_exercise_id: int)
     db.flush()
 
 
-def _number_of_sets(ex: WorkoutExercise) -> int:
+def number_of_sets(ex: WorkoutExercise) -> int:
     """Like the apps count them: the right and the left side of a unilateral set have an entry each, but are one set."""
     entries = next((len(values) for field in SET_FIELDS if (values := getattr(ex, field)) is not None), 0)
     return entries // 2 if ex.unilateral else entries
@@ -436,7 +439,7 @@ def _workout_amounts(workout: Workout) -> dict[str, float]:
     return {
         "workouts": 1,
         "trained": workout.duration,
-        "sets": sum(_number_of_sets(ex) for ex in workout.exercises),
+        "sets": sum(number_of_sets(ex) for ex in workout.exercises),
         "reps": sum(reps or 0 for ex in workout.exercises for reps in ex.reps or []),
         # Only of the exercises that track both
         "volume": sum(

@@ -49,6 +49,23 @@ struct WorkoutRepository: Repository {
         return duration
     }
 
+    /// Shows the workout to the friends in their feed, or takes the post back. Pushed with the next sync.
+    func setPost(_ isPosted: Bool, for workout: Workout) {
+        workout.post = isPosted
+        workout.markChanged(includingExercises: false)
+        saveLoggingErrors("the post of the workout")
+    }
+
+    func workout(serverId: Int) -> Workout? {
+        fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.serverId == serverId })).first
+    }
+
+    /// The server ids of the workouts whose post was taken back, but the server doesn't know it yet
+    func unpushedRemovedPostIds() -> Set<Int> {
+        let workouts = fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.post == false }))
+        return Set(workouts.filter { $0.syncState != .synced }.compactMap(\.serverId))
+    }
+
     /// Deletes the workout with its exercises, also on the server with the next sync. Throws if it couldn't be saved.
     func delete(_ workout: Workout) throws {
         context.deleteSynced(workout)

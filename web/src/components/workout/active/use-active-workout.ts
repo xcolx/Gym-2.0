@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { clearWorkoutStopwatches } from "@/components/workout/stopwatch-store";
+import { offerPost } from "@/components/workout/post-prompt";
 import { celebrateWorkout, setOpenedSinceTabEntered, setShownWorkout } from "@/components/workout/workout-navigation";
 import { doneSetCount } from "@/lib/domain/active-workout";
 import { exerciseUsesBodyweight } from "@/lib/domain/exercise";
@@ -75,6 +76,7 @@ export function useWhilstWorkout(workout: WorkoutWithExercises, leavingRef: Reac
   const [schemeChanges, setSchemeChanges] = useState<SchemeChangesQuestion | null>(null);
   const [shownExercise, setShownExercise] = useState<LocalId | null>(null);
   const closeExercise = useCallback(() => setShownExercise(null), []);
+  const settings = useUserSettings();
   useWakeLock(true);
 
   const cancel = async () => {
@@ -110,7 +112,9 @@ export function useWhilstWorkout(workout: WorkoutWithExercises, leavingRef: Reac
     const badges = deleted ? [] : await workoutCelebrationBadges(workout.id).catch(() => []);
     onLeave();
     // e.g. the sets were emptied on another device in the meantime: nothing was saved, so there is nothing to celebrate
-    if (!deleted) celebrateWorkout(duration, badges);
+    if (deleted) return;
+    celebrateWorkout(duration, badges);
+    await offerPost(workout, settings?.autoPost ?? false);
   };
 
   const askToEnd = async () => {

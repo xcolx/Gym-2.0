@@ -140,6 +140,10 @@ enum APIErrorReason {
             return String(localized: "A location can't be sent with text or a photo.")
         case "delete_message_not_allowed":
             return String(localized: "You can only delete your own messages, or those of others in groups you're an admin of.")
+        case "post_not_found":
+            return String(localized: "This post doesn't exist anymore.")
+        case "comment_not_found":
+            return String(localized: "This comment doesn't exist anymore.")
         case "report_yourself":
             return String(localized: "You can't report yourself.")
         case "report_direct_chat":

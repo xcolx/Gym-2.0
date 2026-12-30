@@ -277,6 +277,8 @@ class Workout(Base):
     # Whether the push worker reminded the user to end it since the last change, see push_service.remind_inactive_workouts
     inactivity_reminded: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     notes: Mapped[str | None] = mapped_column(Text)
+    # Whether the friends see it in the feed, see post_service
+    post: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -304,6 +306,22 @@ class WorkoutExercise(Base):
     index: Mapped[int] = mapped_column(Integer, nullable=False)
 
     workout: Mapped["Workout"] = relationship("Workout", back_populates="exercises")
+
+class PostCongrats(Base):
+    """A user who congratulated on a posted workout."""
+    __tablename__ = "post_congrats"
+    workout_id: Mapped[int] = mapped_column(ForeignKey("workout.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+
+class PostComment(Base):
+    """A comment on a posted workout."""
+    __tablename__ = "post_comments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client_uuid: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    workout_id: Mapped[int] = mapped_column(ForeignKey("workout.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 class WorkoutScheme(Base):
     __tablename__ = "workout_scheme"
@@ -481,6 +499,8 @@ class PrivacyPreferences(Base):
     share_workouts: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
     # Who can see the totals of the user's workouts: no_one, friends or everyone (V20__add_share_stats.sql)
     share_stats: Mapped[str] = mapped_column(String(10), nullable=False, server_default="friends")
+    # The apps post every workout the user ends without asking (V22__add_workout_posts.sql)
+    auto_post: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
 
 
 class PushFriendWorkoutNotice(Base):

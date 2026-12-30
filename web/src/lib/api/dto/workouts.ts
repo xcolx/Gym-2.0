@@ -22,6 +22,8 @@ export interface WorkoutDTO {
   notes?: string | null;
   /** The user's last change while it was in progress, null if it has none. Missing from servers before it. */
   lastChange?: ISODateString | null;
+  /** Whether the friends see it in their feed. Missing from older servers. */
+  post?: boolean | null;
   /** Ordered by index. */
   exercises: WorkoutExerciseDTO[];
 }
@@ -83,6 +85,8 @@ export interface NewWorkout {
   notes?: string | null;
   /** The user's last change while it is in progress. Without it the server reminds the user 20 minutes after the start. */
   lastChange?: ISODateString;
+  /** Whether the friends see it in their feed, missing for no. */
+  post?: boolean;
   /** Their indexes must be exactly 0..<count. */
   exercises: WorkoutExerciseDraft[];
 }
@@ -119,6 +123,8 @@ export interface WorkoutUpdate {
    * request for a change of a workout in progress).
    */
   lastChange?: ISODateString;
+  /** Whether the friends see it in their feed, undefined leaves it unchanged. */
+  post?: boolean;
   /** At most 2 * MAX_EXERCISES. */
   exerciseChanges?: WorkoutExerciseChange[];
 }

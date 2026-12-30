@@ -59,6 +59,14 @@ from app.schemas.plate_sets import (
     PlateSetRequest,
     PlateSetResponse,
 )
+from app.schemas.posts import (
+    CommentResponse,
+    CreateCommentRequest,
+    PostExerciseResponse,
+    PostListResponse,
+    PostResponse,
+    PostUserResponse,
+)
 from app.schemas.push import PushSubscriptionRequest, VapidPublicKeyResponse
 from app.schemas.reports import CreateReportRequest, ReportResponse
 from app.schemas.users import (
@@ -154,6 +162,13 @@ __all__ = [
     "PlateResponse",
     "PlateSetResponse",
     "PlateSetListResponse",
+
+    "PostUserResponse",
+    "PostExerciseResponse",
+    "PostResponse",
+    "PostListResponse",
+    "CreateCommentRequest",
+    "CommentResponse",
 
     "UpdateUserRequest",
     "UpdateUsernameRequest",

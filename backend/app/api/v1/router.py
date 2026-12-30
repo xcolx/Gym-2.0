@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     images,
     legal,
     plate_sets,
+    posts,
     public,
     push,
     reports,
@@ -28,6 +29,7 @@ api_router.include_router(health.router, prefix="/health", tags=["Health"])
 api_router.include_router(images.router, prefix="/images", tags=["Images"])
 api_router.include_router(legal.router, prefix="/legal", tags=["Legal"])
 api_router.include_router(plate_sets.router, prefix="/plate-sets", tags=["Plate sets"])
+api_router.include_router(posts.router, prefix="/posts", tags=["Posts"])
 api_router.include_router(public.router, prefix="/public", tags=["Public"])
 api_router.include_router(push.router, prefix="/push", tags=["Push notifications"])
 api_router.include_router(reports.router, prefix="/reports", tags=["Reports"])

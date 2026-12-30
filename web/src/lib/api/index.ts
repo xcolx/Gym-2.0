@@ -8,6 +8,7 @@ export { workoutApi } from "./services/workouts";
 export { workoutSchemeApi } from "./services/workout-schemes";
 export { plateSetApi } from "./services/plate-sets";
 export { userApi, friendApi } from "./services/users";
+export { postApi } from "./services/posts";
 export { chatApi } from "./services/chat";
 export { reportApi } from "./services/reports";
 export { aiApi } from "./services/ai";

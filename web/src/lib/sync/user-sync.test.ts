@@ -216,6 +216,7 @@ describe("pushSettings", () => {
       notifyWorkoutReminders: true,
       shareWorkouts: true,
       shareStats: "friends",
+      autoPost: false,
     });
     expect((await db.users.get(USER_ID))?.syncState).toBe("synced");
   });

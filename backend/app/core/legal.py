@@ -11,8 +11,8 @@ accepted before it is, also the ones who accepted the previous version after the
 
 from datetime import UTC, datetime
 
-TOS_UPDATED_AT = datetime(2026, 11, 17, tzinfo=UTC)
-PRIVACY_UPDATED_AT = datetime(2026, 12, 23, 20, tzinfo=UTC)  # 21:00 CET
+TOS_UPDATED_AT = datetime(2026, 12, 30, 20, tzinfo=UTC)  # 21:00 CET
+PRIVACY_UPDATED_AT = datetime(2026, 12, 30, 20, tzinfo=UTC)  # 21:00 CET
 
 # Older than every acceptance, so only users who never accepted the document are asked
 NOT_IN_EFFECT = datetime(1970, 1, 1, tzinfo=UTC)

@@ -65,9 +65,10 @@ export function PrivacyPolicyEs() {
             que te enviamos por correo, y la nueva dirección de correo hasta que la confirmes.
           </li>
           <li>
-            Tu imagen de perfil, tu peso corporal, el color de la app, las unidades de peso y distancia y tu
-            ciclo de entrenamiento (el número de días en los que entrenas cada músculo una vez), si los configuras, y qué
-            notificaciones push quieres, si se avisa a tus amigos cuando entrenas y quién ve tus estadísticas (Ajustes).
+            Tu imagen de perfil, tu peso corporal, el color de la app, las unidades de peso y distancia y tu ciclo de
+            entrenamiento (el número de días en los que entrenas cada músculo una vez), si los configuras, y qué
+            notificaciones push quieres, si se avisa a tus amigos cuando entrenas, quién ve tus estadísticas y si tus
+            entrenamientos se publican automáticamente (Ajustes).
           </li>
           <li>
             El idioma de la app y el idioma de los ejercicios (Ajustes). El idioma de la app es el de tu dispositivo o
@@ -105,6 +106,12 @@ export function PrivacyPolicyEs() {
             mensajes has leído.
           </li>
           <li>
+            Tus publicaciones: qué entrenamientos has publicado en el feed de tus amigos, los comentarios que escribes
+            en publicaciones y cuándo, y qué publicaciones has felicitado. Un entrenamiento solo se publica si tú lo
+            decides: después del entrenamiento, en el menú de un entrenamiento anterior o al activar “Publicar
+            entrenamientos automáticamente” en Ajustes → Privacidad y datos.
+          </li>
+          <li>
             Cuando denuncias a un usuario, un grupo o un mensaje: qué has denunciado, el motivo que indicas y cuándo, junto
             con una copia del contenido denunciado en ese momento (el nombre de usuario y la imagen de perfil, el nombre y la
             imagen del grupo, o el texto, la foto y el nombre de usuario del remitente del mensaje). La copia nos permite
@@ -122,13 +129,15 @@ export function PrivacyPolicyEs() {
             imágenes de los ejercicios no se comprueban.
           </li>
           <li>
-            Comprobación automática de mensajes en chats de grupo: el texto de cada mensaje que envías a un chat de grupo se compara en nuestro
-            servidor con una lista de palabras no permitidas (insultos, contenido sexual y acoso, consulta los Términos de
-            uso). Un mensaje que contiene alguna se rechaza y no se entrega. El mensaje rechazado crea entonces una denuncia
-            como lo haría un usuario, con una copia de su texto, tu nombre de usuario, el chat al que lo enviaste y cuándo.
-            Estas denuncias se conservan como las demás mencionadas arriba, también cuando eliminas tu cuenta, y forman parte
-            de tu descarga de datos (sección 10). No se guarda nada sobre los mensajes que superan la comprobación, aparte de
-            los propios mensajes. Los mensajes de los chats privados no se comprueban.
+            Comprobación automática de mensajes en chats de grupo y de comentarios: el texto de cada mensaje que envías
+            a un chat de grupo y de cada comentario que escribes en una publicación se compara en nuestro servidor con
+            una lista de palabras no permitidas (insultos, contenido sexual y acoso, consulta los Términos de uso). Un
+            mensaje o comentario que contiene alguna se rechaza y no se entrega. Entonces crea una denuncia como lo
+            haría un usuario, con una copia de su texto, tu nombre de usuario, el chat o la publicación a la que lo
+            enviaste y cuándo. Estas denuncias se conservan como las demás mencionadas arriba, también cuando eliminas
+            tu cuenta, y forman parte de tu descarga de datos (sección 10). No se guarda nada sobre los mensajes y
+            comentarios que superan la comprobación, aparte de los propios mensajes y comentarios. Los mensajes de los
+            chats privados no se comprueban.
           </li>
         </List>
 
@@ -211,31 +220,37 @@ export function PrivacyPolicyEs() {
       <Section title="3. Por qué tratamos tus datos y bases jurídicas">
         <List>
           <li>
-            <b>Para prestar Gym 2.0</b> (cuenta, sincronización entre tus dispositivos, entrenamientos y estadísticas, amigos,
-            chats, Gym-AI, correos de la cuenta y las notificaciones push que has activado): necesario para ejecutar el contrato
+            <b>Para prestar Gym 2.0</b> (cuenta, sincronización entre tus dispositivos, entrenamientos y estadísticas,
+            amigos, publicaciones, chats, Gym-AI, correos de la cuenta y las notificaciones push que has activado):
+            necesario para ejecutar el contrato
             contigo, es decir, para prestar el servicio en el que te has registrado.
           </li>
           <li>
             <b>Datos relacionados con la salud</b> (entrenamientos con sus notas, tus notas sobre ejercicios y el peso
-            corporal): solo se tratan porque tú los introduces, para mostrártelos y sincronizarlos. Al introducirlos das tu
-            consentimiento explícito. Puedes eliminar entradas concretas o tu cuenta en cualquier momento, lo que retira el
-            consentimiento para el futuro.
+            corporal): solo se tratan porque tú los introduces, para mostrártelos y sincronizarlos. Al introducirlos das
+            tu consentimiento explícito. Puedes eliminar entradas concretas o tu cuenta en cualquier momento, lo que
+            retira el consentimiento para el futuro. Tus amigos solo ven un entrenamiento con sus notas si lo publicas
+            (consulta la sección 4). Al publicarlo, o al activar la publicación automática, también das tu
+            consentimiento explícito para ello. Puedes quitar una publicación en cualquier momento.
           </li>
           <li>
             <b>Seguridad y funcionamiento</b> (registros del servidor, rate limiting, detección de ataques con CrowdSec,
-            contador de inicios de sesión fallidos, sesiones, copias de seguridad, estadísticas anónimas de peticiones, gestión
-            de denuncias, la comprobación automática de desnudez en las imágenes subidas y de palabras no permitidas en los
-            mensajes de los chats de grupo): nuestro interés legítimo en un servicio seguro, que funcione y libre de abusos.
+            contador de inicios de sesión fallidos, sesiones, copias de seguridad, estadísticas anónimas de peticiones,
+            gestión de denuncias, la comprobación automática de desnudez en las imágenes subidas y de palabras no
+            permitidas en los mensajes de los chats de grupo y los comentarios): nuestro interés legítimo en un servicio
+            seguro, que funcione y libre de abusos.
           </li>
           <li>
             <b>Obligaciones legales</b>, p. ej., responder a solicitudes de las autoridades cuando la ley lo exige.
           </li>
         </List>
         <p>
-          Las únicas decisiones automatizadas son el rechazo de imágenes subidas en las que la comprobación automática encuentra
-          desnudez y de mensajes en chats de grupo que contienen palabras no permitidas (consulta la sección 2). Solo afectan a la subida
-          o al mensaje: las denuncias que crean las revisa una persona, y las decisiones sobre tu cuenta, como una suspensión,
-          las toma siempre una persona. Si crees que una imagen o un mensaje se ha rechazado por error, escríbenos a{" "}
+          Las únicas decisiones automatizadas son el rechazo de imágenes subidas en las que la comprobación automática
+          encuentra desnudez y de mensajes en chats de grupo y comentarios que contienen palabras no permitidas
+          (consulta la sección 2). Solo afectan a la subida, al mensaje o al comentario: las denuncias que crean las
+          revisa una persona, y las decisiones sobre tu cuenta, como una suspensión, las toma siempre una persona. Si
+          crees que una imagen, un mensaje o un comentario se ha rechazado por error, escríbenos
+          a{" "}
           <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. No creamos perfiles para publicidad.
         </p>
       </Section>
@@ -243,15 +258,27 @@ export function PrivacyPolicyEs() {
       <Section title="4. Quién puede ver tus datos">
         <List>
           <li>
-            <b>Cualquier usuario</b> que te encuentre por tu nombre de usuario exacto o coincida contigo en un chat ve tu nombre
-            de usuario, tu imagen de perfil y el color de tu app. Si eliges «Todos» en «Quién ve tus estadísticas» (Ajustes →
-            Privacidad y datos), también ve tus estadísticas: los totales de tus entrenamientos (número de entrenamientos, tiempo
-            entrenado, series, repeticiones, volumen y distancia) y cómo han crecido día a día, pero no los entrenamientos en sí.
+            <b>Cualquier usuario</b> que te encuentre por tu nombre de usuario exacto o coincida contigo en un chat o en
+            los comentarios de una publicación ve tu nombre
+            de usuario, tu imagen de perfil y el color de tu app. Si eliges «Todos» en «Quién ve tus estadísticas»
+            (Ajustes → Privacidad y datos), también ve tus estadísticas: los totales de tus entrenamientos (número de
+            entrenamientos, tiempo entrenado, series, repeticiones, volumen y distancia) y cómo han crecido día a día,
+            pero no los entrenamientos en sí.
           </li>
           <li>
-            <b>Tus amigos</b> ven además el idioma de tu app y, salvo que lo desactives, reciben una notificación cuando llevas 5 minutos
-            entrenando (consulta la sección 2, Notificaciones push). También ven tus estadísticas, salvo que elijas «Nadie» en el
-            mismo ajuste.
+            <b>Tus amigos</b> ven además el idioma de tu app y, salvo que lo desactives, reciben una notificación cuando
+            llevas 5 minutos
+            entrenando (consulta la sección 2, Notificaciones push). También ven tus estadísticas, salvo que elijas
+            «Nadie» en el mismo ajuste. En su feed ven los entrenamientos que publicas, también los que publicaste antes
+            de que fuerais amigos: el nombre, la fecha, la duración y las notas del entrenamiento, sus ejercicios con el
+            número de series, los músculos que entrenaste, el número de felicitaciones y los comentarios, pero no tus
+            repeticiones, pesos y demás valores.
+          </li>
+          <li>
+            <b>Los comentarios</b> que escribes en una publicación los ven todos los que pueden verla, con tu nombre de
+            usuario, tu imagen de perfil y cuándo los escribiste: el usuario que la publicó y todos sus amigos, aunque
+            no sean amigos tuyos. Los usuarios que has bloqueado o que te han bloqueado no los ven. De las
+            felicitaciones, los demás solo ven cuántas hay, no de quién son.
           </li>
           <li>
             <b>Los miembros de un chat</b> ven los mensajes, las fotos y las ubicaciones que se envían en él y quién es miembro.{" "}
@@ -259,8 +286,10 @@ export function PrivacyPolicyEs() {
             ellos es visible para todos los usuarios.
           </li>
           <li>
-            <b>Los ejercicios</b> que creas solo los ves tú. Si el desarrollador verifica un ejercicio, se revisa y se
-            sustituyen su descripción y sus imágenes antes de que otros usuarios puedan verlo, y se muestra sin tu nombre.
+            <b>Los ejercicios</b> que creas solo los ves tú, salvo sus nombres y músculos en los entrenamientos que
+            publicas. Si el desarrollador verifica un ejercicio, se revisa y se
+            sustituyen su descripción y sus imágenes antes de que otros usuarios puedan verlo, y se muestra sin tu
+            nombre.
           </li>
           <li>
             <b>El desarrollador</b> tiene acceso a la base de datos para operar el servicio, responder a tus solicitudes,
@@ -269,8 +298,8 @@ export function PrivacyPolicyEs() {
           </li>
         </List>
         <p>
-          Tus entrenamientos, rutinas, notas sobre ejercicios, peso corporal, dirección de correo y conversaciones con Gym-AI
-          nunca se muestran a otros usuarios.
+          Los entrenamientos que no publicas y tus rutinas, notas sobre ejercicios, peso corporal, dirección de correo y
+          conversaciones con Gym-AI nunca se muestran a otros usuarios.
         </p>
       </Section>
 
@@ -347,9 +376,10 @@ export function PrivacyPolicyEs() {
             lo que no hay aviso de cookies.
           </li>
           <li>
-            Una copia de tus datos en la base de datos del navegador (IndexedDB) e imágenes y archivos de la app en caché (service
-            worker), para que la app funcione sin conexión. El almacenamiento local guarda el usuario con la sesión iniciada, el
-            color de la app, la apariencia y cuándo se mostró por última vez el aviso de actualización.
+            Una copia de tus datos en la base de datos del navegador (IndexedDB) e imágenes y archivos de la app en
+            caché (service worker), para que la app funcione sin conexión. El almacenamiento local guarda el usuario con
+            la sesión iniciada, el color de la app, la apariencia, si se te pregunta si quieres publicar tus
+            entrenamientos y cuándo se mostró por última vez el aviso de actualización.
           </li>
           <li>
             Si activas las notificaciones: el navegador guarda la suscripción push y muestra las notificaciones. Puedes
@@ -385,18 +415,24 @@ export function PrivacyPolicyEs() {
       <Section title="8. Cuánto tiempo conservamos los datos">
         <List>
           <li>
-            <b>La cuenta y su contenido</b>: mientras exista tu cuenta. Lo que eliminas (entrenamientos, rutinas, ejercicios,
+            <b>La cuenta y su contenido</b>: mientras exista tu cuenta. Lo que eliminas (entrenamientos, rutinas,
+            ejercicios,
             chats, mensajes, conversaciones con Gym-AI) se conserva 30 días, para que la eliminación llegue a todos tus
-            dispositivos, y después se borra definitivamente. Los juegos de discos se borran de inmediato.
+            dispositivos, y después se borra definitivamente. Los juegos de discos, los comentarios y las felicitaciones
+            se borran de inmediato. Si quitas una publicación, tus amigos ya no la ven, pero sus comentarios y
+            felicitaciones se conservan con el entrenamiento y se muestran de nuevo si lo vuelves a publicar.
           </li>
           <li>
-            <b>Cuenta eliminada</b>: se cierra tu sesión en todas partes, se borran tus imágenes de perfil, y los mensajes y las
-            fotos que enviaste en chats se eliminan de inmediato, como si hubieras eliminado cada uno tú mismo. Tus chats directos
-            se eliminan y sales de tus grupos (un grupo sin miembros se elimina). La cuenta y todos sus datos se borran
-            definitivamente 30 días después. Hasta entonces, iniciar sesión con tu correo y tu contraseña reactiva la cuenta con
-            los datos que aún existen, lo que confirmamos por correo; lo que se eliminó de inmediato no se restaura. Si alguien
-            intenta registrarse con tu dirección de correo durante este tiempo, te avisamos por correo de que la cuenta eliminada
-            aún se puede reactivar. Los ejercicios que se verificaron para todos los usuarios siguen disponibles, sin tu nombre.
+            <b>Cuenta eliminada</b>: se cierra tu sesión en todas partes, se borran tus imágenes de perfil, y los
+            mensajes y las
+            fotos que enviaste en chats se eliminan de inmediato, como si hubieras eliminado cada uno tú mismo. Tus
+            chats directos se eliminan y sales de tus grupos (un grupo sin miembros se elimina). Tus publicaciones,
+            comentarios y felicitaciones dejan de mostrarse a los demás. La cuenta y todos sus datos se borran
+            definitivamente 30 días después. Hasta entonces, iniciar sesión con tu correo y tu contraseña reactiva la
+            cuenta con los datos que aún existen, lo que confirmamos por correo; lo que se eliminó de inmediato no se
+            restaura. Si alguien intenta registrarse con tu dirección de correo durante este tiempo, te avisamos por
+            correo de que la cuenta eliminada aún se puede reactivar. Los ejercicios que se verificaron para todos los
+            usuarios siguen disponibles, sin tu nombre.
           </li>
           <li>
             <b>Registros sin confirmar</b>: se borran después de 3 días. Los enlaces de los correos caducan a las 24 horas
@@ -446,12 +482,13 @@ export function PrivacyPolicyEs() {
         <p>Según la ley aplicable, tienes derecho a:</p>
         <List>
           <li>
-            <b>Acceder</b> a tus datos y recibirlos en un formato portable: Ajustes → Cuenta → Descargar tus datos descarga un
-            archivo ZIP con todos los datos guardados sobre tu cuenta en un archivo JSON, incluidas las denuncias que las
-            comprobaciones automáticas crearon sobre tus subidas y tus mensajes de chat rechazados, y las propias imágenes. Los
-            tokens de dispositivo y las direcciones de suscripción de las notificaciones push se omiten, al igual que los tokens
-            de sesión; los dispositivos aparecen en la lista. No se incluyen las denuncias que otros usuarios enviaron sobre ti,
-            para proteger a quienes denunciaron.
+            <b>Acceder</b> a tus datos y recibirlos en un formato portable: Ajustes → Cuenta → Descargar tus datos
+            descarga un
+            archivo ZIP con todos los datos guardados sobre tu cuenta en un archivo JSON, incluidas las denuncias que
+            las comprobaciones automáticas crearon sobre tus subidas y tus mensajes de chat y comentarios rechazados, y
+            las propias imágenes. Los tokens de dispositivo y las direcciones de suscripción de las notificaciones push
+            se omiten, al igual que los tokens de sesión; los dispositivos aparecen en la lista. No se incluyen las
+            denuncias que otros usuarios enviaron sobre ti, para proteger a quienes denunciaron.
           </li>
           <li>
             <b>Corregir</b> tus datos: puedes editar tu perfil, tus entrenamientos, rutinas y ejercicios en la app.

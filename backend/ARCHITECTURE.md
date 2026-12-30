@@ -144,6 +144,31 @@ is a row of `user_plate_set` (no row for the default, the first public set), set
 its own instead of a column of `user`, since a foreign key back from `user` to `plate_sets` would be a cycle that
 `pg_dump` can't order (the restore test compares data-only dumps). It's only returned for the current user, and included in the takeout.
 
+## Posts of workouts
+
+The friends of a user see the workouts the user posted in the feed on Home. A post isn't a row of its own: `workout.post`
+(false by default, V22) says whether the workout is one, set with `post` of `POST` and `PATCH /v1/workouts` like the other
+fields and part of the workouts and their delta.
+
+- The apps decide what is posted, the server never does it by itself: a workout that was finished offline can't be told
+  apart from an old one that was imported. With `privacy_preferences.auto_post` (false by default, set and returned like
+  the other preferences, see "Push notifications") they post every workout the user ends, otherwise they ask. "Never" is
+  only stored on the device. Past workouts can be posted, or taken back, from their menu.
+- `GET /v1/posts?by=friends|me` returns the finished workouts that are posted, the newest first, in pages of `limit` (at
+  most 50) with `next_cursor`. A post has the user, the notes, the names of the exercises in the exercise language of the
+  reader with their number of sets, the muscles, the number of congrats and comments and whether the reader congratulated.
+  The values of the sets aren't in it.
+- Only the user and their friends can see a post (`post_service`), also its congrats and comments. For everyone else, and
+  between blocked users, it doesn't exist (404 `post_not_found`). Taking a post back (`post` false) keeps its congrats and
+  comments, they show up again if it's posted again.
+- `post_congrats` (primary key `workout_id`, `user_id`): `PUT` and `DELETE /v1/posts/{workout_id}/congrats`, both
+  idempotent.
+- `post_comments`: text of at most 1000 characters, `GET` and `POST /v1/posts/{workout_id}/comments` (idempotent by
+  `client_uuid`). The word filter of the messages applies (400 `message_objectionable`, the rejected text is reported). The
+  author and the user of the post can delete a comment (`DELETE .../comments/{id}`), it's removed for good. Comments and
+  congrats are in the takeout and in the admin.
+- There are no push notifications for posts, congrats or comments.
+
 ## Push notifications
 
 Sent to the iOS app through APNs and to browsers through Web Push. The keys are in the settings (`APNS_*`, `VAPID_*`,
@@ -185,8 +210,8 @@ see `infra/README.md`, Push notifications).
   notify. Acceptances aren't limited, they need the other user each time.
 - `notification_preferences` and `privacy_preferences`: one row per user and table once one of its preferences was
   changed (no row: the column defaults, everything on). Notifications: `notify_friend_requests`, `notify_messages`,
-  `notify_friend_workouts` and `notify_workout_reminders`; privacy (more will follow): `share_workouts` and
-  `share_stats`. Set with these fields of `PATCH /v1/users/me`
+  `notify_friend_workouts` and `notify_workout_reminders`; privacy (more will follow): `share_workouts`,
+  `share_stats` and `auto_post` (off by default). Set with these fields of `PATCH /v1/users/me`
   (400 for null) and returned by `GET /v1/users/me` for the current user only, flat like the other settings. `_queue` leaves out the users who turned
   the kind off (`PREFERENCE_OF_KIND`): friend requests also cover their acceptance, messages also being added to a group.
 - `privacy_preferences.share_stats` (`no_one`, `friends`, the default, or `everyone`): who can see the user's stats. Only

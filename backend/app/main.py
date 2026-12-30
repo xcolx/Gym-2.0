@@ -268,6 +268,8 @@ app.add_middleware(ErrorLogMiddleware)
 @app.exception_handler(errors.RelationshipNotFoundError)
 @app.exception_handler(errors.ChatNotFoundError)
 @app.exception_handler(errors.MessageNotFoundError)
+@app.exception_handler(errors.PostNotFoundError)
+@app.exception_handler(errors.CommentNotFoundError)
 @app.exception_handler(errors.ImageNotFoundError)
 @app.exception_handler(errors.AIConversationNotFoundError)
 async def resource_not_found_handler(request: Request, exc: errors.AppException):

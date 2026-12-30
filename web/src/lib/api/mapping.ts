@@ -267,13 +267,14 @@ export function newWorkoutRequest(
     inProgress: workout.inProgress,
     notes: serverNotes(workout.notes) || null,
     ...(workout.lastChange && { lastChange: serverDateString(workout.lastChange) }),
+    ...(typeof workout.post === "boolean" && { post: workout.post }),
     exercises: drafts,
   };
 }
 
 /**
  * `workout.updateRequest`: the workout itself, without its exercises. The notes are always sent, "" removes them. The
- * last change is sent once there is one.
+ * last change is sent once there is one, and whether it is posted once that is known.
  */
 export function workoutUpdateRequest(workout: Workout): WorkoutUpdate {
   return {
@@ -283,6 +284,7 @@ export function workoutUpdateRequest(workout: Workout): WorkoutUpdate {
     inProgress: workout.inProgress,
     notes: serverNotes(workout.notes),
     ...(workout.lastChange && { lastChange: serverDateString(workout.lastChange) }),
+    ...(typeof workout.post === "boolean" && { post: workout.post }),
   };
 }
 
@@ -343,6 +345,7 @@ export function applyWorkoutDTO(
     inProgress: dto.inProgress,
     notes: notesFromServer(existing?.notes, dto.notes),
     lastChange: dto.lastChange ? parseServerDate(dto.lastChange) : null,
+    post: dto.post ?? null,
   };
 
   let complete = true;
@@ -503,6 +506,7 @@ export function userFromDTO(dto: UserDTO, existing?: User | null, includingSetti
     notifyWorkoutReminders: dto.notifyWorkoutReminders ?? null,
     shareWorkouts: dto.shareWorkouts ?? null,
     shareStats: dto.shareStats ?? null,
+    autoPost: dto.autoPost ?? null,
     dataLanguage: dto.dataLanguage ?? null,
     tutorialSeen: dto.tutorialSeen ?? null,
   };
@@ -524,6 +528,7 @@ export function profileUpdate(user: User): ProfileUpdate {
     ...definedPreference("notifyWorkoutReminders", user.notifyWorkoutReminders),
     ...definedPreference("shareWorkouts", user.shareWorkouts),
     ...(user.shareStats ? { shareStats: user.shareStats } : {}),
+    ...definedPreference("autoPost", user.autoPost),
     ...(user.dataLanguage ? { dataLanguage: user.dataLanguage } : {}),
     // Only once it's true: every changed setting pushes all of them, and a device that still has the old value would show
     // the tutorial again to a user who finished it on another one
@@ -531,14 +536,15 @@ export function profileUpdate(user: User): ProfileUpdate {
   };
 }
 
-type NotificationPreference =
+type BooleanPreference =
   | "notifyFriendRequests"
   | "notifyMessages"
   | "notifyFriendWorkouts"
   | "notifyWorkoutReminders"
-  | "shareWorkouts";
+  | "shareWorkouts"
+  | "autoPost";
 
-function definedPreference(key: NotificationPreference, value: boolean | null | undefined): Partial<ProfileUpdate> {
+function definedPreference(key: BooleanPreference, value: boolean | null | undefined): Partial<ProfileUpdate> {
   return typeof value === "boolean" ? { [key]: value } : {};
 }
 

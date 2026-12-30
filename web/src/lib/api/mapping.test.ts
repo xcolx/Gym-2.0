@@ -147,6 +147,14 @@ describe("workouts", () => {
     expect(newWorkoutRequest({ ...workout, notes: " Camp " }, [], new Map())!.notes).toBe("Camp");
   });
 
+  it("only sends whether a workout is posted once it's known", () => {
+    // a workout stored before the posts, it must not take a post back
+    expect(workoutUpdateRequest(workout)).not.toHaveProperty("post");
+    expect(workoutUpdateRequest({ ...workout, post: null })).not.toHaveProperty("post");
+    expect(workoutUpdateRequest({ ...workout, post: false }).post).toBe(false);
+    expect(newWorkoutRequest({ ...workout, post: true }, [], new Map())!.post).toBe(true);
+  });
+
   it("sends the last change once there is one and takes the one of the server", () => {
     const lastChange = new Date("2026-10-15T09:12:30.250Z");
     expect(workoutUpdateRequest(workout)).not.toHaveProperty("lastChange");

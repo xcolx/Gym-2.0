@@ -74,8 +74,9 @@ export function PrivacyPolicyFr() {
           </li>
           <li>
             Ta photo de profil, ton poids du corps, la couleur de l’app, les unités de poids et de distance et ton cycle
-            d’entraînement (le nombre de jours pendant lesquels tu entraînes chaque muscle une fois), si tu les définis, ainsi que
-            les notifications push que tu souhaites, si tes amis sont informés quand tu t’entraînes et qui voit tes statistiques (Réglages).
+            d’entraînement (le nombre de jours pendant lesquels tu entraînes chaque muscle une fois), si tu les définis,
+            ainsi que les notifications push que tu souhaites, si tes amis sont informés quand tu t’entraînes, qui voit
+            tes statistiques et si tes séances sont publiées automatiquement (Réglages).
           </li>
           <li>
             La langue de l’app et la langue des exercices (Réglages). La langue de l’app est celle de ton appareil ou de ton navigateur,
@@ -112,6 +113,12 @@ export function PrivacyPolicyFr() {
             les messages que tu as lus.
           </li>
           <li>
+            Tes publications : les séances que tu as publiées dans le fil de tes amis, les commentaires que tu écris sur
+            des publications et quand, et les publications que tu as félicitées. Une séance n’est publiée que si tu le
+            choisis : après la séance, dans le menu d’une séance passée ou en activant « Publier les séances
+            automatiquement » dans Réglages → Confidentialité et données.
+          </li>
+          <li>
             Quand tu signales un utilisateur, un groupe ou un message : ce que tu as signalé, le motif que tu indiques et quand, avec
             une copie du contenu signalé à ce moment-là (le nom d’utilisateur et la photo de profil, le nom et l’image du groupe, ou le
             texte, la photo et le nom d’utilisateur de l’expéditeur du message). La copie nous permet d’examiner le signalement même si
@@ -128,13 +135,15 @@ export function PrivacyPolicyFr() {
             (section 10). Rien n’est enregistré sur les images sans résultat. Les images d’exercices ne sont pas vérifiées.
           </li>
           <li>
-            Vérification automatique des messages de groupe : le texte de chaque message que tu envoies dans une discussion de groupe est comparé sur notre
-            serveur à une liste de mots non autorisés (insultes, contenu sexuel et harcèlement, voir les conditions d’utilisation). Un
-            message qui en contient un est refusé et n’est pas distribué. Le message refusé crée alors un signalement comme le ferait un
-            utilisateur, avec une copie de son texte, ton nom d’utilisateur, la discussion dans laquelle tu l’as envoyé et quand. Ces
-            signalements sont conservés comme les autres ci-dessus, même quand tu supprimes ton compte, et font partie de ton export de
-            données (section 10). Rien n’est enregistré sur les messages qui passent la vérification, à part les messages eux-mêmes.
-            Les messages des discussions privées ne sont pas vérifiés.
+            Vérification automatique des messages de groupe et des commentaires : le texte de chaque message que tu
+            envoies dans une discussion de groupe et de chaque commentaire que tu écris sur une publication est comparé
+            sur notre serveur à une liste de mots non autorisés (insultes, contenu sexuel et harcèlement, voir les
+            conditions d’utilisation). Un message ou un commentaire qui en contient un est refusé et n’est pas
+            distribué. Il crée alors un signalement comme le ferait un utilisateur, avec une copie de son texte, ton nom
+            d’utilisateur, la discussion ou la publication à laquelle tu l’as envoyé et quand. Ces signalements sont
+            conservés comme les autres ci-dessus, même quand tu supprimes ton compte, et font partie de ton export de
+            données (section 10). Rien n’est enregistré sur les messages et commentaires qui passent la vérification, à
+            part les messages et commentaires eux-mêmes. Les messages des discussions privées ne sont pas vérifiés.
           </li>
         </List>
 
@@ -218,30 +227,39 @@ export function PrivacyPolicyFr() {
       <Section title="3. Pourquoi nous traitons tes données et bases juridiques">
         <List>
           <li>
-            <b>Pour fournir Gym 2.0</b> (compte, synchronisation entre tes appareils, séances et statistiques, amis, discussions, Gym-AI,
-            e-mails du compte et notifications push que tu as activées) : nécessaire à l’exécution du contrat avec toi, c’est-à-dire pour
-            fournir le service auquel tu t’es inscrit.
+            <b>Pour fournir Gym 2.0</b> (compte, synchronisation entre tes appareils, séances et statistiques, amis,
+            publications, discussions, Gym-AI,
+            e-mails du compte et notifications push que tu as activées) : nécessaire à l’exécution du contrat avec toi,
+            c’est-à-dire pour fournir le service auquel tu t’es inscrit.
           </li>
           <li>
-            <b>Données liées à la santé</b> (séances avec leurs notes, tes notes sur les exercices et le poids du corps) : traitées
-            uniquement parce que tu les saisis, pour te les afficher et les synchroniser. En les saisissant, tu y consens explicitement. Tu
-            peux supprimer des entrées individuelles ou ton compte à tout moment, ce qui retire le consentement pour l’avenir.
+            <b>Données liées à la santé</b> (séances avec leurs notes, tes notes sur les exercices et le poids du
+            corps) : traitées
+            uniquement parce que tu les saisis, pour te les afficher et les synchroniser. En les saisissant, tu y
+            consens explicitement. Tu peux supprimer des entrées individuelles ou ton compte à tout moment, ce qui
+            retire le consentement pour l’avenir. Tes amis ne voient une séance avec ses notes que si tu la publies
+            (voir la section 4). En la publiant, ou en activant la publication automatique, tu y consens aussi
+            explicitement. Tu peux retirer une publication à tout moment.
           </li>
           <li>
-            <b>Sécurité et exploitation</b> (journaux du serveur, rate limiting, détection d’attaques avec CrowdSec, compteur de connexions
-            échouées, sessions, sauvegardes, statistiques anonymes des requêtes, traitement des signalements, vérification automatique de
-            la nudité dans les images envoyées et des mots non autorisés dans les messages de groupe) : notre intérêt légitime à un service sûr,
-            fonctionnel et sans abus.
+            <b>Sécurité et exploitation</b> (journaux du serveur, rate limiting, détection d’attaques avec CrowdSec,
+            compteur de connexions
+            échouées, sessions, sauvegardes, statistiques anonymes des requêtes, traitement des signalements,
+            vérification automatique de la nudité dans les images envoyées et des mots non autorisés dans les messages
+            de groupe et les commentaires) : notre intérêt légitime à un service sûr, fonctionnel et sans abus.
           </li>
           <li>
             <b>Obligations légales</b>, p. ex. répondre aux demandes des autorités lorsque la loi l’exige.
           </li>
         </List>
         <p>
-          Les seules décisions automatisées sont le refus des images envoyées dans lesquelles la vérification automatique trouve de la nudité
-          et des messages de groupe qui contiennent des mots non autorisés (voir la section 2). Elles ne concernent que l’envoi ou le message : les
-          signalements qu’elles créent sont examinés par une personne, et les décisions concernant ton compte, comme une suspension, sont
-          toujours prises par une personne. Si tu penses qu’une image ou un message a été refusé à tort, contacte-nous à{" "}
+          Les seules décisions automatisées sont le refus des images envoyées dans lesquelles la vérification
+          automatique trouve de la nudité et des messages de groupe et commentaires qui contiennent des mots non
+          autorisés (voir la section 2). Elles ne concernent que l’envoi, le message ou le commentaire : les
+          signalements qu’elles créent sont examinés par une personne, et les décisions concernant ton compte, comme une
+          suspension, sont toujours prises par une personne. Si tu penses qu’une image, un message ou un commentaire a
+          été refusé à tort, contacte-nous
+          à{" "}
           <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Nous ne créons pas de profils publicitaires.
         </p>
       </Section>
@@ -249,16 +267,27 @@ export function PrivacyPolicyFr() {
       <Section title="4. Qui peut voir tes données">
         <List>
           <li>
-            <b>Tout utilisateur</b> qui te trouve par ton nom d’utilisateur exact ou te rencontre dans une discussion voit ton nom
-            d’utilisateur, ta photo de profil et la couleur de ton app. Si tu choisis « Tout le monde » pour « Qui voit tes
-            statistiques » (Réglages → Confidentialité et données), il voit aussi tes statistiques : les totaux de tes entraînements
-            (nombre d’entraînements, temps d’entraînement, séries, répétitions, volume et distance) et leur évolution de jour en jour,
-            mais pas les entraînements eux-mêmes.
+            <b>Tout utilisateur</b> qui te trouve par ton nom d’utilisateur exact ou te rencontre dans une discussion ou
+            dans les commentaires d’une publication voit ton nom
+            d’utilisateur, ta photo de profil et la couleur de ton app. Si tu choisis « Tout le monde » pour « Qui voit
+            tes statistiques » (Réglages → Confidentialité et données), il voit aussi tes statistiques : les totaux de
+            tes entraînements (nombre d’entraînements, temps d’entraînement, séries, répétitions, volume et distance) et
+            leur évolution de jour en jour, mais pas les entraînements eux-mêmes.
           </li>
           <li>
-            <b>Tes amis</b> voient en plus la langue de ton app et, sauf si tu le désactives, reçoivent une notification quand tu t’entraînes depuis 5
-            minutes (voir la section 2, Notifications push). Ils voient aussi tes statistiques, sauf si tu choisis « Personne » dans le
-            même réglage.
+            <b>Tes amis</b> voient en plus la langue de ton app et, sauf si tu le désactives, reçoivent une notification
+            quand tu t’entraînes depuis 5
+            minutes (voir la section 2, Notifications push). Ils voient aussi tes statistiques, sauf si tu choisis
+            « Personne » dans le même réglage. Dans leur fil, ils voient les séances que tu publies, aussi celles que tu
+            as publiées avant que vous soyez amis : le nom, la date, la durée et les notes de la séance, ses exercices
+            avec leur nombre de séries, les muscles que tu as entraînés, le nombre de félicitations et les commentaires,
+            mais pas tes répétitions, tes poids ni les autres valeurs.
+          </li>
+          <li>
+            <b>Les commentaires</b> que tu écris sur une publication sont visibles par tous ceux qui peuvent la voir,
+            avec ton nom d’utilisateur, ta photo de profil et quand tu les as écrits : l’utilisateur qui l’a publiée et
+            tous ses amis, même s’ils ne sont pas tes amis. Les utilisateurs que tu as bloqués ou qui t’ont bloqué ne
+            les voient pas. Des félicitations, les autres ne voient que le nombre, pas de qui elles viennent.
           </li>
           <li>
             <b>Les membres d’une discussion</b> voient les messages, photos et positions qui y sont envoyés et qui en est membre.{" "}
@@ -266,8 +295,10 @@ export function PrivacyPolicyFr() {
             tous les utilisateurs.
           </li>
           <li>
-            <b>Les exercices</b> que tu crées ne sont visibles que par toi. Si le développeur vérifie un exercice, il est retravaillé et sa
-            description et ses images sont remplacées avant que d’autres utilisateurs puissent le voir, et il est affiché sans ton nom.
+            <b>Les exercices</b> que tu crées ne sont visibles que par toi, à part leurs noms et leurs muscles dans les
+            séances que tu publies. Si le développeur vérifie un exercice, il est retravaillé et sa
+            description et ses images sont remplacées avant que d’autres utilisateurs puissent le voir, et il est
+            affiché sans ton nom.
           </li>
           <li>
             <b>Le développeur</b> a accès à la base de données pour exploiter le service, répondre à tes demandes, corriger des erreurs,
@@ -276,8 +307,8 @@ export function PrivacyPolicyFr() {
           </li>
         </List>
         <p>
-          Tes séances, programmes, notes sur les exercices, poids du corps, adresse e-mail et conversations avec Gym-AI ne sont jamais
-          montrés à d’autres utilisateurs.
+          Les séances que tu ne publies pas ainsi que tes programmes, notes sur les exercices, poids du corps, adresse
+          e-mail et conversations avec Gym-AI ne sont jamais montrés à d’autres utilisateurs.
         </p>
       </Section>
 
@@ -353,9 +384,10 @@ export function PrivacyPolicyFr() {
             cookies.
           </li>
           <li>
-            Une copie de tes données dans la base de données du navigateur (IndexedDB) ainsi que des images et fichiers de l’app en cache
-            (service worker), pour que l’app fonctionne hors ligne. Le stockage local conserve l’utilisateur connecté, la couleur de l’app,
-            l’apparence et quand l’avis de mise à jour a été affiché pour la dernière fois.
+            Une copie de tes données dans la base de données du navigateur (IndexedDB) ainsi que des images et fichiers
+            de l’app en cache (service worker), pour que l’app fonctionne hors ligne. Le stockage local conserve
+            l’utilisateur connecté, la couleur de l’app, l’apparence, s’il faut te proposer de publier tes séances et
+            quand l’avis de mise à jour a été affiché pour la dernière fois.
           </li>
           <li>
             Si tu actives les notifications : le navigateur conserve l’abonnement push et affiche les notifications. Tu peux les désactiver
@@ -391,19 +423,24 @@ export function PrivacyPolicyFr() {
       <Section title="8. Combien de temps nous conservons les données">
         <List>
           <li>
-            <b>Le compte et son contenu</b> : tant que ton compte existe. Ce que tu supprimes (séances, programmes, exercices, discussions,
-            messages, conversations avec Gym-AI) est conservé 30 jours, pour que la suppression atteigne tous tes appareils, puis supprimé
-            définitivement. Les jeux de disques sont supprimés immédiatement.
+            <b>Le compte et son contenu</b> : tant que ton compte existe. Ce que tu supprimes (séances, programmes,
+            exercices, discussions,
+            messages, conversations avec Gym-AI) est conservé 30 jours, pour que la suppression atteigne tous tes
+            appareils, puis supprimé définitivement. Les jeux de disques, les commentaires et les félicitations sont
+            supprimés immédiatement. Si tu retires une publication, tes amis ne la voient plus, mais ses commentaires et
+            félicitations sont conservés avec la séance et affichés à nouveau si tu la publies encore.
           </li>
           <li>
-            <b>Compte supprimé</b> : tu es déconnecté partout, tes photos de profil sont supprimées, et les messages et photos que tu as
-            envoyés dans des discussions sont supprimés immédiatement, comme si tu avais supprimé chacun d’eux toi-même. Tes discussions
-            directes sont supprimées et tu quittes tes groupes (un groupe sans membres est supprimé). Le compte et toutes ses données sont
-            supprimés définitivement 30 jours plus tard. D’ici là, une connexion avec ton adresse e-mail et ton mot de passe réactive le
-            compte avec les données encore présentes, ce que nous confirmons par e-mail ; ce qui a été supprimé immédiatement n’est pas
-            restauré. Si quelqu’un essaie de s’inscrire avec ton adresse e-mail pendant cette période, nous t’informons par e-mail que le
-            compte supprimé peut encore être réactivé. Les exercices qui ont été vérifiés pour tous les utilisateurs restent disponibles, sans
-            ton nom.
+            <b>Compte supprimé</b> : tu es déconnecté partout, tes photos de profil sont supprimées, et les messages et
+            photos que tu as
+            envoyés dans des discussions sont supprimés immédiatement, comme si tu avais supprimé chacun d’eux toi-même.
+            Tes discussions directes sont supprimées et tu quittes tes groupes (un groupe sans membres est supprimé).
+            Tes publications, commentaires et félicitations ne sont plus montrés à personne. Le compte et toutes ses
+            données sont supprimés définitivement 30 jours plus tard. D’ici là, une connexion avec ton adresse e-mail et
+            ton mot de passe réactive le compte avec les données encore présentes, ce que nous confirmons par e-mail ;
+            ce qui a été supprimé immédiatement n’est pas restauré. Si quelqu’un essaie de s’inscrire avec ton adresse
+            e-mail pendant cette période, nous t’informons par e-mail que le compte supprimé peut encore être réactivé.
+            Les exercices qui ont été vérifiés pour tous les utilisateurs restent disponibles, sans ton nom.
           </li>
           <li>
             <b>Inscriptions non confirmées</b> : supprimées après 3 jours. Les liens des e-mails expirent après 24 heures (vérification) ou 60
@@ -452,12 +489,14 @@ export function PrivacyPolicyFr() {
         <p>Selon le droit applicable, tu as le droit :</p>
         <List>
           <li>
-            d’<b>accéder</b> à tes données et de les recevoir dans un format portable : Réglages → Compte → Télécharger tes données télécharge un
-            fichier ZIP avec toutes les données enregistrées sur ton compte dans un fichier JSON, y compris les signalements que les
-            vérifications automatiques ont créés à propos de tes envois et de tes messages refusés, ainsi que les images elles-mêmes. Les
-            jetons d’appareil et les adresses d’abonnement des notifications push sont omis comme les jetons de session, les appareils sont
-            listés. Les signalements que d’autres utilisateurs ont envoyés à ton sujet ne sont pas inclus, afin de protéger les personnes qui
-            ont signalé.
+            d’<b>accéder</b> à tes données et de les recevoir dans un format portable : Réglages → Compte → Télécharger
+            tes données télécharge un
+            fichier ZIP avec toutes les données enregistrées sur ton compte dans un fichier JSON, y compris les
+            signalements que les vérifications automatiques ont créés à propos de tes envois et de tes messages et
+            commentaires refusés, ainsi que les images elles-mêmes. Les jetons d’appareil et les adresses d’abonnement
+            des notifications push sont omis comme les jetons de session, les appareils sont listés. Les signalements
+            que d’autres utilisateurs ont envoyés à ton sujet ne sont pas inclus, afin de protéger les personnes qui ont
+            signalé.
           </li>
           <li>
             de <b>rectifier</b> tes données : ton profil, tes séances, tes programmes et tes exercices peuvent être modifiés dans l’app.

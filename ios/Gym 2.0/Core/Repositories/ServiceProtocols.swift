@@ -61,6 +61,16 @@ protocol FriendServicing: AnyObject {
 
 extension FriendService: FriendServicing {}
 
+protocol PostServicing: AnyObject {
+    func posts(by author: PostAuthor, after cursor: String?, limit: Int) async throws -> PostListDTO
+    func setCongratulated(_ congratulated: Bool, workoutId: Int) async throws
+    func comments(workoutId: Int) async throws -> [CommentDTO]
+    func addComment(_ comment: NewComment, workoutId: Int) async throws -> CommentDTO
+    func deleteComment(id: Int, workoutId: Int) async throws
+}
+
+extension PostService: PostServicing {}
+
 protocol ChatServicing: AnyObject {
     func createDirectChat(with userId: Int) async throws -> ChatDTO
     func createGroupChat(name: String, memberIds: [Int], isPublic: Bool, image: ImageUpload?) async throws -> ChatDTO

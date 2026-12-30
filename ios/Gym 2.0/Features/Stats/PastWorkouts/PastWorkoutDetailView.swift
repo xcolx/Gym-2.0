@@ -133,6 +133,15 @@ private struct PastWorkoutDetailContentView: View {
                     Button("Save to your workouts", systemImage: "plus.square.on.square") {
                         showSchemeSheet = true
                     }
+                    if workout.post == true {
+                        Button("Remove from feed", systemImage: "rectangle.stack.badge.minus") {
+                            vm.togglePost(workout)
+                        }
+                    } else {
+                        Button("Add to feed", systemImage: "rectangle.stack.badge.plus") {
+                            vm.togglePost(workout)
+                        }
+                    }
                     Divider()
                     Button(role: .destructive) {
                         showDeleteAlert = true

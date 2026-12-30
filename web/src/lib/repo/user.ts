@@ -85,6 +85,11 @@ export function setShareStats(shareStats: ShareStats): Promise<void> {
   return updateSettings(() => ({ shareStats }));
 }
 
+/** Whether every workout the user ends is posted for the friends without asking (a privacy setting) */
+export function setAutoPost(isOn: boolean): Promise<void> {
+  return updateSettings(() => ({ autoPost: isOn }));
+}
+
 /**
  * The language of the exercises, muscles and equipment the server delivers. The sync pushes it before it pulls and then
  * loads every exercise again in it (ExerciseSync).

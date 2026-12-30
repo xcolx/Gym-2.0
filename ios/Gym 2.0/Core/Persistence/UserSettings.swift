@@ -49,6 +49,8 @@ final class UserSettings {
     private(set) var shareWorkouts = true
     /// Who can see the totals of the user's workouts (a privacy setting). The friends until the user changes it.
     private(set) var shareStats = ShareStats.friends
+    /// Whether every workout the user ends is posted for the friends without asking. Off until the user turns it on.
+    private(set) var autoPost = false
     /// The language of the exercises, muscles and equipment the server delivers (ISO 639-1), independent of the language
     /// of the app. English until the user chooses another one.
     private(set) var dataLanguage = AppLanguage.english
@@ -141,6 +143,10 @@ final class UserSettings {
         update { $0.shareStats = shareStats.rawValue }
     }
 
+    func setAutoPost(_ isOn: Bool) {
+        update { $0.autoPost = isOn }
+    }
+
     /// The sync pushes it before it pulls, and loads every exercise again in it (`ExerciseSync`)
     func setDataLanguage(_ language: String) {
         update { $0.dataLanguage = language }
@@ -182,6 +188,7 @@ final class UserSettings {
         assign(\.notifyWorkoutReminders, user?.notifyWorkoutReminders ?? true)
         assign(\.shareWorkouts, user?.shareWorkouts ?? true)
         assign(\.shareStats, user?.shareStats.flatMap(ShareStats.init(rawValue:)) ?? .friends)
+        assign(\.autoPost, user?.autoPost ?? false)
         assign(\.dataLanguage, user?.dataLanguage ?? AppLanguage.english)
         assign(\.userId, user?.serverId)
         assign(\.tutorialSeen, user?.tutorialSeen)

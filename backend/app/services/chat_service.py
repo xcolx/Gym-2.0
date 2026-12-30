@@ -561,7 +561,7 @@ def send_message(
         try:
             content_filter.check_message(content)
         except ObjectionableContentError:
-            report_service.report_rejected_message(db, user, chat_id, content)
+            report_service.report_rejected_message(db, user, f"chat {chat_id}", content)
             raise
 
     # Checked before the chat is locked, so that the check doesn't hold up the other messages sent to it

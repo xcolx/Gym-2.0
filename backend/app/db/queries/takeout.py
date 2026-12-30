@@ -17,6 +17,8 @@ from app.db.models import (
     Friend,
     FriendRequest,
     Message,
+    PostComment,
+    PostCongrats,
     PushFriendRequestNotice,
     PushFriendWorkoutNotice,
     PushOutbox,
@@ -150,6 +152,16 @@ def get_workouts(db: Session, user_id: int) -> list[Workout]:
     return list(db.scalars(
         select(Workout).options(joinedload(Workout.exercises)).where(Workout.user_id == user_id).order_by(Workout.date)
     ).unique().all())
+
+
+def get_post_congrats(db: Session, user_id: int) -> list[PostCongrats]:
+    return list(db.scalars(
+        select(PostCongrats).where(PostCongrats.user_id == user_id).order_by(PostCongrats.workout_id)
+    ).all())
+
+
+def get_post_comments(db: Session, user_id: int) -> list[PostComment]:
+    return list(db.scalars(select(PostComment).where(PostComment.user_id == user_id).order_by(PostComment.id)).all())
 
 
 def get_workout_schemes(db: Session, user_id: int) -> list[WorkoutScheme]:

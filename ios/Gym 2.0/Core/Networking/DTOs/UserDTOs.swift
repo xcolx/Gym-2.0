@@ -39,6 +39,8 @@ struct UserDTO: Decodable, Identifiable, Hashable {
     let shareWorkouts: Bool?
     /// Who can see the totals of the user's workouts, only for the current user. Nil from older servers.
     var shareStats: ShareStats? = nil
+    /// Whether every workout the user ends is posted without asking, only for the current user. Nil from older servers.
+    var autoPost: Bool? = nil
     /// Whether the current user can request the stats of this user. Nil from older servers, which have none.
     var statsVisibility: Bool? = nil
     /// ISO 639-1 code, e.g. "en".
@@ -139,6 +141,8 @@ struct ProfileUpdate: Encodable, Equatable {
     var shareWorkouts: Bool?
     /// Who can see the totals of the user's workouts
     var shareStats: ShareStats?
+    /// Every workout the user ends is posted without asking
+    var autoPost: Bool?
     /// The language of the push notifications and emails (ISO 639-1), sent by itself when it differs from the app's
     var language: String?
     /// The language of the exercise catalog the server delivers (ISO 639-1), chosen in the settings

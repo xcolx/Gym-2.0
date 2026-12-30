@@ -58,13 +58,16 @@ export function TermsOfUseFr() {
 
       <Section title="3. Ton contenu">
         <p>
-          Ton contenu est tout ce que tu ajoutes à Gym 2.0 : séances, programmes, exercices, images, messages et photos de discussion, noms et
-          images de groupe, ton profil et tes conversations avec Gym-AI. Il reste à toi. Tu nous donnes l’autorisation de l’enregistrer, de le
-          traiter et de l’afficher dans la mesure nécessaire au fonctionnement de Gym 2.0, p. ex. pour le synchroniser avec tes appareils et
-          montrer tes messages aux membres d’une discussion. Si nous vérifions pour tous les utilisateurs un exercice que tu as créé, nous le
-          retravaillons d’abord, remplaçons sa description et ses images, et l’affichons sans ton nom. L’autorisation prend fin quand tu
-          supprimes le contenu ou ton compte, comme décrit dans la politique de confidentialité, sauf pour les exercices vérifiés : ils restent
-          disponibles pour tous les utilisateurs, toujours sans ton nom.
+          Ton contenu est tout ce que tu ajoutes à Gym 2.0 : séances, programmes, exercices, images, messages et photos
+          de discussion, commentaires, noms et images de groupe, ton profil et tes conversations avec Gym-AI. Il reste à
+          toi. Tu nous donnes l’autorisation de l’enregistrer, de le traiter et de l’afficher dans la mesure nécessaire
+          au fonctionnement de Gym 2.0, p. ex. pour le synchroniser avec tes appareils et montrer tes messages aux
+          membres d’une discussion, les séances que tu publies à tes amis, et tes commentaires sur une publication à
+          tous ceux qui peuvent la voir. Une séance n’est publiée que si tu le choisis, et tu peux la retirer du fil à
+          tout moment. Si nous vérifions pour tous les utilisateurs un exercice que tu as créé, nous le retravaillons
+          d’abord, remplaçons sa description et ses images, et l’affichons sans ton nom. L’autorisation prend fin quand
+          tu supprimes le contenu ou ton compte, comme décrit dans la politique de confidentialité, sauf pour les
+          exercices vérifiés : ils restent disponibles pour tous les utilisateurs, toujours sans ton nom.
         </p>
         <p>
           Tu ne peux ajouter que du contenu que tu as le droit de partager, p. ex. des photos que tu as prises toi-même.
@@ -93,10 +96,14 @@ export function TermsOfUseFr() {
           <li>usurpe l’identité d’autres personnes ou est illégal d’une autre manière.</li>
         </List>
         <p>
-          <b>Bloquer et signaler</b> : tu peux bloquer tout utilisateur, ce qui l’empêche de t’envoyer des demandes d’ami et des messages directs.
-          Tu peux signaler des utilisateurs, des groupes et des messages avec un motif dans l’app : un message par un appui long (ou un clic
-          droit), un groupe ou un membre dans les infos de la discussion, et un utilisateur aussi en le bloquant (Bloquer et signaler). Tu peux
-          aussi signaler des utilisateurs et du contenu par e-mail à <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>.
+          <b>Bloquer et signaler</b> : tu peux bloquer tout utilisateur, ce qui l’empêche de t’envoyer des demandes
+          d’ami et des messages directs, et aucun de vous ne voit plus les publications et commentaires de l’autre. Tu
+          peux signaler des utilisateurs, des groupes et des messages avec un motif dans l’app : un message par un appui
+          long (ou un clic droit), un groupe ou un membre dans les infos de la discussion, l’auteur d’un commentaire
+          dans le menu du commentaire, et un utilisateur aussi en le bloquant (Bloquer et signaler). Tu peux supprimer
+          tout commentaire sur tes propres publications. Tu peux aussi signaler des utilisateurs et du contenu par
+          e-mail
+          à <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>.
         </p>
         <p>
           <b>Ce que nous faisons</b> : nous examinons chaque signalement dans les 24 heures. Le contenu répréhensible est supprimé, et les
@@ -105,12 +112,15 @@ export function TermsOfUseFr() {
           signalement.
         </p>
         <p>
-          <b>Vérification automatique des images</b> : quand tu envoies des photos de profil, des images de groupe et des photos de discussion,
-          la présence de nudité est vérifiée automatiquement. Les images dans lesquelles de la nudité est trouvée avec une certitude suffisante
-          sont refusées, avec un message qui te l’indique. Les images avec une possible nudité nous sont signalées automatiquement, qu’elles aient
-          été refusées ou non, et examinées comme les signalements des utilisateurs. La vérification peut se tromper : si l’une de tes images a
-          été refusée à tort, contacte-nous à <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Seule une personne décide des
-          avertissements, des suspensions et des bannissements, jamais la vérification seule.
+          <b>Vérification automatique des images et des textes</b> : quand tu envoies des photos de profil, des images
+          de groupe et des photos de discussion, la présence de nudité est vérifiée automatiquement. Les images dans
+          lesquelles de la nudité est trouvée avec une certitude suffisante sont refusées, avec un message qui te
+          l’indique. Les images avec une possible nudité
+          nous sont signalées automatiquement, qu’elles aient été refusées ou non, et examinées comme les signalements
+          des utilisateurs. Les messages de groupe et les commentaires qui contiennent des mots non autorisés sont
+          refusés et nous sont signalés de la même manière. La vérification peut se tromper : si l’un de tes contenus a
+          été refusé à tort, contacte-nous à <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Seule une
+          personne décide des avertissements, des suspensions et des bannissements, jamais la vérification seule.
         </p>
       </Section>
 
@@ -158,16 +168,19 @@ export function TermsOfUseFr() {
 
       <Section title="9. Mettre fin à ton compte">
         <p>
-          Tu peux supprimer ton compte à tout moment dans Réglages → Compte → Supprimer le compte. Tu es déconnecté partout, et tes messages,
-          discussions directes, appartenances à des groupes et ta photo de profil sont supprimés immédiatement.
+          Tu peux supprimer ton compte à tout moment dans Réglages → Compte → Supprimer le compte. Tu es déconnecté
+          partout, et tes messages, discussions directes, appartenances à des groupes et ta photo de profil sont
+          supprimés immédiatement. Tes publications et commentaires ne sont plus montrés aux autres.
         </p>
         <p>
-          Le compte lui-même et le reste de ses données sont conservés 30 jours puis supprimés définitivement. Pendant ces 30 jours, une
-          connexion avec ton adresse e-mail et ton mot de passe réactive le compte avec les données encore présentes (comme tes séances,
-          programmes, exercices et amis), et nous t’en informons par e-mail. Ce qui a été supprimé immédiatement n’est pas restauré. Si tu as
-          oublié ton mot de passe, tu peux encore le réinitialiser pendant cette période ; la réinitialisation seule ne réactive pas le compte, la
-          connexion ensuite le fait. Si tu ne te connectes pas, rien d’autre n’est nécessaire pour que le compte soit supprimé. D’ici là, son nom
-          d’utilisateur et son adresse e-mail restent réservés, aucun nouveau compte ne peut donc être créé avec eux.
+          Le compte lui-même et le reste de ses données sont conservés 30 jours puis supprimés définitivement. Pendant
+          ces 30 jours, une connexion avec ton adresse e-mail et ton mot de passe réactive le compte avec les données
+          encore présentes (comme tes séances, publications, commentaires, programmes, exercices et amis), et nous t’en
+          informons par e-mail. Ce qui a été supprimé immédiatement n’est pas restauré. Si tu as oublié ton mot de
+          passe, tu peux encore le réinitialiser pendant cette période ; la réinitialisation seule ne réactive pas le
+          compte, la connexion ensuite le fait. Si tu ne te connectes pas, rien d’autre n’est nécessaire pour que le
+          compte soit supprimé. D’ici là, son nom d’utilisateur et son adresse e-mail restent réservés, aucun nouveau
+          compte ne peut donc être créé avec eux.
         </p>
         <p>
           Nous pouvons suspendre ou supprimer des comptes qui enfreignent ces conditions, sans préavis dans les cas graves, ainsi que des comptes

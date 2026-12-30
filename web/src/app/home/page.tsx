@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { FeedSection } from "@/components/home/feed/FeedSection";
 import { ProfileBanner, RecentMuscles, Totals } from "@/components/home/HomeSections";
 import { useNow } from "@/lib/use-now";
 import { timeWorkedOutShort } from "@/lib/domain/home";
@@ -53,6 +54,7 @@ export default function HomePage() {
           selectedMuscle={selectedMuscle}
           onSelectMuscle={setSelectedMuscle}
         />
+        <FeedSection muscles={muscles} />
       </div>
     </main>
   );

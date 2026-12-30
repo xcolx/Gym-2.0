@@ -153,6 +153,7 @@ function useOriginTitle(origin: ProfileOrigin): string {
   const users = useUsersById();
   const currentUserId = useCurrentUserId();
   if (origin.kind === "friends") return t`Friends`;
+  if (origin.kind === "home") return t`Home`;
   if (chat && users) return chatTitle(chat, users, currentUserId);
   return t`Chats`;
 }

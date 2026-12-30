@@ -3,8 +3,8 @@
 
 import type { TotalMetric } from "./stats-totals";
 
-/** The screen a profile was opened from: the chats, the friends, a private chat or the info of a group */
-export type ProfileOrigin = { kind: "chats" } | { kind: "friends" } | { kind: "chat" | "group"; chatId: number };
+/** The screen a profile was opened from: the chats, the friends, a private chat the info of a group or Home */
+export type ProfileOrigin = { kind: "chats" } | { kind: "friends" } | { kind: "home" } | { kind: "chat" | "group"; chatId: number };
 
 function originQuery(origin: ProfileOrigin): string {
   switch (origin.kind) {
@@ -12,6 +12,8 @@ function originQuery(origin: ProfileOrigin): string {
       return "";
     case "friends":
       return "?from=friends";
+    case "home":
+      return "?from=home";
     default:
       return `?from=${origin.kind}-${origin.chatId}`;
   }
@@ -20,6 +22,7 @@ function originQuery(origin: ProfileOrigin): string {
 /** The origin of the `from` of a query, the chats for none or an invalid one */
 export function profileOrigin(from: string | null): ProfileOrigin {
   if (from === "friends") return { kind: "friends" };
+  if (from === "home") return { kind: "home" };
   const match = /^(chat|group)-(\d+)$/.exec(from ?? "");
   return match ? { kind: match[1] as "chat" | "group", chatId: Number(match[2]) } : { kind: "chats" };
 }
@@ -31,6 +34,8 @@ export function profileOriginHref(origin: ProfileOrigin): string {
       return "/chat";
     case "friends":
       return "/chat/friends";
+    case "home":
+      return "/home";
     case "chat":
       return `/chat/${origin.chatId}`;
     case "group":

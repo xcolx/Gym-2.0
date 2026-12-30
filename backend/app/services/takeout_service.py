@@ -122,6 +122,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             "privacy_preferences": {
                 "share_workouts_with_friends": privacy.share_workouts if privacy else True,
                 "share_stats_with": privacy.share_stats if privacy else DEFAULT_SHARE_STATS,
+                "post_workouts_automatically": privacy.auto_post if privacy else False,
             },
             "uses_ios": user.uses_ios,
             "uses_web": user.uses_web,
@@ -237,7 +238,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
             }
             for report in nudenet_reports
         ],
-        # The chat messages the word filter rejected, with the chat they were sent to in the reason
+        # The chat messages and comments the word filter rejected, with where they were sent to in the reason
         "rejected_messages": [
             {
                 "reason": report.reason,
@@ -288,6 +289,7 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 "in_progress": workout.in_progress,
                 "notes": workout.notes,
                 "last_change": _iso(workout.last_change),
+                "posted": workout.post,
                 "created_at": _iso(workout.created_at),
                 "updated_at": _iso(workout.updated_at),
                 "deleted_at": _iso(workout.deleted_at),
@@ -307,6 +309,17 @@ def build_takeout(db: Session, user: User) -> dict[str, Any]:
                 ],
             }
             for workout in workouts
+        ],
+        # The user's own ones, on the posts of others too
+        "post_congrats": [{"workout_id": congrats.workout_id} for congrats in crud.get_post_congrats(db, user.id)],
+        "post_comments": [
+            {
+                "id": comment.id,
+                "workout_id": comment.workout_id,
+                "content": comment.content,
+                "created_at": _iso(comment.created_at),
+            }
+            for comment in crud.get_post_comments(db, user.id)
         ],
         "plate_sets": [
             {
