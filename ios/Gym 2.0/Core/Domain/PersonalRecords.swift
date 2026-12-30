@@ -76,10 +76,6 @@ struct RecordSet {
     func contains(_ workoutExercise: WorkoutExercise, entry: Int) -> Bool {
         self.workoutExercise == workoutExercise && (index..<index + entries).contains(entry)
     }
-
-    func isSameSet(as other: RecordSet?) -> Bool {
-        other.map { $0.workoutExercise == workoutExercise && $0.index == index } ?? false
-    }
 }
 
 /// The personal records of an exercise in the times it was done
@@ -119,6 +115,34 @@ struct PersonalRecords {
                 }
             }
         }
+    }
+
+    /// The records of the exercise as they were right after the workout was done, for looking back at it: the later
+    /// workouts are left out. The first time an exercise was done sets its first records.
+    init(of exercise: Exercise, asOf workout: Workout) {
+        let date = workout.date
+        let untilThen = exercise.workoutExercises
+            .compactMap { workoutExercise -> (workoutExercise: WorkoutExercise, date: Date)? in
+                guard !workoutExercise.isGone, let other = workoutExercise.workout, !other.isGone, !other.inProgress,
+                      other == workout || other.date < date
+                else { return nil }
+                return (workoutExercise, other.date)
+            }
+            .sorted { $0.date != $1.date ? $0.date > $1.date : $0.workoutExercise.index > $1.workoutExercise.index }
+        self.init(of: exercise.recordMetrics, in: untilThen.map(\.workoutExercise))
+    }
+
+    /// Which record a set holds, the personal record if it holds both
+    enum Kind {
+        case best, oneRepMax
+    }
+
+    /// The record that the entry of the workout exercise belongs to (both sides of a unilateral set do), nil if none.
+    /// `isFirst` is its first entry, which shows the trophy.
+    func record(of workoutExercise: WorkoutExercise, entry: Int) -> (kind: Kind, isFirst: Bool)? {
+        if let best, best.contains(workoutExercise, entry: entry) { return (.best, best.index == entry) }
+        if let oneRepMax, oneRepMax.contains(workoutExercise, entry: entry) { return (.oneRepMax, oneRepMax.index == entry) }
+        return nil
     }
 
     /// The order in which the values of two sets are compared, the first that differs decides:

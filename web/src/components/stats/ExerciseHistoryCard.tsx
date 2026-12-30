@@ -1,28 +1,23 @@
 "use client";
 
-import { Copy, ListCollapse, Trophy } from "lucide-react";
+import { Copy, ListCollapse } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { ContextPreview, type ContextPreviewAction } from "@/components/ui/ContextPreview";
 import { Sheet, SheetButton, afterOverlayClose } from "@/components/ui/overlay";
 import { useLongPressMenu } from "@/components/ui/use-long-press-menu";
 import { PastWorkoutRecap, usePastWorkoutRecap } from "@/components/workout/PastWorkoutRecap";
+import { RecordEntry } from "./RecordEntry";
 
 import { formatDate } from "@/lib/domain/format";
-import type { PersonalRecords, RecordSet } from "@/lib/domain/personal-record";
+import type { PersonalRecords } from "@/lib/domain/personal-record";
 import { entryDescriptions, type HistoryEntry } from "@/lib/domain/stats-screens";
 import type { LocalId, UnitSystem } from "@/types/models";
 import { t } from "@/lib/i18n";
 
-/** Whether the entry at `index` of the workout exercise belongs to the set (both sides of a unilateral set do) */
-function isInSet(set: RecordSet | null, workoutExerciseId: string, index: number): boolean {
-  return set?.workoutExerciseId === workoutExerciseId && index >= set.index && index < set.index + set.entries;
-}
-
 /**
  * Port of ExerciseHistoryCard.swift: the past times an exercise was done as a card, the newest first: the date, the
- * workout and every set. The set of the personal record has a trophy in the app color, the set of the highest
- * estimated one-rep max a silver one, unless it's the same set. With `scrolls` (while the exercise is done in a
+ * workout and every set, the ones with a record marked (RecordEntry). With `scrolls` (while the exercise is done in a
  * workout) the card takes at most the space it gets and its rows scroll inside it. With `previewsWorkouts` (also there)
  * a long press or a right click on a row shows the recap of its workout above "Show workout" and, with `onUseSets`,
  * "Use these sets" (the context menu of the row on iOS); a tap on the recap opens it as a sheet.
@@ -44,9 +39,6 @@ export function ExerciseHistoryCard({
   /** In the workout in progress: takes the sets of the row over */
   onUseSets?: (entry: HistoryEntry) => void;
 }) {
-  const best = records?.best ?? null;
-  const oneRepMax = records?.oneRepMax ?? null;
-  const oneRepMaxIsBest = best !== null && oneRepMax?.workoutExerciseId === best.workoutExerciseId && oneRepMax.index === best.index;
   const [recap, setRecap] = useState<{ entry: HistoryEntry; shown: "preview" | "sheet" } | null>(null);
   const close = () => setRecap(null);
 
@@ -68,26 +60,9 @@ export function ExerciseHistoryCard({
             <span className="shrink-0 text-secondary-label">{formatDate(entry.workout.date)}</span>
             <span className="min-w-0 flex-1 break-words text-center">{entry.workout.name}</span>
             <span className="flex shrink-0 flex-col items-end">
-              {entryDescriptions(entry, units).map((description, index) => {
-                const isRecord = isInSet(best, entry.id, index);
-                const isOneRepMax = !oneRepMaxIsBest && isInSet(oneRepMax, entry.id, index);
-                // The trophy on the first entry of the set, of a unilateral set the right side
-                const trophy = isRecord
-                  ? best?.index === index && "record"
-                  : isOneRepMax && oneRepMax?.index === index && "oneRepMax";
-                return (
-                  <span
-                    key={index}
-                    className={`flex items-center gap-1 ${isRecord ? "font-semibold text-app" : isOneRepMax ? "font-semibold" : ""}`}
-                  >
-                    {trophy === "record" && <Trophy size={12} className="fill-current" aria-label={t`Personal record`} />}
-                    {trophy === "oneRepMax" && (
-                      <Trophy size={12} className="fill-current text-silver" aria-label={t`Highest estimated one-rep max`} />
-                    )}
-                    {description}
-                  </span>
-                );
-              })}
+              {entryDescriptions(entry, units).map((description, index) => (
+                <RecordEntry key={index} description={description} records={records} workoutExerciseId={entry.id} index={index} />
+              ))}
             </span>
           </Row>
         ))}

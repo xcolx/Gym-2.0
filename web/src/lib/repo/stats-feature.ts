@@ -1,9 +1,11 @@
 import { requireDb, type GymDB } from "@/lib/db";
 import { planLegacyWorkoutImport, type LegacyWorkoutImportPlan } from "@/lib/domain/legacy-workout-import";
+import { personalRecordsAsOf, type PersonalRecords } from "@/lib/domain/personal-record";
 import type { HistoryEntry } from "@/lib/domain/stats-screens";
 import { planWorkoutImport, type WorkoutFile, type WorkoutImportPlan } from "@/lib/domain/workout-file";
 import type { LocalId } from "@/types/models";
 import { useDbQuery } from "./hooks";
+import { workoutWithExercises } from "./queries";
 
 /** The exercise in the finished workouts, the newest workout first */
 export async function exerciseHistory(db: GymDB, exerciseId: LocalId): Promise<HistoryEntry[]> {
@@ -24,6 +26,26 @@ export async function exerciseHistory(db: GymDB, exerciseId: LocalId): Promise<H
 /** The exercise in the finished workouts, the newest first (ExercisesStatsDetailView) */
 export function useExerciseHistory(exerciseId: LocalId | null | undefined): HistoryEntry[] | undefined {
   return useDbQuery(async (db) => (exerciseId ? exerciseHistory(db, exerciseId) : []), [exerciseId]);
+}
+
+/**
+ * The records of every exercise of the workout as they were right after it (`personalRecordsAsOf`), by the local id of
+ * the exercise. Empty if the workout doesn't exist (anymore).
+ */
+export async function workoutRecords(db: GymDB, workoutId: LocalId): Promise<Map<LocalId, PersonalRecords>> {
+  const workout = await workoutWithExercises(db, workoutId);
+  const exercises = new Map((workout?.workoutExercises ?? []).flatMap(({ exercise }) => (exercise ? [[exercise.id, exercise] as const] : [])));
+  const records = new Map<LocalId, PersonalRecords>();
+  if (!workout) return records;
+  for (const [id, exercise] of exercises) {
+    records.set(id, personalRecordsAsOf(workout, exercise, await exerciseHistory(db, id)));
+  }
+  return records;
+}
+
+/** The records back then of the exercises of a past workout (PastWorkoutDetailView) */
+export function useWorkoutRecords(workoutId: LocalId): Map<LocalId, PersonalRecords> | undefined {
+  return useDbQuery((db) => workoutRecords(db, workoutId), [workoutId]);
 }
 
 /**

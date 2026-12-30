@@ -98,27 +98,7 @@ private struct PastWorkoutDetailContentView: View {
 
                 WorkoutNotesCard(notes: workout.notes)
 
-                ForEach(workout.workoutExercises.sorted { $0.index < $1.index }){ workoutExercise in
-                    VStack(alignment: .leading, spacing: 8) {
-                        ExerciseNameText(name: workoutExercise.exercise?.name ?? "", verified: workoutExercise.exercise?.verified == true)
-                            .font(.headline)
-                        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
-                            ForEach(0..<workoutExercise.entryCount, id: \.self) {set in
-                                GridRow {
-                                    Text("\(set + 1)")
-                                        .foregroundStyle(.secondary)
-                                        .monospacedDigit()
-                                        .gridColumnAlignment(.trailing)
-                                    Text(workoutExercise.entryDescription(at: set, weightUnit: userSettings.weightUnit, distanceUnit: userSettings.distanceUnit))
-                                }
-                            }
-                        }
-                        .font(.subheadline)
-                    }
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .cardBackground()
-                }
+                PastWorkoutExerciseList(workout: workout)
             }
             .padding()
         }
@@ -284,6 +264,57 @@ private struct PastWorkoutDetailContentView: View {
             lines.append((String(localized: "Distance"), userSettings.distanceUnit.formatDistance(meters: summary.distance.total)))
         }
         return lines
+    }
+}
+
+/// The exercises of the workout as cards with every set. The sets that were a record when the workout was done have a
+/// trophy, also if they were beaten since. A view of its own, so that the records are only computed again when the
+/// workouts change, not for every alert of the screen.
+private struct PastWorkoutExerciseList: View {
+
+    let workout: Workout
+
+    var body: some View {
+        // Reading a deleted workout crashes, the screen is still shown while it's dismissed
+        if !workout.isGone {
+            let workoutExercises = workout.workoutExercises.sorted { $0.index < $1.index }
+            let records = records(of: workoutExercises)
+            ForEach(workoutExercises) { workoutExercise in
+                VStack(alignment: .leading, spacing: 8) {
+                    ExerciseNameText(name: workoutExercise.exercise?.name ?? "", verified: workoutExercise.exercise?.verified == true)
+                        .font(.headline)
+                    Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+                        ForEach(0..<workoutExercise.entryCount, id: \.self) { set in
+                            GridRow {
+                                Text("\(set + 1)")
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                                    .gridColumnAlignment(.trailing)
+                                RecordEntryView(
+                                    workoutExercise: workoutExercise,
+                                    entry: set,
+                                    records: workoutExercise.exercise.flatMap { records[$0.persistentModelID] },
+                                    trophyAfter: true
+                                )
+                            }
+                        }
+                    }
+                    .font(.subheadline)
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardBackground()
+            }
+        }
+    }
+
+    /// The records back then, once per exercise
+    private func records(of workoutExercises: [WorkoutExercise]) -> [PersistentIdentifier: PersonalRecords] {
+        var records: [PersistentIdentifier: PersonalRecords] = [:]
+        for exercise in workoutExercises.compactMap(\.exercise) where !exercise.isGone && records[exercise.persistentModelID] == nil {
+            records[exercise.persistentModelID] = PersonalRecords(of: exercise, asOf: workout)
+        }
+        return records
     }
 }
 

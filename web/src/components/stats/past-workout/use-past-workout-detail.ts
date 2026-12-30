@@ -5,16 +5,19 @@ import { useState } from "react";
 
 import { continueWorkout, deleteWorkout, getWorkoutsInProgress } from "@/lib/repo";
 import { useReferenceData, useUserSettings, useWorkout } from "@/lib/repo/hooks";
+import { useWorkoutRecords } from "@/lib/repo/stats-feature";
 
 export type PastWorkoutAlert = "delete" | "continue" | "notContinue" | "notRepeat" | null;
 
 /**
- * PastWorkoutDetailViewModel.swift: the workout with the reference data and settings to show it, and continuing,
+ * PastWorkoutDetailViewModel.swift: the workout with its records back then, the reference data and the settings to
+ * show it, and continuing,
  * repeating and deleting it
  */
 export function usePastWorkoutDetail(workoutId: string) {
   const router = useRouter();
   const workout = useWorkout(workoutId);
+  const records = useWorkoutRecords(workoutId);
   const reference = useReferenceData();
   const settings = useUserSettings();
   const [alert, setAlert] = useState<PastWorkoutAlert>(null);
@@ -52,6 +55,7 @@ export function usePastWorkoutDetail(workoutId: string) {
 
   return {
     workout,
+    records,
     reference,
     settings,
     leaving,
