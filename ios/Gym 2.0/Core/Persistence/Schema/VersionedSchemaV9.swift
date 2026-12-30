@@ -16,9 +16,9 @@ import SwiftData
 // References to server-only data (users, muscles, equipment, muscle groups) are stored as fix server ids,
 // so a complete resync never breaks relationships.
 
-// V9: whether the friends see a workout in their feed (Workout.post) and whether every ended workout is posted without
-// asking (User.autoPost), both new and optional. Everything else is the same as in V8. See
-// MyMigrationPlan.migrateV8toV9.
+// V9: who can see the stats of the user (User.shareStats), whether the friends see a workout in their feed (Workout.post)
+// and whether every ended workout is posted without asking (User.autoPost), all new and optional. Everything else is the
+// same as in V8. See MyMigrationPlan.migrateV8toV9.
 
 enum VersionedSchemaV9: VersionedSchema {
 

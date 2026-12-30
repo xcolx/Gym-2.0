@@ -8,6 +8,7 @@
 //  (V3 references server ids), so the V2 → V3 migration writes it to LegacyV2Data.json and empties the store.
 //
 
+import CryptoKit
 import Foundation
 import SwiftData
 import Testing
@@ -30,6 +31,37 @@ struct SchemaTests {
         #expect(MyMigrationPlan.schemas.count == MyMigrationPlan.stages.count + 1)
         #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(9, 0, 0))
         #expect(CurrentVersionOfSchema.models.count == 13)
+    }
+
+    /// The fingerprints of the versions that are in a released app, never change one. SwiftData only opens a store whose
+    /// models are exactly the ones of a version: after a change, everyone who updates would start with an empty store and
+    /// lose what wasn't uploaded yet. A change needs a new version instead.
+    static let releasedVersions: [(version: any VersionedSchema.Type, fingerprint: String)] = [
+        (VersionedSchemaV1.self, "b8dfab439705ee54"),
+        (VersionedSchemaV2.self, "814f35a5b789bb2c"),
+        (VersionedSchemaV3.self, "a3eeabe5e93e7932"),
+        (VersionedSchemaV4.self, "e5c0f416d9d2d777"),
+        (VersionedSchemaV5.self, "8c1abb0463c6aac3"),
+        (VersionedSchemaV6.self, "ac22337fefa22380"),
+        (VersionedSchemaV7.self, "42f17205af796cfd"),
+        (VersionedSchemaV8.self, "c1f001f4aa82095b")
+    ]
+
+    @Test(arguments: releasedVersions.indices)
+    func theReleasedVersionsNeverChange(index: Int) {
+        let released = Self.releasedVersions[index]
+        #expect(fingerprint(of: released.version) == released.fingerprint, "\(released.version) is in a released app, add a new version instead")
+    }
+
+    /// A hash of the models with their attributes and relationships
+    private func fingerprint(of version: any VersionedSchema.Type) -> String {
+        let entities = Schema(versionedSchema: version).entities.map { entity in
+            let attributes = entity.attributes.map { "\($0.name) \($0.originalName) \($0.valueType) \($0.isOptional) \($0.isUnique) \($0.isTransformable)" }
+            let relationships = entity.relationships.map { "\($0.name) \($0.originalName) \($0.destination) \($0.isOptional) \($0.isToOneRelationship) \($0.inverseName ?? "") \($0.deleteRule)" }
+            return ([entity.name] + attributes.sorted() + relationships.sorted()).joined(separator: "\n")
+        }
+        let hash = SHA256.hash(data: Data(entities.sorted().joined(separator: "\n\n").utf8))
+        return hash.prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 }
 
@@ -130,7 +162,6 @@ extension GlobalStateTests {
             try create(VersionedSchemaV8.self) { context in
                 let user = VersionedSchemaV8.User(serverId: 1, username: "colin", profileImageUrl: "", profileIconUrl: "")
                 user.isCurrentUser = true
-                user.shareStats = "no_one"
                 context.insert(user)
                 let workout = VersionedSchemaV8.Workout(name: "Legs")
                 workout.notes = "Heavy"
@@ -139,8 +170,9 @@ extension GlobalStateTests {
 
             let container = try openCurrent()
             let user = try #require(try container.mainContext.fetchAll(User.self).first)
-            #expect(user.shareStats == "no_one")
-            // added in V9, off until the first sync loads it
+            #expect(user.username == "colin")
+            // added in V9, only the friends see the stats and nothing is posted automatically until the first sync loads them
+            #expect(user.shareStats == nil)
             #expect(user.autoPost == nil)
             let workout = try #require(try container.mainContext.fetchAll(Workout.self).first)
             #expect(workout.name == "Legs")
@@ -174,7 +206,7 @@ extension GlobalStateTests {
             #expect(user.dataLanguage == nil)
             // added in V8, the tutorial isn't shown before the server said that the user hasn't seen it
             #expect(user.tutorialSeen == nil)
-            // added in V8, only the friends see the stats until the first sync loads it
+            // added in V9, only the friends see the stats until the first sync loads it
             #expect(user.shareStats == nil)
         }
 
