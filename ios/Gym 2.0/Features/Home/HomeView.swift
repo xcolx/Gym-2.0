@@ -10,6 +10,25 @@ import SwiftData
 
 struct HomeView: View {
 
+    @Environment(\.modelContext) private var context
+    @Environment(\.postService) private var postService
+
+    var body: some View {
+        HomeContentView(feed: FeedViewModel(postService: postService, workouts: WorkoutRepository(context: context)))
+    }
+}
+
+private struct HomeContentView: View {
+
+    @State private var feed: FeedViewModel
+
+    // The view model is created once, later ones of the parent's body are discarded
+    init(feed: FeedViewModel) {
+        _feed = State(initialValue: feed)
+    }
+
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(SyncService.self) private var syncService
     @Environment(WorkoutTotals.self) private var workoutTotals
     @Environment(UserSettings.self) private var userSettings
 
@@ -17,6 +36,25 @@ struct HomeView: View {
     @State private var now = Date.now
     // The muscle that is shown alone on the body, until something else is tapped or Home is left
     @State private var selectedMuscle: Muscle?
+    @State private var isShown = false
+    // The status bar only gets a background once something scrolls below it, the header reaches behind it
+    @State private var isScrolled = false
+
+    /// The posts are loaded again when one of them changes and Home is shown
+    private struct FeedLoad: Equatable {
+        let author: PostAuthor
+        let isShown: Bool
+        /// Only for the own posts, a new one shows up once the sync pushed it
+        let lastSync: Date?
+    }
+
+    private var feedLoad: FeedLoad {
+        FeedLoad(
+            author: feed.author,
+            isShown: isShown && scenePhase == .active,
+            lastSync: feed.author == .me ? syncService.lastSyncDate : nil
+        )
+    }
 
     var body: some View {
         let summary = workoutTotals.summary ?? StatsSummary()
@@ -24,6 +62,15 @@ struct HomeView: View {
             VStack(spacing: 0) {
 
                 ProfileBannerView()
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear.onChange(of: proxy.frame(in: .scrollView).minY < -12) { _, isScrolled in
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    self.isScrolled = isScrolled
+                                }
+                            }
+                        }
+                    }
 
                 HStack(spacing: 0) {
                     TotalView(value: "\(summary.workouts)", label: "Workouts")
@@ -42,6 +89,10 @@ struct HomeView: View {
                     RecentMusclesView(since: start, days: userSettings.trainingCycleDays, selectedMuscle: $selectedMuscle)
                         .padding()
                 }
+
+                FeedView(model: feed)
+                    .padding(.horizontal)
+                    .padding(.bottom, 24)
             }
             .contentShape(Rectangle())
             .onTapGesture {
@@ -51,11 +102,33 @@ struct HomeView: View {
             }
         }
         .background(Color(.systemGroupedBackground))
+        .overlay(alignment: .top) {
+            // the background fills the safe area above
+            Color.clear
+                .frame(height: 0)
+                .frame(maxWidth: .infinity)
+                .background(.bar)
+                .opacity(isScrolled ? 1 : 0)
+                .allowsHitTesting(false)
+        }
         .ignoresSafeArea(.keyboard)
         // only when a muscle is selected, not when the selection is removed
         .sensoryFeedback(.selection, trigger: selectedMuscle) { _, muscle in muscle != nil }
+        .onAppear { isShown = true }
         .onDisappear {
             selectedMuscle = nil
+            isShown = false
+        }
+        .task(id: feedLoad) {
+            guard feedLoad.isShown else { return }
+            await feed.refresh()
+        }
+        // unstructured: SwiftUI cancels the refresh when the view updates, e.g. since the sync changed the workouts
+        .refreshable {
+            await Task {
+                await syncService.sync()
+                await feed.refresh()
+            }.value
         }
         .task {
             while !Task.isCancelled {

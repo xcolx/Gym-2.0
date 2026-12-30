@@ -125,6 +125,15 @@ struct DTOMappingTests {
         #expect(workout.updateRequest == WorkoutUpdate(name: "Workout", date: isoDate("2026-10-15T08:00:00Z"), duration: 0, inProgress: true, notes: ""))
     }
 
+    @Test func onlySendsWhetherAWorkoutIsPostedOnceItIsKnown() throws {
+        let workout = store.workout()
+        // a workout from before the posts, it must not take a post back
+        #expect(workout.updateRequest.post == nil)
+        workout.post = true
+        #expect(workout.updateRequest.post == true)
+        #expect(try #require(workout.newWorkoutRequest).post == true)
+    }
+
     @Test func sendsTheNotesTrimmedAndCutToTheLimitOfTheServer() throws {
         let workout = store.workout()
         workout.notes = "  Sick last week \n"
@@ -299,7 +308,7 @@ struct DTOMappingTests {
         #expect(user.syncState == .synced)
         #expect(user.weightUnit == UnitSystem.imperial.rawValue)
         #expect(user.trainingCycleDays == 5)
-        #expect(user.profileUpdate == ProfileUpdate(bodyweight: 80, schemeColor: "#00FF00", weightUnit: .imperial, distanceUnit: .metric, trainingCycleDays: 5, notifyFriendRequests: true, notifyMessages: true, notifyFriendWorkouts: true, notifyWorkoutReminders: true, shareWorkouts: true, shareStats: .friends))
+        #expect(user.profileUpdate == ProfileUpdate(bodyweight: 80, schemeColor: "#00FF00", weightUnit: .imperial, distanceUnit: .metric, trainingCycleDays: 5, notifyFriendRequests: true, notifyMessages: true, notifyFriendWorkouts: true, notifyWorkoutReminders: true, shareWorkouts: true, shareStats: .friends, autoPost: false))
 
         // Older servers don't send the notification preferences, which are on then
         user.apply(userDTO(notifyMessages: nil, shareWorkouts: false))
@@ -313,6 +322,9 @@ struct DTOMappingTests {
         user.apply(userDTO(shareStats: .noOne))
         #expect(user.shareStats == "no_one")
         #expect(user.profileUpdate.shareStats == .noOne)
+        user.apply(userDTO(autoPost: true))
+        #expect(user.autoPost == true)
+        #expect(user.profileUpdate.autoPost == true)
 
         // Every setting is pushed at once: a false would take back that the user has seen it on another device
         #expect(user.tutorialSeen == nil && user.profileUpdate.tutorialSeen == nil)

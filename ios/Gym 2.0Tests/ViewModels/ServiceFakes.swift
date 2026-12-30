@@ -419,3 +419,42 @@ final class FakeChatService: ChatServicing {
         return chat
     }
 }
+
+@MainActor
+final class FakePostService: PostServicing {
+    var failure: Error?
+    /// The pages by the cursor, the first one has none
+    var pages: [String?: PostListDTO] = [:]
+    var loads: [(author: PostAuthor, cursor: String?, limit: Int)] = []
+    var congrats: [(congratulated: Bool, workoutId: Int)] = []
+    var storedComments: [CommentDTO] = []
+    var added: [NewComment] = []
+    var deleted: [Int] = []
+
+    func posts(by author: PostAuthor, after cursor: String?, limit: Int) async throws -> PostListDTO {
+        loads.append((author, cursor, limit))
+        if let failure { throw failure }
+        return pages[cursor] ?? PostListDTO(posts: [], nextCursor: nil)
+    }
+
+    func setCongratulated(_ congratulated: Bool, workoutId: Int) async throws {
+        congrats.append((congratulated, workoutId))
+        if let failure { throw failure }
+    }
+
+    func comments(workoutId: Int) async throws -> [CommentDTO] {
+        if let failure { throw failure }
+        return storedComments
+    }
+
+    func addComment(_ comment: NewComment, workoutId: Int) async throws -> CommentDTO {
+        added.append(comment)
+        if let failure { throw failure }
+        return commentDTO(id: 100 + added.count, userId: 1, content: comment.content)
+    }
+
+    func deleteComment(id: Int, workoutId: Int) async throws {
+        deleted.append(id)
+        if let failure { throw failure }
+    }
+}

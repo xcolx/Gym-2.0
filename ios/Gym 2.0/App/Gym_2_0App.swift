@@ -66,6 +66,7 @@ struct Gym_2_0App: App {
                 .environment(\.aiService, appEnvironment.aiService)
                 .environment(\.userService, appEnvironment.userService)
                 .environment(\.friendService, appEnvironment.friendService)
+                .environment(\.postService, appEnvironment.postService)
                 .environment(\.chatService, appEnvironment.chatService)
                 .environment(\.reportService, appEnvironment.reportService)
                 .task { await appEnvironment.authService.restoreSession() }

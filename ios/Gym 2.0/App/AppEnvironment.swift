@@ -21,6 +21,7 @@ final class AppEnvironment {
     let workoutSchemeService: WorkoutSchemeService
     let plateSetService: PlateSetService
     let friendService: FriendService
+    let postService: PostService
     let chatService: ChatService
     let reportService: ReportService
     let aiService: AIService
@@ -33,6 +34,7 @@ final class AppEnvironment {
         self.api = api
         userService = UserService(api: api)
         friendService = FriendService(api: api)
+        postService = PostService(api: api)
         authService = AuthService(api: api, userService: userService)
         appUpdateService = AppUpdateService(api: api)
         legalService = LegalService(api: api, authService: authService)

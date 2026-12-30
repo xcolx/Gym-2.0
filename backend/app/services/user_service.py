@@ -60,6 +60,7 @@ NOTIFICATION_PREFERENCE_FIELDS = {
 PRIVACY_PREFERENCE_FIELDS = {
     "share_workouts": "share_workouts",
     "share_stats": "share_stats",
+    "auto_post": "auto_post",
 }
 
 PROFILE_IMAGE_QUALITY = 85
@@ -307,6 +308,7 @@ def get_user_profile(db: Session, current_user: User, target_id: int) -> UserRes
             notify_workout_reminders=preferences.workout_reminders if preferences else True,
             share_workouts=privacy.share_workouts if privacy else True,
             share_stats=cast(ShareStats, privacy.share_stats) if privacy else DEFAULT_SHARE_STATS,
+            auto_post=privacy.auto_post if privacy else False,
             language=target_user.language,
             data_language=target_user.data_language,
             tutorial_seen=target_user.tutorial_seen,

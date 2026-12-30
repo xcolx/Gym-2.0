@@ -28,7 +28,7 @@ struct SchemaTests {
     @Test func theMigrationPlanEndsWithTheCurrentSchema() {
         #expect(MyMigrationPlan.schemas.last.map(ObjectIdentifier.init) == ObjectIdentifier(CurrentVersionOfSchema.self))
         #expect(MyMigrationPlan.schemas.count == MyMigrationPlan.stages.count + 1)
-        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(8, 0, 0))
+        #expect(CurrentVersionOfSchema.versionIdentifier == Schema.Version(9, 0, 0))
         #expect(CurrentVersionOfSchema.models.count == 13)
     }
 }
@@ -123,6 +123,30 @@ extension GlobalStateTests {
             let exercise = try #require(try reopened.mainContext.fetchAll(Exercise.self).first)
             #expect(exercise.note == "Seat 4")
             #expect(exercise.notePending)
+        }
+
+        @Test func migratesAV8StoreToV9AndDoesntKnowWhetherTheWorkoutsArePosted() throws {
+            defer { cleanUp() }
+            try create(VersionedSchemaV8.self) { context in
+                let user = VersionedSchemaV8.User(serverId: 1, username: "colin", profileImageUrl: "", profileIconUrl: "")
+                user.isCurrentUser = true
+                user.shareStats = "no_one"
+                context.insert(user)
+                let workout = VersionedSchemaV8.Workout(name: "Legs")
+                workout.notes = "Heavy"
+                context.insert(workout)
+            }
+
+            let container = try openCurrent()
+            let user = try #require(try container.mainContext.fetchAll(User.self).first)
+            #expect(user.shareStats == "no_one")
+            // added in V9, off until the first sync loads it
+            #expect(user.autoPost == nil)
+            let workout = try #require(try container.mainContext.fetchAll(Workout.self).first)
+            #expect(workout.name == "Legs")
+            #expect(workout.notes == "Heavy")
+            // added in V9, the server keeps its value until the next pull
+            #expect(workout.post == nil)
         }
 
         @Test func migratesAV7StoreToV8AndKeepsTheUserWithoutADataLanguage() throws {

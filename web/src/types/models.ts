@@ -94,6 +94,11 @@ export interface User {
    */
   shareStats?: ShareStats | null;
   /**
+   * Whether every workout the user ends is posted without asking, only for the current user. Can be changed offline.
+   * Null (or missing in the rows stored before it was added) until the server sent it, off then.
+   */
+  autoPost?: boolean | null;
+  /**
    * The language of the exercise catalog the server delivers (ISO 639-1), independent of the language of the app. Can
    * be changed offline. Null (or missing in the rows stored before it was added) until the server sent it, English then.
    */
@@ -221,6 +226,11 @@ export interface Workout {
    * missing (stored before it) without one.
    */
   lastChange?: Date | null;
+  /**
+   * Whether the friends see it in their feed on Home once it's finished. Null or missing if it's not known (e.g. a
+   * workout stored before it), the server keeps its value then.
+   */
+  post?: boolean | null;
 }
 
 /** One exercise of a workout with its sets. Can be created and updated offline. */

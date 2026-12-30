@@ -277,6 +277,22 @@ extension GlobalStateTests {
             #expect(model.exercisesDone(in: past).map(\.name) == ["Leg Press", "Squat"])
         }
 
+        @Test func addsAPastWorkoutToTheFeedAndRemovesItAgain() throws {
+            let workout = store.workout("Legs", serverId: 3)
+            workout.syncState = .synced
+            try store.context.save()
+            let model = PastWorkoutDetailViewModel(workouts: workouts)
+
+            model.togglePost(workout)
+            #expect(workout.post == true)
+            #expect(workout.syncState == .updated)
+            #expect(workout.updateRequest.post == true)
+
+            model.togglePost(workout)
+            #expect(workout.post == false)
+            #expect(workout.updateRequest.post == false)
+        }
+
         @Test func deletesAPastWorkoutAlsoOnTheServer() throws {
             let workout = store.workout("Legs", serverId: 3)
             try store.context.save()

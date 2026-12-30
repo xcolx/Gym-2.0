@@ -86,6 +86,10 @@ class ErrorReason(StrEnum):
     LOCATION_WITH_CONTENT = "location_with_content"
     DELETE_MESSAGE_NOT_ALLOWED = "delete_message_not_allowed"
 
+    # Posts
+    POST_NOT_FOUND = "post_not_found"
+    COMMENT_NOT_FOUND = "comment_not_found"
+
     # Reports
     REPORT_YOURSELF = "report_yourself"
     REPORT_DIRECT_CHAT = "report_direct_chat"
@@ -295,6 +299,12 @@ class ChatNotFoundError(AppException):
     pass
 
 class MessageNotFoundError(AppException):
+    pass
+
+class PostNotFoundError(AppException):
+    pass
+
+class CommentNotFoundError(AppException):
     pass
 
 class InvalidImageError(AppException):

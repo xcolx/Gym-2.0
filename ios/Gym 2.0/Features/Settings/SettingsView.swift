@@ -12,6 +12,7 @@ struct SettingsView: View {
 
     @Environment(UserSettings.self) var userSettings
     @AppStorage(AppTheme.storageKey) private var theme: AppTheme = .system
+    @AppStorage(PostPrompt.key) private var asksToPost = true
 
     @Query(filter: #Predicate<User> { $0.isCurrentUser }) private var currentUsers: [User]
     @Query(filter: #Predicate<User> { $0.isBlocked }) private var blockedUsers: [User]
@@ -186,11 +187,20 @@ struct SettingsView: View {
             } label: {
                 SettingsLabel("Who can see your stats", systemImage: "chart.bar.xaxis")
             }
+            Toggle(isOn: Binding(get: { userSettings.autoPost }, set: { userSettings.setAutoPost($0) })) {
+                SettingsLabel("Post workouts automatically", systemImage: "rectangle.stack.badge.person.crop")
+            }
+            // Only stored on the device, "Never" turns it off
+            if !userSettings.autoPost {
+                Toggle(isOn: $asksToPost) {
+                    SettingsLabel("Ask to post after a workout", systemImage: "questionmark.bubble")
+                }
+            }
             SyncLink()
         } header: {
             Text("Privacy and data")
         } footer: {
-            Text("Your friends get a notification once you've been training for 5 minutes, unless they turned it off. Your stats are the totals of your workouts and how they grew, without the workouts themselves.")
+            Text("Your friends get a notification once you've been training for 5 minutes, unless they turned it off. Your stats are the totals of your workouts and how they grew, without the workouts themselves. Only your friends see the workouts you post, with their muscles, notes and exercises.")
         }
     }
 }

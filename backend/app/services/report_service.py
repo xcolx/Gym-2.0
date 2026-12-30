@@ -162,11 +162,12 @@ def report_nudity(
     db.flush()
 
 
-def report_rejected_message(db: Session, sender: User, chat_id: int, content: str) -> None:
+def report_rejected_message(db: Session, sender: User, destination: str, content: str) -> None:
     """
-    Reports a group chat message that the word filter rejected (core.content_filter.check_message) for the admin to review,
-    like report_nudity reports a blocked photo: no reporter, the sender as reported user, a copy of the text and the sender's
-    username, and the chat it was sent to in the reason. The message was never created, so no message is referenced.
+    Reports a group chat message or a comment that the word filter rejected (core.content_filter.check_message) for the
+    admin to review, like report_nudity reports a blocked photo: no reporter, the sender as reported user, a copy of the
+    text and the sender's username, and where it was sent to in the reason (destination, "chat <id>" or "post <id>").
+    The message was never created, so no message is referenced.
 
     The request's transaction is rolled back and the report is committed on its own. The caller raises the filter's
     error afterwards, so the response stays the same as without the report.
@@ -177,7 +178,7 @@ def report_rejected_message(db: Session, sender: User, chat_id: int, content: st
         db,
         reporter_id=None,
         reported_user_id=sender_id,
-        reason=f"{content_filter.REJECTED_MESSAGE_REASON} to chat {chat_id}",
+        reason=f"{content_filter.REJECTED_MESSAGE_REASON} to {destination}",
         user_name=user_name,
         message_text=content,
     )

@@ -360,6 +360,32 @@ export async function setWorkoutNotes(id: LocalId, notes: string | null): Promis
   );
 }
 
+/** Shows the workout to the friends in their feed, or takes the post back (`WorkoutRepository.setPost`) */
+export async function setWorkoutPost(id: LocalId, post: boolean): Promise<void> {
+  await write(
+    (db) => [db.workouts],
+    async (db) => {
+      const workout = await getOrThrow(db.workouts, id, "workout");
+      await db.workouts.put({ ...workout, post, syncState: changedState(workout.syncState) });
+    },
+  );
+}
+
+/** Takes the post of the workout with this server id back. The workout stays. */
+export async function removePost(workoutServerId: number): Promise<void> {
+  const workout = await requireDb().workouts.where("serverId").equals(workoutServerId).first();
+  if (!workout) throw new NotFoundError("workout", workoutServerId);
+  await setWorkoutPost(workout.id, false);
+}
+
+/** The server ids of the workouts whose post was taken back, but the server doesn't know it yet */
+export async function unpushedRemovedPostIds(): Promise<Set<number>> {
+  const workouts = await requireDb()
+    .workouts.filter((workout) => workout.post === false && workout.syncState !== "synced" && workout.serverId !== null)
+    .toArray();
+  return new Set(workouts.map((workout) => workout.serverId!));
+}
+
 /**
  * Stores the draft of an edited past workout (EditPastWorkoutView "Save"): the name, start, duration, notes, the sets and
  * positions of its exercises, the added exercises, and the removed ones are deleted (also on the server with the next

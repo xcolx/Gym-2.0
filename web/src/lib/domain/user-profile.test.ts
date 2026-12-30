@@ -6,6 +6,7 @@ describe("the origin of a profile", () => {
   it.each<[ProfileOrigin, string, string]>([
     [{ kind: "chats" }, "/chat/users/5", "/chat"],
     [{ kind: "friends" }, "/chat/users/5?from=friends", "/chat/friends"],
+    [{ kind: "home" }, "/chat/users/5?from=home", "/home"],
     [{ kind: "chat", chatId: 12 }, "/chat/users/5?from=chat-12", "/chat/12"],
     [{ kind: "group", chatId: 12 }, "/chat/users/5?from=group-12", "/chat/12/info"],
   ])("%o is in the link and is where the back button goes", (origin, href, back) => {

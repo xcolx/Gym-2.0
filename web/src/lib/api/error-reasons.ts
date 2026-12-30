@@ -179,6 +179,10 @@ export function reasonMessage(reason: string, params: ErrorParams = {}): string 
       return t`A location can't be sent with text or a photo.`;
     case "delete_message_not_allowed":
       return t`You can only delete your own messages, or those of others in groups you're an admin of.`;
+    case "post_not_found":
+      return t`This post doesn't exist anymore.`;
+    case "comment_not_found":
+      return t`This comment doesn't exist anymore.`;
     case "report_yourself":
       return t`You can't report yourself.`;
     case "report_direct_chat":

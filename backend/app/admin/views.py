@@ -55,6 +55,8 @@ from app.db.models import (
     MuscleGroup,
     NotificationPreferences,
     PlateSet,
+    PostComment,
+    PostCongrats,
     PrivacyPreferences,
     PushFriendRequestNotice,
     PushFriendWorkoutNotice,
@@ -403,6 +405,8 @@ class UserAdmin(SoftDeleteMixin, AdminView, model=User):
             ("Exercises", "exercise", "user_id"),
             ("Exercise likes", "exercise-like", "user_id"),
             ("Exercise notes", "exercise-note", "user_id"),
+            ("Congrats", "post-congrats", "user_id"),
+            ("Comments", "post-comment", "user_id"),
             ("Sessions", "session", "user_id"),
             ("Chats", "chat-user", "user_id"),
             ("Messages", "message", "sender_id"),
@@ -683,20 +687,20 @@ class BannedEmailAdmin(AdminView, model=BannedEmail):
 class WorkoutAdmin(SoftDeleteMixin, AdminView, model=Workout):
     category = "Workouts"
     can_create = False
-    column_list = ["id", "user_id", "name", "date", "duration", "in_progress", "notes", "created_at", "deleted_at"]
+    column_list = ["id", "user_id", "name", "date", "duration", "in_progress", "post", "notes", "created_at", "deleted_at"]
     column_searchable_list = ["name", "notes"]
     column_sortable_list = ["id", "user_id", "name", "date", "duration", "in_progress", "created_at", "updated_at", "deleted_at"]
     column_default_sort = ("id", True)
-    column_filters = [BooleanFilter(Workout.in_progress), NullFilter(Workout.deleted_at, "Deleted"), ValueFilter(Workout.user_id, "User ID")]
+    column_filters = [BooleanFilter(Workout.in_progress), BooleanFilter(Workout.post), NullFilter(Workout.deleted_at, "Deleted"), ValueFilter(Workout.user_id, "User ID")]
     column_labels = {"duration": "Duration (min)"}
     column_formatters = {"user_id": link_to("user"), "notes": truncate(80)}
     column_formatters_detail = {
-        "id": related_links(("Exercises", "workout-exercise", "workout_id")),
+        "id": related_links(("Exercises", "workout-exercise", "workout_id"), ("Congrats", "post-congrats", "workout_id"), ("Comments", "post-comment", "workout_id")),
         "user_id": link_to("user"),
     }
     column_details_exclude_list = ["user", "exercises"]
     column_export_exclude_list = ["user", "exercises"]
-    form_columns = ["name", "date", "duration", "in_progress", "notes"]
+    form_columns = ["name", "date", "duration", "in_progress", "post", "notes"]
     form_args = {"notes": {"description": f"Up to {MAX_NOTES_LENGTH} characters, empty notes are removed."}}
 
     async def on_model_change(self, data: dict, model: Any, is_created: bool, request: Request, session: Session | AsyncSession | None = None) -> None:
@@ -723,6 +727,37 @@ class WorkoutExerciseAdmin(AdminView, model=WorkoutExercise):
     form_columns = ["exercise_id", "index", "unilateral", "reps", "weights", "time", "intensity", "distance"]
     form_overrides = {column: NumberListField for column in ["reps", "weights", "time", "intensity", "distance"]}
     form_args = {"reps": {"number_type": int}, "time": {"number_type": int}}
+
+
+class PostCongratsAdmin(AdminView, model=PostCongrats):
+    """Who congratulated on which posted workout. Deleting a row takes it back."""
+    name = "Post congrats"
+    name_plural = "Post congrats"
+    category = "Workouts"
+    can_create = False
+    can_edit = False
+    column_list = ["workout_id", "user_id"]
+    column_sortable_list = column_list
+    column_details_list = column_list
+    column_filters = [ValueFilter(PostCongrats.workout_id, "Workout ID"), ValueFilter(PostCongrats.user_id, "User ID")]
+    column_formatters = {"workout_id": link_to("workout"), "user_id": link_to("user")}
+    column_formatters_detail = column_formatters
+
+
+class PostCommentAdmin(AdminView, model=PostComment):
+    """The comments on the posted workouts. A deleted comment is gone for good."""
+    name = "Post comment"
+    category = "Workouts"
+    can_create = False
+    can_edit = False
+    column_list = ["id", "workout_id", "user_id", "content", "created_at"]
+    column_searchable_list = ["content"]
+    column_sortable_list = ["id", "workout_id", "user_id", "created_at"]
+    column_details_list = column_list
+    column_default_sort = ("id", True)
+    column_filters = [ValueFilter(PostComment.workout_id, "Workout ID"), ValueFilter(PostComment.user_id, "User ID")]
+    column_formatters = {"workout_id": link_to("workout"), "user_id": link_to("user"), "content": truncate(80)}
+    column_formatters_detail = {"workout_id": link_to("workout"), "user_id": link_to("user")}
 
 
 class WorkoutSchemeAdmin(SoftDeleteMixin, AdminView, model=WorkoutScheme):
@@ -1077,18 +1112,20 @@ class PrivacyPreferencesAdmin(AdminView, model=PrivacyPreferences):
     can_create = False
     can_edit = False
     can_delete = False
-    column_list = ["user_id", "share_workouts", "share_stats"]
+    column_list = ["user_id", "share_workouts", "share_stats", "auto_post"]
     column_sortable_list = column_list
     column_details_list = column_list
     column_filters = [
         ValueFilter(PrivacyPreferences.user_id, "User ID"),
         BooleanFilter(PrivacyPreferences.share_workouts),
         ValueFilter(PrivacyPreferences.share_stats, "Who can see the stats"),
+        BooleanFilter(PrivacyPreferences.auto_post),
     ]
     column_labels = {
         "user_id": "User",
         "share_workouts": "Friends are told about workouts",
         "share_stats": "Who can see the stats",
+        "auto_post": "Workouts are posted automatically",
     }
     column_formatters = {"user_id": link_to("user")}
     column_formatters_detail = column_formatters

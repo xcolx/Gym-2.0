@@ -5,6 +5,7 @@ import { aiApi } from "./ai";
 import { authApi } from "./auth";
 import { chatApi } from "./chat";
 import { exerciseApi } from "./exercises";
+import { postApi } from "./posts";
 import { reportApi } from "./reports";
 import { legalApi } from "./legal";
 import { friendApi, userApi } from "./users";
@@ -61,6 +62,13 @@ describe("paths and methods", () => {
     ["send request", () => friendApi.sendFriendRequest(9), "POST", "/api/v1/users/me/friend-requests/9"],
     ["answer request", () => friendApi.answerFriendRequest(9, true), "PATCH", "/api/v1/users/me/friend-requests/9"],
     ["delete request", () => friendApi.deleteFriendRequest(9), "DELETE", "/api/v1/users/me/friend-requests/9"],
+    ["posts", () => postApi.posts("friends", null, 20), "GET", "/api/v1/posts?by=friends&limit=20"],
+    ["next own posts", () => postApi.posts("me", "c", 20), "GET", "/api/v1/posts?by=me&cursor=c&limit=20"],
+    ["congratulate", () => postApi.setCongratulated(true, 5), "PUT", "/api/v1/posts/5/congrats"],
+    ["take the congrats back", () => postApi.setCongratulated(false, 5), "DELETE", "/api/v1/posts/5/congrats"],
+    ["comments", () => postApi.comments(5), "GET", "/api/v1/posts/5/comments"],
+    ["add comment", () => postApi.addComment({ clientUuid: "u", content: "Nice" }, 5), "POST", "/api/v1/posts/5/comments"],
+    ["delete comment", () => postApi.deleteComment(3, 5), "DELETE", "/api/v1/posts/5/comments/3"],
     ["blocked", () => friendApi.blockedUsers(), "GET", "/api/v1/users/me/blocked-users"],
     ["block", () => friendApi.block(9), "PUT", "/api/v1/users/me/blocked-users/9"],
     ["unblock", () => friendApi.unblock(9), "DELETE", "/api/v1/users/me/blocked-users/9"],

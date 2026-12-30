@@ -11,11 +11,11 @@ import SwiftData
 
 enum MyMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [VersionedSchemaV1.self, VersionedSchemaV2.self, VersionedSchemaV3.self, VersionedSchemaV4.self, VersionedSchemaV5.self, VersionedSchemaV6.self, VersionedSchemaV7.self, VersionedSchemaV8.self]
+        [VersionedSchemaV1.self, VersionedSchemaV2.self, VersionedSchemaV3.self, VersionedSchemaV4.self, VersionedSchemaV5.self, VersionedSchemaV6.self, VersionedSchemaV7.self, VersionedSchemaV8.self, VersionedSchemaV9.self]
     }
     
     static var stages: [MigrationStage] {
-        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8]
+        [migrateV1toV2, migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8, migrateV8toV9]
     }
     
     static let migrateV1toV2 = MigrationStage.custom(
@@ -109,5 +109,12 @@ enum MyMigrationPlan: SchemaMigrationPlan {
     static let migrateV7toV8 = MigrationStage.lightweight(
         fromVersion: VersionedSchemaV7.self,
         toVersion: VersionedSchemaV8.self
+    )
+
+    // Only Workout.post and User.autoPost (both optional) were added, so the store is migrated by SwiftData itself. The
+    // workouts of V8 don't know whether they are posted until their next pull, and don't send it until then.
+    static let migrateV8toV9 = MigrationStage.lightweight(
+        fromVersion: VersionedSchemaV8.self,
+        toVersion: VersionedSchemaV9.self
     )
 }

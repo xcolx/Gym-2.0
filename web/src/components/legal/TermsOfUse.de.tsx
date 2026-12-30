@@ -63,13 +63,16 @@ export function TermsOfUseDe() {
       <Section title="3. Deine Inhalte">
         <p>
           Deine Inhalte sind alles, was du zu Gym 2.0 hinzufügst: Trainings, Trainingspläne, Übungen, Bilder,
-          Chatnachrichten und -fotos, Gruppennamen und -bilder, dein Profil und deine Unterhaltungen mit Gym-AI. Sie gehören
-          weiterhin dir. Du gibst uns die Erlaubnis, sie zu speichern, zu verarbeiten und anzuzeigen, soweit es für den
-          Betrieb von Gym 2.0 nötig ist, z. B. um sie mit deinen Geräten zu synchronisieren und den Mitgliedern eines Chats
-          deine Nachrichten anzuzeigen. Wenn wir eine von dir erstellte Übung für alle Benutzer verifizieren, überarbeiten
-          wir sie zuerst, ersetzen ihre Beschreibung und Bilder und zeigen sie ohne deinen Namen an. Die Erlaubnis endet,
-          wenn du den Inhalt oder dein Konto löschst, wie in der Datenschutzerklärung beschrieben, außer bei verifizierten
-          Übungen: Sie bleiben für alle Benutzer verfügbar, weiterhin ohne deinen Namen.
+          Chatnachrichten und -fotos, Kommentare, Gruppennamen und -bilder, dein Profil und deine Unterhaltungen mit
+          Gym-AI. Sie gehören weiterhin dir. Du gibst uns die Erlaubnis, sie zu speichern, zu verarbeiten und
+          anzuzeigen, soweit es für den Betrieb von Gym 2.0 nötig ist, z. B. um sie mit deinen Geräten zu
+          synchronisieren und den Mitgliedern eines Chats deine Nachrichten, deinen Freunden die Trainings, die du
+          postest, und allen, die einen Post sehen können, deine Kommentare dazu anzuzeigen. Ein Training wird nur
+          gepostet, wenn du es willst, und du kannst es jederzeit aus dem Feed entfernen. Wenn wir eine von dir
+          erstellte Übung für alle Benutzer verifizieren, überarbeiten wir sie zuerst, ersetzen ihre Beschreibung und
+          Bilder und zeigen sie ohne deinen Namen an. Die Erlaubnis endet, wenn du den Inhalt oder dein Konto löschst,
+          wie in der Datenschutzerklärung beschrieben, außer bei verifizierten Übungen: Sie bleiben für alle Benutzer
+          verfügbar, weiterhin ohne deinen Namen.
         </p>
         <p>
           Du darfst nur Inhalte hinzufügen, die du teilen darfst, z. B. Fotos, die du selbst aufgenommen hast.
@@ -98,10 +101,13 @@ export function TermsOfUseDe() {
           <li>andere Personen nachahmt oder sonst rechtswidrig ist.</li>
         </List>
         <p>
-          <b>Blockieren und Melden</b>: Du kannst jeden Benutzer blockieren, dann kann er dir keine Freundschaftsanfragen und
-          direkten Nachrichten mehr senden. Benutzer, Gruppen und Nachrichten kannst du in der App mit einem Grund melden:
-          eine Nachricht durch langes Drücken (oder Rechtsklick), eine Gruppe oder ein Mitglied in den Chat-Infos und einen
-          Benutzer auch beim Blockieren (Blockieren und melden). Du kannst Benutzer und Inhalte auch per E-Mail an{" "}
+          <b>Blockieren und Melden</b>: Du kannst jeden Benutzer blockieren, dann kann er dir keine
+          Freundschaftsanfragen und direkten Nachrichten mehr senden, und ihr seht die Posts und Kommentare des anderen
+          nicht mehr. Benutzer, Gruppen und Nachrichten kannst du in der App mit einem Grund melden: eine Nachricht
+          durch langes Drücken (oder Rechtsklick), eine Gruppe oder ein Mitglied in den Chat-Infos, den Verfasser eines
+          Kommentars im Menü des Kommentars und einen
+          Benutzer auch beim Blockieren (Blockieren und melden). Du kannst jeden Kommentar zu deinen eigenen Posts
+          löschen. Du kannst Benutzer und Inhalte auch per E-Mail an{" "}
           <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A> melden.
         </p>
         <p>
@@ -111,11 +117,14 @@ export function TermsOfUseDe() {
           gegen diese Bedingungen verstoßen.
         </p>
         <p>
-          <b>Automatische Prüfung von Bildern</b>: Profilbilder, Gruppenbilder und Chatfotos werden beim Hochladen automatisch
-          auf Nacktheit geprüft. Bilder, in denen mit ausreichender Sicherheit Nacktheit gefunden wird, werden abgelehnt, und
-          eine Nachricht teilt dir das mit. Bilder mit möglicher Nacktheit werden uns automatisch gemeldet, ob sie abgelehnt
-          wurden oder nicht, und wie die Meldungen von Benutzern geprüft. Die Prüfung kann Fehler machen: Wenn ein Bild von
-          dir zu Unrecht abgelehnt wurde, schreib uns an <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Über
+          <b>Automatische Prüfung von Bildern und Texten</b>: Profilbilder, Gruppenbilder und Chatfotos werden beim
+          Hochladen automatisch auf Nacktheit geprüft. Bilder, in denen mit ausreichender Sicherheit Nacktheit gefunden
+          wird, werden abgelehnt, und eine Nachricht teilt dir das mit. Bilder mit möglicher Nacktheit werden uns
+          automatisch
+          gemeldet, ob sie abgelehnt wurden oder nicht, und wie die Meldungen von Benutzern geprüft. Nachrichten in
+          Gruppenchats und Kommentare, die nicht erlaubte Wörter enthalten, werden abgelehnt und uns auf dieselbe Weise
+          gemeldet. Die Prüfung kann Fehler machen: Wenn etwas von dir zu Unrecht abgelehnt wurde, schreib uns
+          an <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Über
           Verwarnungen und vorübergehende oder dauerhafte Sperren entscheidet nur ein Mensch, nie die Prüfung allein.
         </p>
       </Section>
@@ -168,17 +177,19 @@ export function TermsOfUseDe() {
 
       <Section title="9. Dein Konto beenden">
         <p>
-          Du kannst dein Konto jederzeit löschen: Einstellungen → Konto → Konto löschen. Du wirst überall abgemeldet, und
-          deine Nachrichten, direkten Chats, Gruppenmitgliedschaften und dein Profilbild werden sofort gelöscht.
+          Du kannst dein Konto jederzeit löschen: Einstellungen → Konto → Konto löschen. Du wirst überall abgemeldet,
+          und deine Nachrichten, direkten Chats, Gruppenmitgliedschaften und dein Profilbild werden sofort gelöscht.
+          Deine Posts und Kommentare werden anderen nicht mehr angezeigt.
         </p>
         <p>
-          Das Konto selbst und seine übrigen Daten werden 30 Tage aufbewahrt und dann endgültig entfernt. Während dieser 30
-          Tage reaktiviert eine Anmeldung mit deiner E-Mail-Adresse und deinem Passwort das Konto mit den noch vorhandenen
-          Daten (wie deinen Trainings, Trainingsplänen, Übungen und Freunden), was wir dir per E-Mail mitteilen. Was sofort
-          gelöscht wurde, wird nicht wiederhergestellt. Wenn du dein Passwort vergessen hast, kannst du es in dieser Zeit noch
-          zurücksetzen; das Zurücksetzen allein reaktiviert das Konto nicht, erst die Anmeldung danach. Wenn du dich nicht
-          anmeldest, ist nichts weiter nötig, damit das Konto entfernt wird. Bis dahin bleiben sein Benutzername und seine
-          E-Mail-Adresse reserviert, es kann damit also kein neues Konto erstellt werden.
+          Das Konto selbst und seine übrigen Daten werden 30 Tage aufbewahrt und dann endgültig entfernt. Während dieser
+          30 Tage reaktiviert eine Anmeldung mit deiner E-Mail-Adresse und deinem Passwort das Konto mit den noch
+          vorhandenen Daten (wie deinen Trainings, Posts, Kommentaren, Trainingsplänen, Übungen und Freunden), was wir
+          dir per E-Mail mitteilen. Was sofort gelöscht wurde, wird nicht wiederhergestellt. Wenn du dein Passwort
+          vergessen hast, kannst du es in dieser Zeit noch zurücksetzen; das Zurücksetzen allein reaktiviert das Konto
+          nicht, erst die Anmeldung danach. Wenn du dich nicht anmeldest, ist nichts weiter nötig, damit das Konto
+          entfernt wird. Bis dahin bleiben sein Benutzername und seine E-Mail-Adresse reserviert, es kann damit also
+          kein neues Konto erstellt werden.
         </p>
         <p>
           Wir können Konten sperren oder löschen, die gegen diese Bedingungen verstoßen, in schweren Fällen ohne

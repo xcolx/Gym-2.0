@@ -28,6 +28,8 @@ struct WorkoutDTO: Decodable, Identifiable, Equatable {
     var notes: String? = nil
     /// The user's last change while it was in progress, nil if it has none.
     var lastChange: Date? = nil
+    /// Whether the friends see it in their feed. Nil from older servers.
+    var post: Bool? = nil
     /// Ordered by index.
     let exercises: [WorkoutExerciseDTO]
 }
@@ -102,6 +104,8 @@ struct NewWorkout: Encodable, Equatable {
     var notes: String? = nil
     /// The user's last change while it is in progress. Without it the server reminds the user 20 minutes after the start.
     var lastChange: Date? = nil
+    /// Whether the friends see it in their feed, nil for no.
+    var post: Bool? = nil
     /// Their indexes must be exactly 0..<count.
     var exercises: [WorkoutExerciseDraft]
 }
@@ -133,6 +137,8 @@ struct WorkoutUpdate: Codable, Equatable {
     /// The user's last change while it is in progress, nil leaves it unchanged (the server then takes the time of the
     /// request for a change of a workout in progress)
     var lastChange: Date? = nil
+    /// Whether the friends see it in their feed, nil leaves it unchanged.
+    var post: Bool? = nil
 }
 
 /// Only the fields that are set are changed. When the exercise changes, the sets have to fit the new exercise.

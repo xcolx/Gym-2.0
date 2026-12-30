@@ -58,13 +58,16 @@ export function TermsOfUseEs() {
 
       <Section title="3. Tu contenido">
         <p>
-          Tu contenido es todo lo que añades a Gym 2.0: entrenamientos, rutinas, ejercicios, imágenes, mensajes y fotos de chat,
-          nombres e imágenes de grupos, tu perfil y tus conversaciones con Gym-AI. Sigue siendo tuyo. Nos das permiso para
-          guardarlo, tratarlo y mostrarlo en la medida necesaria para operar Gym 2.0, p. ej., para sincronizarlo con tus
-          dispositivos y mostrar tus mensajes a los miembros de un chat. Si verificamos para todos los usuarios un ejercicio que
-          has creado, primero lo revisamos, sustituimos su descripción y sus imágenes, y lo mostramos sin tu nombre. El permiso
-          termina cuando eliminas el contenido o tu cuenta, como se describe en la Política de privacidad, excepto para los
-          ejercicios verificados: siguen disponibles para todos los usuarios, igualmente sin tu nombre.
+          Tu contenido es todo lo que añades a Gym 2.0: entrenamientos, rutinas, ejercicios, imágenes, mensajes y fotos
+          de chat, comentarios, nombres e imágenes de grupos, tu perfil y tus conversaciones con Gym-AI. Sigue siendo
+          tuyo. Nos das permiso para guardarlo, tratarlo y mostrarlo en la medida necesaria para operar Gym 2.0, p. ej.,
+          para sincronizarlo con tus dispositivos y mostrar tus mensajes a los miembros de un chat, los entrenamientos
+          que publicas a tus amigos, y tus comentarios en una publicación a todos los que pueden verla. Un entrenamiento
+          solo se publica si tú lo decides, y puedes quitarlo del feed en cualquier momento. Si verificamos para todos
+          los usuarios un ejercicio que has creado, primero lo revisamos, sustituimos su descripción y sus imágenes, y
+          lo mostramos sin tu nombre. El permiso termina cuando eliminas el contenido o tu cuenta, como se describe en
+          la Política de privacidad, excepto para los ejercicios verificados: siguen disponibles para todos los
+          usuarios, igualmente sin tu nombre.
         </p>
         <p>
           Solo puedes añadir contenido que tengas derecho a compartir, p. ej., fotos que has tomado tú.
@@ -93,10 +96,12 @@ export function TermsOfUseEs() {
           <li>suplante a otras personas o sea ilegal por cualquier otro motivo.</li>
         </List>
         <p>
-          <b>Bloquear y denunciar</b>: puedes bloquear a cualquier usuario, lo que impide que te envíe solicitudes de amistad y
-          mensajes directos. Puedes denunciar usuarios, grupos y mensajes con un motivo en la app: un mensaje con una pulsación
-          larga (o clic derecho), un grupo o un miembro en la información del chat, y un usuario también al bloquearlo (Bloquear y
-          denunciar). También puedes denunciar usuarios y contenido por correo a{" "}
+          <b>Bloquear y denunciar</b>: puedes bloquear a cualquier usuario, lo que impide que te envíe solicitudes de
+          amistad y mensajes directos, y ninguno de los dos ve ya las publicaciones y los comentarios del otro. Puedes
+          denunciar usuarios, grupos y mensajes con un motivo en la app: un mensaje con una pulsación larga (o clic
+          derecho), un grupo o un miembro en la información del chat, al autor de un comentario en el menú del
+          comentario, y un usuario también al bloquearlo (Bloquear y denunciar). Puedes eliminar cualquier comentario en
+          tus propias publicaciones. También puedes denunciar usuarios y contenido por correo a{" "}
           <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>.
         </p>
         <p>
@@ -106,12 +111,15 @@ export function TermsOfUseEs() {
           términos sin que haya una denuncia.
         </p>
         <p>
-          <b>Comprobación automática de imágenes</b>: cuando subes imágenes de perfil, imágenes de grupo y fotos de chat, se
-          comprueba automáticamente si contienen desnudez. Las imágenes en las que se encuentra desnudez con suficiente certeza se
-          rechazan, con un mensaje que te lo indica. Las imágenes con posible desnudez se nos denuncian automáticamente, se hayan
-          rechazado o no, y se revisan como las denuncias de los usuarios. La comprobación puede cometer errores: si una imagen tuya
-          se ha rechazado por error, escríbenos a <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Solo una persona decide
-          sobre advertencias, suspensiones y expulsiones, nunca la comprobación por sí sola.
+          <b>Comprobación automática de imágenes y textos</b>: cuando subes imágenes de perfil, imágenes de grupo y
+          fotos de chat, se comprueba automáticamente si contienen desnudez. Las imágenes en las que se encuentra
+          desnudez con suficiente certeza se rechazan, con un mensaje que te lo indica. Las imágenes con posible
+          desnudez se nos denuncian
+          automáticamente, se hayan rechazado o no, y se revisan como las denuncias de los usuarios. Los mensajes en
+          chats de grupo y los comentarios que contienen palabras no permitidas se rechazan y se nos denuncian de la
+          misma manera. La comprobación puede cometer errores: si algo tuyo se ha rechazado por error, escríbenos
+          a <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Solo una
+          persona decide sobre advertencias, suspensiones y expulsiones, nunca la comprobación por sí sola.
         </p>
       </Section>
 
@@ -157,16 +165,18 @@ export function TermsOfUseEs() {
 
       <Section title="9. Cancelar tu cuenta">
         <p>
-          Puedes eliminar tu cuenta en cualquier momento en Ajustes → Cuenta → Eliminar cuenta. Se cierra tu sesión en todas partes,
-          y tus mensajes, chats directos, pertenencias a grupos e imagen de perfil se eliminan de inmediato.
+          Puedes eliminar tu cuenta en cualquier momento en Ajustes → Cuenta → Eliminar cuenta. Se cierra tu sesión en
+          todas partes, y tus mensajes, chats directos, pertenencias a grupos e imagen de perfil se eliminan de
+          inmediato. Tus publicaciones y comentarios dejan de mostrarse a los demás.
         </p>
         <p>
-          La cuenta en sí y el resto de sus datos se conservan 30 días y después se borran definitivamente. Durante estos 30 días,
-          iniciar sesión con tu correo y tu contraseña reactiva la cuenta con los datos que aún existen (como tus entrenamientos,
-          rutinas, ejercicios y amigos), y te lo comunicamos por correo. Lo que se eliminó de inmediato no se restaura. Si has
-          olvidado tu contraseña, aún puedes restablecerla durante este tiempo; restablecerla no reactiva por sí solo la cuenta,
-          iniciar sesión después sí. Si no inicias sesión, no hace falta nada más para que se borre la cuenta. Hasta entonces, su
-          nombre de usuario y su dirección de correo quedan reservados, así que no se puede crear una cuenta nueva con ellos.
+          La cuenta en sí y el resto de sus datos se conservan 30 días y después se borran definitivamente. Durante
+          estos 30 días, iniciar sesión con tu correo y tu contraseña reactiva la cuenta con los datos que aún existen
+          (como tus entrenamientos, publicaciones, comentarios, rutinas, ejercicios y amigos), y te lo comunicamos por
+          correo. Lo que se eliminó de inmediato no se restaura. Si has olvidado tu contraseña, aún puedes restablecerla
+          durante este tiempo; restablecerla no reactiva por sí solo la cuenta, iniciar sesión después sí. Si no inicias
+          sesión, no hace falta nada más para que se borre la cuenta. Hasta entonces, su nombre de usuario y su
+          dirección de correo quedan reservados, así que no se puede crear una cuenta nueva con ellos.
         </p>
         <p>
           Podemos suspender o eliminar cuentas que incumplan estos términos, en casos graves sin previo aviso, y cuentas cuando sea

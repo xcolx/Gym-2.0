@@ -71,8 +71,8 @@ export function PrivacyPolicyDe() {
           <li>
             Dein Profilbild, dein Körpergewicht, deine App-Farbe, deine Gewichts- und Distanzeinheiten und dein
             Trainingszyklus (die Anzahl Tage, in denen du jeden Muskel einmal trainierst), wenn du sie einstellst, sowie
-            welche Push-Mitteilungen du möchtest, ob deine Freunde erfahren, wenn du trainierst, und wer deine Statistiken
-            sieht (Einstellungen).
+            welche Push-Mitteilungen du möchtest, ob deine Freunde erfahren, wenn du trainierst, wer deine Statistiken
+            sieht und ob deine Trainings automatisch gepostet werden (Einstellungen).
           </li>
           <li>
             Deine App-Sprache und deine Übungssprache (Einstellungen). Die App-Sprache ist die deines Geräts oder Browsers,
@@ -112,6 +112,12 @@ export function PrivacyPolicyDe() {
             ihre Namen und Bilder, und welche Nachrichten du gelesen hast.
           </li>
           <li>
+            Deine Posts: welche Trainings du im Feed deiner Freunde gepostet hast, die Kommentare, die du zu Posts
+            schreibst, und wann, und zu welchen Posts du gratuliert hast. Ein Training wird nur gepostet, wenn du es
+            willst: nach dem Training, im Menü eines vergangenen Trainings oder wenn du „Trainings automatisch posten“
+            unter Einstellungen → Datenschutz und Daten einschaltest.
+          </li>
+          <li>
             Wenn du einen Benutzer, eine Gruppe oder eine Nachricht meldest: was du gemeldet hast, den Grund, den du
             angibst, und wann, zusammen mit einer Kopie des gemeldeten Inhalts zu diesem Zeitpunkt (Benutzername und
             Profilbild, Name und Bild der Gruppe oder Text, Foto und Benutzername des Absenders der Nachricht). Dank der
@@ -130,14 +136,15 @@ export function PrivacyPolicyDe() {
             nichts gespeichert. Bilder von Übungen werden nicht geprüft.
           </li>
           <li>
-            Automatische Prüfung von Nachrichten in Gruppenchats: Der Text jeder Nachricht, die du an einen Gruppenchat
-            sendest, wird auf unserem Server mit einer Liste nicht erlaubter Wörter abgeglichen (Beschimpfungen, sexuelle Inhalte und Belästigung,
-            siehe die Nutzungsbedingungen). Eine Nachricht, die eines davon enthält, wird abgelehnt und nicht zugestellt.
-            Die abgelehnte Nachricht erstellt dann eine Meldung, wie es ein Benutzer tun würde, mit einer Kopie ihres
-            Textes, deinem Benutzernamen, dem Chat, an den du sie gesendet hast, und wann. Diese Meldungen werden wie die
-            anderen oben aufbewahrt, auch wenn du dein Konto löschst, und sind Teil deines Datenexports (Abschnitt 10). Zu
-            Nachrichten, die die Prüfung bestehen, wird außer den Nachrichten selbst nichts gespeichert. Nachrichten in
-            privaten Chats werden nicht geprüft.
+            Automatische Prüfung von Nachrichten in Gruppenchats und von Kommentaren: Der Text jeder Nachricht, die du
+            an einen Gruppenchat sendest, und jedes Kommentars, den du zu einem Post schreibst, wird auf unserem Server
+            mit einer Liste nicht erlaubter Wörter abgeglichen (Beschimpfungen, sexuelle Inhalte und Belästigung, siehe
+            die Nutzungsbedingungen). Eine Nachricht oder ein Kommentar mit einem davon wird abgelehnt und nicht
+            zugestellt. Dann wird eine Meldung erstellt, wie es ein Benutzer tun würde, mit einer Kopie des Textes,
+            deinem Benutzernamen, dem Chat oder Post, an den du ihn gesendet hast, und wann. Diese Meldungen werden wie
+            die anderen oben aufbewahrt, auch wenn du dein Konto löschst, und sind Teil deines Datenexports (Abschnitt
+            10). Zu Nachrichten und Kommentaren, die die Prüfung bestehen, wird außer ihnen selbst nichts gespeichert.
+            Nachrichten in privaten Chats werden nicht geprüft.
           </li>
         </List>
 
@@ -224,22 +231,25 @@ export function PrivacyPolicyDe() {
       <Section title="3. Warum wir deine Daten verarbeiten und Rechtsgrundlagen">
         <List>
           <li>
-            <b>Um Gym 2.0 bereitzustellen</b> (Konto, Synchronisierung zwischen deinen Geräten, Trainings und Statistiken,
-            Freunde, Chats, Gym-AI, E-Mails zum Konto und die Push-Mitteilungen, die du eingeschaltet hast): notwendig, um
+            <b>Um Gym 2.0 bereitzustellen</b> (Konto, Synchronisierung zwischen deinen Geräten, Trainings und
+            Statistiken, Freunde, Posts, Chats, Gym-AI, E-Mails zum Konto und die Push-Mitteilungen, die du
+            eingeschaltet hast): notwendig, um
             den Vertrag mit dir zu erfüllen, d. h. um den Dienst bereitzustellen, für den du dich registriert hast.
           </li>
           <li>
             <b>Gesundheitsbezogene Daten</b> (Trainings mit ihren Notizen, deine Notizen zu Übungen und das
             Körpergewicht): werden nur verarbeitet, weil du sie eingibst, um sie dir anzuzeigen und zu synchronisieren.
             Mit der Eingabe willigst du ausdrücklich darin ein. Du kannst jederzeit einzelne Einträge oder dein Konto
-            löschen und widerrufst damit die Einwilligung für die Zukunft.
+            löschen und widerrufst damit die Einwilligung für die Zukunft. Deine Freunde sehen ein Training mit seinen
+            Notizen nur, wenn du es postest (siehe Abschnitt 4). Indem du es postest oder das automatische Posten
+            einschaltest, willigst du auch darin ausdrücklich ein. Du kannst einen Post jederzeit entfernen.
           </li>
           <li>
             <b>Sicherheit und Betrieb</b> (Serverprotokolle, Rate Limiting, Angriffserkennung mit CrowdSec, Zähler
             fehlgeschlagener Anmeldungen, Sitzungen, Backups, anonyme Anfragestatistiken, Bearbeitung von Meldungen, die
-            automatische Prüfung hochgeladener Bilder auf Nacktheit und von Nachrichten in
-            Gruppenchats auf nicht erlaubte Wörter):
-            unser berechtigtes Interesse an einem sicheren, funktionierenden und missbrauchsfreien Dienst.
+            automatische Prüfung hochgeladener Bilder auf Nacktheit und von Nachrichten in Gruppenchats und Kommentaren
+            auf nicht erlaubte Wörter): unser berechtigtes Interesse an einem sicheren, funktionierenden und
+            missbrauchsfreien Dienst.
           </li>
           <li>
             <b>Gesetzliche Pflichten</b>, z. B. die Beantwortung von Behördenanfragen, wo das Gesetz dies verlangt.
@@ -247,10 +257,11 @@ export function PrivacyPolicyDe() {
         </List>
         <p>
           Die einzigen automatisierten Entscheidungen sind die Ablehnung hochgeladener Bilder, in denen die automatische
-          Prüfung Nacktheit findet, und von Nachrichten in Gruppenchats, die nicht erlaubte Wörter enthalten (siehe Abschnitt 2). Sie
-          betreffen nur das Hochladen oder die Nachricht: Die Meldungen, die sie erstellen, werden von einem Menschen
-          geprüft, und Entscheidungen über dein Konto, etwa eine Sperrung, trifft immer ein Mensch. Wenn du denkst, dass
-          ein Bild oder eine Nachricht zu Unrecht abgelehnt wurde, schreib uns an{" "}
+          Prüfung Nacktheit findet, und von Nachrichten in Gruppenchats und Kommentaren, die nicht erlaubte Wörter
+          enthalten (siehe Abschnitt 2). Sie betreffen nur das Hochladen, die Nachricht oder den Kommentar: Die
+          Meldungen, die sie erstellen, werden von einem Menschen geprüft, und Entscheidungen über dein Konto, etwa eine
+          Sperrung, trifft immer ein Mensch. Wenn du denkst, dass
+          ein Bild, eine Nachricht oder ein Kommentar zu Unrecht abgelehnt wurde, schreib uns an{" "}
           <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Wir erstellen keine Profile für Werbung.
         </p>
       </Section>
@@ -258,16 +269,26 @@ export function PrivacyPolicyDe() {
       <Section title="4. Wer deine Daten sehen kann">
         <List>
           <li>
-            <b>Jeder Benutzer</b>, der dich über deinen genauen Benutzernamen findet oder dir in einem Chat begegnet,
+            <b>Jeder Benutzer</b>, der dich über deinen genauen Benutzernamen findet oder dir in einem Chat oder in den
+            Kommentaren zu einem Post begegnet,
             sieht deinen Benutzernamen, dein Profilbild und deine App-Farbe. Wenn du bei „Statistiken sichtbar für“
-            (Einstellungen → Datenschutz und Daten) „Alle“ wählst, sieht er auch deine Statistiken: die Gesamtwerte deiner
-            Workouts (Anzahl Workouts, Trainingszeit, Sätze, Wiederholungen, Volumen und Distanz) und wie sie von Tag zu Tag
-            gewachsen sind, aber nicht die Workouts selbst.
+            (Einstellungen → Datenschutz und Daten) „Alle“ wählst, sieht er auch deine Statistiken: die Gesamtwerte
+            deiner Workouts (Anzahl Workouts, Trainingszeit, Sätze, Wiederholungen, Volumen und Distanz) und wie sie von
+            Tag zu Tag gewachsen sind, aber nicht die Workouts selbst.
           </li>
           <li>
             <b>Deine Freunde</b> sehen zusätzlich deine App-Sprache und erhalten, sofern du es nicht ausschaltest, eine
             Mitteilung, wenn du seit 5 Minuten trainierst (siehe Abschnitt 2, Push-Mitteilungen). Sie sehen auch deine
-            Statistiken, sofern du in derselben Einstellung nicht „Niemand“ wählst.
+            Statistiken, sofern du in derselben Einstellung nicht „Niemand“ wählst. In ihrem Feed sehen sie die
+            Trainings, die du postest, auch die, die du gepostet hast, bevor ihr Freunde wurdet: Name, Datum, Dauer und
+            Notizen des Trainings, seine Übungen mit der Anzahl ihrer Sätze, die Muskeln, die du trainiert hast, die
+            Anzahl der Glückwünsche und die Kommentare, aber nicht deine Wiederholungen, Gewichte und anderen Werte.
+          </li>
+          <li>
+            <b>Kommentare</b>, die du zu einem Post schreibst, sehen alle, die den Post sehen können, mit deinem
+            Benutzernamen, deinem Profilbild und wann du sie geschrieben hast: der Benutzer, der ihn gepostet hat, und
+            alle seine Freunde, auch wenn sie nicht deine Freunde sind. Benutzer, die du blockiert hast oder die dich
+            blockiert haben, sehen sie nicht. Von den Glückwünschen sehen andere nur, wie viele es sind, nicht von wem.
           </li>
           <li>
             <b>Mitglieder eines Chats</b> sehen die darin gesendeten Nachrichten, Fotos und Standorte und wer Mitglied
@@ -275,9 +296,10 @@ export function PrivacyPolicyDe() {
             für alle Benutzer sichtbar.
           </li>
           <li>
-            <b>Übungen</b>, die du erstellst, siehst nur du. Wenn der Entwickler eine Übung verifiziert, wird sie
-            überarbeitet, und ihre Beschreibung und Bilder werden ersetzt, bevor andere Benutzer sie sehen können. Sie wird
-            ohne deinen Namen angezeigt.
+            <b>Übungen</b>, die du erstellst, siehst nur du, abgesehen von ihren Namen und Muskeln in den Trainings, die
+            du postest. Wenn der Entwickler eine Übung verifiziert, wird sie
+            überarbeitet, und ihre Beschreibung und Bilder werden ersetzt, bevor andere Benutzer sie sehen können. Sie
+            wird ohne deinen Namen angezeigt.
           </li>
           <li>
             <b>Der Entwickler</b> hat Zugriff auf die Datenbank, um den Dienst zu betreiben, deine Anfragen zu
@@ -286,8 +308,8 @@ export function PrivacyPolicyDe() {
           </li>
         </List>
         <p>
-          Deine Trainings, Trainingspläne, Notizen zu Übungen, dein Körpergewicht, deine E-Mail-Adresse und deine
-          Unterhaltungen mit Gym-AI werden anderen Benutzern nie angezeigt.
+          Trainings, die du nicht postest, sowie deine Trainingspläne, Notizen zu Übungen, dein Körpergewicht, deine
+          E-Mail-Adresse und deine Unterhaltungen mit Gym-AI werden anderen Benutzern nie angezeigt.
         </p>
       </Section>
 
@@ -368,7 +390,8 @@ export function PrivacyPolicyDe() {
           <li>
             Eine Kopie deiner Daten in der Datenbank des Browsers (IndexedDB) sowie zwischengespeicherte Bilder und
             App-Dateien (Service Worker), damit die App offline funktioniert. Der Local Storage enthält den angemeldeten
-            Benutzer, die App-Farbe, das Erscheinungsbild und wann der Update-Hinweis zuletzt angezeigt wurde.
+            Benutzer, die App-Farbe, das Erscheinungsbild, ob du gefragt wirst, deine Trainings zu posten, und wann der
+            Update-Hinweis zuletzt angezeigt wurde.
           </li>
           <li>
             Wenn du Mitteilungen einschaltest: Der Browser speichert das Push-Abonnement und zeigt die Mitteilungen an. Du
@@ -404,19 +427,24 @@ export function PrivacyPolicyDe() {
       <Section title="8. Wie lange wir Daten aufbewahren">
         <List>
           <li>
-            <b>Konto und seine Inhalte</b>: solange dein Konto besteht. Was du löschst (Trainings, Pläne, Übungen, Chats,
+            <b>Konto und seine Inhalte</b>: solange dein Konto besteht. Was du löschst (Trainings, Pläne, Übungen,
+            Chats,
             Nachrichten, Unterhaltungen mit Gym-AI), wird 30 Tage aufbewahrt, damit die Löschung alle deine Geräte
-            erreicht, und danach endgültig entfernt. Hantelsets werden sofort entfernt.
+            erreicht, und danach endgültig entfernt. Hantelsets, Kommentare und Glückwünsche werden sofort entfernt.
+            Wenn du einen Post entfernst, sehen ihn deine Freunde nicht mehr, aber seine Kommentare und Glückwünsche
+            bleiben beim Training gespeichert und werden wieder angezeigt, wenn du es erneut postest.
           </li>
           <li>
-            <b>Gelöschtes Konto</b>: Du wirst überall abgemeldet, deine Profilbilder werden entfernt, und die Nachrichten
+            <b>Gelöschtes Konto</b>: Du wirst überall abgemeldet, deine Profilbilder werden entfernt, und die
+            Nachrichten
             und Fotos, die du in Chats gesendet hast, werden sofort gelöscht, als hättest du jede selbst gelöscht. Deine
-            direkten Chats werden gelöscht, und du verlässt deine Gruppen (eine Gruppe ohne Mitglieder wird gelöscht). Das
-            Konto und alle seine Daten werden 30 Tage später endgültig entfernt. Bis dahin reaktiviert eine Anmeldung mit
-            deiner E-Mail-Adresse und deinem Passwort das Konto mit den noch vorhandenen Daten, was wir per E-Mail
-            bestätigen; was sofort gelöscht wurde, wird nicht wiederhergestellt. Wenn sich in dieser Zeit jemand mit deiner
-            E-Mail-Adresse registrieren will, teilen wir dir per E-Mail mit, dass das gelöschte Konto noch reaktiviert
-            werden kann. Übungen, die für alle Benutzer verifiziert wurden, bleiben ohne deinen Namen verfügbar.
+            direkten Chats werden gelöscht, und du verlässt deine Gruppen (eine Gruppe ohne Mitglieder wird gelöscht).
+            Deine Posts, Kommentare und Glückwünsche werden niemandem mehr angezeigt. Das Konto und alle seine Daten
+            werden 30 Tage später endgültig entfernt. Bis dahin reaktiviert eine Anmeldung mit deiner E-Mail-Adresse und
+            deinem Passwort das Konto mit den noch vorhandenen Daten, was wir per E-Mail bestätigen; was sofort gelöscht
+            wurde, wird nicht wiederhergestellt. Wenn sich in dieser Zeit jemand mit deiner E-Mail-Adresse registrieren
+            will, teilen wir dir per E-Mail mit, dass das gelöschte Konto noch reaktiviert werden kann. Übungen, die für
+            alle Benutzer verifiziert wurden, bleiben ohne deinen Namen verfügbar.
           </li>
           <li>
             <b>Unbestätigte Registrierungen</b>: werden nach 3 Tagen entfernt. Links in E-Mails laufen nach 24 Stunden
@@ -467,13 +495,14 @@ export function PrivacyPolicyDe() {
         <p>Je nach anwendbarem Recht hast du das Recht:</p>
         <List>
           <li>
-            auf <b>Auskunft</b> über deine Daten und darauf, sie in einem übertragbaren Format zu erhalten: Einstellungen →
+            auf <b>Auskunft</b> über deine Daten und darauf, sie in einem übertragbaren Format zu erhalten:
+            Einstellungen →
             Konto → Deine Daten herunterladen lädt eine ZIP-Datei mit allen zu deinem Konto gespeicherten Daten in einer
             JSON-Datei herunter, einschließlich der Meldungen, die die automatischen Prüfungen zu deinen hochgeladenen
-            Bildern und deinen abgelehnten Chatnachrichten erstellt haben, und der Bilder selbst. Die Geräte-Tokens und
-            Abonnementadressen der Push-Mitteilungen sind wie die Sitzungstokens ausgelassen, die Geräte sind aufgeführt.
-            Meldungen, die andere Benutzer über dich gesendet haben, sind nicht enthalten, um die Personen zu schützen, die
-            gemeldet haben.
+            Bildern und deinen abgelehnten Chatnachrichten und Kommentaren erstellt haben, und der Bilder selbst. Die
+            Geräte-Tokens und Abonnementadressen der Push-Mitteilungen sind wie die Sitzungstokens ausgelassen, die
+            Geräte sind aufgeführt. Meldungen, die andere Benutzer über dich gesendet haben, sind nicht enthalten, um
+            die Personen zu schützen, die gemeldet haben.
           </li>
           <li>
             auf <b>Berichtigung</b> deiner Daten: Dein Profil, deine Trainings, Pläne und Übungen kannst du in der App

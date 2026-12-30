@@ -104,6 +104,23 @@ struct DTODecodingTests {
         #expect(delta.updates[1].workout?.name == "Legs")
     }
 
+    @Test func decodesPostsAndComments() async throws {
+        let user = #"{"id": 2, "username": "anna", "profile_image_url": "a", "profile_icon_url": "b", "scheme_color": null}"#
+        let list = try await decode(PostListDTO.self, """
+            {"posts": [{"workout_id": 5, "user": \(user), "name": "Push", "date": "2026-12-30T10:00:00+00:00", "duration": 60,
+              "notes": null, "exercises": [{"exercise_id": 1, "name": "Bench Press", "sets": 3}], "primary_muscle_ids": [1],
+              "secondary_muscle_ids": [], "congrats": 2, "congratulated": true, "comments": 1}], "next_cursor": "c"}
+            """)
+        let post = try #require(list.posts.first)
+        #expect(post.id == 5)
+        #expect(post.user.username == "anna")
+        #expect(post.exercises == [PostExerciseDTO(exerciseId: 1, name: "Bench Press", sets: 3)])
+        #expect(post.congratulated && post.congrats == 2 && post.comments == 1)
+        #expect(list.nextCursor == "c")
+        let comments = try await decode([CommentDTO].self, #"[{"id": 1, "user": \#(user), "content": "Nice", "created_at": "2026-12-30T11:00:00+00:00"}]"#)
+        #expect(comments.map(\.content) == ["Nice"])
+    }
+
     @Test func decodesWorkoutSchemesAndTheirChanges() async throws {
         let scheme = #""id": 3, "client_uuid": null, "name": "Pull", "last_performed": null, "exercises": [{"id": 30, "exercise_id": 2, "index": 0}]"#
         let delta = try await decode(WorkoutSchemeDeltaDTO.self, #"{"updates": [{"id": 4, "action": 2}, {"action": 0, \#(scheme)}], "sync_time": "t"}"#)
@@ -118,13 +135,14 @@ struct DTODecodingTests {
             {"id": 1, "username": "colin", "email": "c@example.com", "profile_image_url": "", "profile_icon_url": "",
              "bodyweight": 80, "scheme_color": "#00FF00", "weight_unit": 1, "distance_unit": 0, "training_cycle_days": 5,
              "notify_friend_requests": true, "notify_messages": true, "notify_friend_workouts": true,
-             "notify_workout_reminders": true, "share_workouts": true, "share_stats": "friends",
+             "notify_workout_reminders": true, "share_workouts": true, "share_stats": "friends", "auto_post": false,
              "language": "en", "created_at": "2024-07-28T10:00:00+00:00"}
             """)
         #expect(full == userDTO())
         // Other users come without the private fields
         let other = try await decode(UserDTO.self, #"{"id": 2, "username": "anna", "profile_image_url": "a", "profile_icon_url": "b", "scheme_color": null, "stats_visibility": true}"#)
         #expect(other.shareStats == nil)
+        #expect(other.autoPost == nil)
         #expect(other.statsVisibility == true)
         #expect(other.email == nil)
         #expect(other.weightUnit == nil)

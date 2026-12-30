@@ -312,7 +312,8 @@
     "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "Die Regeln für die Nutzung von Gym 2.0, die Inhalte, die du darin teilst, und Gym-AI.",
     "The open source packages in the Gym 2.0 web app and their licenses.": "Die Open-Source-Pakete in der Web-App von Gym 2.0 und ihre Lizenzen.",
     "Who can see your stats, %@": "Statistiken sichtbar für, %@",
-    "Profile": "Profil"
+    "Profile": "Profil",
+    "Posts": "Posts"
   },
   "es": {
     "You're offline. Gym-AI needs a connection.": "No tienes conexión. Gym-AI necesita una conexión.",
@@ -565,7 +566,8 @@
     "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "Las reglas para usar Gym 2.0, el contenido que compartes en la app y Gym-AI.",
     "The open source packages in the Gym 2.0 web app and their licenses.": "Los paquetes de código abierto de la app web de Gym 2.0 y sus licencias.",
     "Who can see your stats, %@": "Quién ve tus estadísticas, %@",
-    "Profile": "Perfil"
+    "Profile": "Perfil",
+    "Posts": "Publicaciones"
   },
   "fr": {
     "You're offline. Gym-AI needs a connection.": "Tu es hors ligne. Gym-AI a besoin d’une connexion.",
@@ -818,7 +820,8 @@
     "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "Les règles d’utilisation de Gym 2.0, des contenus que tu y partages et de Gym-AI.",
     "The open source packages in the Gym 2.0 web app and their licenses.": "Les paquets open source de l’app web de Gym 2.0 et leurs licences.",
     "Who can see your stats, %@": "Qui voit tes statistiques, %@",
-    "Profile": "Profil"
+    "Profile": "Profil",
+    "Posts": "Publications"
   },
   "ar": {
     "You're offline. Gym-AI needs a connection.": "أنت غير متصل. يحتاج Gym-AI إلى اتصال.",
@@ -1075,6 +1078,7 @@
     "The rules for using Gym 2.0, the content you share in it and the Gym-AI.": "قواعد استخدام Gym 2.0 والمحتوى الذي تشاركه فيه وGym-AI.",
     "The open source packages in the Gym 2.0 web app and their licenses.": "الحزم مفتوحة المصدر في تطبيق الويب Gym 2.0 وتراخيصها.",
     "Who can see your stats, %@": "من يمكنه رؤية إحصائياتك، %@",
-    "Profile": "الملف الشخصي"
+    "Profile": "الملف الشخصي",
+    "Posts": "المنشورات"
   }
 }

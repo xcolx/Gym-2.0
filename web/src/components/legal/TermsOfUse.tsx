@@ -10,7 +10,7 @@ import { TERMS_ROUTE } from "@/lib/auth/routes";
 // their structure.
 
 // Users have to accept the terms again when this changes. Change TOS_UPDATED_AT in backend/app/core/legal.py with it.
-export const LAST_UPDATED = "November 17, 2026";
+export const LAST_UPDATED = "December 30, 2026";
 export const CONTACT_EMAIL = "tos@colinrueegg.com";
 export const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
 
@@ -63,12 +63,14 @@ export function TermsOfUse() {
       <Section title="3. Your content">
         <p>
           Your content is everything you add to Gym 2.0: workouts, workout schemes, exercises, images, chat messages and
-          photos, group names and images, your profile and your Gym-AI conversations. It stays yours. You give us the
-          permission to store, process and display it as far as needed to run Gym 2.0, e.g. to sync it to your devices
-          and show your messages to the members of a chat. If we verify an exercise you created for all users, we
-          rework it first, replace its description and images, and show it without your name. The permission ends when
-          you delete the content or your account, as described in the Privacy Policy, except for verified exercises:
-          they stay available to all users, still without your name.
+          photos, comments, group names and images, your profile and your Gym-AI conversations. It stays yours. You give
+          us the permission to store, process and display it as far as needed to run Gym 2.0, e.g. to sync it to your
+          devices and show your messages to the members of a chat, the workouts you post to your friends, and your
+          comments on a post to everyone who can see it. A workout is only posted if you choose so, and you can remove
+          it from the feed at any time. If we verify an exercise you created for all users, we rework it first, replace
+          its description and images, and show it without your name. The permission ends when you delete the content or
+          your account, as described in the Privacy Policy, except for verified exercises: they stay available to all
+          users, still without your name.
         </p>
         <p>You may only add content you have the right to share, e.g. photos you took yourself.</p>
       </Section>
@@ -90,9 +92,10 @@ export function TermsOfUse() {
         </List>
         <p>
           <b>Blocking and reporting</b>: you can block any user, which stops them from sending you friend requests and
-          direct messages. You can report users, groups and messages with a reason in the app: a message with a long
-          press (or right click), a group or a member in the chat info, and a user also while blocking them (Block and
-          Report). You can also report users and content by email to{" "}
+          direct messages, and you no longer see each other&apos;s posts and comments. You can report users, groups and
+          messages with a reason in the app: a message with a long press (or right click), a group or a member in the
+          chat info, the author of a comment in the menu of the comment, and a user also while blocking them (Block and
+          Report). You can delete any comment on your own posts. You can also report users and content by email to{" "}
           <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>.
         </p>
         <p>
@@ -102,11 +105,14 @@ export function TermsOfUse() {
           a report.
         </p>
         <p>
-          <b>Automatic check of images</b>: profile images, group images and chat photos are checked automatically for
-          nudity when you upload them. Images in which nudity is found with enough certainty are rejected, with a
-          message telling you so. Images with possible nudity are reported to us automatically, whether they were
-          rejected or not, and reviewed like the reports of users. The check can make mistakes: if an image of yours
-          was rejected wrongly, contact us at <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Only a person
+          <b>Automatic check of images and texts</b>: profile images, group images and chat photos are checked
+          automatically for nudity when you upload them. Images in which nudity is found with enough certainty are
+          rejected, with a message telling you so. Images with possible nudity are reported to us automatically, whether
+          they were
+          rejected or not, and reviewed like the reports of users. Messages in group chats and comments that contain
+          words that aren&apos;t allowed are rejected and reported to us in the same way. The check can make mistakes:
+          if something of yours was rejected wrongly, contact us
+          at <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. Only a person
           decides about warnings, suspensions and bans, never the check alone.
         </p>
       </Section>
@@ -149,17 +155,18 @@ export function TermsOfUse() {
 
       <Section title="9. Ending your account">
         <p>
-          You can delete your account at any time in Settings → Account → Delete Account. You are logged out
-          everywhere, and your messages, direct chats, group memberships and profile image are deleted right away.
+          You can delete your account at any time in Settings → Account → Delete Account. You are logged out everywhere,
+          and your messages, direct chats, group memberships and profile image are deleted right away. Your posts and
+          comments are no longer shown to others.
         </p>
         <p>
-          The account itself and the rest of its data are kept for 30 days and then removed permanently. During these
-          30 days, logging in with your email and password reenables the account with the data that is still there
-          (such as your workouts, workout schemes, exercises and friends), and we tell you so by email. What was
+          The account itself and the rest of its data are kept for 30 days and then removed permanently. During these 30
+          days, logging in with your email and password reenables the account with the data that is still there (such as
+          your workouts, posts, comments, workout schemes, exercises and friends), and we tell you so by email. What was
           deleted right away is not restored. If you forgot your password, you can still reset it during this time;
           resetting it alone does not reenable the account, logging in afterwards does. If you do not log in, nothing
-          else is needed for the account to be removed. Until then its username and email address stay reserved, so
-          no new account can be created with them.
+          else is needed for the account to be removed. Until then its username and email address stay reserved, so no
+          new account can be created with them.
         </p>
         <p>
           We may suspend or delete accounts that break these terms, in serious cases without notice, and accounts that

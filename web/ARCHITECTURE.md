@@ -106,6 +106,8 @@ web/
         past-workout/       PastWorkoutDetailScreen.tsx, PastWorkoutExerciseList.tsx, use-past-workout-detail.ts,
                             EditPastWorkoutScreen.tsx, use-edit-past-workout.ts (the draft of EditPastWorkoutView)
       home/, settings/      components of one tab
+        feed/               the posts below Home: FeedSection, PostCard, CommentsSheet, use-feed.ts, use-comments.ts, see
+                            "Posts" below
       onboarding/           Onboarding.tsx (OnboardingView.swift): the welcome tutorial, use-tutorial.ts: whether to show it, see "Welcome tutorial" below
     lib/
       store.ts              createStore/useStore: tiny observable value (the web @Observable)
@@ -633,6 +635,7 @@ Workouts (`workouts.ts`):
 - `deleteWorkout(id)` — cancel a running or delete a past workout (pending deletion of the workout only).
 - `continueWorkout(id)` → false if another workout is in progress (PastWorkoutDetailViewModel).
 - `renameWorkout(id, name)` — trimmed, empty keeps the old name (EditPerformingWorkoutView).
+- `setWorkoutPost(id, post)`, `removePost(workoutServerId)` — whether the friends see the workout in their feed, see "Posts".
 - `saveEditedWorkout(draft)` — the "Save" of EditPastWorkoutView: stores the draft and marks only what changed, removed exercises are deleted.
 - `addExercisesToWorkout(workoutId, exerciseIds)` — appended with one empty set each.
 - `removeExerciseFromWorkout(workoutExerciseId)` — pending deletion, following indexes move up (not marked).
@@ -645,7 +648,7 @@ Schemes (`schemes.ts`):
   `markSchemePerformedIn(db, id)` (inside a transaction: lastPerformed now + pending scheme performance; not a `syncState` change).
 
 User (`user.ts`, UserSettings.swift):
-- `setBodyweight(kg)` (two decimals), `setWeightUnit(unit)`, `setDistanceUnit(unit)`, `setTrainingCycleDays(days)` (clamped to 1–14), `setSchemeColor(hex)`, `setTutorialSeen()` — only if changed; no-op before the first sync loaded the current user.
+- `setBodyweight(kg)` (two decimals), `setWeightUnit(unit)`, `setDistanceUnit(unit)`, `setTrainingCycleDays(days)` (clamped to 1–14), `setSchemeColor(hex)`, `setAutoPost(isOn)`, `setTutorialSeen()` — only if changed; no-op before the first sync loaded the current user.
 - After online actions (no sync request): `storeUser(dto, flags?)`, `updateStoredUser(serverId, changes)`.
 - `DEFAULT_SCHEME_COLOR`, `isHexColor`, `currentUserIn(db)`.
 
@@ -676,7 +679,7 @@ They re-render on every change of the data they read (also from the sync or anot
 - Workouts: `useFinishedWorkouts()` (with exercises, for stats),
   `useWorkoutsInProgress()`, `useWorkout(id)` (`WorkoutWithExercises`: sorted `workoutExercises`, each with `exercise`).
 - Schemes: `useSchemes()` (by name, with ordered `exercises`), `useScheme(id)`.
-- Users: `useCurrentUser()` (null before the first sync), `useUserSettings()` (`bodyweight, weightUnit, distanceUnit, trainingCycleDays, schemeColor, notifyFriendRequests, notifyMessages, notifyFriendWorkouts, shareWorkouts, isAvailable`),
+- Users: `useCurrentUser()` (null before the first sync), `useUserSettings()` (`bodyweight, weightUnit, distanceUnit, trainingCycleDays, schemeColor, notifyFriendRequests, notifyMessages, notifyFriendWorkouts, shareWorkouts, autoPost, isAvailable`),
   `useUsersById()`, `useFriends()`, `useBlockedUsers()`.
 - Chats: `useChat(id)`, `useChatMessages(id)`,
   `useChatList(currentUserId)` (visible chats with unread counts), `useChatIds()`, `useCurrentUserId()` (stored user, else the session's).
@@ -800,6 +803,19 @@ selection is `User.plateSetId` (a local id, pushed as the server id by the user 
   stats is `User.shareStats` (settings).
 - The AI conversations are server-only (`aiApi`, `lib/domain/ai-chat.ts`, components/chat/AIChat.tsx).
 
+## Posts (`components/home/feed`, FeedView.swift)
+
+- The feed below Home shows the workouts the friends posted, or the own ones ("My posts"). It's only loaded online
+  (`postApi`) and never stored, again whenever the page is shown and for the own posts after every sync.
+- A workout is posted with `Workout.post`, which the sync pushes like the other fields. Null or missing means that it isn't
+  known (rows stored before it), then it isn't sent, so that an old device doesn't take posts back.
+- After a workout ended, `offerPost` (`components/workout/post-prompt.ts`) posts it with the setting `User.autoPost`,
+  otherwise PostWorkoutPrompt asks once the celebration is over. "Never" is `gym2.asksToPost` in the localStorage of this
+  device, the settings can turn the question on again.
+- A past workout can be added to the feed or removed from it in the menu of its page (`PastWorkoutDetailScreen`).
+- "Remove post" only changes the local workout. Until that is pushed the server still returns the post, so the feed leaves
+  it out (`unpushedRemovedPostIds`).
+
 ## Shared UI components (`components/ui`)
 
 One implementation each, used by every tab. Overlays render into the body (`Portal`) and lock the page scroll.
@@ -895,6 +911,7 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   equally close). `sortPlateSets`, `currentPlateSet` (the selected set, else the first public one),
   `checkPlateSetDraft` (the editor's rules, like the backend's) and `DEFAULT_PLATES` until the sets were loaded.
 - `chat.ts` (Chat+Helpers): `chatTitle`, `isChatHidden`, `sendingBlockedReason`, `otherMemberId`, `chatLastActivity`, `sortMessages`.
+- `post.ts` (posts): `postDecision` (post, ask or nothing after a workout), `collapsedExercises`, `withCongratulated`.
 - `home.ts` (HomeView helpers): `timeWorkedOutShort`, `progressPercentage`, `notTrainedMuscles`. `suggest.ts`
   (WorkoutSuggestion.swift): `suggestionHistory` (from the workouts of the last year: how often each exercise was done, the
   recent sets per muscle, the average time per exercise and set) and `suggestExercises`, which fills the time with the best
@@ -992,6 +1009,8 @@ backend, also offline. What is still different from iOS or left to do:
 | App/RootView.swift, MainView.swift | components/shell/AppShell.tsx, components/shell/TabBar.tsx, lib/sync/SyncRunner.tsx (sync, "Not saved"), components/workout/OpenWorkoutAtLaunch.tsx |
 | Features/AppUpdate/UpdateRequiredView.swift | components/shell/UpdateScreens.tsx |
 | Features/Auth/AuthView.swift | components/auth/, lib/auth/validation.ts, lib/domain/auth-forms.ts |
+| Core/Services/PostService.swift | lib/api/services/posts.ts |
+| Features/Home/Feed/*, Core/Storage/PostPrompt.swift | components/home/feed/, lib/domain/post.ts, components/workout/post-prompt.ts, PostWorkoutPrompt.tsx |
 | Features/Home/*, DesignSystem/Components/PhotoViewer.swift | app/home/page.tsx, components/home/ |
 | Features/Settings/* | app/settings/**, components/settings/, lib/repo/settings-feature.ts, lib/domain/profile-image-crop.ts |
 | Features/Chat/* | app/chat/**, components/chat/, lib/chat/actions.ts, lib/domain/chat-feature.ts, ai-chat.ts |

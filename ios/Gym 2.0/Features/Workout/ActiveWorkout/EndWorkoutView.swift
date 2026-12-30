@@ -30,6 +30,7 @@ private struct EndWorkoutContentView: View {
 
     @Environment(UserSettings.self) var userSettings
     @Environment(\.celebrateWorkout) private var celebrateWorkout
+    @Environment(\.offerPost) private var offerPost
 
     // The view model is created once, later ones of the parent's body are discarded
     init(model: EndWorkoutViewModel, navigationStackPath: Binding<[NavigationDestination]>, showExercisesView: Binding<Bool>) {
@@ -197,11 +198,12 @@ private struct EndWorkoutContentView: View {
         .sensoryFeedback(.warning, trigger: model.suggestedEnd != nil || model.asksToDiscardEmpty) { _, asks in asks }
     }
 
-    /// Leaves the workout, celebrating it if it was saved
+    /// Leaves the workout. If it was saved, it is celebrated and posted for the friends or the user asked about it.
     private func leave(after outcome: EndWorkoutViewModel.Outcome) {
         navigationStackPath = []
         if case .ended(let duration, let badges) = outcome {
             celebrateWorkout(duration, badges: badges)
+            offerPost(model.workout)
         }
     }
 }

@@ -9,7 +9,7 @@ import { PRIVACY_ROUTE } from "@/lib/auth/routes";
 // compares their structure.
 
 // Users have to accept the policy again when this changes. Change PRIVACY_UPDATED_AT in backend/app/core/legal.py with it.
-export const LAST_UPDATED = "December 23, 2026";
+export const LAST_UPDATED = "December 30, 2026";
 export const CONTACT_EMAIL = "privacy@colinrueegg.com";
 export const SOURCE_CODE_URL = "https://github.com/xcolx/Gym-2.0";
 
@@ -72,8 +72,9 @@ export function PrivacyPolicy() {
           </li>
           <li>
             Your profile image, bodyweight, app color, weight and distance units and training cycle (the number of days
-            in which you train every muscle once), if you set them, and which push notifications you want, whether
-            your friends are told when you work out and who can see your stats (Settings).
+            in which you train every muscle once), if you set them, and which push notifications you want, whether your
+            friends are told when you work out, who can see your stats and whether your workouts are posted
+            automatically (Settings).
           </li>
           <li>
             Your app language and your exercise language (Settings). The app language is the one of your device or browser,
@@ -108,6 +109,11 @@ export function PrivacyPolicy() {
             which messages you have read.
           </li>
           <li>
+            Your posts: which workouts you posted to the feed of your friends, the comments you write on posts and when,
+            and which posts you congratulated on. A workout is only posted if you choose so: after the workout, in the
+            menu of a past workout or by turning on “Post workouts automatically” in Settings → Privacy and data.
+          </li>
+          <li>
             When you report a user, a group or a message: what you reported, the reason you enter and when, together
             with a copy of the reported content at that time (the username and profile image, the group&apos;s name and
             image, or the message&apos;s text, photo and sender&apos;s username). The copy lets us review the report even if
@@ -124,13 +130,14 @@ export function PrivacyPolicy() {
             aren&apos;t checked.
           </li>
           <li>
-            Automatic check of group chat messages: the text of every message you send to a group chat is checked on our
-            server against a list of words that aren&apos;t allowed (slurs, sexual content and harassment, see the Terms of Use). A
-            message that contains one is rejected and not delivered. The rejected message then creates a report like a
-            user would, with a copy of its text, your username, the chat you sent it to and when. These reports are
-            kept like the others above, also when you delete your account, and are part of your data takeout (section
-            10). Nothing is stored about messages that pass
-            the check, apart from the messages themselves. Messages in private chats aren&apos;t checked.
+            Automatic check of group chat messages and comments: the text of every message you send to a group chat and
+            of every comment you write on a post is checked on our server against a list of words that aren&apos;t
+            allowed (slurs, sexual content and harassment, see the Terms of Use). A message or comment that contains one
+            is rejected and not delivered. It then creates a report like a user would, with a copy of its text, your
+            username, the chat or post you sent it to and when. These reports are kept like the others above, also when
+            you delete your account, and are part of your data takeout (section 10). Nothing is stored about messages
+            and comments that pass the check, apart from the messages and comments themselves. Messages in private chats
+            aren&apos;t checked.
           </li>
         </List>
 
@@ -210,21 +217,25 @@ export function PrivacyPolicy() {
       <Section title="3. Why we process your data and legal bases">
         <List>
           <li>
-            <b>To provide Gym 2.0</b> (account, sync between your devices, workouts and stats, friends, chats, Gym-AI,
+            <b>To provide Gym 2.0</b> (account, sync between your devices, workouts and stats, friends, posts, chats,
+            Gym-AI,
             account emails, and the push notifications you turned on): necessary to perform the contract with you, i.e.
             to provide the service you signed up for.
           </li>
           <li>
-            <b>Health-related data</b> (workouts with their notes, your notes on exercises, and bodyweight): only processed because you enter
+            <b>Health-related data</b> (workouts with their notes, your notes on exercises, and bodyweight): only
+            processed because you enter
             it, to show it to you and sync it. By entering it you explicitly consent to this. You can delete individual
-            entries or your account at any time, which withdraws the consent for the future.
+            entries or your account at any time, which withdraws the consent for the future. Your friends only see a
+            workout with its notes if you post it (see section 4). By posting it, or by turning on automatic posting,
+            you explicitly consent to this too. You can remove a post at any time.
           </li>
           <li>
-            <b>Security and operation</b> (server logs, rate limiting, attack detection with CrowdSec, failed login counter, sessions, backups,
+            <b>Security and operation</b> (server logs, rate limiting, attack detection with CrowdSec, failed login
+            counter, sessions, backups,
             anonymous request statistics, handling of reports, the automatic check of uploaded images for nudity and of
-            group chat messages for words that aren&apos;t allowed): our
-            legitimate interest in a secure, working and abuse
-            free service.
+            group chat messages and comments for words that aren&apos;t allowed): our legitimate interest in a secure,
+            working and abuse free service.
           </li>
           <li>
             <b>Legal obligations</b>, e.g. answering requests of authorities where the law requires it.
@@ -232,9 +243,10 @@ export function PrivacyPolicy() {
         </List>
         <p>
           The only automated decisions are the rejection of uploaded images in which the automatic check finds nudity
-          and of group chat messages that contain words that aren&apos;t allowed (see section 2). They only affect the upload
-          or the message: the reports they create are reviewed by a person, and decisions about your account, like a
-          suspension, are always made by a person. If you think an image or a message was rejected wrongly, contact us
+          and of group chat messages and comments that contain words that aren&apos;t allowed (see section 2). They only
+          affect the upload, the message or the comment: the reports they create are reviewed by a person, and decisions
+          about your account, like a suspension, are always made by a person. If you think an image, a message or a
+          comment was rejected wrongly, contact us
           at <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>. We don&apos;t create profiles for
           advertising.
         </p>
@@ -243,22 +255,33 @@ export function PrivacyPolicy() {
       <Section title="4. Who can see your data">
         <List>
           <li>
-            <b>Every user</b> who finds you by your exact username or meets you in a chat sees your username, profile
-            image and app color. If you choose “Everyone” for “Who can see your stats” (Settings → Privacy and data), they
-            also see your stats: the totals of your workouts (number of workouts, time trained, sets, reps, volume and
-            distance) and how they grew from day to day, but not the workouts themselves.
+            <b>Every user</b> who finds you by your exact username or meets you in a chat or in the comments on a post
+            sees your username, profile
+            image and app color. If you choose “Everyone” for “Who can see your stats” (Settings → Privacy and data),
+            they also see your stats: the totals of your workouts (number of workouts, time trained, sets, reps, volume
+            and distance) and how they grew from day to day, but not the workouts themselves.
           </li>
           <li>
             <b>Your friends</b> additionally see your app language and, unless you turn it off, get a notification when
-            you have been working out for 5 minutes (see section 2, Push notifications). They also see your stats, unless
-            you choose “No one” in the same setting.
+            you have been working out for 5 minutes (see section 2, Push notifications). They also see your stats,
+            unless you choose “No one” in the same setting. In their feed they see the workouts you post, also the ones
+            you posted before you became friends: the name, date, duration and notes of the workout, its exercises with
+            their number of sets, the muscles you trained, the number of congratulations and the comments, but not your
+            repetitions, weights and other values.
+          </li>
+          <li>
+            <b>Comments</b> you write on a post are visible to everyone who can see it, with your username, your profile
+            image and when you wrote them: to the user who posted it and all of their friends, even if they aren&apos;t
+            your friends. Users you blocked or who blocked you don&apos;t see them. Of the congratulations, others only
+            see how many there are, not from whom.
           </li>
           <li>
             <b>Members of a chat</b> see the messages, photos and positions sent in it and who is a member. <b>Public groups</b>{" "}
             can be found and joined by every user, so everything sent in them is visible to all users.
           </li>
           <li>
-            <b>Exercises</b> you create are only visible to you. If the developer verifies an exercise, it is reworked and its
+            <b>Exercises</b> you create are only visible to you, apart from their names and muscles in the workouts you
+            post. If the developer verifies an exercise, it is reworked and its
             description and images are replaced before other users can see it, and it is shown without your name.
           </li>
           <li>
@@ -268,8 +291,8 @@ export function PrivacyPolicy() {
           </li>
         </List>
         <p>
-          Your workouts, workout schemes, notes on exercises, bodyweight, email address and Gym-AI conversations are never
-          shown to other users.
+          Workouts you don&apos;t post and your workout schemes, notes on exercises, bodyweight, email address and
+          Gym-AI conversations are never shown to other users.
         </p>
       </Section>
 
@@ -346,8 +369,8 @@ export function PrivacyPolicy() {
           </li>
           <li>
             A copy of your data in the browser&apos;s database (IndexedDB) and cached images and app files (service
-            worker), so the app works offline. The local storage keeps the logged-in user, the app color, the appearance
-            and when the update notice was last shown.
+            worker), so the app works offline. The local storage keeps the logged-in user, the app color, the
+            appearance, whether you are asked to post your workouts and when the update notice was last shown.
           </li>
           <li>
             If you turn on notifications: the browser keeps the push subscription and shows the notifications. You can
@@ -385,17 +408,19 @@ export function PrivacyPolicy() {
           <li>
             <b>Account and its content</b>: as long as your account exists. Things you delete (workouts, schemes,
             exercises, chats, messages, Gym-AI conversations) are kept for 30 days, so the deletion reaches all your
-            devices, and then removed permanently. Plate sets are removed immediately.
+            devices, and then removed permanently. Plate sets, comments and congratulations are removed immediately. If
+            you remove a post, your friends no longer see it, but its comments and congratulations are kept with the
+            workout and shown again if you post it again.
           </li>
           <li>
             <b>Deleted account</b>: you are logged out everywhere, your profile images are removed and the messages and
             photos you sent in chats are deleted immediately, as if you had deleted each of them yourself. Your direct
-            chats are deleted and you leave your groups (a group without members is deleted). The account and
-            all its data are removed permanently 30 days later. Until then, logging in with your email and password
-            reenables the account with the data that is still there, which we confirm by email; what was deleted
-            immediately is not restored. If someone tries to sign up with your email address during this time, we
-            tell you by email that the deleted account can still be reenabled. Exercises that were verified for all
-            users stay available, without your name.
+            chats are deleted and you leave your groups (a group without members is deleted). Your posts, comments and
+            congratulations are no longer shown to anyone. The account and all its data are removed permanently 30 days
+            later. Until then, logging in with your email and password reenables the account with the data that is still
+            there, which we confirm by email; what was deleted immediately is not restored. If someone tries to sign up
+            with your email address during this time, we tell you by email that the deleted account can still be
+            reenabled. Exercises that were verified for all users stay available, without your name.
           </li>
           <li>
             <b>Unconfirmed sign ups</b>: removed after 3 days. Email links expire after 24 hours (verification) or 60
@@ -446,10 +471,10 @@ export function PrivacyPolicy() {
           <li>
             <b>Access</b> your data and receive it in a portable format: Settings → Account → Data Takeout downloads a
             ZIP file with all data stored about your account in a JSON file, including the reports the automatic checks
-            created of your uploads and of your rejected chat messages, and the images themselves. The device tokens and
-            subscription addresses of the push notifications are left out like the session tokens, the devices are
-            listed. Reports that other
-            users sent about you are not included, to protect the people who reported.
+            created of your uploads and of your rejected chat messages and comments, and the images themselves. The
+            device tokens and subscription addresses of the push notifications are left out like the session tokens, the
+            devices are listed. Reports that other users sent about you are not included, to protect the people who
+            reported.
           </li>
           <li>
             <b>Correct</b> your data: your profile, workouts, schemes and exercises can be edited in the app.

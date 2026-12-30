@@ -9,7 +9,7 @@ import Foundation
 import Observation
 import OSLog
 
-/// Continuing, repeating and deleting a finished workout, and saving it as one of the user's own workouts
+/// Continuing, repeating, posting and deleting a finished workout, and saving it as one of the user's own workouts
 @MainActor
 @Observable
 final class PastWorkoutDetailViewModel {
@@ -48,6 +48,11 @@ final class PastWorkoutDetailViewModel {
             .sorted { $0.index < $1.index }
             .compactMap(\.exercise)
             .filter { !$0.isGone }
+    }
+
+    /// Adds the workout to the feed of the friends, or removes it if it's there
+    func togglePost(_ workout: Workout) {
+        workouts.setPost(workout.post != true, for: workout)
     }
 
     /// Deletes the workout, also on the server with the next sync

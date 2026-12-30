@@ -177,6 +177,8 @@ export interface UserSettingsValues {
   shareWorkouts: boolean;
   /** Who can see the user's stats, the friends until changed */
   shareStats: ShareStats;
+  /** Whether every workout the user ends is posted for the friends without asking, off until turned on */
+  autoPost: boolean;
   /** The language of the exercise catalog the server delivers, English until the user chooses another one */
   dataLanguage: string;
   /** False until the first sync loaded the current user. The settings can't be changed before. */
@@ -200,6 +202,7 @@ export function useUserSettings(): UserSettingsValues | undefined {
       notifyWorkoutReminders: user?.notifyWorkoutReminders ?? true,
       shareWorkouts: user?.shareWorkouts ?? true,
       shareStats: user?.shareStats ?? "friends",
+      autoPost: user?.autoPost ?? false,
       dataLanguage: user?.dataLanguage ?? "en",
       isAvailable: user !== null,
     };

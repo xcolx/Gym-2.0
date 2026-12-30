@@ -95,6 +95,12 @@ class UpdateUserRequest(BaseModel):
         "'friends' for new users.",
         examples=["no_one", "friends", "everyone"]
     )
+    auto_post: bool | None = Field(
+        None,
+        description="Whether the apps post every workout the user ends (post of PATCH /v1/workouts/{id}) without asking. "
+        "false for new users.",
+        examples=[False]
+    )
     language: str | None = Field(
         None,
         pattern=r"^[a-z]{2}$",
@@ -307,6 +313,11 @@ class UserResponse(BaseModel):
         None,
         description="Who can see the user's stats: 'no_one', 'friends' or 'everyone'.",
         examples=["friends"]
+    )
+    auto_post: bool | None = Field( # only if requested user is current user
+        None,
+        description="Whether the apps post every workout the user ends without asking.",
+        examples=[False]
     )
     stats_visibility: bool | None = Field( # only if requested user is another user
         None,

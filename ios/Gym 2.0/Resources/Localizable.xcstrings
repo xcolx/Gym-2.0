@@ -10460,6 +10460,34 @@
         }
       }
     },
+    "Add a comment" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أضف تعليقًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommentar hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade un comentario"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un commentaire"
+          }
+        }
+      }
+    },
     "Add a message" : {
       "localizations" : {
         "ar" : {
@@ -10964,6 +10992,34 @@
         }
       }
     },
+    "Add to feed" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إضافة إلى الخلاصة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Feed hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir al feed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter au fil"
+          }
+        }
+      }
+    },
     "Add to workout" : {
       "localizations" : {
         "ar" : {
@@ -11440,6 +11496,34 @@
         }
       }
     },
+    "Always" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دائمًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siempre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours"
+          }
+        }
+      }
+    },
     "An elephant weighs about 6 tons. You haven't pressed a single one with your legs yet, because there is no weighted leg exercise in your workouts. Time for leg day!" : {
       "localizations" : {
         "ar" : {
@@ -11716,6 +11800,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demander à Gym-AI…"
+          }
+        }
+      }
+    },
+    "Ask to post after a workout" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السؤال عن النشر بعد التمرين"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Training fragen, ob gepostet wird"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar si publicar tras un entrenamiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposer de publier après une séance"
           }
         }
       }
@@ -12952,6 +13064,34 @@
         }
       }
     },
+    "Comments" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التعليقات"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommentare"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comentarios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commentaires"
+          }
+        }
+      }
+    },
     "Comparison with %@" : {
       "localizations" : {
         "ar" : {
@@ -13032,6 +13172,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nous confirmons que cette adresse e-mail est bien la tienne."
+          }
+        }
+      }
+    },
+    "Congratulate" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تهنئة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratulieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felicitar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Féliciter"
           }
         }
       }
@@ -14796,6 +14964,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Distance"
+          }
+        }
+      }
+    },
+    "Do you want to post this workout to your friends' feeds?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تريد نشر جلسة التدريب هذه في خلاصات أصدقائك؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möchtest du dieses Training in den Feeds deiner Freunde posten?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quieres publicar este entrenamiento en los feeds de tus amigos?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veux-tu publier cette séance dans les fils de tes amis ?"
           }
         }
       }
@@ -19936,6 +20132,34 @@
         }
       }
     },
+    "My posts" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "منشوراتي"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Posts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mis publicaciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes publications"
+          }
+        }
+      }
+    },
     "My QR code" : {
       "localizations" : {
         "ar" : {
@@ -20016,6 +20240,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neutre"
+          }
+        }
+      }
+    },
+    "Never" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أبدًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jamais"
           }
         }
       }
@@ -20384,6 +20636,34 @@
         }
       }
     },
+    "No" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non"
+          }
+        }
+      }
+    },
     "No access to the camera" : {
       "localizations" : {
         "ar" : {
@@ -20492,6 +20772,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune discussion pour l’instant"
+          }
+        }
+      }
+    },
+    "No comments yet" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد تعليقات بعد"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Kommentare"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay comentarios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun commentaire pour l’instant"
           }
         }
       }
@@ -22316,6 +22624,34 @@
         }
       }
     },
+    "Post workouts automatically" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نشر جلسات التدريب تلقائيًا"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trainings automatisch posten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicar entrenamientos automáticamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publier les séances automatiquement"
+          }
+        }
+      }
+    },
     "Privacy and data" : {
       "localizations" : {
         "ar" : {
@@ -22935,6 +23271,34 @@
         }
       }
     },
+    "Remove from feed" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إزالة من الخلاصة"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus dem Feed entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar del feed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer du fil"
+          }
+        }
+      }
+    },
     "Remove from group" : {
       "localizations" : {
         "ar" : {
@@ -23043,6 +23407,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer la dernière série"
+          }
+        }
+      }
+    },
+    "Remove post" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إزالة المنشور"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar publicación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer la publication"
+          }
+        }
+      }
+    },
+    "Remove the post?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إزالة المنشور؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Post entfernen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quitar la publicación?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer la publication ?"
           }
         }
       }
@@ -24947,6 +25367,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Partager la séance"
+          }
+        }
+      }
+    },
+    "Show %lld more exercises" : {
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "عرض %lld تمارين أخرى"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "عرض %lld تمرينًا آخر"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "عرض تمرين آخر"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "عرض %lld تمرين آخر"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "عرض تمرينين آخرين"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "عرض %lld تمرين آخر"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weitere Übung anzeigen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weitere Übungen anzeigen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld more exercise"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld more exercises"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mostrar %lld ejercicio más"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mostrar %lld ejercicios más"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Afficher %lld exercice de plus"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Afficher %lld exercices de plus"
+                }
+              }
+            }
           }
         }
       }
@@ -27919,6 +28457,34 @@
         }
       }
     },
+    "This comment doesn't exist anymore." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعد هذا التعليق موجودًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Kommentar gibt es nicht mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este comentario ya no existe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce commentaire n’existe plus."
+          }
+        }
+      }
+    },
     "This exercise is part of a workout scheme. Remove it from the scheme first to delete it." : {
       "localizations" : {
         "ar" : {
@@ -28083,6 +28649,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cela ouvre ton app de messagerie pour écrire un e-mail à %@."
+          }
+        }
+      }
+    },
+    "This post doesn't exist anymore." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعد هذا المنشور موجودًا."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Post gibt es nicht mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta publicación ya no existe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette publication n’existe plus."
           }
         }
       }
@@ -29937,6 +30531,34 @@
         }
       }
     },
+    "Workouts your friends post appear here." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تظهر هنا جلسات التدريب التي ينشرها أصدقاؤك."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier erscheinen die Trainings, die deine Freunde posten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí aparecen los entrenamientos que publican tus amigos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les séances publiées par tes amis apparaissent ici."
+          }
+        }
+      }
+    },
     "Wrong information" : {
       "localizations" : {
         "ar" : {
@@ -29961,6 +30583,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informations incorrectes"
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نعم"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui"
           }
         }
       }
@@ -30525,6 +31175,34 @@
         }
       }
     },
+    "You haven't posted a workout yet. You can post one when you finish it." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم تنشر أي جلسة تدريب بعد. يمكنك نشر جلسة عند إنهائها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast noch kein Training gepostet. Du kannst eines posten, wenn du es beendest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no has publicado ningún entrenamiento. Puedes publicar uno al terminarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu n’as pas encore publié de séance. Tu peux en publier une quand tu la termines."
+          }
+        }
+      }
+    },
     "You stay logged in on this device and are logged out on all others." : {
       "localizations" : {
         "ar" : {
@@ -31029,30 +31707,86 @@
         }
       }
     },
-    "Your friends get a notification once you've been training for 5 minutes, unless they turned it off. Your stats are the totals of your workouts and how they grew, without the workouts themselves." : {
+    "Your friends don't see it anymore. The workout stays in your stats." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يتلقى أصدقاؤك إشعارًا بعد أن تتدرب لمدة 5 دقائق، ما لم يوقفوا ذلك. إحصائياتك هي إجماليات تمارينك وكيف نمت، دون التمارين نفسها."
+            "value" : "لن يراه أصدقاؤك بعد الآن. تبقى جلسة التدريب في إحصائياتك."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Freunde erhalten eine Mitteilung, sobald du seit 5 Minuten trainierst, außer sie haben das ausgeschaltet. Deine Statistiken sind die Gesamtwerte deiner Workouts und wie sie gewachsen sind, ohne die Workouts selbst."
+            "value" : "Deine Freunde sehen ihn nicht mehr. Das Training bleibt in deinen Statistiken."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus amigos reciben una notificación cuando llevas 5 minutos entrenando, a menos que la hayan desactivado. Tus estadísticas son los totales de tus entrenamientos y cómo han crecido, sin los entrenamientos en sí."
+            "value" : "Tus amigos ya no la verán. El entrenamiento sigue en tus estadísticas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tes amis reçoivent une notification quand tu t’entraînes depuis 5 minutes, sauf s’ils l’ont désactivée. Tes statistiques sont les totaux de tes entraînements et leur évolution, sans les entraînements eux-mêmes."
+            "value" : "Tes amis ne la verront plus. La séance reste dans tes statistiques."
+          }
+        }
+      }
+    },
+    "Your friends get a notification once you've been training for 5 minutes, unless they turned it off. Your stats are the totals of your workouts and how they grew, without the workouts themselves. Only your friends see the workouts you post, with their muscles, notes and exercises." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يتلقى أصدقاؤك إشعارًا بعد أن تتدرب لمدة 5 دقائق، ما لم يوقفوا ذلك. إحصائياتك هي إجماليات تمارينك وكيف نمت، دون التمارين نفسها. أصدقاؤك فقط يرون جلسات التدريب التي تنشرها، مع عضلاتها وملاحظاتها وتمارينها."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Freunde erhalten eine Mitteilung, sobald du seit 5 Minuten trainierst, außer sie haben das ausgeschaltet. Deine Statistiken sind die Gesamtwerte deiner Workouts und wie sie gewachsen sind, ohne die Workouts selbst. Nur deine Freunde sehen, was du postest, mit den Muskeln, Notizen und Übungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus amigos reciben una notificación cuando llevas 5 minutos entrenando, a menos que la hayan desactivado. Tus estadísticas son los totales de tus entrenamientos y cómo han crecido, sin los entrenamientos en sí. Solo tus amigos ven los entrenamientos que publicas, con sus músculos, notas y ejercicios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes amis reçoivent une notification quand tu t’entraînes depuis 5 minutes, sauf s’ils l’ont désactivée. Tes statistiques sont les totaux de tes entraînements et leur évolution, sans les entraînements eux-mêmes. Seuls tes amis voient les séances que tu publies, avec leurs muscles, notes et exercices."
+          }
+        }
+      }
+    },
+    "Your friends see its muscles, notes and exercises on Home. You can change your answer in the settings." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يرى أصدقاؤك عضلاتها وملاحظاتها وتمارينها في الرئيسية. يمكنك تغيير إجابتك في الإعدادات."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Freunde sehen die Muskeln, Notizen und Übungen auf der Startseite. Du kannst deine Antwort in den Einstellungen ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus amigos ven sus músculos, notas y ejercicios en Inicio. Puedes cambiar tu respuesta en los ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes amis voient ses muscles, ses notes et ses exercices dans l’accueil. Tu peux changer ta réponse dans les réglages."
           }
         }
       }

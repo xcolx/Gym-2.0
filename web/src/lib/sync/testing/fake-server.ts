@@ -78,6 +78,7 @@ export class FakeServer {
     notifyWorkoutReminders: true,
     shareWorkouts: true,
     shareStats: "friends",
+    autoPost: false,
     language: "en",
     createdAt: "2026-10-01T10:00:00+00:00",
     acceptedTos: "2026-12-11T10:00:00+00:00",
@@ -409,6 +410,7 @@ export class FakeServer {
           duration: workout.duration,
           inProgress: workout.inProgress,
           lastChange: workout.lastChange ?? null,
+          post: workout.post ?? false,
           exercises: workout.exercises.map((draft) => this.workoutExerciseFrom(draft)),
         };
         this.workouts.set(dto.id, dto);

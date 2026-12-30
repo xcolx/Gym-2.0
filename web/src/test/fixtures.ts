@@ -1,4 +1,4 @@
-import type { ChatDTO, MessageDTO, UserDTO } from "@/lib/api";
+import type { ChatDTO, MessageDTO, PostDTO, UserDTO } from "@/lib/api";
 import type {
   Chat,
   ChatMember,
@@ -164,6 +164,7 @@ export function makeUserDTO(overrides: Partial<UserDTO> = {}): UserDTO {
     notifyWorkoutReminders: true,
     shareWorkouts: true,
     shareStats: "friends",
+    autoPost: false,
     language: "en",
     createdAt: "2026-10-01T10:00:00+00:00",
     acceptedTos: "2026-12-11T10:00:00+00:00",
@@ -227,4 +228,22 @@ export function makeChat(overrides: Partial<Chat> = {}): Chat {
 
 export function makeMembers(chatId: number, userIds: number[]): ChatMember[] {
   return userIds.map((userId) => ({ chatId, userId, lastReadMessageId: 0, admin: null }));
+}
+
+export function makePostDTO(overrides: Partial<PostDTO> = {}): PostDTO {
+  return {
+    workoutId: 5,
+    user: { id: 9, username: "friend", profileImageUrl: "", profileIconUrl: "", schemeColor: "#00FF00" },
+    name: "Push",
+    date: "2026-12-30T10:00:00+00:00",
+    duration: 60,
+    notes: null,
+    exercises: [{ exerciseId: 1, name: "Bench Press", sets: 3 }],
+    primaryMuscleIds: [1],
+    secondaryMuscleIds: [2],
+    congrats: 0,
+    congratulated: false,
+    comments: 0,
+    ...overrides,
+  };
 }
