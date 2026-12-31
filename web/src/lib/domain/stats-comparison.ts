@@ -3,7 +3,7 @@
 
 import type { StatsPointDTO, UserStatsDTO } from "@/lib/api/dto";
 import type { UnitSystem, Workout, WorkoutExercise } from "@/types/models";
-import { chartValue, workoutAmount, type TotalMetric } from "./stats-totals";
+import { chartValue, workoutAmount, type TotalChartMode, type TotalMetric } from "./stats-totals";
 
 /** How a total of a user grew: the running total after each workout or day that added to it, oldest first, as stored */
 export type TotalSeries = readonly { date: Date; total: number }[];
@@ -48,14 +48,15 @@ function totalBefore(series: TotalSeries, start: Date): number {
   return series.findLast((point) => point.date < start)?.total ?? 0;
 }
 
-/** What was added since `start` */
-export function addedToSeriesSince(series: TotalSeries, start: Date): number {
-  return totalOf(series) - totalBefore(series, start);
+/** What was added since `start`, everything without one */
+export function addedToSeriesSince(series: TotalSeries, start: Date | null): number {
+  return totalOf(series) - (start ? totalBefore(series, start) : 0);
 }
 
 /**
  * The points of the period in the unit of the chart, and the line through them. The line also spans the time before the
  * first and after the last point of the period, so the two users can be compared at any time, also without a workout.
+ * The increase counts from the start of the period, so every line starts at 0 there.
  */
 export function chartSeries(
   series: TotalSeries,
@@ -63,13 +64,15 @@ export function chartSeries(
   start: Date | null,
   now: Date,
   units: Units,
+  mode: TotalChartMode = "absolute",
 ): { points: ChartPoint[]; line: ChartPoint[] } {
   if (series.length === 0) return { points: [], line: [] };
-  const point = (date: Date, total: number) => ({ date, value: chartValue(total, metric, units) });
+  const before = start ? totalBefore(series, start) : 0;
+  const base = mode === "increase" ? before : 0;
+  const point = (date: Date, total: number) => ({ date, value: chartValue(total - base, metric, units) });
   const points = series.filter(({ date }) => !start || date >= start).map(({ date, total }) => point(date, total));
   const line = [...points];
-  const before = start ? totalBefore(series, start) : 0;
-  if (start && before > 0) line.unshift(point(start, before));
+  if (start && (before > 0 || mode === "increase")) line.unshift(point(start, before));
   // The day of the other user can already be the next one
   if (series[series.length - 1].date < now) line.push(point(now, totalOf(series)));
   return { points, line };

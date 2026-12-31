@@ -17,7 +17,17 @@ import {
   type TotalSeries,
 } from "@/lib/domain/stats-comparison";
 import { CHART_RANGES, chartRangeStart, chartRangeTitle, type ExerciseChartRange } from "@/lib/domain/stats-overview";
-import { formatAdded, formatTotal, periodText, TOTAL_METRIC_TITLES, totalChartUnit, type TotalMetric } from "@/lib/domain/stats-totals";
+import {
+  formatAdded,
+  formatTotal,
+  periodText,
+  TOTAL_CHART_MODE_TITLES,
+  TOTAL_CHART_MODES,
+  TOTAL_METRIC_TITLES,
+  totalChartUnit,
+  type TotalChartMode,
+  type TotalMetric,
+} from "@/lib/domain/stats-totals";
 import { profileHref, type ProfileOrigin } from "@/lib/domain/user-profile";
 import { useFinishedWorkouts, useUserSettings } from "@/lib/repo/hooks";
 import { DEFAULT_SCHEME_COLOR, isHexColor } from "@/lib/repo/user";
@@ -31,6 +41,7 @@ export function StatsComparisonScreen({ userId, metric, origin }: { userId: numb
   const settings = useUserSettings();
   const { user, profile, state, retry } = useUserStats(userId);
   const [range, setRange] = useState<ExerciseChartRange>("6M");
+  const [mode, setMode] = useState<TotalChartMode>("absolute");
 
   const other = user ?? profile;
   const title = TOTAL_METRIC_TITLES[metric];
@@ -69,8 +80,11 @@ export function StatsComparisonScreen({ userId, metric, origin }: { userId: numb
     { name: t`You`, color: "var(--app-color)", dashed: false, series: seriesOfWorkouts(workouts, metric) },
     { name: other.username, color: otherColor, dashed: true, series: seriesOfStats(state.stats, metric) },
   ];
+  const isIncrease = mode === "increase";
+  const amount = (series: TotalSeries) =>
+    isIncrease ? `+${formatTotal(addedToSeriesSince(series, start), metric, settings)}` : formatTotal(totalOf(series), metric, settings);
   const growth = (series: TotalSeries) =>
-    start ? `${formatAdded(addedToSeriesSince(series, start), metric, settings)} ${periodText(range)}` : null;
+    isIncrease ? periodText(range) : `${formatAdded(addedToSeriesSince(series, start), metric, settings)} ${periodText(range)}`;
 
   return (
     <Page className="bg-grouped">
@@ -86,15 +100,27 @@ export function StatsComparisonScreen({ userId, metric, origin }: { userId: numb
                   </svg>
                   <span className="truncate">{name}</span>
                 </span>
-                <span className="truncate font-rounded text-title2 font-bold tabular-nums">{formatTotal(totalOf(series), metric, settings)}</span>
+                <span className="truncate font-rounded text-title2 font-bold tabular-nums">{amount(series)}</span>
                 {start && <span className="text-footnote font-medium text-secondary-label">{growth(series)}</span>}
               </div>
             ))}
           </div>
           <span className="self-end text-footnote text-secondary-label">{totalChartUnit(metric, settings)}</span>
+          <AppColorSegmentedPicker
+            label={t`Mode`}
+            options={TOTAL_CHART_MODES}
+            selection={mode}
+            title={(option) => TOTAL_CHART_MODE_TITLES[option]}
+            onChange={setMode}
+          />
           <LineChart
             label={t`Comparison with ${other.username}`}
-            series={people.map(({ name, color, dashed, series }) => ({ name, color, dashed, ...chartSeries(series, metric, start, now, settings) }))}
+            series={people.map(({ name, color, dashed, series }) => ({
+              name,
+              color,
+              dashed,
+              ...chartSeries(series, metric, start, now, settings, mode),
+            }))}
           />
           <AppColorSegmentedPicker label={t`Period`} options={CHART_RANGES} selection={range} title={chartRangeTitle} onChange={setRange} />
         </section>

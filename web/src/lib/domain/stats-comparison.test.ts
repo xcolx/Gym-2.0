@@ -48,6 +48,7 @@ describe("the series of the users", () => {
     const series = seriesOfStats(stats, "workouts");
     expect(addedToSeriesSince(series, start)).toBe(3);
     expect(addedToSeriesSince(series, new Date(2026, 0, 1))).toBe(5);
+    expect(addedToSeriesSince(series, null)).toBe(5);
     expect(addedToSeriesSince([], start)).toBe(0);
   });
 });
@@ -73,6 +74,25 @@ describe("chartSeries", () => {
       { date: now, value: 1.5 },
     ]);
     expect(chartSeries(seriesOfStats(stats, "volume"), "volume", start, now, imperial).points[0].value).toBeCloseTo(2204.62, 1);
+  });
+
+  it("starts the increase at 0 at the start of the period", () => {
+    const { points, line } = chartSeries(seriesOfStats(stats, "workouts"), "workouts", start, now, metric, "increase");
+    expect(points.map((point) => point.value)).toEqual([1, 3]);
+    expect(line).toEqual([{ date: start, value: 0 }, ...points, { date: now, value: 3 }]);
+    // a user who started in the period, and one without a workout in it
+    const volume = chartSeries(seriesOfStats(stats, "volume"), "volume", start, now, metric, "increase");
+    expect(volume.line.map((point) => point.value)).toEqual([0, 1000, 1000]);
+    const trained = chartSeries(seriesOfStats(stats, "trained"), "trained", start, now, metric, "increase");
+    expect(trained.line).toEqual([
+      { date: start, value: 0 },
+      { date: now, value: 0 },
+    ]);
+  });
+
+  it("increases by the whole total over everything", () => {
+    const series = seriesOfStats(stats, "workouts");
+    expect(chartSeries(series, "workouts", null, now, metric, "increase")).toEqual(chartSeries(series, "workouts", null, now, metric));
   });
 
   it("has nothing for a total of 0, and no point after a day that hasn't started here yet", () => {

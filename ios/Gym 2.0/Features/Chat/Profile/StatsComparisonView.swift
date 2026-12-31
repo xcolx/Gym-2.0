@@ -25,6 +25,7 @@ struct StatsComparisonView: View {
     @Environment(WorkoutTotals.self) private var workoutTotals
     @Environment(UserSettings.self) private var userSettings
     @State private var range: ExerciseChartRange = .sixMonths
+    @State private var mode: TotalsChartMode = .absolute
 
     private struct Person: Identifiable {
         let id: Int
@@ -64,9 +65,11 @@ struct StatsComparisonView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
 
+                AppColorSegmentedPicker(options: TotalsChartMode.allCases, selection: $mode) { $0.title }
+
                 ComparisonLineChart(
                     lines: people.map { person in
-                        let chart = person.series.chart(metric: metric, from: start, to: now, weightUnit: weightUnit, distanceUnit: distanceUnit)
+                        let chart = person.series.chart(metric: metric, mode: mode, from: start, to: now, weightUnit: weightUnit, distanceUnit: distanceUnit)
                         return ComparisonLineChart.Line(id: person.id, name: person.name, color: person.color, isDashed: person.isDashed, points: chart.points, line: chart.line)
                     },
                     valueTitle: metric.title
@@ -84,11 +87,15 @@ struct StatsComparisonView: View {
         .navigationTitle(metric.title)
     }
 
-    /// The line and the name of the user, their total and what the period added
+    /// The line and the name of the user, their total and what the period added, or only what it added
     private func header(_ person: Person, start: Date?) -> some View {
         let metric = comparison.metric
         let weightUnit = userSettings.weightUnit
         let distanceUnit = userSettings.distanceUnit
+        let added = person.series.added(since: start)
+        let amount = mode == .increase
+            ? "+" + metric.format(added, weightUnit: weightUnit, distanceUnit: distanceUnit)
+            : metric.format(person.series.total, weightUnit: weightUnit, distanceUnit: distanceUnit)
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 LineSample(color: person.color, isDashed: person.isDashed)
@@ -97,14 +104,14 @@ struct StatsComparisonView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            Text(metric.format(person.series.total, weightUnit: weightUnit, distanceUnit: distanceUnit))
+            Text(amount)
                 .font(.title2.bold())
                 .fontDesign(.rounded)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-            if let start, let period = range.periodText {
-                Text(metric.formatAdded(person.series.added(since: start), weightUnit: weightUnit, distanceUnit: distanceUnit) + " " + period)
+            if let period = range.periodText {
+                Text(mode == .increase ? period : metric.formatAdded(added, weightUnit: weightUnit, distanceUnit: distanceUnit) + " " + period)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
             }

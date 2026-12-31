@@ -49,25 +49,27 @@ struct TotalSeries: Equatable {
         points.last { $0.date < start }?.total ?? 0
     }
 
-    func added(since start: Date) -> Double {
-        total - total(before: start)
+    /// Everything without a start
+    func added(since start: Date?) -> Double {
+        total - (start.map { total(before: $0) } ?? 0)
     }
 
     /// The points of the period in the unit of the chart, and the line through them. The line also spans the time
     /// before the first and after the last point of the period, so the two users can be compared at any time, also
-    /// without a workout.
-    func chart(metric: TotalsMetric, from start: Date?, to now: Date, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> (points: [ChartPoint], line: [ChartPoint]) {
+    /// without a workout. The increase counts from the start of the period, so every line starts at 0 there.
+    func chart(metric: TotalsMetric, mode: TotalsChartMode = .absolute, from start: Date?, to now: Date, weightUnit: UnitSystem, distanceUnit: UnitSystem) -> (points: [ChartPoint], line: [ChartPoint]) {
         guard let last = points.last else { return ([], []) }
+        let before = start.map { total(before: $0) } ?? 0
+        let base = mode == .increase ? before : 0
         func chartPoint(_ date: Date, _ total: Double) -> ChartPoint {
-            ChartPoint(date: date, value: metric.chartValue(total, weightUnit: weightUnit, distanceUnit: distanceUnit))
+            ChartPoint(date: date, value: metric.chartValue(total - base, weightUnit: weightUnit, distanceUnit: distanceUnit))
         }
         let shown = points
             .filter { point in start.map { point.date >= $0 } ?? true }
             .map { chartPoint($0.date, $0.total) }
         var line = shown
-        if let start {
-            let before = total(before: start)
-            if before > 0 { line.insert(chartPoint(start, before), at: 0) }
+        if let start, before > 0 || mode == .increase {
+            line.insert(chartPoint(start, before), at: 0)
         }
         // The day of the other user can already be the next one
         if last.date < now { line.append(chartPoint(now, last.total)) }

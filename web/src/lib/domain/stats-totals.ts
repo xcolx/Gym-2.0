@@ -24,6 +24,18 @@ export const TOTAL_METRIC_TITLES: Record<TotalMetric, string> = {
   distance: t`Distance`,
 };
 
+/**
+ * Whether the chart of a total shows the total itself, or what was added to it since the start of the period
+ * (TotalsChartMode)
+ */
+export const TOTAL_CHART_MODES = ["absolute", "increase"] as const;
+export type TotalChartMode = (typeof TOTAL_CHART_MODES)[number];
+
+export const TOTAL_CHART_MODE_TITLES: Record<TotalChartMode, string> = {
+  absolute: t`Absolute`,
+  increase: t`Increase`,
+};
+
 export function isTotalMetric(value: string): value is TotalMetric {
   return (TOTAL_METRICS as readonly string[]).includes(value);
 }
