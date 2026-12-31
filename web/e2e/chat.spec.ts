@@ -74,6 +74,8 @@ test("previews a chat with a long press and mutes it there or with a swipe", asy
   await move("touchStart", 300);
   for (const x of [280, 250, 220, 190]) await move("touchMove", x);
   await lift();
+  // Like a user, not within milliseconds: Chromium on Linux doesn't make a click of a touch right after a swipe
+  await page.waitForTimeout(500);
   await page.getByRole("button", { name: "Unmute" }).tap();
   await expect(page.getByLabel("Muted")).toBeHidden();
   await expect(page).toHaveURL(/\/chat$/);
