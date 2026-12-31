@@ -1,6 +1,8 @@
 "use client";
 
 import { CircleAlert, Copy, Ellipsis, MessageCircle, Trash2, WifiOff } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { MessageField } from "@/components/chat/messages";
@@ -9,10 +11,11 @@ import { MessageAlert } from "@/components/ui/Alert";
 import { ContentUnavailable } from "@/components/ui/ContentUnavailable";
 import { Spinner } from "@/components/ui/controls";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
-import { Sheet, SheetButton } from "@/components/ui/overlay";
+import { afterOverlayClose, Sheet, SheetButton } from "@/components/ui/overlay";
 import { ProfileIcon } from "@/components/ui/ProfileIcon";
 import type { CommentDTO, PostDTO } from "@/lib/api";
 import { formatRelativeNamed } from "@/lib/domain/relative-date";
+import { profileHref } from "@/lib/domain/user-profile";
 import { t } from "@/lib/i18n";
 import { useCurrentUser } from "@/lib/repo/hooks";
 import { useComments } from "./use-comments";
@@ -20,6 +23,7 @@ import { useComments } from "./use-comments";
 /** Port of CommentsView.swift: the comments on a post with a field to write one */
 export function CommentsSheet({ post, onClose, onCount }: { post: PostDTO; onClose: () => void; onCount: (count: number) => void }) {
   const { comments, loadError, load, text, setText, canSend, isSending, send, remove, actionError, closeActionError } = useComments(post, onCount);
+  const router = useRouter();
   const currentUserId = useCurrentUser()?.serverId;
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
 
@@ -77,28 +81,48 @@ export function CommentsSheet({ post, onClose, onCount }: { post: PostDTO; onClo
           <ContentUnavailable icon={MessageCircle} title={t`No comments yet`} />
         ) : (
           <ul className="flex flex-col gap-4 p-4">
-            {comments.map((comment) => (
-              <li key={comment.id} className="flex items-start gap-2.5">
-                <ProfileIcon
-                  hash={comment.user.profileIconUrl}
-                  imageHash={comment.user.profileImageUrl}
-                  size={34}
-                  color={comment.user.schemeColor}
-                />
-                <div className="min-w-0 flex-1 text-subheadline">
-                  <p className="flex items-baseline gap-1.5">
-                    <span className="truncate font-semibold">{comment.user.username}</span>
-                    <span className="shrink-0 text-caption1 text-secondary-label">{formatRelativeNamed(new Date(comment.createdAt))}</span>
-                  </p>
-                  <p className="whitespace-pre-line [overflow-wrap:anywhere]">{comment.content}</p>
-                </div>
-                <Menu label={t`More`} items={menuItems(comment)}>
-                  <span className="flex size-8 items-center justify-center text-secondary-label">
-                    <Ellipsis size={17} aria-hidden />
-                  </span>
-                </Menu>
-              </li>
-            ))}
+            {comments.map((comment) => {
+              const { user } = comment;
+              // The own profile isn't opened
+              const href = user.id === currentUserId ? undefined : profileHref(user.id, { kind: "home" });
+              const onNavigate = (event: { preventDefault: () => void }) => {
+                // The history entry of the sheet has to be gone first
+                event.preventDefault();
+                onClose();
+                if (href) afterOverlayClose(() => router.push(href));
+              };
+              return (
+                <li key={comment.id} className="flex items-start gap-2.5">
+                  <ProfileIcon
+                    hash={user.profileIconUrl}
+                    imageHash={user.profileImageUrl}
+                    size={34}
+                    color={user.schemeColor}
+                    href={href}
+                    onNavigate={onNavigate}
+                    label={href && t`Profile of ${user.username}`}
+                  />
+                  <div className="min-w-0 flex-1 text-subheadline">
+                    <p className="flex items-baseline gap-1.5">
+                      {href ? (
+                        <Link href={href} prefetch={false} onNavigate={onNavigate} className="truncate font-semibold active:opacity-70">
+                          {user.username}
+                        </Link>
+                      ) : (
+                        <span className="truncate font-semibold">{user.username}</span>
+                      )}
+                      <span className="shrink-0 text-caption1 text-secondary-label">{formatRelativeNamed(new Date(comment.createdAt))}</span>
+                    </p>
+                    <p className="whitespace-pre-line [overflow-wrap:anywhere]">{comment.content}</p>
+                  </div>
+                  <Menu label={t`More`} items={menuItems(comment)}>
+                    <span className="flex size-8 items-center justify-center text-secondary-label">
+                      <Ellipsis size={17} aria-hidden />
+                    </span>
+                  </Menu>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

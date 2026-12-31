@@ -26,6 +26,7 @@ private struct CommentsContentView: View {
 
     @State private var model: CommentsViewModel
     @State private var reportTarget: ReportTarget?
+    @State private var path = NavigationPath()
     @Environment(\.dismiss) private var dismiss
 
     // The view model is created once, later ones of the parent's body are discarded
@@ -34,7 +35,7 @@ private struct CommentsContentView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(.systemGroupedBackground))
@@ -46,6 +47,8 @@ private struct CommentsContentView: View {
                         Button("Done") { dismiss() }
                     }
                 }
+                .chatNavigationDestinations(path: $path)
+                // also on the way back from a profile, where the user may have been blocked
                 .task { await model.load() }
                 .alert("Something went wrong", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
                     Button("OK", role: .cancel) {}
@@ -88,13 +91,20 @@ private struct CommentsContentView: View {
     }
 
     private func row(_ comment: CommentDTO) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            ProfileIconView(hash: comment.user.profileIconUrl, size: 34, color: comment.user.schemeColor, imageHash: comment.user.profileImageUrl)
+        let user = comment.user
+        let openProfile: (() -> Void)? = model.isOwn(comment) ? nil : { path.append(ChatRoute.user(id: user.id)) }
+        return HStack(alignment: .top, spacing: 10) {
+            ProfileIconView(
+                hash: user.profileIconUrl,
+                size: 34,
+                color: user.schemeColor,
+                imageHash: user.profileImageUrl,
+                profileLink: openProfile.map { .init(username: user.username, open: $0) }
+            )
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(comment.user.username)
+                    PostUsername(username: user.username, onOpen: openProfile)
                         .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
                     Text(comment.createdAt.formatted(.relative(presentation: .named)))
                         .font(.caption)
                         .foregroundStyle(.secondary)
