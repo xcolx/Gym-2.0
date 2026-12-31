@@ -6,6 +6,7 @@ interface Item {
   name: string;
   equipmentId: number;
   count: number;
+  verified: boolean;
   like?: boolean | null;
 }
 
@@ -16,11 +17,11 @@ const equipment = new Map([
 
 // by name, like useExercises()
 const exercises: Item[] = [
-  { name: "Bench Press", equipmentId: 1, count: 3, like: true },
-  { name: "Curl", equipmentId: 2, count: 0, like: false },
-  { name: "Deadlift", equipmentId: 1, count: 7 },
-  { name: "Mystery", equipmentId: 99, count: 3, like: null },
-  { name: "Squat", equipmentId: 1, count: 0, like: true },
+  { name: "Bench Press", equipmentId: 1, count: 3, verified: true, like: true },
+  { name: "Curl", equipmentId: 2, count: 0, verified: false, like: false },
+  { name: "Deadlift", equipmentId: 1, count: 7, verified: true },
+  { name: "Mystery", equipmentId: 99, count: 3, verified: false, like: null },
+  { name: "Squat", equipmentId: 1, count: 0, verified: true, like: true },
 ];
 
 const sections = (sort: ExerciseSort, items: Item[] = exercises, searching = false) =>
@@ -64,6 +65,14 @@ describe("exerciseSections", () => {
       ["Disliked", ["Curl"]],
     ]);
     expect(sections("like", [exercises[2]])).toEqual([["Neutral", ["Deadlift"]]]);
+  });
+
+  it("puts the custom exercises before the verified ones, leaving out empty sections", () => {
+    expect(sections("verified")).toEqual([
+      ["Custom exercises", ["Curl", "Mystery"]],
+      ["Verified", ["Bench Press", "Deadlift", "Squat"]],
+    ]);
+    expect(sections("verified", [exercises[2]])).toEqual([["Verified", ["Deadlift"]]]);
   });
 });
 
