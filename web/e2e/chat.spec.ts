@@ -40,3 +40,45 @@ test("sends a message that the friend receives", async ({ page, browser, request
   // Alice's open chat polls for new messages
   await expect(page.getByText("Sure", { exact: true })).toBeVisible({ timeout: 20_000 });
 });
+
+test("previews a chat with a long press and mutes it there or with a swipe", async ({ page, request }) => {
+  const alice = await createUser(request, "alice");
+  const bob = await createUser(request, "bob");
+  const chatId = await directChat(alice, bob);
+  await logIn(page, alice);
+  await page.goto(`/chat/${chatId}`);
+  await page.getByLabel("Message").fill("Leg day tomorrow?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByLabel("Message")).toHaveValue("");
+
+  await page.goto("/chat");
+  const row = page.getByRole("link", { name: bob.username, exact: true });
+  const box = (await row.boundingBox())!;
+  const y = box.y + box.height / 2;
+  // Real touches, Playwright only has a tap
+  const touch = await page.context().newCDPSession(page);
+  const move = (type: "touchStart" | "touchMove", x: number) =>
+    touch.send("Input.dispatchTouchEvent", { type, touchPoints: [{ x, y }] });
+  const lift = () => touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  const longPress = async () => {
+    await move("touchStart", 200);
+    await expect(page.getByRole("dialog", { name: bob.username })).toBeVisible();
+    await lift();
+  };
+
+  await longPress();
+  await expect(page.getByRole("dialog").getByText("Leg day tomorrow?")).toBeVisible();
+  await page.getByRole("menuitem", { name: "Mute chat" }).tap();
+  await expect(page.getByLabel("Muted")).toBeVisible();
+
+  await move("touchStart", 300);
+  for (const x of [280, 250, 220, 190]) await move("touchMove", x);
+  await lift();
+  await page.getByRole("button", { name: "Unmute" }).tap();
+  await expect(page.getByLabel("Muted")).toBeHidden();
+  await expect(page).toHaveURL(/\/chat$/);
+
+  await longPress();
+  await page.getByRole("dialog").getByRole("button", { name: "Open" }).tap();
+  await expect(page).toHaveURL(new RegExp(`/chat/${chatId}$`));
+});

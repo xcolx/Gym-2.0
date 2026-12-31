@@ -47,7 +47,8 @@ export function useLongPressMenu(open: () => void) {
       openOnce();
     },
     onClickCapture: (event: React.MouseEvent) => {
-      if (!opened.current) return;
+      // Enter on a link or button (detail 0) isn't the tap of the long press
+      if (!opened.current || event.detail === 0) return;
       event.preventDefault();
       event.stopPropagation();
     },

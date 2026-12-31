@@ -154,14 +154,11 @@ final class UserProfileViewModel {
     /// Shown right away (MutedChats), undone if the server refuses it
     func setMuted(_ muted: Bool, chat: Chat) async {
         guard let chatService, !isChangingMuted else { return }
-        let chatId = chat.serverId
-        MutedChats.set(chatId, muted: muted)
         isChangingMuted = true
         defer { isChangingMuted = false }
         do {
-            try await chatService.setMuted(muted, chatId: chatId)
+            try await MutedChats.change(chat.serverId, muted: muted, chatService: chatService)
         } catch {
-            MutedChats.set(chatId, muted: !muted)
             errorMessage = error.localizedDescription
         }
     }

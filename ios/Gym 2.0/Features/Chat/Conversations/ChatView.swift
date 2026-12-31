@@ -236,7 +236,7 @@ private struct ChatContentView: View {
 
     /// Whether the second message joins the run of the first: the same sender, the same day and at most a few
     /// minutes later
-    private static func continues(_ first: Message, with second: Message) -> Bool {
+    fileprivate static func continues(_ first: Message, with second: Message) -> Bool {
         first.senderId == second.senderId
             && Calendar.current.isDate(first.createdAt, inSameDayAs: second.createdAt)
             && second.createdAt.timeIntervalSince(first.createdAt) < 5 * 60
@@ -354,6 +354,83 @@ private struct ChatContentView: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 6)
         }
+    }
+}
+
+/// The image, the name and the latest messages of a chat, shown by a long press on it in the list. It doesn't mark the
+/// messages as read.
+struct ChatPreviewView: View {
+
+    let chat: Chat
+    let users: [Int: User]
+    let currentUserId: Int?
+
+    /// More than fit in the preview
+    private static let messageCount = 20
+    /// Fits above the menu on the smallest iPhone too
+    private static let maxMessagesHeight: CGFloat = 360
+
+    var body: some View {
+        // Removed by a sync while it's shown
+        if chat.modelContext != nil && !chat.isDeleted {
+            content
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                ChatImageView(chat: chat, users: users, currentUserId: currentUserId, size: 36, opensPhotoViewer: false)
+                Text(chat.title(users: users, currentUserId: currentUserId))
+                    .font(.headline)
+                    .lineLimit(1)
+                Spacer()
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 10)
+            .background(Color(.secondarySystemGroupedBackground))
+
+            let messages = Array(chat.sortedMessages.suffix(Self.messageCount))
+            if messages.isEmpty {
+                Text("No messages yet")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
+            } else {
+                messageList(messages)
+                    // The latest messages, older ones are cut off at the top
+                    .frame(maxHeight: Self.maxMessagesHeight, alignment: .bottom)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .clipped()
+            }
+        }
+        .background(Color(.systemGroupedBackground))
+    }
+
+    private func messageList(_ messages: [Message]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(messages.enumerated()), id: \.element.serverId) { index, message in
+                let previous = index > 0 ? messages[index - 1] : nil
+                let next = index < messages.count - 1 ? messages[index + 1] : nil
+                let startsRun = previous.map { !ChatContentView.continues($0, with: message) } ?? true
+                if previous.map({ !Calendar.current.isDate($0.createdAt, inSameDayAs: message.createdAt) }) ?? true {
+                    DaySeparator(date: message.createdAt)
+                }
+                MessageBubbleView(
+                    message: message,
+                    isOwn: message.senderId == currentUserId,
+                    senderName: chat.groupChat && message.senderId != currentUserId && startsRun
+                        ? message.senderId.flatMap { users[$0]?.username } ?? String(localized: "Unknown user")
+                        : nil,
+                    startsRun: startsRun,
+                    endsRun: next.map { !ChatContentView.continues(message, with: $0) } ?? true,
+                    onTapPhoto: { _ in }
+                )
+                .padding(.top, startsRun ? 10 : 2)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.bottom, 12)
     }
 }
 
