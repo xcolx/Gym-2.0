@@ -72,9 +72,8 @@ struct PostView: View {
                 profileLink: onOpenUser.map { .init(username: post.user.username, open: $0) }
             )
             VStack(alignment: .leading, spacing: 1) {
-                Text(post.user.username)
+                PostUsername(username: post.user.username, onOpen: onOpenUser)
                     .font(.headline)
-                    .lineLimit(1)
                 Text(verbatim: "\(post.date.formatted(date: .abbreviated, time: .shortened)) · \(StatsSummary.formatDuration(minutes: post.duration))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -156,6 +155,28 @@ struct PostView: View {
             .accessibilityValue("\(post.comments)")
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The username at a post or comment, which opens the profile like the profile icon next to it
+struct PostUsername: View {
+
+    let username: String
+    /// Nil for the current user
+    let onOpen: (() -> Void)?
+
+    var body: some View {
+        if let onOpen {
+            Button(action: onOpen) { text }
+                .buttonStyle(.plain)
+        } else {
+            text
+        }
+    }
+
+    private var text: some View {
+        Text(username)
+            .lineLimit(1)
     }
 }
 
