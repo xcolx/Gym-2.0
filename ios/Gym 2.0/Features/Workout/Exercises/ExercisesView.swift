@@ -196,6 +196,11 @@ struct ExerciseBrowser<Row: View>: View {
                 (String(localized: "Neutral"), exercises.filter { $0.like == nil }),
                 (String(localized: "Disliked"), exercises.filter { $0.like == false }),
             ].filter { !$0.1.isEmpty }
+        case .verified:
+            return [
+                (String(localized: "Custom exercises"), exercises.filter { !$0.verified }),
+                (String(localized: "Verified"), exercises.filter { $0.verified }),
+            ].filter { !$0.1.isEmpty }
         }
     }
 
@@ -378,7 +383,7 @@ private struct PickedBadge: View {
 
 /// The sorts of the exercise list (ExerciseSort in exercise-sort.ts), stored by their raw value
 enum ExerciseSort: String, CaseIterable {
-    case name, equipment, performed, like
+    case name, equipment, performed, like, verified
 
     var title: String {
         switch self {
@@ -386,6 +391,7 @@ enum ExerciseSort: String, CaseIterable {
         case .equipment: String(localized: "Equipment")
         case .performed: String(localized: "Most performed")
         case .like: String(localized: "Liked")
+        case .verified: String(localized: "Verified")
         }
     }
 }

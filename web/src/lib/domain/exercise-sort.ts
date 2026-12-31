@@ -1,15 +1,18 @@
 // The sort options of the exercise list (ExerciseSort in ExercisesView.swift): the exercises split into sections by
-// first letter, equipment, how often they were performed or whether they are liked.
+// first letter, equipment, how often they were performed, whether they are liked or whether they are verified.
 
 import { t as appT, type Translate } from "@/lib/i18n";
 import { exercisesByLetter } from "./exercise-form";
 
-export type ExerciseSort = "name" | "equipment" | "performed" | "like";
+export type ExerciseSort = "name" | "equipment" | "performed" | "like" | "verified";
 
-export const EXERCISE_SORTS: readonly ExerciseSort[] = ["name", "equipment", "performed", "like"];
+export const EXERCISE_SORTS: readonly ExerciseSort[] = ["name", "equipment", "performed", "like", "verified"];
 
-/** The sorts that need the data of the user (workouts and likes), not offered by the public exercise library */
-export const PERSONAL_EXERCISE_SORTS: ReadonlySet<ExerciseSort> = new Set(["performed", "like"]);
+/**
+ * The sorts that need the data of the user (workouts, likes and custom exercises), not offered by the public exercise
+ * library, which only has verified exercises
+ */
+export const PERSONAL_EXERCISE_SORTS: ReadonlySet<ExerciseSort> = new Set(["performed", "like", "verified"]);
 
 /** The titles of the sorts, in the language of `t` (the app language by default) */
 export function exerciseSortLabels(t: Translate = appT): Record<ExerciseSort, string> {
@@ -18,6 +21,7 @@ export function exerciseSortLabels(t: Translate = appT): Record<ExerciseSort, st
     equipment: t`Equipment`,
     performed: t`Most performed`,
     like: t`Liked`,
+    verified: t`Verified`,
   };
 }
 
@@ -38,7 +42,7 @@ export interface ExerciseSection<Item> {
  * kept inside a section, apart from "performed", which puts the most performed first. With `searching` and the sort by
  * name they stay in one section in the order of the match instead of being split by letter.
  */
-export function exerciseSections<Item extends { name: string; equipmentId: number }>(
+export function exerciseSections<Item extends { name: string; equipmentId: number; verified: boolean }>(
   exercises: readonly Item[],
   sort: ExerciseSort,
   {
@@ -85,6 +89,12 @@ export function exerciseSections<Item extends { name: string; equipmentId: numbe
         { title: t`Liked`, exercises: exercises.filter((exercise) => like(exercise) === true) },
         { title: t`Neutral`, exercises: exercises.filter((exercise) => like(exercise) == null) },
         { title: t`Disliked`, exercises: exercises.filter((exercise) => like(exercise) === false) },
+      ]);
+
+    case "verified":
+      return nonEmpty([
+        { title: t`Custom exercises`, exercises: exercises.filter((exercise) => !exercise.verified) },
+        { title: t`Verified`, exercises: exercises.filter((exercise) => exercise.verified) },
       ]);
   }
 }
