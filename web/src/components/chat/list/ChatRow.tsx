@@ -3,7 +3,7 @@
 import { Bell, BellOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { ChatImage } from "@/components/chat/images";
 import { MessageAlert } from "@/components/ui/Alert";
@@ -39,20 +39,15 @@ export function ChatRow({
   const router = useRouter();
   const [showsPreview, setShowsPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isChangingMuted = useRef(false);
   const longPress = useLongPressMenu(() => setShowsPreview(true));
 
   const muted = chat.muted ?? false;
   const muteIcon = muted ? Bell : BellOff;
   const toggleMuted = async () => {
-    if (isChangingMuted.current) return;
-    isChangingMuted.current = true;
     try {
       await setChatMuted(chat.serverId, !muted);
     } catch (caught) {
       setError(errorMessage(caught));
-    } finally {
-      isChangingMuted.current = false;
     }
   };
 

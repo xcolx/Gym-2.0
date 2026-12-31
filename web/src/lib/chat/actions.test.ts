@@ -164,4 +164,40 @@ describe("setChatMuted", () => {
 
     expect((await db.chats.get(4))?.muted).toBe(false);
   });
+
+  it("sends a change made before the server answered the last one after it", async () => {
+    await storeChat(group);
+    const answers: (() => void)[] = [];
+    const setMuted = vi.spyOn(chatApi, "setMuted").mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+
+    const muting = setChatMuted(4, true);
+    await vi.waitFor(() => expect(setMuted).toHaveBeenCalledTimes(1));
+    const unmuting = setChatMuted(4, false);
+
+    // shown right away, but not sent yet
+    await vi.waitFor(async () => expect((await db.chats.get(4))?.muted).toBe(false));
+    expect(setMuted).toHaveBeenCalledTimes(1);
+
+    answers[0]();
+    await muting;
+    await vi.waitFor(() => expect(setMuted).toHaveBeenCalledTimes(2));
+    expect(setMuted).toHaveBeenLastCalledWith(false, 4);
+    answers[1]();
+    await unmuting;
+    expect((await db.chats.get(4))?.muted).toBe(false);
+  });
+
+  it("keeps a later change when the server refuses an earlier one", async () => {
+    await storeChat(group);
+    const setMuted = vi
+      .spyOn(chatApi, "setMuted")
+      .mockRejectedValueOnce(new ApiError("server", { status: 500, message: "Server error" }))
+      .mockResolvedValue();
+
+    const results = await Promise.allSettled([setChatMuted(4, false), setChatMuted(4, true)]);
+
+    expect(results.map((result) => result.status)).toEqual(["rejected", "fulfilled"]);
+    expect(setMuted).toHaveBeenCalledTimes(2);
+    expect((await db.chats.get(4))?.muted).toBe(true);
+  });
 });
