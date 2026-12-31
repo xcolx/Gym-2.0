@@ -18,7 +18,7 @@ export interface ContextPreviewAction {
 /**
  * The preview of a context menu on iOS: `children` on a blurred background above a menu with `actions`, opened by a long
  * press or a right click (`useLongPressMenu`). A tap on the preview runs the first action, like opening a link from its
- * preview; a tap next to it, the back button or Escape closes it. The preview doesn't scroll, a longer one is cut off
+ * preview, or `tapAction`, which isn't in the menu; a tap next to it, the back button or Escape closes it. The preview doesn't scroll, a longer one is cut off
  * at the bottom.
  *
  * The finger of the long press is still down when it opens, and its tap only counts as one on the preview if it
@@ -29,14 +29,17 @@ export function ContextPreview({
   onClose,
   label,
   actions,
+  tapAction = actions[0],
   children,
 }: {
   open: boolean;
   onClose: () => void;
   /** For screen readers, what is previewed */
   label: string;
-  /** The first one is also run by a tap on the preview */
+  /** The first one is also run by a tap on the preview, unless there's a `tapAction` */
   actions: ContextPreviewAction[];
+  /** Run by a tap on the preview instead of the first action of the menu */
+  tapAction?: ContextPreviewAction;
   children: ReactNode;
 }) {
   useBodyScrollLock(open);
@@ -93,17 +96,17 @@ export function ContextPreview({
             ref={preview}
             role="button"
             tabIndex={0}
-            aria-label={actions[0]?.label}
+            aria-label={tapAction?.label}
             // Like iOS, the preview is a bit lighter than the page in the dark appearance
             className="relative max-h-[65dvh] w-full cursor-pointer select-none overflow-hidden rounded-[14px] bg-grouped text-start text-foreground shadow-[0_8px_40px_rgba(0,0,0,0.25)] [-webkit-touch-callout:none] dark:[--cell-bg:#2c2c2e] dark:[--grouped-bg:#1c1c1e]"
             onClick={(event) => {
               event.stopPropagation();
-              if (counts(event)) run(actions[0]);
+              if (counts(event)) run(tapAction);
             }}
             onKeyDown={(event) => {
               if (event.key !== "Enter" && event.key !== " ") return;
               event.preventDefault();
-              run(actions[0]);
+              run(tapAction);
             }}
           >
             {children}

@@ -53,10 +53,14 @@ struct ChatsView: View {
     @Environment(SyncService.self) private var syncService
     @Environment(AuthService.self) private var authService
     @Environment(\.friendService) private var friendService
+    @Environment(\.chatService) private var chatService
+    @Environment(\.imageService) private var imageService
     @Environment(UserSettings.self) private var userSettings
     @Environment(OpenedFriendLink.self) private var openedFriendLink
     @Environment(PushService.self) private var pushService
     @Environment(\.modelContext) private var context
+
+    @AppStorage(MutedChats.key) private var mutedChats = MutedChats()
 
     @Query private var chats: [Chat]
     @Query private var users: [User]
@@ -67,6 +71,9 @@ struct ChatsView: View {
     @State private var friendRequestCount = 0
     @State private var friendRequestsLoaded: Date?
     @State private var searchText = ""
+    /// The IDs of the chats that are being muted or unmuted
+    @State private var changingMutedIds: Set<Int> = []
+    @State private var muteErrorMessage: String?
 
     /// No push updates yet, so the list polls while it's shown
     private static let pollInterval: Duration = .seconds(3)
@@ -127,11 +134,7 @@ struct ChatsView: View {
 
                 Section {
                     ForEach(shownChats) { chat in
-                        NavigationLink(value: ChatRoute.chat(chat)) {
-                            ChatRowView(chat: chat, users: users, currentUserId: currentUserId) { userId in
-                                path.append(ChatRoute.user(id: userId))
-                            }
-                        }
+                        chatRow(chat, users: users)
                     }
                 }
             }
@@ -188,6 +191,53 @@ struct ChatsView: View {
             NewGroupChatView { chat in
                 path.append(ChatRoute.chat(chat))
             }
+        }
+        .alert("Something went wrong", isPresented: Binding(get: { muteErrorMessage != nil }, set: { if !$0 { muteErrorMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(muteErrorMessage ?? "")
+        }
+    }
+
+    /// Opens the chat. A long press shows its latest messages, which open it too, above the mute button, a swipe only
+    /// the mute button.
+    private func chatRow(_ chat: Chat, users: [Int: User]) -> some View {
+        let isMuted = mutedChats.contains(chat.serverId)
+        let muteImage = isMuted ? "bell" : "bell.slash"
+        return NavigationLink(value: ChatRoute.chat(chat)) {
+            ChatRowView(chat: chat, users: users, currentUserId: currentUserId) { userId in
+                path.append(ChatRoute.user(id: userId))
+            }
+            .listRowContextMenuPreview(
+                actions: [
+                    ContextMenuAction(title: isMuted ? "Unmute chat" : "Mute chat", systemImage: muteImage) {
+                        Task { await setMuted(!isMuted, chat: chat) }
+                    }
+                ],
+                onTapPreview: { path.append(ChatRoute.chat(chat)) }
+            ) {
+                ChatPreviewView(chat: chat, users: users, currentUserId: currentUserId)
+                    // hosted by UIKit, see listRowContextMenuPreview
+                    .environment(userSettings)
+                    .environment(\.imageService, imageService)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            Button(isMuted ? "Unmute" : "Mute", systemImage: muteImage) {
+                Task { await setMuted(!isMuted, chat: chat) }
+            }
+            .tint(.indigo)
+        }
+    }
+
+    private func setMuted(_ muted: Bool, chat: Chat) async {
+        let chatId = chat.serverId
+        guard let chatService, changingMutedIds.insert(chatId).inserted else { return }
+        defer { changingMutedIds.remove(chatId) }
+        do {
+            try await MutedChats.change(chatId, muted: muted, chatService: chatService)
+        } catch {
+            muteErrorMessage = error.localizedDescription
         }
     }
 

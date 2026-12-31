@@ -8,7 +8,7 @@
 import Foundation
 
 /// The chats the user muted: the backend sends no push notifications of their new messages. Every pull of the chats
-/// replaces them (`muted_chat_ids` of GET /chats and /chats/delta), a change in ChatInfoView right away. Kept in the
+/// replaces them (`muted_chat_ids` of GET /chats and /chats/delta), a change by the user right away. Kept in the
 /// UserDefaults instead of SwiftData, views read them with `@AppStorage(MutedChats.key)`.
 struct MutedChats: RawRepresentable, Equatable {
     static let key = "mutedChats"
@@ -49,6 +49,18 @@ struct MutedChats: RawRepresentable, Equatable {
             chats.ids.remove(chatId)
         }
         stored = chats
+    }
+
+    /// Mutes or unmutes a chat for the user. Shown right away, undone if the server refuses it.
+    @MainActor
+    static func change(_ chatId: Int, muted: Bool, chatService: any ChatServicing) async throws {
+        set(chatId, muted: muted)
+        do {
+            try await chatService.setMuted(muted, chatId: chatId)
+        } catch {
+            set(chatId, muted: !muted)
+            throw error
+        }
     }
 
     static func removeAll() {

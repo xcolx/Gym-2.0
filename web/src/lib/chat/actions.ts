@@ -140,14 +140,33 @@ export async function setGroupPublic(chatId: number, isPublic: boolean): Promise
   await storeChatAndMembers(await chatApi.setPublic(isPublic, chatId));
 }
 
-/** Mutes or unmutes the notifications of a chat. Shown right away, undone if the server refuses it. */
+/** The latest change of `setChatMuted` of each chat, while it's sent */
+const muteChanges = new Map<number, Promise<void>>();
+
+/**
+ * Mutes or unmutes the notifications of a chat. Shown right away, undone if the server refuses it. Changes of a chat are
+ * sent one after the other, so the last one counts when it's changed again before the server answered.
+ */
 export async function setChatMuted(chatId: number, muted: boolean): Promise<void> {
-  await setChatMutedLocally(chatId, muted);
+  const previous = muteChanges.get(chatId);
+  const send = async () => {
+    await setChatMutedLocally(chatId, muted);
+    // its error is for the one who made it
+    await previous?.catch(() => {});
+    try {
+      await chatApi.setMuted(muted, chatId);
+    } catch (error) {
+      // a later change is already shown
+      if (muteChanges.get(chatId) === change) await setChatMutedLocally(chatId, !muted);
+      throw error;
+    }
+  };
+  const change = send();
+  muteChanges.set(chatId, change);
   try {
-    await chatApi.setMuted(muted, chatId);
-  } catch (error) {
-    await setChatMutedLocally(chatId, !muted);
-    throw error;
+    await change;
+  } finally {
+    if (muteChanges.get(chatId) === change) muteChanges.delete(chatId);
   }
 }
 
