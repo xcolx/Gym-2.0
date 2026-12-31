@@ -890,7 +890,8 @@ One implementation each, used by every tab. Overlays render into the body (`Port
   `monthStartIndices`), `workoutsByMonth`, `exerciseStatsRows` / `shownExerciseStatsRows`, the progress chart
   (`chartMetrics`, `chartValue`, `chartRangeStart`).
 - `stats-comparison.ts` (StatsComparison.swift): the totals of two users over time (`seriesOfWorkouts`,
-  `seriesOfStats`), their chart (`chartSeries`) and a color for the other user (`comparisonColor`).
+  `seriesOfStats`), their chart (`chartSeries`, absolute or as the increase since the start of the period, also for the own totals) and a
+  color for the other user (`comparisonColor`).
 - `interesting-facts.ts`: `interestingFacts({ workouts, equipment, muscleGroups, memberSince, weightUnit, distanceUnit, now?, weekStartsOn?, locale? })`, `formatCount`.
 - `format.ts` (DateFormatting.swift): `formatDate` (dd.MM.yy), `formatMonthYear`, `timeFromDate` (HH:mm), `startOfWeek`, `firstWeekday`, `roundHalfAwayFromZero`,
   `appLocale()` (the app language with the browser's region), `characterCount` (unicode scalars like the server's limits), `prefixCharacters` (grapheme clusters like Swift's `prefix`).

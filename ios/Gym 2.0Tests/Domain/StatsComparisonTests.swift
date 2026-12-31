@@ -26,8 +26,8 @@ struct StatsComparisonTests {
         distance: []
     )
 
-    private func chart(_ metric: TotalsMetric, from start: Date?, to now: Date? = nil, weightUnit: UnitSystem = .metric) -> (points: [ChartPoint], line: [ChartPoint]) {
-        TotalSeries(stats: stats, metric: metric).chart(metric: metric, from: start, to: now ?? self.now, weightUnit: weightUnit, distanceUnit: .metric)
+    private func chart(_ metric: TotalsMetric, mode: TotalsChartMode = .absolute, from start: Date?, to now: Date? = nil, weightUnit: UnitSystem = .metric) -> (points: [ChartPoint], line: [ChartPoint]) {
+        TotalSeries(stats: stats, metric: metric).chart(metric: metric, mode: mode, from: start, to: now ?? self.now, weightUnit: weightUnit, distanceUnit: .metric)
     }
 
     @Test func sumsUpTheOwnWorkoutsWithoutThoseThatAddNothing() {
@@ -54,6 +54,7 @@ struct StatsComparisonTests {
         let series = TotalSeries(stats: stats, metric: .workouts)
         #expect(series.added(since: start) == 3)
         #expect(series.added(since: date(2026, 1, 1)) == 5)
+        #expect(series.added(since: nil) == 5)
         #expect(TotalSeries(stats: stats, metric: .sets).added(since: start) == 0)
     }
 
@@ -73,6 +74,21 @@ struct StatsComparisonTests {
         #expect(trained.points.isEmpty)
         #expect(trained.line == [ChartPoint(date: start, value: 1.5), ChartPoint(date: now, value: 1.5)])
         #expect(abs(chart(.volume, from: start, weightUnit: .imperial).points[0].value - 2204.62) < 0.1)
+    }
+
+    @Test func startsTheIncreaseAtZeroAtTheStartOfThePeriod() {
+        let workouts = chart(.workouts, mode: .increase, from: start)
+        #expect(workouts.points.map(\.value) == [1, 3])
+        #expect(workouts.line.map(\.value) == [0, 1, 3, 3])
+        #expect(workouts.line.first?.date == start)
+        #expect(workouts.line.last?.date == now)
+        // a user who started in the period, and one without a workout in it
+        #expect(chart(.volume, mode: .increase, from: start).line.map(\.value) == [0, 1000, 1000])
+        #expect(chart(.trained, mode: .increase, from: start).line == [ChartPoint(date: start, value: 0), ChartPoint(date: now, value: 0)])
+    }
+
+    @Test func increasesByTheWholeTotalOverEverything() {
+        #expect(chart(.workouts, mode: .increase, from: nil).line == chart(.workouts, from: nil).line)
     }
 
     @Test func hasNothingForATotalOfZeroAndEndsAtADayThatHasntStartedHere() {

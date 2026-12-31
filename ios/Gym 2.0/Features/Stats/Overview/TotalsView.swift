@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// How one of the totals at the top of the stats overview grew: a running total over the workouts, with what the
-/// chosen period added
+/// chosen period added, or only what it added
 struct TotalsView: View {
 
     let metric: TotalsMetric
@@ -16,16 +16,26 @@ struct TotalsView: View {
     @Environment(WorkoutTotals.self) private var workoutTotals
     @Environment(UserSettings.self) private var userSettings
     @State private var range: ExerciseChartRange = .sixMonths
+    @State private var mode: TotalsChartMode = .absolute
 
     var body: some View {
         let sums = workoutTotals.overview?.workoutSums ?? []
         let weightUnit = userSettings.weightUnit
         let distanceUnit = userSettings.distanceUnit
         let total = sums.reduce(0) { $0 + metric.amount(of: $1) }
-        let start = range.start(from: .now)
-        let points = metric.points(of: sums, from: start, weightUnit: weightUnit, distanceUnit: distanceUnit)
+        let now = Date.now
+        let start = range.start(from: now)
+        let isIncrease = mode == .increase
+        let series = TotalSeries(sums: sums, metric: metric)
+        let increase = series.chart(metric: metric, mode: .increase, from: start, to: now, weightUnit: weightUnit, distanceUnit: distanceUnit)
+        let points = isIncrease
+            ? increase.points.map { (date: $0.date, value: $0.value) }
+            : metric.points(of: sums, from: start, weightUnit: weightUnit, distanceUnit: distanceUnit)
+        let amount = isIncrease
+            ? "+" + metric.format(series.added(since: start), weightUnit: weightUnit, distanceUnit: distanceUnit)
+            : metric.format(total, weightUnit: weightUnit, distanceUnit: distanceUnit)
         let growth: String? = if let start, let period = range.periodText {
-            metric.formatAdded(metric.added(in: sums, since: start), weightUnit: weightUnit, distanceUnit: distanceUnit) + " " + period
+            isIncrease ? period : metric.formatAdded(metric.added(in: sums, since: start), weightUnit: weightUnit, distanceUnit: distanceUnit) + " " + period
         } else {
             sums.first.map { String(localized: "Since \(formatDate(date: $0.date))") }
         }
@@ -34,10 +44,10 @@ struct TotalsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Total")
+                        Text(isIncrease ? "Increase" : "Total")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        Text(metric.format(total, weightUnit: weightUnit, distanceUnit: distanceUnit))
+                        Text(amount)
                             .font(.title.bold())
                             .fontDesign(.rounded)
                             .monospacedDigit()
@@ -56,7 +66,9 @@ struct TotalsView: View {
                 }
                 .accessibilityElement(children: .combine)
 
-                ProgressLineChart(points: points, valueTitle: metric.title)
+                AppColorSegmentedPicker(options: TotalsChartMode.allCases, selection: $mode) { $0.title }
+
+                ProgressLineChart(points: points, line: isIncrease ? increase.line : nil, valueTitle: metric.title)
 
                 AppColorSegmentedPicker(options: ExerciseChartRange.allCases, selection: $range) { $0.title }
             }
@@ -175,6 +187,19 @@ enum TotalsMetric: String, Hashable, CaseIterable {
     /// What the workouts since `start` added, in the units it is stored in
     func added(in sums: [StatsOverview.WorkoutSums], since start: Date) -> Double {
         sums.filter { $0.date >= start }.reduce(0) { $0 + amount(of: $1) }
+    }
+}
+
+/// Whether the chart of a total shows the total itself, or what was added to it since the start of the period
+enum TotalsChartMode: String, Hashable, CaseIterable {
+    case absolute
+    case increase
+
+    var title: String {
+        switch self {
+        case .absolute: String(localized: "Absolute")
+        case .increase: String(localized: "Increase")
+        }
     }
 }
 

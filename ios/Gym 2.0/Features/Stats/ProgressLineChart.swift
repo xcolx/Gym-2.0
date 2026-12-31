@@ -14,24 +14,31 @@ struct ProgressLineChart: View {
 
     /// Oldest first
     let points: [(date: Date, value: Double)]
+    /// What the line goes through if it's more than the points, e.g. until today
+    var line: [ChartPoint]?
     /// What the values are, for VoiceOver
     let valueTitle: String
 
     @Environment(UserSettings.self) private var userSettings
 
     var body: some View {
+        let line = line ?? points.map { ChartPoint(date: $0.date, value: $0.value) }
         Group {
-            if points.isEmpty {
+            if line.isEmpty {
                 Text("No values in this period.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                Chart(Array(points.enumerated()), id: \.offset) { _, point in
-                    LineMark(x: .value("Date", point.date), y: .value(valueTitle, point.value))
-                        .interpolationMethod(.monotone)
-                    PointMark(x: .value("Date", point.date), y: .value(valueTitle, point.value))
-                        .symbolSize(points.count > 30 ? 12 : 30)
+                Chart {
+                    ForEach(Array(line.enumerated()), id: \.offset) { _, point in
+                        LineMark(x: .value("Date", point.date), y: .value(valueTitle, point.value))
+                            .interpolationMethod(.monotone)
+                    }
+                    ForEach(Array(points.enumerated()), id: \.offset) { _, point in
+                        PointMark(x: .value("Date", point.date), y: .value(valueTitle, point.value))
+                            .symbolSize(points.count > 30 ? 12 : 30)
+                    }
                 }
                 .foregroundStyle(userSettings.appColor)
                 .chartYScale(domain: .automatic(includesZero: false))
