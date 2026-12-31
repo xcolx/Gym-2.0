@@ -1,6 +1,7 @@
 "use client";
 
 import { Ellipsis, MessageCircle, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { HighlightedBody } from "@/components/ui/HighlightedBody";
@@ -41,7 +42,8 @@ export function PostCard({
   const { user, congratulated } = post;
   const collapsed = collapsedExercises(post.exercises);
   const exercises = showsAllExercises ? post.exercises : collapsed.shown;
-  const isOwn = onRemove !== undefined;
+  // The own profile isn't opened
+  const href = onRemove ? undefined : profileHref(user.id, { kind: "home" });
 
   return (
     <article className="card flex flex-col gap-3.5 p-4" aria-label={`${user.username}, ${post.name}`}>
@@ -51,10 +53,19 @@ export function PostCard({
           imageHash={user.profileImageUrl}
           size={42}
           color={user.schemeColor}
-          href={isOwn ? undefined : profileHref(user.id, { kind: "home" })}
+          href={href}
+          label={href && t`Profile of ${user.username}`}
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-headline font-semibold">{user.username}</p>
+          <p className="truncate text-headline font-semibold">
+            {href ? (
+              <Link href={href} prefetch={false} className="active:opacity-70">
+                {user.username}
+              </Link>
+            ) : (
+              user.username
+            )}
+          </p>
           <p className="text-caption1 text-secondary-label">
             {formatPostDate(post.date)} · {formatDuration(post.duration)}
           </p>

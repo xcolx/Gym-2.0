@@ -2,7 +2,7 @@
 
 import { UserRound } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { OpensPhotoViewer } from "@/components/ui/PhotoViewer";
 import { ServerImage } from "@/components/ui/ServerImage";
@@ -27,6 +27,7 @@ export function ProfileIcon({
   color,
   imageHash,
   href,
+  onNavigate,
   label = t`Profile image`,
   overlay,
 }: {
@@ -37,6 +38,8 @@ export function ProfileIcon({
   imageHash?: string | null;
   /** The profile of another user, see `profileHref` */
   href?: string;
+  /** Before `href` is opened, e.g. to close the sheet the icon is in */
+  onNavigate?: ComponentProps<typeof Link>["onNavigate"];
   label?: string;
   overlay?: ReactNode;
 }) {
@@ -48,7 +51,13 @@ export function ProfileIcon({
   if (href) {
     // Above the link or button of the row it's in
     return (
-      <Link href={href} prefetch={false} aria-label={label} className="relative z-10 shrink-0 rounded-full active:opacity-70">
+      <Link
+        href={href}
+        prefetch={false}
+        onNavigate={onNavigate}
+        aria-label={label}
+        className="relative z-10 shrink-0 rounded-full active:opacity-70"
+      >
         {circle}
       </Link>
     );
